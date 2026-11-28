@@ -650,6 +650,7 @@ const I18N_AR = {
     "shelfScans": "النسخ الممسوحة",
     "shelfScansEmpty": "ستظهر هنا المستندات التي تفتحها من الماسح.",
     "shelfScansNote": "تُحفَظ النسخ الممسوحة بشكل منفصل (حتى 600 MB)؛ وتُزال الأقدم تلقائيًا.",
+    "scanNew": "📷 مسح جديد",
     "shelfFolderSaveAll": "حفظ الكل ({n}) في مجلد",
     "shelfFolderName": "اسم المجلد",
     "shelfFolderOrOne": "أو افتح ملفًا واحدًا:",
