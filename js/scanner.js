@@ -1023,3 +1023,4 @@ function scanPrint(format, pages = scanState.pages, nup = 1) {
 
 document.getElementById('btn-scanner')?.addEventListener('click', () => openScanner());
 document.getElementById('home-scanner')?.addEventListener('click', () => openScanner());
+onShelfNewScan(() => openScanner());   // кнопка «Новий скан» над списком «Скани» (js/book-shelf.js)

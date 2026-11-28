@@ -21,6 +21,7 @@ Object.assign(I18N, {
     shelfScans: { uk: 'Скани', en: 'Scans', fr: 'Numérisations', ru: 'Сканы', es: 'Escaneos', zh: '扫描件', ko: '스캔', hi: 'स्कैन', ga: 'Scananna' },
     shelfScansEmpty: { uk: 'Тут з’являться документи, які ви відкрили зі сканера.', en: 'Documents you open from the scanner will appear here.', fr: 'Les documents ouverts depuis le scanner apparaîtront ici.', ru: 'Здесь появятся документы, открытые из сканера.', es: 'Aquí aparecerán los documentos que abras desde el escáner.', zh: '从扫描仪打开的文档将显示在这里。', ko: '스캐너에서 연 문서가 여기에 표시됩니다.', hi: 'स्कैनर से खोले गए दस्तावेज़ यहाँ दिखेंगे।', ga: 'Beidh cáipéisí a osclaíonn tú ón scanóir anseo.' },
     shelfScansNote: { uk: 'Скани збережено окремо (до 600 МБ); найдавніші видаляються автоматично.', en: 'Scans are kept separately (up to 600 MB); the oldest are removed automatically.', fr: 'Les numérisations sont conservées séparément (600 Mo maximum) ; les plus anciennes sont supprimées automatiquement.', ru: 'Сканы хранятся отдельно (до 600 МБ); самые старые удаляются автоматически.', es: 'Los escaneos se guardan por separado (hasta 600 MB); los más antiguos se eliminan automáticamente.', zh: '扫描件单独保存（最多600 MB），最旧的会自动删除。', ko: '스캔은 별도로 최대 600MB까지 저장되며 오래된 항목부터 자동 삭제됩니다.', hi: 'स्कैन अलग रखे जाते हैं (600 MB तक); सबसे पुराने अपने आप हटा दिए जाते हैं।', ga: 'Coinnítear scananna ar leith (suas le 600 MB); baintear na cinn is sine go huathoibríoch.' },
+    scanNew: { uk: '📷 Новий скан', en: '📷 New scan', fr: '📷 Nouvelle numérisation', ru: '📷 Новый скан', es: '📷 Nuevo escaneo', zh: '📷 新建扫描', ko: '📷 새 스캔', hi: '📷 नया स्कैन', ga: '📷 Scan nua' },
     shelfFolderSaveAll: { uk: 'Зберегти всі ({n}) в папку', en: 'Save all ({n}) to a folder', fr: 'Tout enregistrer ({n}) dans un dossier', ru: 'Сохранить все ({n}) в папку', es: 'Guardar todos ({n}) en una carpeta' },
     shelfFolderName: { uk: 'Назва папки', en: 'Folder name', fr: 'Nom du dossier', ru: 'Название папки', es: 'Nombre de la carpeta' },
     shelfFolderOrOne: { uk: 'Або відкрити один файл:', en: 'Or open one file:', fr: 'Ou ouvrir un seul fichier :', ru: 'Или открыть один файл:', es: 'O abrir un solo archivo:' },
@@ -276,6 +277,17 @@ function shelfCoverEl(b) {
 const SHELF_EXTRA_TABS = [];
 function registerShelfTab(tab) { SHELF_EXTRA_TABS.push(tab); }
 const shelfExtraTab = kind => SHELF_EXTRA_TABS.find(x => x.kind === kind);
+// «Новий скан» — показується над списком «Скани» (стартовий екран і бібліотека), щоб сканер був за один дотик звідти,
+// а не ховався в головному меню. Бібліотеку не закриваємо: скасований сканер повертає до того самого списку сканів.
+// Сканер сам реєструє свою дію (js/scanner.js → onShelfNewScan), тож полиця не викликає його за іменем.
+let shelfNewScanHandler = null;
+function onShelfNewScan(fn) { shelfNewScanHandler = fn; }
+function scanNewButton() {
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'scan-new-btn';
+    btn.dataset.i18n = 'scanNew'; btn.textContent = t('scanNew');
+    btn.addEventListener('click', () => { if (shelfNewScanHandler) shelfNewScanHandler(); });
+    return btn;
+}
 function shelfTabs(all) {
     const tabs = document.createElement('div'); tabs.className = 'shelf-tabs';
     tabs.setAttribute('role', 'group'); tabs.dataset.i18nAria = 'shelfCollections'; tabs.setAttribute('aria-label', t('shelfCollections'));
@@ -307,6 +319,7 @@ async function renderRecentBooks() {
     host.append(shelfTabs(all));
     const extra = shelfExtraTab(shelfView);
     if (extra) { extra.renderHome(host); return; }
+    if (shelfView === 'scan') host.append(scanNewButton());
     if (!books.length) {
         const empty = document.createElement('p'); empty.className = 'recent-empty'; empty.dataset.i18n = shelfView === 'scan' ? 'shelfScansEmpty' : 'shelfEmpty'; empty.textContent = t(empty.dataset.i18n);
         host.append(empty); return;
@@ -410,7 +423,8 @@ async function runShelfList() {
     note.textContent = shelfView === 'scan' ? t(books.length ? 'shelfScansNote' : 'shelfScansEmpty')
         : books.length ? t('shelfNote').replace('{n}', SHELF_MAX_BOOKS) : t('shelfEmpty');
     const view = shelfFolderView(books);
-    status.replaceChildren(shelfTabs(all), ...(view.inFolder ? [shelfBackButton(), Object.assign(document.createElement('p'), { className: 'shelf-note', textContent: '📁 ' + shelfFolder })] : [note]));   // the «up to 15 books» note does not apply inside a folder
+    const newScan = shelfView === 'scan' && !view.inFolder ? [scanNewButton()] : [];   // «Новий скан» над списком сканів, завжди доступний
+    status.replaceChildren(shelfTabs(all), ...newScan, ...(view.inFolder ? [shelfBackButton(), Object.assign(document.createElement('p'), { className: 'shelf-note', textContent: '📁 ' + shelfFolder })] : [note]));   // the «up to 15 books» note does not apply inside a folder
     for (const item of view.items) {
         const card = document.createElement('div'); card.className = 'library-card';
         const info = document.createElement('div'); info.className = 'library-info';

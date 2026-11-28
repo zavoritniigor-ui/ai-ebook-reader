@@ -1853,6 +1853,12 @@
         .shelf-tab[aria-pressed="true"] { background: var(--accent-color); color: var(--accent-contrast); border-color: var(--accent-color); }
         .shelf-tab:focus-visible { outline: 3px solid var(--accent-color); outline-offset: 3px; }
         .shelf-note, .recent-empty { margin: 0 0 10px; color: var(--text-muted); font-size: 13px; }
+        /* «Новий скан»: сканер за один дотик просто над списком сканів (js/book-shelf.js). */
+        .scan-new-btn { display: block; width: 100%; min-height: 48px; margin: 0 0 12px; padding: 10px 16px; border: 0; border-radius: 12px;
+            background: #198754; color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 6px rgba(25,135,84,.28); }
+        .scan-new-btn:hover { filter: brightness(1.07); }
+        .scan-new-btn:active { transform: translateY(1px); }
+        .scan-new-btn:focus-visible { outline: 3px solid var(--accent-color); outline-offset: 3px; }
         .recent-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0 0 10px; }
         #recent-books h3 { font-size: 15px; margin: 0; color: var(--text-muted); font-weight: 600; }
         .recent-all { background: none; border: 0; color: var(--accent-color); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; min-height: 44px; padding: 0 4px; }
@@ -2673,17 +2679,17 @@
     <script src="js/onboarding.js?v=f891fd83c9f2"></script>
     <script src="js/library-queue.js?v=3b86961dbe27"></script>
     <script src="js/library.js?v=4e66e0a48c82"></script>
-    <script src="js/book-shelf.js?v=a7d889069f6c"></script>
+    <script src="js/book-shelf.js?v=767155d1ee35"></script>
     <script src="js/saved-links.js?v=4b76a0f612d2"></script>
     <script src="js/ocr-client.js?v=f8cca08a352f"></script>
-    <script src="js/scanner.js?v=fbc3ea14cedb"></script>
+    <script src="js/scanner.js?v=edee16ff7db1"></script>
     <script src="js/sync.js?v=01fd5d86deb6"></script>
     <script src="js/quick-wheel.js?v=8dbec94c3e2e"></script>
     <script src="js/developer.js?v=713fea59c43d"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=e0126685cec3"></script>
     <script src="js/pwa-lifecycle.js?v=2a9d1da063bc"></script>
-    <script src="js/i18n-ar.js?v=581ad271e509"></script>
+    <script src="js/i18n-ar.js?v=8949bf6c0895"></script>
     <script src="js/i18n-es.js?v=8992e9f0da64"></script>
 </body>
 </html>
