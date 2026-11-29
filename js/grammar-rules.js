@@ -420,16 +420,22 @@ function rulesEls() { return { panel: document.getElementById('rules-panel'), co
 function rulesOpen() { return rulesEls().panel.classList.contains('expanded'); }
 // ---- геометрія: вікно не перекриває головне меню зверху; на планшеті в альбомній орієнтації — нижня «шторка»,
 // а текст книги отримує знизу відступ на висоту шторки, щоб його можна було прокрутити над нею.
+// Each variable goes on the one element whose CSS reads it, and only when it changes. On <html> a custom property is
+// inherited by every element, so each write re-styled the whole page: 115–195 ms with a PDF open, twice per menu tap
+// (measured 2026-11-28; on the element itself 2–7 ms).
+function setRulesVar(el, name, value) {
+    if (el && el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value);
+}
 function layoutRulesPanel() {
     const { panel } = rulesEls();
     // The main menu is a side drawer over the book, not a bar on top: nothing to keep clear above the window.
-    document.documentElement.style.setProperty('--rules-top', '8px');
+    setRulesVar(panel, '--rules-top', '8px');
     // Always a bottom sheet (portrait too): a side panel covered half of the page in portrait, the sheet leaves the text above it
     // readable, and the page gets bottom padding so every line can be scrolled above the sheet.
     const sheet = true;
     panel.classList.toggle('rules-sheet', sheet);
     const inset = sheet && panel.classList.contains('expanded') ? Math.round(panel.getBoundingClientRect().height) : 0;
-    document.documentElement.style.setProperty('--rules-inset', inset + 'px');
+    setRulesVar(els.pages, '--rules-inset', inset + 'px');
     document.body.classList.toggle('rules-inset', inset > 0);
     // Закладка — вертикальна, довгою стороною вздовж ЛІВОГО краю, на рівні колеса ✦. Якщо там зайнято (кнопка ☰, язичок або кнопка 🤖 нижнього ряду
     // «Запитай AI» чи кнопка 🤖 нижнього ряду, шторка Правил) — зсувається до найближчого вільного проміжку; нема жодного — ховається.
@@ -458,7 +464,7 @@ function layoutRulesPanel() {
         }
         topPx = Math.round(best);
     }
-    document.documentElement.style.setProperty('--rules-tab-top', topPx + 'px');
+    setRulesVar(tab, '--rules-tab-top', topPx + 'px');
     // Немає вільного проміжку (напр. відкрите повне меню на телефоні займає весь екран) — закладка ховається: стан видно на кнопці «Правила» в меню.
     if (tab) { tab.dataset.offscreen = fits.length ? '0' : '1'; updateRulesTab(); }
 }
