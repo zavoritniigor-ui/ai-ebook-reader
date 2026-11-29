@@ -33,6 +33,10 @@ Object.assign(I18N, {
     scanOcrFailed: { uk: 'Текст не розпізнано — PDF буде без нього.', en: 'Text was not recognised — the PDF will be without it.', fr: 'Texte non reconnu — le PDF sera sans texte.', ru: 'Текст не распознан — PDF будет без него.' },
     scanJpgOne: { uk: 'JPG · усі сторінки одним зображенням', en: 'JPG · all pages as one image', fr: 'JPG · toutes les pages en une image', ru: 'JPG · все страницы одним изображением' },
     scanGallery: { uk: '🖼 З галереї', en: '🖼 From gallery', fr: '🖼 Depuis la galerie', ru: '🖼 Из галереи' },
+    scanCameraSilent: { uk: 'Камера не відкрилася — браузерові не дано дозволу на камеру. Android: Налаштування → Додатки → Chrome → Дозволи → Камера → Дозволити; у Chrome: ⋮ → Налаштування → Налаштування сайтів → Камера. Поки що можна зняти камерою телефона й додати кнопкою «🖼 З галереї».',
+        en: 'The camera did not open — the browser has no camera permission. Android: Settings → Apps → Chrome → Permissions → Camera → Allow; in Chrome: ⋮ → Settings → Site settings → Camera. Meanwhile, take the photo with the camera app and add it with «🖼 From gallery».',
+        fr: 'L’appareil photo ne s’est pas ouvert — le navigateur n’a pas l’autorisation. Android : Paramètres → Applications → Chrome → Autorisations → Appareil photo → Autoriser ; dans Chrome : ⋮ → Paramètres → Paramètres des sites → Appareil photo. En attendant, prenez la photo avec l’appareil et ajoutez-la avec «🖼 Depuis la galerie».',
+        ru: 'Камера не открылась — у браузера нет разрешения на камеру. Android: Настройки → Приложения → Chrome → Разрешения → Камера → Разрешить; в Chrome: ⋮ → Настройки → Настройки сайтов → Камера. Пока можно снять камерой телефона и добавить кнопкой «🖼 Из галереи».' },
     scanEmpty: { uk: 'Зніміть сторінку або виберіть фото з галереї. Береться усе фото; рамку можна змінити, відкривши сторінку (✎).',
                  en: 'Take a photo of a page or pick photos from the gallery. The whole photo is used; open a page (✎) to change its frame.',
                  fr: 'Photographiez une page ou choisissez des photos dans la galerie. La photo entière est utilisée ; ouvrez une page (✎) pour changer son cadre.',
@@ -577,7 +581,7 @@ function buildScanner() {
     const camera = document.createElement('input'); camera.type = 'file'; camera.accept = 'image/*'; camera.setAttribute('capture', 'environment'); camera.id = 'scan-camera-input'; camera.hidden = true;
     const gallery = document.createElement('input'); gallery.type = 'file'; gallery.accept = 'image/*'; gallery.multiple = true; gallery.id = 'scan-gallery-input'; gallery.hidden = true;
     for (const input of [camera, gallery]) input.addEventListener('change', () => { const files = [...input.files]; input.value = ''; scanAddFiles(files, input === camera); });
-    const shoot = scanButton('scanCamera', () => camera.click(), 'btn-primary'); shoot.id = 'scan-shoot';
+    const shoot = scanButton('scanCamera', () => scanShoot(camera), 'btn-primary'); shoot.id = 'scan-shoot';
     add.append(shoot, scanButton('scanGallery', () => gallery.click()), camera, gallery);
     // Фото можна й перетягнути у вікно чи вставити (Ctrl+V) — усі одразу стають сторінками.
     modal.addEventListener('dragover', e => { if ([...(e.dataTransfer?.items || [])].some(i => i.kind === 'file')) { e.preventDefault(); modal.classList.add('scan-dropping'); } });
@@ -705,8 +709,41 @@ function buildScanner() {
     });
     applyI18n();
 }
+// «📷 Зняти» на Android відкриває камеру через сам браузер. Коли браузерові (Android) чи сайтові (Chrome) не дано дозволу на
+// камеру, натискання мовчки нічого не робить (власник, 2026-11-28: на планшеті «натискаю — не відбувається нічого», на
+// телефоні працює). Тож якщо за SCAN_CAMERA_WAIT сторінка не втратила фокус і не пішла у фон, а вибір не з'явився й не був
+// скасований, — камера не відкрилася: кажемо, де дати дозвіл, і що поки можна додати знімок з галереї. Що сталося —
+// у звіті 📋 (scanCameraReport).
+const SCAN_CAMERA_WAIT = 1500;
+const scanCameraState = { permission: 'unknown', lastTap: null };
+function scanCameraPolicy() {
+    const policy = document.permissionsPolicy || document.featurePolicy;
+    try { return policy && typeof policy.allowsFeature === 'function' ? policy.allowsFeature('camera') : null; } catch (e) { return null; }
+}
+function scanCameraPermission() {
+    try {
+        navigator.permissions?.query({ name: 'camera' }).then(s => { scanCameraState.permission = s.state; }, () => { scanCameraState.permission = 'unsupported'; });
+    } catch (e) { scanCameraState.permission = 'unsupported'; }
+}
+function scanShoot(camera) {
+    const tap = { at: new Date().toISOString(), opened: null }; scanCameraState.lastTap = tap;
+    const events = [[window, 'blur'], [document, 'visibilitychange'], [camera, 'change'], [camera, 'cancel']];
+    const away = () => { tap.opened = true; };
+    for (const [target, type] of events) target.addEventListener(type, away, { once: true });
+    camera.click();
+    setTimeout(() => {
+        for (const [target, type] of events) target.removeEventListener(type, away);
+        if (tap.opened) return;
+        tap.opened = false; scanCameraPermission();
+        if (scanIsOpen() && !scanState.busy) scanStatus(t('scanCameraSilent'));
+    }, SCAN_CAMERA_WAIT);
+}
+function scanCameraReport() {
+    return { permission: scanCameraState.permission, policyAllows: scanCameraPolicy(), lastTap: scanCameraState.lastTap };
+}
 function openScanner() {
     buildScanner();
+    scanCameraPermission();
     // Панель будується раз; поки людина сама не вибрала мову, вона йде за книжкою, відкритою зараз.
     scanEl('scan-ocr-lang').value = scanStored('reader_scan_ocr_lang', scanOcrLangDefault(), SCAN_OCR_LANGS);
     scanEl('scanner').classList.add('open');
