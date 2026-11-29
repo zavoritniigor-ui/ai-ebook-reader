@@ -193,8 +193,10 @@ function buildLibrary() {
         b.addEventListener('click', () => { if (src.value === value) return; src.value = value; src.dispatchEvent(new Event('change')); });
         chips.append(b);
     }
-    prevBtn.addEventListener('click', () => { chips.scrollBy({ left: -220, behavior: 'smooth' }); });
-    nextBtn.addEventListener('click', () => { chips.scrollBy({ left: 220, behavior: 'smooth' }); });
+    prevBtn.addEventListener('click', () => { libraryChipsSeen(); chips.scrollBy({ left: -220, behavior: 'smooth' }); });
+    nextBtn.addEventListener('click', () => { libraryChipsSeen(); chips.scrollBy({ left: 220, behavior: 'smooth' }); });
+    chips.addEventListener('wheel', libraryChipsSeen, { passive: true, once: true });
+    chips.addEventListener('touchmove', libraryChipsSeen, { passive: true, once: true });
     // Коліщатко мишки: горизонтальне прокручування стрічки на комп'ютері
     chips.addEventListener('wheel', (e) => {
         if (chips.scrollWidth <= chips.clientWidth) return;
@@ -331,6 +333,31 @@ function libraryChipsNavSync() {
     prev.disabled = chips.scrollLeft <= 2;
     next.disabled = chips.scrollLeft + chips.clientWidth >= chips.scrollWidth - 2;
 }
+// Що смуга бібліотек прокручується, ніхто не здогадувався: сірі стрілки майже не видно (власник, 2026-11-28). Тому, доки
+// людина сама не прокрутила смугу чи не натиснула стрілку, при кожному відкритті бібліотеки зелені стрілки двічі блимають,
+// а смуга сама проїжджає трохи вперед і повертається. Постійного автопрокручування немає: воно заважало б вибирати.
+const LIBRARY_CHIPS_SEEN = 'reader_lib_chips_seen';
+function libraryChipsSeen() {
+    try { localStorage.setItem(LIBRARY_CHIPS_SEEN, '1'); } catch (e) {}
+    for (const b of document.querySelectorAll('.library-chips-nav.hint')) b.classList.remove('hint');
+}
+function libraryChipsHint() {
+    let seen = false; try { seen = localStorage.getItem(LIBRARY_CHIPS_SEEN) === '1'; } catch (e) {}
+    const chips = libraryEl('library-chips');
+    if (seen || !chips || chips.scrollWidth <= chips.clientWidth + 2) return false;
+    const navs = [...document.querySelectorAll('.library-chips-nav')].filter(b => !b.hidden && !b.disabled);
+    for (const b of navs) { b.classList.remove('hint'); void b.offsetWidth; b.classList.add('hint'); }
+    setTimeout(() => navs.forEach(b => b.classList.remove('hint')), 3200);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+    const room = chips.scrollWidth - chips.clientWidth, d = Math.min(140, room);
+    const dir = chips.scrollLeft >= room - 2 ? -1 : 1;
+    setTimeout(() => {
+        if (!libraryEl('library-modal')?.classList.contains('open')) return;
+        chips.scrollBy({ left: dir * d, behavior: 'smooth' });
+        setTimeout(() => chips.scrollBy({ left: -dir * d, behavior: 'smooth' }), 900);
+    }, 500);
+    return true;
+}
 function libraryChipsSync() {
     for (const b of document.querySelectorAll('#library-chips .library-chip')) {
         const on = b.dataset.source === libraryState.source; b.classList.toggle('active', on); b.setAttribute('aria-selected', String(on));
@@ -351,7 +378,7 @@ function libraryChromeSync() {
     if (!toggle) return;
     toggle.hidden = src === 'shelf'; if (src === 'shelf') adv.hidden = true;
     libraryEl('library-years').hidden = !LIBRARY_YEARS[src];
-    libraryYearsNote(); libraryChipsSync();
+    libraryYearsNote(); libraryChipsSync(); libraryBatchSync(src === 'shelf');
     const prev = document.querySelector('.library-chips-nav.prev');
     const next = document.querySelector('.library-chips-nav.next');
     if (prev) { prev.title = t('libChipsPrev'); prev.setAttribute('aria-label', t('libChipsPrev')); }
@@ -381,7 +408,7 @@ function openLibrary(source = null) {
     }
     libraryEl('library-modal').classList.add('open');
     libraryEl('library-q').placeholder = t('libSearch'); libraryChromeSync();
-    requestAnimationFrame(() => { libraryChipsSync(); libraryChipsNavSync(); });
+    requestAnimationFrame(() => { libraryChipsSync(); libraryChipsNavSync(); libraryChipsHint(); });
     if (!libraryEl('library-list').children.length || libraryState.source === 'shelf') runLibrarySearch(1);
     libraryEl('library-q').focus({ preventScroll: true });
 }

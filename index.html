@@ -1720,8 +1720,12 @@
             .library-chips::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--accent-color) 35%, transparent); border-radius: 4px; }
             .library-chips::-webkit-scrollbar-thumb:hover { background: var(--accent-color); }
         }
-        .library-chips-nav { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; min-width: 30px; padding: 0; border-radius: 50%; background: var(--panel-bg); color: var(--text-color); border: 1px solid var(--border-color); box-shadow: 0 1px 4px rgba(0,0,0,0.12); cursor: pointer; flex-shrink: 0; transition: opacity 0.15s ease, transform 0.1s ease, background 0.15s ease; }
-        .library-chips-nav:hover:not(:disabled) { background: color-mix(in srgb, var(--accent-color) 15%, var(--panel-bg)); border-color: var(--accent-color); }
+        .library-chips-nav { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; min-width: 38px; padding: 0; border-radius: 50%; background: #d1f2df; color: #146c43; border: 1.5px solid #75c798; box-shadow: 0 1px 4px rgba(25,135,84,0.25); cursor: pointer; flex-shrink: 0; transition: opacity 0.15s ease, transform 0.1s ease, background 0.15s ease; }
+        .library-chips-nav svg { width: 20px; height: 20px; }
+        .library-chips-nav.hint { animation: library-chips-hint 1.4s ease-in-out 2; }
+        @keyframes library-chips-hint { 0%, 100% { box-shadow: 0 1px 4px rgba(25,135,84,0.25); background: #d1f2df; } 50% { box-shadow: 0 0 0 7px rgba(25,135,84,0.28); background: #a3e3bf; } }
+        @media (prefers-reduced-motion: reduce) { .library-chips-nav.hint { animation: none; background: #a3e3bf; } }
+        .library-chips-nav:hover:not(:disabled) { background: #a3e3bf; border-color: #198754; }
         .library-chips-nav:active:not(:disabled) { transform: scale(0.92); }
         .library-chips-nav:disabled { opacity: 0.25; cursor: default; pointer-events: none; }
         .library-chips-nav[hidden] { display: none; }
@@ -1740,7 +1744,8 @@
         .library-years-note { font-size: 12px; color: var(--text-muted); }
         #library-status { font-size: 13px; color: var(--text-muted); min-height: 1em; }
         #library-list { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-        #library-batch { flex-shrink: 0; min-height: 40px; margin: 8px 0; }
+        #library-batch { flex-shrink: 0; min-height: 44px; margin: 8px 0; font-weight: 700; }
+        #library-batch[hidden] { display: none; }
         #library-downloads { flex: 0 0 auto; max-height: 26vh; overflow-y: auto; overscroll-behavior: contain; }
         .library-download { padding: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-top: 1px solid var(--border-color); }
         .library-download strong { flex: 1 1 160px; overflow-wrap: anywhere; }
@@ -2677,8 +2682,8 @@
     <script src="js/formats.js?v=b80115b4ad03"></script>
     <script src="js/comics.js?v=16b6b9745a05"></script>
     <script src="js/onboarding.js?v=f891fd83c9f2"></script>
-    <script src="js/library-queue.js?v=3b86961dbe27"></script>
-    <script src="js/library.js?v=4e66e0a48c82"></script>
+    <script src="js/library-queue.js?v=d954903443fe"></script>
+    <script src="js/library.js?v=0582c45f87c5"></script>
     <script src="js/book-shelf.js?v=767155d1ee35"></script>
     <script src="js/saved-links.js?v=4b76a0f612d2"></script>
     <script src="js/ocr-client.js?v=f8cca08a352f"></script>
