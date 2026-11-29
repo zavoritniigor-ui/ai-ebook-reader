@@ -160,4 +160,10 @@ c.js("window.__ok=0; openBookFile(new File([Uint8Array.from(atob(%s), ch => ch.c
 c.wait("window.__ok===1 && state.format==='pdf' && pdfContinuousReady", timeout=30); time.sleep(1.2)
 if c.js("state.totalPages > 1"):
     check('6 PDF: the same bottom row', ROW)
+# 2026-11-28: an endless background animation on the blurred capsule repainted and re-blurred the page under it every
+# frame (main thread ~90% busy while idle, taps and page turns queued behind it). The capsule must stay still.
+check('7 the glass capsule under the row is not animated (no endless repaint of the blurred page)',
+      """(() => { const s = getComputedStyle(document.getElementById('page-arrows'), '::before');
+        return s.content !== 'none' && s.animationName === 'none'
+          && !document.getAnimations().some(a => a.effect && a.effect.getTiming().iterations === Infinity && a.playState === 'running'); })()""")
 print('ALL READING BOTTOM ROW CHECKS PASSED')
