@@ -331,6 +331,22 @@ c.js("""window.__fallback = null; (async () => { const RealWorker = window.Worke
 check('25c a browser that cannot start the new engine still gets the page read — by Tesseract, as before',
       "!!__fallback && __fallback.broken === true && __fallback.tess === 'fra' && /Bonjour/.test(__fallback.text) || JSON.stringify(__fallback)", timeout=180)
 
+# ---- «📷 Take photo» that silently does nothing (owner 2026-11-28: tablet without camera permission — tap, nothing happens)
+c.js("""window.__cam = null; (async () => { const input = document.getElementById('scan-camera-input'), real = input.click;
+  try { scanStatus('');
+    input.click = () => {};                                                  // the browser opens nothing
+    document.getElementById('scan-shoot').click(); await new Promise(r => setTimeout(r, SCAN_CAMERA_WAIT + 300));
+    const silent = document.getElementById('scan-status').textContent, report = JSON.parse(buildDiagnosticsReport()).scannerCamera;
+    scanStatus('');
+    input.click = () => window.dispatchEvent(new Event('blur'));             // the camera app takes over the screen
+    document.getElementById('scan-shoot').click(); await new Promise(r => setTimeout(r, SCAN_CAMERA_WAIT + 300));
+    window.__cam = { silent, report, opened: document.getElementById('scan-status').textContent, lastOpened: scanCameraReport().lastTap.opened };
+  } catch (e) { window.__cam = { error: String(e) }; } finally { input.click = real; scanStatus(''); } })(); 1""")
+check('26 when «📷 Take photo» opens no camera within 1.5 s, the scanner says where to allow the camera and to add the photo from the gallery; the 📋 report records it',
+      "!!__cam && __cam.silent === t('scanCameraSilent') && __cam.report && __cam.report.lastTap.opened === false && 'permission' in __cam.report && 'policyAllows' in __cam.report || JSON.stringify(__cam)", timeout=10)
+check('26b when the camera does open (the page loses focus), no message appears',
+      "__cam.opened === '' && __cam.lastOpened === true || JSON.stringify(__cam)")
+
 # ---- Escape / Back
 c.js("scanOpenEditor(scanState.pages[0]); 1"); time.sleep(1.0)
 check('13 Back (overlay stack) closes the editor first', "topOpenOverlay() === 'scanner' && (closeTopOverlay('scanner'), !scanState.edit && scanIsOpen())", timeout=2)
