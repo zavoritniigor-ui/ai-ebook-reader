@@ -90,6 +90,16 @@ if pdf:
 c.js("openLibrary(); 1"); time.sleep(1.5)
 check('11 the library window opens with no violation', "document.getElementById('library-modal').classList.contains('open') && __csp.length === 0 || JSON.stringify(__csp)")
 c.js("closeLibrary(); 1")
+# The scanner's on-device OCR (js/scan-ocr-worker.mjs): ONNX Runtime + PP-OCRv6 in a module Worker. PaddleOCR.js was not
+# usable here because its OpenCV.js evaluates strings as code; a violation inside the Worker is not reported to this
+# document, so the proof is that the new engine itself answered (no fallback to Tesseract) and read the page.
+c.js("""window.__pp = null; (async () => { const cv = document.createElement('canvas'); cv.width = 1600; cv.height = 300; const x = cv.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 1600, 300); x.fillStyle = '#000'; x.font = '44px serif'; x.fillText('Le cœur a ses raisons que la raison ne connaît point.', 40, 160);
+  const out = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92)); const page = { out, w: 1600, h: 300, ocr: null };
+  await scanOcrPage(page, 'fra'); await scanOcrStop();
+  window.__pp = { worked: scanPaddleWorked, broken: scanPaddleBroken, text: page.ocr.words.map(w => w.t).join(' ') }; })().catch(e => { window.__pp = { error: String(e) }; }); 1""")
+check('11b the scanner\'s PP-OCRv6 engine runs under the policy (module Worker, wasm, models from this origin) and reads a French line',
+      "!!__pp && __pp.worked === true && __pp.broken === false && /raisons/.test(__pp.text) && /connaît/.test(__pp.text) && __csp.length === 0 || JSON.stringify([__pp, __csp])", timeout=180)
 # the policy actually blocks injected inline code
 c.js("""(() => { const d = document.createElement('div'); d.innerHTML = '<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" onerror="window.__pwned=1" onload="window.__pwned=1">'; document.body.append(d);
   const s = document.createElement('script'); s.textContent = 'window.__pwned = 2'; document.body.append(s); return 1; })()"""); time.sleep(1)

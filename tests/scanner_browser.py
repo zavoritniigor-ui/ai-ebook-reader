@@ -253,7 +253,7 @@ check('20 the straightening reads only the sheet\'s box: the right half of a red
           return red === 0 && d[2] > 200 && cv.width === 0 || JSON.stringify({ red, w: cv.width, px: [...d.slice(0, 4)] }); })()""")
 c.js("""window.__ocr2 = null; (async () => { const keep = scanState.pages; const one = { ...keep[0], ocr: null };
   scanState.pages = [one, { ...keep[1], ocr: null }];
-  try { await scanOcrAll('fra'); window.__ocr2 = { worker: scanOcrWorker === null, done: scanState.pages.every(p => p.ocr && p.ocr.out === p.out) }; }
+  try { await scanOcrAll('fra'); window.__ocr2 = { worker: scanOcrWorker === null && scanPaddle === null, done: scanState.pages.every(p => p.ocr && p.ocr.out === p.out) }; }
   catch (e) { window.__ocr2 = { error: String(e) }; } finally { scanState.pages = keep; } })(); 1""")
 check('20b after recognising the pages for a PDF the recogniser is shut down (its WebAssembly memory only grows), every page keeps its text',
       "!!__ocr2 && __ocr2.worker === true && __ocr2.done === true || JSON.stringify(__ocr2)", timeout=180)
@@ -296,6 +296,40 @@ c.js("""window.__tilt = null; (async () => { try {
   } catch (e) { window.__tilt = { error: String(e) }; } })(); 1""")
 check('24 a page photographed at 3°: every word\'s text-layer band sits on the word and is not lines tall (it took the whole sloped line\'s box)',
       "!!__tilt && __tilt.words >= 20 && __tilt.bad.length === 0 || (__tilt && JSON.stringify(__tilt))", timeout=180)
+
+# ---- Which engine reads the page (2026-11-28: PP-OCRv6 for Latin scripts — taps hit the right word on photos 94 % vs 61 %)
+c.js("""window.__eng = null; (async () => { try {
+    const line = async (text, font) => { const cv = document.createElement('canvas'); cv.width = 1700; cv.height = 260; const x = cv.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, 1700, 260); x.fillStyle = '#000'; x.font = font; x.fillText(text, 40, 150);
+      return { out: await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92)), w: 1700, h: 260, ocr: null }; };
+    await scanOcrStop(); window.Tesseract = undefined; scanOcrScript = null;            // prove which engine answers
+    const fr = await line("Le cœur a ses raisons ; êtes-vous déjà allé à l'école ?", '46px serif');
+    await scanOcrPage(fr, 'fra');
+    const frText = fr.ocr.words.map(w => w.t).join(' '), frTess = !!window.Tesseract, worked = scanPaddleWorked;
+    const word = fr.ocr.words.find(w => /cœur/.test(w.t)), m = document.createElement('canvas').getContext('2d'); m.font = '46px serif';
+    const ex0 = 40 + m.measureText('Le ').width, ex1 = ex0 + m.measureText('cœur').width;
+    const uk = await line('Добрий день, як справи у школі?', '46px serif');
+    await scanOcrPage(uk, 'ukr');
+    const ukText = uk.ocr.words.map(w => w.t).join(' '), ukLang = scanOcrWorkerLang;
+    await scanOcrStop();
+    window.__eng = { frText, frTess, worked, word: word && [word.x0 - ex0, word.x1 - ex1, word.ly0, word.ly1].map(Math.round), ukText, ukLang };
+  } catch (e) { window.__eng = { error: String(e) }; } })(); 1""")
+check('25 a French page is read by PP-OCRv6 (Tesseract not even loaded), with its accents; «cœur» gets its own box on the line',
+      "!!__eng && !__eng.error && __eng.worked === true && __eng.frTess === false && ['cœur', 'êtes-vous', 'déjà', \"l'école\"].every(w => __eng.frText.includes(w)) && __eng.word && Math.abs(__eng.word[0]) <= 16 && Math.abs(__eng.word[1]) <= 16 && __eng.word[2] < 120 && __eng.word[3] > 150 || JSON.stringify(__eng)", timeout=180)
+check('25b a Ukrainian page stays with Tesseract\'s ukr model (PP-OCRv6 has no Cyrillic)',
+      "__eng.ukLang === 'ukr' && /Добрий/.test(__eng.ukText) && /школі/.test(__eng.ukText) || JSON.stringify(__eng)")
+c.js("""window.__fallback = null; (async () => { const RealWorker = window.Worker, keep = [scanPaddleBroken, scanPaddleWorked];
+  try { scanPaddleBroken = false; scanPaddleWorked = false; await scanOcrStop();
+    window.Worker = function (url, opts) { if (opts && opts.type === 'module') throw new TypeError('module workers unsupported'); return new RealWorker(url, opts); };
+    const cv = document.createElement('canvas'); cv.width = 1400; cv.height = 240; const x = cv.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 1400, 240); x.fillStyle = '#000'; x.font = '46px serif'; x.fillText('Bonjour tout le monde', 40, 140);
+    const page = { out: await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92)), w: 1400, h: 240, ocr: null };
+    await scanOcrPage(page, 'fra');
+    window.__fallback = { broken: scanPaddleBroken, tess: scanOcrWorkerLang, text: page.ocr.words.map(w => w.t).join(' ') };
+  } catch (e) { window.__fallback = { error: String(e) }; }
+  finally { window.Worker = RealWorker; await scanOcrStop(); [scanPaddleBroken, scanPaddleWorked] = keep; } })(); 1""")
+check('25c a browser that cannot start the new engine still gets the page read — by Tesseract, as before',
+      "!!__fallback && __fallback.broken === true && __fallback.tess === 'fra' && /Bonjour/.test(__fallback.text) || JSON.stringify(__fallback)", timeout=180)
 
 # ---- Escape / Back
 c.js("scanOpenEditor(scanState.pages[0]); 1"); time.sleep(1.0)

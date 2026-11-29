@@ -117,7 +117,8 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `book-shelf.js` | «My books»: opened books kept in IndexedDB, start-screen drum |
 | `saved-links.js` | «Мої книги → Посилання»: saved QR codes and exercise pages, open / back to the book page |
 | `ocr-client.js` | same-origin OCR jobs: serial original uploads, bounded PDF/JSON download, cancellation and job cleanup |
-| `scanner.js` | document scanner: editable full-photo frame, filters and layouts; local Tesseract or opt-in server PDF with light previews |
+| `scanner.js` | document scanner: editable full-photo frame, filters and layouts; on-device OCR (PP-OCRv6 for Latin scripts, Tesseract for Ukrainian and as fallback) or opt-in server PDF with light previews |
+| `scan-ocr-worker.mjs` | module Worker started by scanner.js: PP-OCRv6 tiny in ONNX Runtime Web (det → DB boxes → line crops → CTC with word boxes), no OpenCV; versioned by tools/version_app_shell.py |
 | `sync.js` | sync between devices by code |
 
 ## Server (`functions/api/`, Cloudflare Pages Functions)

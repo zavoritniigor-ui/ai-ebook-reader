@@ -403,9 +403,54 @@ function scanOcrLangDefault() {
     const map = { uk: 'ukr', fr: 'fra', en: 'eng', de: 'deu', es: 'spa' };
     return map[state.bookLangManual] || map[state.bookLangMeta] || 'fra';
 }
+// ---------- розпізнавання тексту (PP-OCRv6, на пристрої) ----------
+// Латинські мови читає PP-OCRv6 tiny (js/scan-ocr-worker.mjs, окремий модульний Worker): виміряно 2026-11-28 на 24
+// сторінках Complete French і Par Ici — дотик у правильне слово на фото 94 % проти 61 % у Tesseract, на рівному скані
+// 96 % проти 83 %; ціна — приблизно втричі довше на сторінку й одноразово ~10 МБ рушія та моделей. Кирилиці ця модель
+// не знає, тож українську, як і раніше, читає Tesseract; він же — запасний шлях, якщо новий рушій не запуститься
+// (старий браузер без модульних Worker чи WebAssembly SIMD).
+const SCAN_PADDLE_WORKER = 'js/scan-ocr-worker.mjs?v=c7158a220fb9', SCAN_PADDLE_LANGS = new Set(['fra', 'eng', 'deu', 'spa']);
+let scanPaddle = null, scanPaddleSeq = 0, scanPaddleBroken = false, scanPaddleWorked = false;
+function scanPaddleCall(message, transfer = []) {
+    if (!scanPaddle) {
+        const worker = new Worker(SCAN_PADDLE_WORKER, { type: 'module' }), pending = new Map();
+        const failAll = error => { for (const p of pending.values()) p.reject(error); pending.clear(); };
+        worker.onmessage = ({ data }) => {
+            const p = pending.get(data.id); if (!p) return;
+            pending.delete(data.id); data.ok ? p.resolve(data) : p.reject(new Error(data.error));
+        };
+        worker.onerror = e => { e.preventDefault?.(); failAll(new Error('ocr worker: ' + (e.message || 'failed'))); };
+        scanPaddle = { worker, pending, failAll };
+    }
+    const { worker, pending } = scanPaddle, id = ++scanPaddleSeq;
+    return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); worker.postMessage({ id, ...message }, transfer); });
+}
+function scanPaddleStop() {
+    const p = scanPaddle; scanPaddle = null;
+    if (p) { p.failAll(new Error('stopped')); p.worker.terminate(); }
+}
+// Ті самі слова, що й від Tesseract нижче: рамка слова з колонок CTC, ly0/ly1 — похила смуга рядка в точці слова.
+async function scanPaddlePage(page) {
+    const k = Math.min(1, SCAN_OCR_SIDE / Math.max(page.w, page.h));
+    const bitmap = k < 1 ? await createImageBitmap(page.out, { resizeWidth: Math.round(page.w * k), resizeHeight: Math.round(page.h * k), resizeQuality: 'high' })
+                         : await createImageBitmap(page.out);
+    const back = page.w / bitmap.width;
+    const { words } = await scanPaddleCall({ type: 'recognize', bitmap }, [bitmap]);
+    return words.map(w => ({ t: w.t, x0: w.x0 * back, y0: w.y0 * back, x1: w.x1 * back, y1: w.y1 * back, ly0: w.ly0 * back, ly1: w.ly1 * back }));
+}
 // Слова сторінки з рамками в пікселях page.out; висота кожного слова — висота його рядка (рівний текстовий шар).
 async function scanOcrPage(page, lang) {
     if (page.ocr && page.ocr.out === page.out && page.ocr.lang === lang) return;
+    if (SCAN_PADDLE_LANGS.has(lang) && !scanPaddleBroken) {
+        try { page.ocr = { out: page.out, lang, words: await scanPaddlePage(page) }; scanPaddleWorked = true; return; }
+        catch (e) {
+            // Рушій ні разу не запустився (немає модульних Worker, SIMD тощо) — далі все читає Tesseract. Якщо ж він уже
+            // працював, Tesseract підхоплює лише цю сторінку, а наступна знову піде через PP-OCRv6 (новий Worker).
+            console.warn('PP-OCRv6 failed, this page falls back to Tesseract:', e);
+            if (!scanPaddleWorked && e.message !== 'stopped') scanPaddleBroken = true;   // зупинка scanOcrStop — не поломка
+            scanPaddleStop();
+        }
+    }
     const worker = await scanOcrWorkerFor(lang);
     // Розпізнається зменшена копія (довша сторона до SCAN_OCR_SIDE, ~200 dpi для A4): текст читається так само, а на
     // телефоні це в кілька разів швидше й легше для пам'яті, ніж сторінка 3300 px. Рамки слів множаться назад.
@@ -447,6 +492,7 @@ function scanWordBands(line, words) {
 // SCAN_OCR_RECYCLE сторінок, а після останньої — закривається (наступний експорт підніме його знову за секунду-дві).
 const SCAN_OCR_RECYCLE = 8;
 async function scanOcrStop() {
+    scanPaddleStop();
     const worker = scanOcrWorker; scanOcrWorker = null; scanOcrWorkerLang = '';
     if (worker) { try { await worker.terminate(); } catch (e) {} }
 }
