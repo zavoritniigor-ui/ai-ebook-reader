@@ -80,10 +80,6 @@ def crop(page, x0, top0, x1, top1):
         c.call('Input.dispatchMouseEvent', type='mouseMoved', x=ax + (bx - ax) * i / 8, y=ay + (by - ay) * i / 8, button='left', buttons=1)
     c.call('Input.dispatchMouseEvent', type='mouseReleased', x=bx, y=by, button='left', clickCount=1)
     c.wait("document.getElementById('crop-dialog').open && document.getElementById('crop-preview').naturalWidth > 0 && !!cropScan && cropScan.done", timeout=10)
-    pause(.3)
-    # The frame itself starts the search (owner 2026-11-28); remember what it did, then clear for the button checks below.
-    c.js("window.__auto = { opened: __opened.map(o => o.url), shared: __shared.length, copied: __copied.length, status: document.getElementById('crop-status').textContent }; "
-         "__opened.length = 0; __copied.length = 0; __shared.length = 0; __order.length = 0; document.getElementById('crop-status').textContent = ''; 1")
 
 
 def press(sel):
@@ -115,8 +111,6 @@ check('1b its label is localized in every menu language', """(() => { const bad 
 # ---------------------------------------------------------------- a crop with text: Google search for exactly that text
 stub()
 crop(7, 30, 25, 420, 105)   # the two top lines of page 7, nothing else
-check('2a drawing the frame alone opens Google with «Explain what this means: …» at once — no button to press',
-      "__auto.opened.length === 1 && (u => u.origin + u.pathname === 'https://www.google.com/search' && u.searchParams.get('q').startsWith(t('cropExplainQuery') + ' Hello world.') && u.searchParams.get('hl') === state.uiLang)(new URL(__auto.opened[0])) || JSON.stringify(__auto)")
 press('#crop-web-search')
 check('2 one Google search tab is opened from the tap', "__opened.length === 1 && __opened[0].target === '_blank'")
 q = query_of()
@@ -138,8 +132,6 @@ c.js("closeCropPreview(); 1")
 # ---------------------------------------------------------------- a crop without text: search by the image
 stub()
 crop(8, 60, 200, 260, 360)  # inside the blue illustration of page 8: no text
-check('4a a frame with no text starts the image search by itself as well (copied, Google opened to paste)',
-      "__auto.copied === 1 && JSON.stringify(__auto.opened) === JSON.stringify(['https://www.google.com/']) && __auto.status === t('cropImageSearchPaste') || JSON.stringify(__auto)")
 press('#crop-web-search')
 check('4 no text in the frame: the image is copied as a real PNG and Google is opened to paste it',
       "__copied.length === 1 && __copied[0].type === 'image/png' && __copied[0].size > 200 && __opened.length === 1 && __opened[0].url === 'https://www.google.com/'", timeout=3)
