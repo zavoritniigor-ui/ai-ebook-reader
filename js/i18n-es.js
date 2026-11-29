@@ -148,7 +148,7 @@ const I18N_ES = {
     scanPdfLetter: 'PDF · Carta (EE. UU.)', scanPdfFit: 'PDF · tamaño de la foto', scanJpg: 'JPG (imágenes)', scanPng: 'PNG (imágenes)',
     scanPrint: 'Imprimir', scanShare: 'Compartir', scanSave: 'Guardar en el dispositivo', scanOpen: 'Abrir en el lector', scanClear: 'Borrar todo',
     scanPagesHead: 'Páginas', scanTapHint: 'Toca una página para recortarla, girarla, repetirla o moverla.', scanLook: 'Aspecto de las páginas', scanRotateAll: 'Girar',
-    scanFileHead: 'Archivo', scanSize: 'Tamaño del archivo', scanSizeSmall: 'Menor', scanSizeNormal: 'Normal', scanSizeBest: 'Máximo',
+    scanFileHead: 'Archivo', scanSize: 'Tamaño del archivo', scanSizeSmall: 'Menor', scanSizeNormal: 'Estándar', scanSizeBest: 'Máximo',
     scanSizeSmallHint: 'para correo y mensajería', scanSizeNormalHint: 'para imprimir', scanSizeBestHint: 'máximo detalle', scanSaveAs: 'Guardar {fmt}',
     scanMoreSave: 'Otras formas de guardar', scanOpenDesc: 'Traducción, lectura en voz alta, explicación de palabras', scanName: 'Nombre del archivo',
     scanNameDefault: 'Escaneo', scanMore: 'Más', scanBack: 'Volver a las páginas', scanPageOf: 'Página {n} de {total}', scanPrev: 'Página anterior',
