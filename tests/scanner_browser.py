@@ -333,17 +333,25 @@ check('25c a browser that cannot start the new engine still gets the page read �
 
 # ---- «📷 Take photo» that silently does nothing (owner 2026-11-28: tablet without camera permission — tap, nothing happens)
 c.js("""window.__cam = null; (async () => { const input = document.getElementById('scan-camera-input'), real = input.click;
-  try { scanStatus('');
+  const md = navigator.mediaDevices, realGum = md && md.getUserMedia; let asks = 0;
+  const shoot = async () => { scanStatus(''); document.getElementById('scan-shoot').click(); await new Promise(r => setTimeout(r, SCAN_CAMERA_WAIT + 300)); return document.getElementById('scan-status').textContent; };
+  try { scanCameraState.granted = false;
     input.click = () => {};                                                  // the browser opens nothing
-    document.getElementById('scan-shoot').click(); await new Promise(r => setTimeout(r, SCAN_CAMERA_WAIT + 300));
-    const silent = document.getElementById('scan-status').textContent, report = JSON.parse(buildDiagnosticsReport()).scannerCamera;
+    md.getUserMedia = async () => { asks++; throw new DOMException('denied', 'NotAllowedError'); };   // the person says no
+    const silent = await shoot(), report = JSON.parse(buildDiagnosticsReport()).scannerCamera;
+    md.getUserMedia = async () => { asks++; return { getTracks: () => [{ stop() {} }] }; };          // the person allows
+    const allowed = await shoot();
+    const again = await shoot();                                             // allowed, yet the camera still opens nothing
+    window.__ask = { allowed, again, asks };
     scanStatus('');
     input.click = () => window.dispatchEvent(new Event('blur'));             // the camera app takes over the screen
     document.getElementById('scan-shoot').click(); await new Promise(r => setTimeout(r, SCAN_CAMERA_WAIT + 300));
     window.__cam = { silent, report, opened: document.getElementById('scan-status').textContent, lastOpened: scanCameraReport().lastTap.opened };
-  } catch (e) { window.__cam = { error: String(e) }; } finally { input.click = real; scanStatus(''); } })(); 1""")
-check('26 when «📷 Take photo» opens no camera within 1.5 s, the scanner says where to allow the camera and to add the photo from the gallery; the 📋 report records it',
-      "!!__cam && __cam.silent === t('scanCameraSilent') && __cam.report && __cam.report.lastTap.opened === false && 'permission' in __cam.report && 'policyAllows' in __cam.report || JSON.stringify(__cam)", timeout=10)
+  } catch (e) { window.__cam = { error: String(e) }; } finally { input.click = real; if (md) md.getUserMedia = realGum; scanCameraState.granted = false; scanStatus(''); } })(); 1""")
+check('26 when «📷 Take photo» opens no camera within 1.5 s, the scanner asks for the camera; refused → it says where to allow it and to use the gallery; the 📋 report records it',
+      "!!__cam && __cam.silent === t('scanCameraSilent') && __cam.report && __cam.report.lastTap.opened === false && __cam.report.lastTap.asked === 'NotAllowedError' && 'permission' in __cam.report && 'policyAllows' in __cam.report || JSON.stringify(__cam)", timeout=15)
+check('26a allowed → «tap Take photo again»; still nothing after that → the explanation, without asking in circles',
+      "__ask.allowed === t('scanCameraAllowed') && __ask.again === t('scanCameraSilent') && __ask.asks === 2 || JSON.stringify(__ask)")
 check('26b when the camera does open (the page loses focus), no message appears',
       "__cam.opened === '' && __cam.lastOpened === true || JSON.stringify(__cam)")
 
