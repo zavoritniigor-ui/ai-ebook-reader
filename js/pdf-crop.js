@@ -136,6 +136,9 @@ function textRangeInRect(rect) {
 regionOverlay.addEventListener('pointercancel', () => { regionStart = null; regionBox.style.display = 'none'; });
 const cropDialog = document.getElementById('crop-dialog');
 Object.assign(I18N, {
+    // Додається перед текстом фрагмента в пошуку Google (власник, 2026-11-28): Google одразу пояснює, і мовою меню.
+    cropExplainQuery: { uk: 'Поясни, що це означає:', en: 'Explain what this means:', fr: 'Explique ce que cela signifie :', ru: 'Объясни, что это значит:',
+        zh: '请解释这是什么意思：', ko: '이것이 무슨 뜻인지 설명해 주세요:', hi: 'समझाइए कि इसका क्या अर्थ है:', ga: 'Mínigh cad is brí leis seo:', es: 'Explica qué significa esto:' },
     regionHintText: { uk: 'Обведіть фрагмент сторінки — текст у ньому виділиться', en: 'Draw around part of the page — its text gets selected', fr: 'Entourez une partie de la page — son texte sera sélectionné',
                       ru: 'Обведите фрагмент страницы — текст в нём выделится', es: 'Rodea una parte de la página: su texto quedará seleccionado' },
     regionNoText: { uk: 'У цій рамці немає тексту книги.', en: 'There is no book text inside this frame.', fr: 'Aucun texte du livre dans ce cadre.', ru: 'В этой рамке нет текста книги.', es: 'No hay texto del libro en este recuadro.' },
@@ -253,6 +256,13 @@ function openSearchTab(url) {
     if (tab) try { tab.opener = null; } catch (e) { /* cross-origin already: nothing to cut */ }
     return !!tab;
 }
+// Текст фрагмента шукається як прохання пояснити (власник, 2026-11-28: «щоб Google одразу пояснював, про що йде мова, і
+// видавав результат на тій мові, якій я очікую»): «Поясни, що це означає: …» мовою меню застосунку, і hl= — мова відповіді
+// Google. QR-код шукається як є (там пояснення не просили).
+function cropExplainUrl(text) {
+    const q = t('cropExplainQuery') + ' ' + webSearchQuery(text);
+    return 'https://www.google.com/search?q=' + encodeURIComponent(q) + '&hl=' + encodeURIComponent(state.uiLang || 'uk');
+}
 function searchCropOnWeb(text, blob, say, scan) {
     // The code is read when the preview opens; a tap that comes first waits for it (well inside the tap's activation).
     if (scan && !scan.done) { scan.promise.then(() => searchCropOnWeb(text, blob, say, scan)); return; }
@@ -264,7 +274,7 @@ function searchCropOnWeb(text, blob, say, scan) {
         return;
     }
     const query = webSearchQuery(text);
-    if (query) { if (!openSearchTab(webSearchUrl(query))) say(t('webSearchBlocked')); return; }
+    if (query) { if (!openSearchTab(cropExplainUrl(query))) say(t('webSearchBlocked')); return; }
     if (!blob) return;
     // A phone or tablet has no «paste an image» on google.com, but its share sheet has Google Lens («Search image»):
     // a touch screen goes there first (by the pointer, not the user agent — the owner's phone runs in desktop mode).
@@ -275,7 +285,10 @@ function searchCropOnWeb(text, blob, say, scan) {
     if (!canCopy || (touch && canShareImage)) {
         if (canShareImage) {
             say(t('cropImageSearchShare'));
-            navigator.share({ files }).catch(e => { if (e.name !== 'AbortError') say(`${t('shareFailed')} (${e.name})`); });
+            // Підпис іде разом із картинкою: застосунки, що приймають і текст (Gemini, ChatGPT…), одразу отримують прохання
+            // пояснити; Google Lens бере лише зображення.
+            const shared = { files, text: t('cropExplainQuery').replace(/\s*[:：]\s*$/, '') };
+            navigator.share(navigator.canShare(shared) ? shared : { files }).catch(e => { if (e.name !== 'AbortError') say(`${t('shareFailed')} (${e.name})`); });
             return;
         }
         say(t('cropImageSearchNoClipboard'));
@@ -293,8 +306,14 @@ document.getElementById('crop-web-search').onclick = () => {
     searchCropOnWeb(cropText, cropBlob, msg => { status.textContent = msg; }, cropScan);
 };
 // 🔎 у панелі «Запитай AI», поки там вкладено фрагмент: шукаємо його, а не попередній текст панелі.
+// Після відповіді фрагмент уже не вкладений, але панель досі про нього: 🔎 так само просить Google пояснити його текст.
+let askAnsweredCropText = '';
 registerAskWebSearchSource(() => {
-    if (!askAttachment) return false;
+    if (!askAttachment) {
+        if (!askAnsweredCropText || askSearchText !== askAnsweredCropText) return false;
+        if (!openSearchTab(cropExplainUrl(askAnsweredCropText))) showToast(t('webSearchBlocked'));
+        return true;
+    }
     searchCropOnWeb(askAttachment.text, askAttachment.blob, showToast, askAttachment.scan);
     return true;
 });
@@ -356,7 +375,7 @@ function sendAskAttachment(question) {
     stopDictation();
     els.askInput.value = '';
     askAttachment.sending = true;
-    if (askAttachment.text) askSearchText = askAttachment.text;   // 🔎 after the answer still searches this crop
+    if (askAttachment.text) askSearchText = askAnsweredCropText = askAttachment.text;   // 🔎 after the answer still searches this crop
     checkExerciseImage(askAttachment.dataUrl, question);
 }
 
