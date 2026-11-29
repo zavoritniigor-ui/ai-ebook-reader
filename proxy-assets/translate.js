@@ -85,7 +85,11 @@
 
     // ---------- 2–3. selection → translation ----------
     const TL_KEY = 'pp_target_lang';
-    const LANGS = [['uk', 'Українська'], ['en', 'English'], ['ru', 'Русский'], ['es', 'Español'], ['de', 'Deutsch'], ['pl', 'Polski']];
+    // The app's own translation languages (index.html #target-lang, owner 2026-11-28: «add the languages the app has»), plus
+    // Polish, which this bar offered before (a reader who chose it keeps it).
+    const LANGS = [['uk', 'Українська'], ['en', 'English'], ['fr', 'Français'], ['ru', 'Русский'], ['zh', '中文'], ['ko', '한국어'], ['hi', 'हिन्दी'],
+        ['ga', 'Gaeilge'], ['de', 'Deutsch'], ['es', 'Español'], ['fa', 'فارسی'], ['ar', 'العربية'], ['pl', 'Polski']];
+    const googleTl = tl => tl === 'zh' ? 'zh-CN' : tl;   // Google's code for Simplified Chinese
     const readTl = () => { try { return localStorage.getItem(TL_KEY) || 'uk'; } catch (e) { return 'uk'; } };
     const inFrame = window.top !== window;
     const clean = text => String(text || '').replace(/\s+/g, ' ').trim().slice(0, 400);
@@ -142,7 +146,7 @@
             } catch (e) { /* Google below */ }
         }
         const job = (async () => {
-            const url = `${TR_HOST}/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(text)}`;
+            const url = `${TR_HOST}/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(googleTl(tl))}&dt=t&q=${encodeURIComponent(text)}`;
             const res = await fetch(url);   // not wrapped: another site
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
@@ -554,7 +558,7 @@
         </style>
         <div class="box" role="dialog" aria-live="polite">
             <div class="top"><div class="src"></div><button class="icon speak" type="button" aria-label="Слухати">🔊</button><button class="icon close" type="button" aria-label="Закрити">✕</button></div>
-            <div class="tr"></div>
+            <div class="tr" dir="auto"></div>
             <div class="dict" hidden></div>
             <div class="row"><button class="sent" type="button">Речення ⤢</button><button class="auto" type="button" aria-pressed="true">Авто 🔊</button><select class="tl" aria-label="Мова перекладу">${LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select><span class="brand">AI E-book Reader</span></div>
         </div>`;
