@@ -7,8 +7,8 @@
  * Обробка на пристрої або явний вибір GPU-сервера. Нічого не зберігається між сеансами. Локальний PDF складає
  * scanBuildPdf, кілька JPG/PNG пакуються в ZIP (JSZip, уже є в застосунку). */
 Object.assign(I18N, {
-    scanEngine: { uk: 'Обробка', en: 'Processing', fr: 'Traitement', ru: 'Обработка', es: 'Procesamiento' },
-    scanDevice: { uk: 'На пристрої', en: 'On this device', fr: 'Sur l’appareil', ru: 'На устройстве', es: 'En este dispositivo' },
+    scanEngine: { uk: 'Де обробляти фото', en: 'Where to process photos', fr: 'Où traiter les photos', ru: 'Где обрабатывать фото', es: 'Dónde procesar las fotos' },
+    scanDevice: { uk: 'На цьому пристрої', en: 'On this device', fr: 'Sur cet appareil', ru: 'На этом устройстве', es: 'En este dispositivo' },
     scanServer: { uk: 'На OCR-сервері', en: 'On the OCR server', fr: 'Sur le serveur OCR', ru: 'На OCR-сервере', es: 'En el servidor OCR' },
     scanServerPrivacy: { uk: 'Оригінали вибраних фото надсилаються через HTTPS на OCR-сервер власника Reader лише після натискання дії. Сервер повертає PDF з текстом англійською та французькою.', en: 'Selected original photos are sent over HTTPS to the Reader owner’s OCR server only when you choose an export action. It returns a PDF with English and French text.', fr: 'Les photos originales sélectionnées sont envoyées en HTTPS au serveur OCR du propriétaire de Reader uniquement lors de l’export. Il renvoie un PDF avec le texte anglais et français.', ru: 'Оригиналы выбранных фото отправляются по HTTPS на OCR-сервер владельца Reader только при экспорте. Он возвращает PDF с английским и французским текстом.', es: 'Las fotos originales seleccionadas se envían por HTTPS al servidor OCR del propietario de Reader solo al exportar. Devuelve un PDF con texto inglés y francés.' },
     scanDewarp: { uk: 'Випрямляти вигин сторінки (експериментально)', en: 'Flatten page curvature (experimental)', fr: 'Aplatir la courbure (expérimental)', ru: 'Выпрямлять изгиб страницы (экспериментально)', es: 'Aplanar la curvatura (experimental)' },
@@ -23,29 +23,36 @@ Object.assign(I18N, {
                  ru: 'Фото страниц → PDF для печати, JPG или PNG', zh: '页面照片 → 可打印的 PDF、JPG 或 PNG', ko: '페이지 사진 → 인쇄용 PDF, JPG 또는 PNG',
                  hi: 'पृष्ठों की फ़ोटो → प्रिंट के लिए PDF, JPG या PNG', ga: 'Grianghraif leathanach → PDF le priontáil, JPG nó PNG' },
     wheelScan: { uk: 'Сканер', en: 'Scanner', fr: 'Scanner', ru: 'Сканер', zh: '扫描', ko: '스캐너', hi: 'स्कैनर', ga: 'Scanóir' },
-    scanTitle: { uk: 'Сканер документів', en: 'Document scanner', fr: 'Scanner de documents', ru: 'Сканер документов' },
-    scanCamera: { uk: 'Зняти сторінку', en: 'Take a photo', fr: 'Photographier', ru: 'Снять страницу' },
-    scanCameraNext: { uk: 'Сканувати далі', en: 'Keep scanning', fr: 'Continuer', ru: 'Сканировать дальше' },
-    scanAllFilter: { uk: 'Для всіх сторінок', en: 'For all pages', fr: 'Pour toutes les pages', ru: 'Для всех страниц' },
-    scanOcr: { uk: 'Розпізнати текст', en: 'Recognise text', fr: 'Reconnaître le texte', ru: 'Распознать текст' },
+    scanTitle: { uk: '📷 Сканер документів', en: '📷 Document scanner', fr: '📷 Scanner de documents', ru: '📷 Сканер документов' },
+    scanCamera: { uk: '📷 Зняти', en: '📷 Take photo', fr: '📷 Photographier', ru: '📷 Снять' },
+    scanCameraNext: { uk: '📷 Наступна сторінка', en: '📷 Next page', fr: '📷 Page suivante', ru: '📷 Следующая страница' },
+    scanAllFilter: { uk: 'Для всіх сторінок:', en: 'For all pages:', fr: 'Pour toutes les pages :', ru: 'Для всех страниц:' },
+    scanOcr: { uk: '🔤 Розпізнати текст — PDF стане клікабельним', en: '🔤 Recognise text — the PDF becomes clickable', fr: '🔤 Reconnaître le texte — le PDF devient cliquable', ru: '🔤 Распознать текст — PDF станет кликабельным' },
     scanOcrLang: { uk: 'Мова тексту', en: 'Text language', fr: 'Langue du texte', ru: 'Язык текста' },
     scanOcrBusy: { uk: 'Розпізнавання тексту {n} з {total}…', en: 'Recognising text {n} of {total}…', fr: 'Reconnaissance du texte {n} sur {total}…', ru: 'Распознавание текста {n} из {total}…' },
     scanOcrFailed: { uk: 'Текст не розпізнано — PDF буде без нього.', en: 'Text was not recognised — the PDF will be without it.', fr: 'Texte non reconnu — le PDF sera sans texte.', ru: 'Текст не распознан — PDF будет без него.' },
     scanJpgOne: { uk: 'JPG · усі сторінки одним зображенням', en: 'JPG · all pages as one image', fr: 'JPG · toutes les pages en une image', ru: 'JPG · все страницы одним изображением' },
-    scanGallery: { uk: 'Додати з галереї', en: 'Add from gallery', fr: 'Ajouter depuis la galerie', ru: 'Добавить из галереи' },
+    scanGallery: { uk: '🖼 З галереї', en: '🖼 From gallery', fr: '🖼 Depuis la galerie', ru: '🖼 Из галереи' },
     scanCameraAsking: { uk: 'Камера не відкрилася — прошу дозвіл на камеру…', en: 'The camera did not open — asking for camera permission…', fr: 'L’appareil photo ne s’est pas ouvert — demande d’autorisation…', ru: 'Камера не открылась — запрашиваю разрешение на камеру…' },
-    scanCameraAllowed: { uk: 'Камеру дозволено — натисніть «Зняти сторінку» ще раз.', en: 'Camera allowed — tap «Take a photo» again.', fr: 'Appareil photo autorisé — touchez «Photographier» à nouveau.', ru: 'Камера разрешена — нажмите «Снять страницу» ещё раз.' },
-    scanCameraSilent: { uk: 'Камера не відкрилася — браузерові не дано дозволу на камеру. Android: Налаштування → Додатки → Chrome → Дозволи → Камера → Дозволити; у Chrome: ⋮ → Налаштування → Налаштування сайтів → Камера. Поки що можна зняти камерою телефона й додати фото кнопкою «Додати з галереї».', en: 'The camera did not open — the browser has no camera permission. Android: Settings → Apps → Chrome → Permissions → Camera → Allow; in Chrome: ⋮ → Settings → Site settings → Camera. Meanwhile, take the photo with the camera app and add it with «Add from gallery».', fr: 'L’appareil photo ne s’est pas ouvert — le navigateur n’a pas l’autorisation. Android : Paramètres → Applications → Chrome → Autorisations → Appareil photo → Autoriser ; dans Chrome : ⋮ → Paramètres → Paramètres des sites → Appareil photo. En attendant, prenez la photo avec l’appareil et ajoutez-la avec «Ajouter depuis la galerie».', ru: 'Камера не открылась — у браузера нет разрешения на камеру. Android: Настройки → Приложения → Chrome → Разрешения → Камера → Разрешить; в Chrome: ⋮ → Настройки → Настройки сайтов → Камера. Пока можно снять камерой телефона и добавить фото кнопкой «Добавить из галереи».' },
-    scanEmpty: { uk: 'Зніміть сторінки камерою — краї аркуша можна підправити, а текст у PDF стане клікабельним.', en: 'Photograph the pages — you can adjust the sheet edges, and the PDF text becomes clickable.', fr: 'Photographiez les pages — les bords se règlent à la main et le texte du PDF devient cliquable.', ru: 'Снимите страницы камерой — края листа можно подправить, а текст в PDF станет кликабельным.' },
-    scanSelectAll: { uk: 'Вибрати всі', en: 'Select all', fr: 'Tout sélectionner', ru: 'Выбрать все' },
-    scanSelectNone: { uk: 'Зняти вибір', en: 'Clear selection', fr: 'Tout désélectionner', ru: 'Снять выбор' },
+    scanCameraAllowed: { uk: '✅ Камеру дозволено — натисніть «📷 Зняти» ще раз.', en: '✅ Camera allowed — tap «📷 Take photo» again.', fr: '✅ Appareil photo autorisé — touchez «📷 Photographier» à nouveau.', ru: '✅ Камера разрешена — нажмите «📷 Снять» ещё раз.' },
+    scanCameraSilent: { uk: 'Камера не відкрилася — браузерові не дано дозволу на камеру. Android: Налаштування → Додатки → Chrome → Дозволи → Камера → Дозволити; у Chrome: ⋮ → Налаштування → Налаштування сайтів → Камера. Поки що можна зняти камерою телефона й додати кнопкою «🖼 З галереї».',
+        en: 'The camera did not open — the browser has no camera permission. Android: Settings → Apps → Chrome → Permissions → Camera → Allow; in Chrome: ⋮ → Settings → Site settings → Camera. Meanwhile, take the photo with the camera app and add it with «🖼 From gallery».',
+        fr: 'L’appareil photo ne s’est pas ouvert — le navigateur n’a pas l’autorisation. Android : Paramètres → Applications → Chrome → Autorisations → Appareil photo → Autoriser ; dans Chrome : ⋮ → Paramètres → Paramètres des sites → Appareil photo. En attendant, prenez la photo avec l’appareil et ajoutez-la avec «🖼 Depuis la galerie».',
+        ru: 'Камера не открылась — у браузера нет разрешения на камеру. Android: Настройки → Приложения → Chrome → Разрешения → Камера → Разрешить; в Chrome: ⋮ → Настройки → Настройки сайтов → Камера. Пока можно снять камерой телефона и добавить кнопкой «🖼 Из галереи».' },
+    scanEmpty: { uk: 'Зніміть сторінку або виберіть фото з галереї. Береться усе фото; рамку можна змінити, відкривши сторінку (✎).',
+                 en: 'Take a photo of a page or pick photos from the gallery. The whole photo is used; open a page (✎) to change its frame.',
+                 fr: 'Photographiez une page ou choisissez des photos dans la galerie. La photo entière est utilisée ; ouvrez une page (✎) pour changer son cadre.',
+                 ru: 'Снимите страницу или выберите фото из галереи. Берётся всё фото; рамку можно изменить, открыв страницу (✎).' },
+    scanSelectAll: { uk: '☑ Вибрати всі', en: '☑ Select all', fr: '☑ Tout sélectionner', ru: '☑ Выбрать все' },
+    scanSelectNone: { uk: '☐ Зняти вибір', en: '☐ Clear selection', fr: '☐ Tout désélectionner', ru: '☐ Снять выбор' },
     scanSelected: { uk: 'Вибрано: {n} з {total}', en: 'Selected: {n} of {total}', fr: 'Sélection : {n} sur {total}', ru: 'Выбрано: {n} из {total}' },
     scanSelect: { uk: 'Вибрати сторінку', en: 'Select page', fr: 'Sélectionner la page', ru: 'Выбрать страницу' },
-    scanForSelected: { uk: 'Для вибраних', en: 'For selected', fr: 'Pour la sélection', ru: 'Для выбранных' },
-    scanDeleteSelected: { uk: 'Видалити', en: 'Delete', fr: 'Supprimer', ru: 'Удалить' },
+    scanForSelected: { uk: 'Для вибраних:', en: 'For selected:', fr: 'Pour la sélection :', ru: 'Для выбранных:' },
+    scanDeleteSelected: { uk: '🗑 Вибрані', en: '🗑 Selected', fr: '🗑 Sélection', ru: '🗑 Выбранные' },
     scanNup: { uk: 'Сторінок на аркуш', en: 'Pages per sheet', fr: 'Pages par feuille', ru: 'Страниц на лист' },
     scanNupN: { uk: '{n} на аркуш', en: '{n} per sheet', fr: '{n} par feuille', ru: '{n} на лист' },
-    scanPrivacy: { uk: 'Фото обробляються на пристрої й нікуди не надсилаються', en: 'Photos are processed on this device and are not sent anywhere', fr: 'Les photos sont traitées sur l’appareil et ne sont envoyées nulle part', ru: 'Фото обрабатываются на устройстве и никуда не отправляются' },
+    scanPrivacy: { uk: 'Фото обробляються на цьому пристрої й нікуди не надсилаються.', en: 'Photos are processed on this device and are not sent anywhere.',
+                   fr: 'Les photos sont traitées sur cet appareil et ne sont envoyées nulle part.', ru: 'Фото обрабатываются на этом устройстве и никуда не отправляются.' },
     scanProcessing: { uk: 'Обробка {n} з {total}…', en: 'Processing {n} of {total}…', fr: 'Traitement {n} sur {total}…', ru: 'Обработка {n} из {total}…' },
     scanPage: { uk: 'Сторінка {n}', en: 'Page {n}', fr: 'Page {n}', ru: 'Страница {n}' },
     scanPages: { uk: 'Сторінок: {n}', en: 'Pages: {n}', fr: 'Pages : {n}', ru: 'Страниц: {n}' },
@@ -63,17 +70,17 @@ Object.assign(I18N, {
     scanFilterDoc: { uk: 'Кольоровий', en: 'Colour', fr: 'Couleur', ru: 'Цветной' },
     scanFilterBw: { uk: 'Ч/Б', en: 'B/W', fr: 'N/B', ru: 'Ч/Б' },
     scanFilterGray: { uk: 'Сірий', en: 'Grey', fr: 'Gris', ru: 'Серый' },
-    scanFormat: { uk: 'Формат', en: 'Format', fr: 'Format', ru: 'Формат' },
+    scanFormat: { uk: 'Формат файлу', en: 'File format', fr: 'Format du fichier', ru: 'Формат файла' },
     scanPdfA4: { uk: 'PDF · A4', en: 'PDF · A4', fr: 'PDF · A4', ru: 'PDF · A4' },
     scanPdfLetter: { uk: 'PDF · Letter (США)', en: 'PDF · Letter (US)', fr: 'PDF · Letter (US)', ru: 'PDF · Letter (США)' },
     scanPdfFit: { uk: 'PDF · за розміром фото', en: 'PDF · photo size', fr: 'PDF · taille de la photo', ru: 'PDF · по размеру фото' },
     scanJpg: { uk: 'JPG (картинки)', en: 'JPG (images)', fr: 'JPG (images)', ru: 'JPG (картинки)' },
     scanPng: { uk: 'PNG (картинки)', en: 'PNG (images)', fr: 'PNG (images)', ru: 'PNG (картинки)' },
-    scanPrint: { uk: 'Друк', en: 'Print', fr: 'Imprimer', ru: 'Печать' },
-    scanShare: { uk: 'Поділитися', en: 'Share', fr: 'Partager', ru: 'Поделиться' },
-    scanSave: { uk: 'Зберегти на пристрій', en: 'Save to device', fr: 'Enregistrer sur l’appareil', ru: 'Сохранить на устройство' },
-    scanOpen: { uk: 'Відкрити в читалці', en: 'Open in the reader', fr: 'Ouvrir dans la liseuse', ru: 'Открыть в читалке' },
-    scanClear: { uk: 'Очистити все', en: 'Clear all', fr: 'Tout effacer', ru: 'Очистить всё' },
+    scanPrint: { uk: '🖨 Друк', en: '🖨 Print', fr: '🖨 Imprimer', ru: '🖨 Печать' },
+    scanShare: { uk: '📤 Поділитися', en: '📤 Share', fr: '📤 Partager', ru: '📤 Поделиться' },
+    scanSave: { uk: '⬇ Зберегти', en: '⬇ Save', fr: '⬇ Enregistrer', ru: '⬇ Сохранить' },
+    scanOpen: { uk: '📖 Відкрити в читалці', en: '📖 Open in the reader', fr: '📖 Ouvrir dans la liseuse', ru: '📖 Открыть в читалке' },
+    scanClear: { uk: 'Очистити', en: 'Clear', fr: 'Effacer', ru: 'Очистить' },
     scanClearSure: { uk: 'Ще раз — і все зникне', en: 'Tap again to clear all', fr: 'Encore une fois pour tout effacer', ru: 'Ещё раз — и всё исчезнет' },
     scanSaved: { uk: 'Збережено.', en: 'Saved.', fr: 'Enregistré.', ru: 'Сохранено.' },
     scanSavedDownloads: { uk: 'Збережено в «Завантаження».', en: 'Saved to Downloads.', fr: 'Enregistré dans Téléchargements.', ru: 'Сохранено в «Загрузки».' },
@@ -87,39 +94,7 @@ Object.assign(I18N, {
                   en: 'The photo «{name}» did not fit in the phone\'s memory even reduced. Add it on its own, or close other tabs and apps.',
                   fr: 'La photo « {name} » n’a pas tenu dans la mémoire du téléphone, même réduite. Ajoutez-la seule ou fermez d’autres onglets et applis.',
                   ru: 'Фото «{name}» не поместилось в память телефона даже уменьшенным. Добавьте его отдельно или закройте другие вкладки и приложения.' },
-    scanFailed: { uk: 'Не вдалося створити файл. Спробуйте ще раз.', en: 'Could not create the file. Try again.', fr: 'Impossible de créer le fichier. Réessayez.', ru: 'Не удалось создать файл. Попробуйте ещё раз.' },
-    scanEmptyTitle: { uk: 'Відскануйте документ', en: 'Scan a document', fr: 'Numérisez un document', ru: 'Отсканируйте документ' },
-    scanTipText: { uk: 'Уже маєте фото документів? Зробіть із них скан.', en: 'Already have photos of documents? Turn them into a scan.', fr: 'Vous avez déjà des photos de documents ? Faites-en un scan.', ru: 'Уже есть фото документов? Сделайте из них скан.' },
-    scanTipAction: { uk: 'Імпортувати з галереї →', en: 'Import from gallery →', fr: 'Importer depuis la galerie →', ru: 'Импортировать из галереи →' },
-    scanPagesHead: { uk: 'Сторінки', en: 'Pages', fr: 'Pages', ru: 'Страницы' },
-    scanTapHint: { uk: 'Торкніться сторінки, щоб обрізати, повернути, перезняти чи змінити порядок.', en: 'Tap a page to crop, rotate, retake or reorder it.', fr: 'Touchez une page pour la recadrer, la pivoter, la reprendre ou la déplacer.', ru: 'Коснитесь страницы, чтобы обрезать, повернуть, переснять или переставить её.' },
-    scanLook: { uk: 'Вигляд сторінок', en: 'Page look', fr: 'Aspect des pages', ru: 'Вид страниц' },
-    scanRotateAll: { uk: 'Повернути', en: 'Rotate', fr: 'Pivoter', ru: 'Повернуть' },
-    scanFileHead: { uk: 'Файл', en: 'File', fr: 'Fichier', ru: 'Файл' },
-    scanOcrDesc: { uk: 'У PDF можна шукати й копіювати', en: 'Search and copy text in the PDF', fr: 'Rechercher et copier le texte du PDF', ru: 'В PDF можно искать и копировать' },
-    scanSize: { uk: 'Розмір файлу', en: 'File size', fr: 'Taille du fichier', ru: 'Размер файла' },
-    scanSizeSmall: { uk: 'Менший', en: 'Smaller', fr: 'Réduite', ru: 'Меньше' },
-    scanSizeNormal: { uk: 'Звичайний', en: 'Normal', fr: 'Normale', ru: 'Обычный' },
-    scanSizeBest: { uk: 'Найкращий', en: 'Best', fr: 'Maximale', ru: 'Лучший' },
-    scanSizeSmallHint: { uk: 'для пошти й месенджерів', en: 'for email and messengers', fr: 'pour e-mail et messageries', ru: 'для почты и мессенджеров' },
-    scanSizeNormalHint: { uk: 'для друку', en: 'for printing', fr: 'pour l’impression', ru: 'для печати' },
-    scanSizeBestHint: { uk: 'максимум деталей', en: 'most detail', fr: 'détails maximum', ru: 'максимум деталей' },
-    scanSaveAs: { uk: 'Зберегти {fmt}', en: 'Save {fmt}', fr: 'Enregistrer {fmt}', ru: 'Сохранить {fmt}' },
-    scanMoreSave: { uk: 'Інші способи зберегти', en: 'More ways to save', fr: 'Autres façons d’enregistrer', ru: 'Другие способы сохранить' },
-    scanOpenDesc: { uk: 'Переклад, озвучення, пояснення слів', en: 'Translation, read-aloud, word explanations', fr: 'Traduction, lecture à voix haute, explications', ru: 'Перевод, озвучка, объяснения слов' },
-    scanName: { uk: 'Назва файлу', en: 'File name', fr: 'Nom du fichier', ru: 'Название файла' },
-    scanNameDefault: { uk: 'Скан', en: 'Scan', fr: 'Scan', ru: 'Скан' },
-    scanMore: { uk: 'Ще', en: 'More', fr: 'Plus', ru: 'Ещё' },
-    scanBack: { uk: 'Назад до сторінок', en: 'Back to pages', fr: 'Retour aux pages', ru: 'Назад к страницам' },
-    scanPageOf: { uk: 'Сторінка {n} з {total}', en: 'Page {n} of {total}', fr: 'Page {n} sur {total}', ru: 'Страница {n} из {total}' },
-    scanPrev: { uk: 'Попередня сторінка', en: 'Previous page', fr: 'Page précédente', ru: 'Предыдущая страница' },
-    scanNext: { uk: 'Наступна сторінка', en: 'Next page', fr: 'Page suivante', ru: 'Следующая страница' },
-    scanMakePage: { uk: 'Зробити сторінкою {n}', en: 'Make it page {n}', fr: 'En faire la page {n}', ru: 'Сделать страницей {n}' },
-    scanCrop: { uk: 'Обрізати', en: 'Crop', fr: 'Recadrer', ru: 'Обрезать' },
-    scanRotate: { uk: 'Повернути', en: 'Rotate', fr: 'Pivoter', ru: 'Повернуть' },
-    scanRetake: { uk: 'Перезняти', en: 'Retake', fr: 'Reprendre', ru: 'Переснять' },
-    scanLeft: { uk: 'Ліворуч', en: 'Left', fr: 'Gauche', ru: 'Влево' },
-    scanRight: { uk: 'Праворуч', en: 'Right', fr: 'Droite', ru: 'Вправо' },
+    scanFailed: { uk: 'Не вдалося створити файл. Спробуйте ще раз.', en: 'Could not create the file. Try again.', fr: 'Impossible de créer le fichier. Réessayez.', ru: 'Не удалось создать файл. Попробуйте ещё раз.' }
 });
 
 // Фото зменшується до SCAN_WORK_SIDE перед обробкою (аркуш на фото 12 МП лишається ~250 dpi для A4), готова сторінка —
@@ -136,8 +111,7 @@ const SCAN_RETRY_SIDE = 2000;   // друга спроба для фото, як
 const SCAN_FILTERS = [['doc', 'scanFilterDoc'], ['bw', 'scanFilterBw'], ['gray', 'scanFilterGray'], ['orig', 'scanFilterOrig']];
 const SCAN_FORMATS = [['pdf-a4', 'scanPdfA4'], ['pdf-letter', 'scanPdfLetter'], ['pdf-fit', 'scanPdfFit'], ['jpg', 'scanJpg'], ['jpg-one', 'scanJpgOne'], ['png', 'scanPng']];
 // Сторінка: { file, corners: [[x,y]×4] частки фото (ЛВ, ПВ, ПН, ЛН), rotation (0/90/180/270), filter, out: JPEG Blob, w, h, thumb: blob-URL }.
-// view — сторінка, відкрита великою (її готове зображення показується за viewUrl); retake — сторінка, яку знімають наново.
-const scanState = { pages: [], busy: false, edit: null, nextId: 1, controller: null, view: null, viewUrl: null, viewOut: null, retake: null };
+const scanState = { pages: [], busy: false, edit: null, nextId: 1, controller: null };
 function scanEl(id) { return document.getElementById(id); }
 function scanUsesServer() { return scanEl('scan-engine')?.value === 'server'; }
 function scanWorkSide() { return scanUsesServer() ? 1000 : SCAN_WORK_SIDE; }
@@ -542,7 +516,8 @@ async function scanOcrAll(lang, pages = scanState.pages) {
 
 // ---------- файли ----------
 function scanBaseName() {
-    return scanSafeName(scanEl('scan-name')?.value) || scanSafeName(scanDefaultName()) || 'scan';
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    return `scan-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
 }
 async function scanPageImage(page, type) {
     if (type === 'image/jpeg') return page.out;
@@ -569,34 +544,8 @@ async function scanStitch(pages) {
     try { return await scanBlob(canvas, 'image/jpeg', 0.88); } finally { canvas.width = 0; }
 }
 // Файл у вибраному форматі: PDF — один файл; JPG/PNG — одна сторінка як є, кілька — ZIP; «одним зображенням» — склеєні.
-// «Розмір файлу»: «Звичайний» — сторінки як є; «Менший» — довша сторона до SCAN_SMALL_SIDE і сильніше стиснення (пошта,
-// месенджери); «Найкращий» — сторінка наново з оригіналу фото з мінімальним стисненням. Сторінки не змінюються — файл
-// отримує копії; розпізнаний текст переходить на копію, рамки слів масштабуються під її розмір.
-const SCAN_SMALL_SIDE = 1600;
-async function scanSizedPages(pages, size) {
-    if (size !== 'small' && size !== 'best') return pages;
-    const out = [];
-    for (const p of pages) {
-        let blob, w, h;
-        if (size === 'best') {
-            const canvas = await scanLoad(p.file, scanWorkSide());
-            const img = scanRotate(scanFilter(scanWarp(canvas, p.corners, true), p.filter), p.rotation);
-            try { blob = await scanBlob(img, 'image/jpeg', 0.95); w = img.width; h = img.height; } finally { img.width = 0; canvas.width = 0; }
-        } else {
-            const k = Math.min(1, SCAN_SMALL_SIDE / Math.max(p.w, p.h)), bitmap = await createImageBitmap(p.out), canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.round(p.w * k)); canvas.height = Math.max(1, Math.round(p.h * k));
-            const ctx = canvas.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
-            try { blob = await scanBlob(canvas, 'image/jpeg', p.filter === 'bw' ? 0.6 : 0.62); w = canvas.width; h = canvas.height; } finally { canvas.width = 0; }
-        }
-        const r = w / p.w, sc = wd => ({ t: wd.t, x0: wd.x0 * r, y0: wd.y0 * r, x1: wd.x1 * r, y1: wd.y1 * r, ly0: wd.ly0 * r, ly1: wd.ly1 * r });
-        const ocr = p.ocr && p.ocr.out === p.out ? { lang: p.ocr.lang, out: blob, words: p.ocr.words.map(sc) } : null;
-        out.push({ ...p, out: blob, w, h, ocr });
-    }
-    return out;
-}
 async function scanMakeFile(format, pages = scanState.pages, nup = 1) {
     const base = scanBaseName();
-    pages = await scanSizedPages(pages, scanSize());
     if (format.startsWith('pdf')) return new File([await scanBuildPdf(pages, format.slice(4), nup)], base + '.pdf', { type: 'application/pdf' });
     if (format === 'jpg-one') return new File([pages.length === 1 ? pages[0].out : await scanStitch(pages)], base + '.jpg', { type: 'image/jpeg' });
     const [type, ext] = format === 'png' ? ['image/png', 'png'] : ['image/jpeg', 'jpg'];
@@ -607,294 +556,35 @@ async function scanMakeFile(format, pages = scanState.pages, nup = 1) {
 }
 
 // ---------- вікно ----------
-function scanStatus(text) {
-    const s = scanEl('scan-status'); if (!s) return;
-    s.textContent = text || '';
-    s.classList.toggle('busy', !!text && scanState.busy);   // поки йде обробка — крутилка біля напису
-}
-// Іконки вікна — тонкі лінії 24×24, як у меню застосунку (замість емодзі). Будуються з опису, без innerHTML.
-const SCAN_ICONS = {
-    close: [['path', { d: 'M6 6l12 12M18 6L6 18' }]],
-    more: [['path', { d: 'M12 5h.01M12 12h.01M12 19h.01', 'stroke-width': '3.2' }]],
-    scan: [['path', { d: 'M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M4 12h16' }]],
-    pencil: [['path', { d: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4' }]],
-    camera: [['path', { d: 'M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z' }], ['circle', { cx: '12', cy: '13.5', r: '3.5' }]],
-    retake: [['path', { d: 'M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM9.5 13.5a2.5 2.5 0 1 0 1-2M10.5 9.8v1.8h1.8' }]],
-    image: [['rect', { x: '3', y: '4', width: '18', height: '16', rx: '2' }], ['circle', { cx: '9', cy: '10', r: '1.6' }], ['path', { d: 'M21 16l-5-5-9 9' }]],
-    rotl: [['path', { d: 'M4 4v6h6M4.6 15a8 8 0 1 0 1.9-8.3L4 10' }]],
-    rotr: [['path', { d: 'M20 4v6h-6M19.4 15a8 8 0 1 1-1.9-8.3L20 10' }]],
-    file: [['path', { d: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5' }]],
-    grid: [['rect', { x: '4', y: '4', width: '7', height: '7', rx: '1.5' }], ['rect', { x: '13', y: '4', width: '7', height: '7', rx: '1.5' }], ['rect', { x: '4', y: '13', width: '7', height: '7', rx: '1.5' }], ['rect', { x: '13', y: '13', width: '7', height: '7', rx: '1.5' }]],
-    size: [['path', { d: 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7' }]],
-    text: [['path', { d: 'M5 7V5h14v2M12 5v14M9 19h6' }]],
-    globe: [['circle', { cx: '12', cy: '12', r: '9' }], ['path', { d: 'M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18' }]],
-    phone: [['rect', { x: '7', y: '2.5', width: '10', height: '19', rx: '2.5' }], ['path', { d: 'M11 18h2' }]],
-    curve: [['path', { d: 'M4 18c4-1 6-4 8-8s4-6 8-6M4 6h4M16 18h4' }]],
-    lock: [['rect', { x: '5', y: '11', width: '14', height: '10', rx: '2' }], ['path', { d: 'M8 11V8a4 4 0 0 1 8 0v3' }]],
-    chevR: [['path', { d: 'M9 6l6 6-6 6' }]],
-    chevL: [['path', { d: 'M15 6l-6 6 6 6' }]],
-    chevU: [['path', { d: 'M6 15l6-6 6 6' }]],
-    back: [['path', { d: 'M19 12H5M11 6l-6 6 6 6' }]],
-    fwd: [['path', { d: 'M5 12h14M13 6l6 6-6 6' }]],
-    crop: [['path', { d: 'M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2' }]],
-    trash: [['path', { d: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3' }]],
-    full: [['path', { d: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5' }]],
-    download: [['path', { d: 'M12 4v11M7 10l5 5 5-5M5 20h14' }]],
-    share: [['path', { d: 'M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7' }]],
-    print: [['path', { d: 'M7 9V4h10v5M7 14h10v6H7z' }], ['rect', { x: '3', y: '9', width: '18', height: '8', rx: '2' }]],
-    book: [['path', { d: 'M3 5.5A1.5 1.5 0 0 1 4.5 4H10a2 2 0 0 1 2 2v14a1.5 1.5 0 0 0-1.5-1.5h-6A1.5 1.5 0 0 1 3 17zM21 5.5A1.5 1.5 0 0 0 19.5 4H14a2 2 0 0 0-2 2v14a1.5 1.5 0 0 1 1.5-1.5h6a1.5 1.5 0 0 0 1.5-1.5z' }]]
-};
-function scanIcon(name) {
-    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
-    for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: 'scan-ic' })) svg.setAttribute(k, v);
-    for (const [tag, attrs] of SCAN_ICONS[name]) { const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); svg.append(el); }
-    return svg;
-}
-// Невеликий конструктор розмітки: scanNode('button', { class, id, i18n, text, onclick, ...атрибути }, ...діти).
-function scanNode(tag, props = {}, ...kids) {
-    const el = document.createElement(tag);
-    for (const [k, v] of Object.entries(props)) {
-        if (v === undefined || v === null || v === false) continue;
-        if (k === 'class') el.className = v;
-        else if (k === 'text') el.textContent = v;
-        else if (k === 'i18n') { el.dataset.i18n = v; el.textContent = t(v); }
-        else if (k === 'hidden') el.hidden = true;
-        else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
-        else el.setAttribute(k, v === true ? '' : v);
-    }
-    el.append(...kids.filter(Boolean));
-    return el;
-}
-const scanLabel = key => scanNode('span', { i18n: key });
-// Кнопка з іконкою без напису: підказка й назва для читачів екрана — з перекладу.
-function scanIconBtn(icon, key, onClick, props = {}) {
-    return scanNode('button', { type: 'button', class: 'scan-ibtn', 'data-i18n-title': key, 'data-i18n-aria': key, title: t(key), 'aria-label': t(key), onclick: onClick, ...props }, scanIcon(icon));
-}
+function scanStatus(text) { const s = scanEl('scan-status'); if (s) s.textContent = text || ''; }
 function scanButton(label, onClick, cls = '') {
-    return scanNode('button', { type: 'button', class: cls || null, i18n: label, onclick: onClick });
-}
-// Рядок налаштувань: кольорова іконка, назва, значення праворуч. Сам <select> прозорий і накриває весь рядок, тож дотик будь-де
-// відкриває звичайний список вибору телефона; видно лише його поточне значення (scanSyncRowValues).
-function scanSelectRow(rowId, icon, hue, labelKey, select) {
-    select.classList.add('scan-row-select');
-    return scanNode('label', { class: 'scan-item scan-hue-' + hue, id: rowId },
-        scanNode('span', { class: 'scan-tile' }, scanIcon(icon)), scanNode('span', { class: 'scan-item-label', i18n: labelKey }),
-        scanNode('span', { class: 'scan-item-value' }), scanIcon('chevR'), select);
-}
-function scanSwitchRow(rowId, icon, hue, labelKey, descKey, input) {
-    input.type = 'checkbox'; input.className = 'scan-switch'; input.setAttribute('role', 'switch');
-    return scanNode('label', { class: 'scan-item scan-hue-' + hue, id: rowId },
-        scanNode('span', { class: 'scan-tile' }, scanIcon(icon)),
-        scanNode('span', { class: 'scan-item-text' }, scanNode('span', { class: 'scan-item-label', i18n: labelKey }), descKey ? scanNode('span', { class: 'scan-item-desc', i18n: descKey }) : null),
-        input);
-}
-function scanSyncRowValues() {
-    for (const sel of document.querySelectorAll('#scanner .scan-row-select')) {
-        const value = sel.closest('.scan-item')?.querySelector('.scan-item-value');
-        if (value) value.textContent = sel.selectedOptions[0]?.textContent || '';
-        sel.closest('.scan-item').hidden = sel.hidden;
-    }
-}
-// Як вигляд виглядає — маленький аркуш у кольорах фільтра поруч із назвою.
-const scanSwatch = filter => scanNode('span', { class: 'scan-sw', 'data-filter': filter, 'aria-hidden': 'true' }, scanNode('i'), scanNode('i'), scanNode('i'), scanNode('i'));
-const SCAN_FILTER_ORDER = ['orig', 'doc', 'bw', 'gray'];
-const SCAN_SIZES = [['small', 'scanSizeSmall', 'scanSizeSmallHint'], ['normal', 'scanSizeNormal', 'scanSizeNormalHint'], ['best', 'scanSizeBest', 'scanSizeBestHint']];
-function scanSize() { return scanStored('reader_scan_size', 'normal', SCAN_SIZES); }
-function scanSyncSize() {
-    const size = scanSize(), hint = scanEl('scan-size-hint');
-    for (const b of document.querySelectorAll('#scanner .scan-size')) { const on = b.dataset.size === size; b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on)); }
-    if (hint) { hint.dataset.i18n = SCAN_SIZES.find(s => s[0] === size)[2]; hint.textContent = t(hint.dataset.i18n); }
+    const b = document.createElement('button'); b.type = 'button'; if (cls) b.className = cls;
+    b.dataset.i18n = label; b.textContent = t(label); b.addEventListener('click', onClick); return b;
 }
 function buildScanner() {
     if (scanEl('scanner')) return;
-    const modal = scanNode('div', { id: 'scanner', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'scan-title' });
-    const box = scanNode('div', { class: 'scan-box' });
-    const camera = scanNode('input', { type: 'file', accept: 'image/*', capture: 'environment', id: 'scan-camera-input', hidden: true });
-    const gallery = scanNode('input', { type: 'file', accept: 'image/*', multiple: true, id: 'scan-gallery-input', hidden: true });
-    for (const input of [camera, gallery]) input.addEventListener('change', () => {
-        const files = [...input.files], retake = input === camera ? scanState.retake : null;
-        input.value = ''; scanState.retake = null;
-        scanAddFiles(files, input === camera, retake);
-    });
-    const pickGallery = () => gallery.click();
-
-    // ---- верх: закрити, назва файлу (її можна змінити), скільки сторінок і в якому форматі, меню «Ще»
-    const name = scanNode('input', { id: 'scan-name', class: 'scan-name', type: 'text', maxlength: '80', autocomplete: 'off', spellcheck: 'false', 'data-i18n-aria': 'scanName', 'aria-label': t('scanName') });
-    name.addEventListener('input', scanSyncHeader);
-    name.addEventListener('keydown', e => { if (e.key === 'Enter') name.blur(); });
-    const menu = scanNode('div', { class: 'scan-menu', id: 'scan-menu', role: 'menu', hidden: true });
-    const clear = scanButton('scanClear', () => {
-        if (clear.dataset.sure !== '1') { clear.dataset.sure = '1'; clear.textContent = t('scanClearSure'); setTimeout(() => { clear.dataset.sure = ''; clear.textContent = t('scanClear'); }, 3000); return; }
-        clear.dataset.sure = ''; clear.textContent = t('scanClear'); menu.hidden = true; scanClearAll();
-    }, 'scan-menu-item scan-danger');
-    clear.id = 'scan-clear'; clear.setAttribute('role', 'menuitem');
-    menu.append(clear);
-    const moreBtn = scanIconBtn('more', 'scanMore', e => { e.stopPropagation(); menu.hidden = !menu.hidden; }, { id: 'scan-more-btn', 'aria-haspopup': 'menu' });
-    document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && e.target !== moreBtn) menu.hidden = true; });
-    const close = scanIconBtn('close', 'tClose', () => closeScanner(true)); close.classList.add('close-panel-btn');
-    const head = scanNode('header', { class: 'scan-top' }, close,
-        scanNode('span', { class: 'scan-logo', 'aria-hidden': 'true' }, scanIcon('scan')),
-        scanNode('div', { class: 'scan-titles' },
-            scanNode('h2', { id: 'scan-title', class: 'scan-sr', i18n: 'scanTitle' }),
-            scanNode('label', { class: 'scan-name-box' }, name, scanIcon('pencil')),
-            scanNode('span', { id: 'scan-sub', class: 'scan-sub' })),
-        moreBtn, menu);
-
-    // ---- порожньо: що робить сканер і як додати вже наявні фото
-    const empty = scanNode('div', { id: 'scan-empty', class: 'scan-empty' },
-        scanNode('div', { class: 'scan-empty-art', 'aria-hidden': 'true' }, scanNode('span', { class: 'scan-empty-sheet' }, scanNode('i'), scanNode('i'), scanNode('i'), scanNode('i'), scanNode('i')), scanIcon('scan')),
-        scanNode('h3', { i18n: 'scanEmptyTitle' }), scanNode('p', { i18n: 'scanEmpty' }),
-        scanNode('button', { type: 'button', class: 'scan-tip', id: 'scan-tip', onclick: pickGallery },
-            scanNode('span', { class: 'scan-tip-text' }, scanLabel('scanTipText'), scanNode('strong', { i18n: 'scanTipAction' })),
-            scanNode('span', { class: 'scan-tip-art', 'aria-hidden': 'true' }, scanNode('i'), scanNode('i'), scanNode('b'))));
-
-    // ---- сторінки: вибір, картки, підказка
-    const selAll = scanNode('button', { type: 'button', id: 'scan-select-all', class: 'scan-link', onclick: () => scanSelectAll(!scanState.pages.every(p => p.selected)) });
-    const selDel = scanButton('scanDeleteSelected', scanDeleteSelected, 'scan-link scan-danger'); selDel.id = 'scan-delete-selected';
-    const selRow = scanNode('div', { class: 'scan-select', id: 'scan-select-row' }, scanNode('span', { id: 'scan-selected' }), selDel, selAll);
-    const pagesSec = scanNode('section', { class: 'scan-sec', id: 'scan-pages-sec' },
-        scanNode('div', { class: 'scan-sec-head' }, scanNode('h3', { i18n: 'scanPagesHead' }), selRow),
-        scanNode('div', { id: 'scan-pages' }), scanNode('p', { class: 'scan-note', i18n: 'scanTapHint' }));
-
-    // ---- вигляд сторінок: фільтр і поворот для всіх (або вибраних) одним дотиком
-    const filters = scanNode('div', { class: 'scan-seg scan-seg-look', role: 'group' });
-    for (const value of SCAN_FILTER_ORDER) {
-        const key = SCAN_FILTERS.find(f => f[0] === value)[1];
-        filters.append(scanNode('button', { type: 'button', class: 'scan-all-filter', 'data-filter': value, onclick: () => scanFilterAll(value) }, scanSwatch(value), scanLabel(key)));
-    }
-    const allRow = scanNode('div', { class: 'scan-card-box scan-all', id: 'scan-all' }, filters,
-        scanNode('div', { class: 'scan-rot-row' }, scanLabel('scanRotateAll'),
-            scanNode('span', { class: 'scan-rot-btns' },
-                scanIconBtn('rotl', 'scanRotL', () => scanRotateAll(-90), { id: 'scan-all-rotl', class: 'scan-ibtn scan-ibtn-box' }),
-                scanIconBtn('rotr', 'scanRotR', () => scanRotateAll(90), { id: 'scan-all-rotr', class: 'scan-ibtn scan-ibtn-box' }))));
-    const lookSec = scanNode('section', { class: 'scan-sec' },
-        scanNode('div', { class: 'scan-sec-head' }, scanNode('h3', { i18n: 'scanLook' }), scanNode('span', { id: 'scan-all-label', class: 'scan-sec-aside', i18n: 'scanAllFilter' })), allRow);
-
-    // ---- файл: формат, сторінок на аркуш, розмір, розпізнавання тексту, вигин (сервер)
-    const format = scanNode('select', { id: 'scan-format', 'data-i18n-aria': 'scanFormat', 'aria-label': t('scanFormat') });
-    for (const [value, key] of SCAN_FORMATS) format.append(scanNode('option', { value, i18n: key }));
-    format.value = scanStored('reader_scan_format', 'pdf-a4', SCAN_FORMATS);
-    format.addEventListener('change', () => scanStore('reader_scan_format', format.value));
-    const nupSel = scanNode('select', { id: 'scan-nup', 'data-i18n-aria': 'scanNup', 'aria-label': t('scanNup') });
-    for (const n of SCAN_NUP) nupSel.append(scanNode('option', { value: String(n), 'data-n': String(n) }));
-    nupSel.value = String(scanStored('reader_scan_nup', '1', SCAN_NUP.map(n => [String(n)])));
-    nupSel.addEventListener('change', () => { scanStore('reader_scan_nup', nupSel.value); scanSyncRowValues(); });
-    const sizeSeg = scanNode('div', { class: 'scan-seg', role: 'radiogroup', 'data-i18n-aria': 'scanSize', 'aria-label': t('scanSize') });
-    for (const [value, key] of SCAN_SIZES) sizeSeg.append(scanNode('button', { type: 'button', role: 'radio', class: 'scan-size', 'data-size': value, i18n: key, onclick: () => { scanStore('reader_scan_size', value); scanSyncSize(); } }));
-    const sizeRow = scanNode('div', { class: 'scan-item scan-item-col scan-hue-pink', id: 'scan-size-row' },
-        scanNode('div', { class: 'scan-item-line' }, scanNode('span', { class: 'scan-tile' }, scanIcon('size')), scanNode('span', { class: 'scan-item-label', i18n: 'scanSize' }), scanNode('span', { class: 'scan-item-desc', id: 'scan-size-hint' })),
-        sizeSeg);
-    const ocr = scanNode('input', { id: 'scan-ocr' });
-    ocr.checked = (() => { try { return localStorage.getItem('reader_scan_ocr') !== '0'; } catch (e) { return true; } })();
-    ocr.addEventListener('change', () => { scanStore('reader_scan_ocr', ocr.checked ? '1' : '0'); syncOcr(); });
-    const ocrLang = scanNode('select', { id: 'scan-ocr-lang', 'data-i18n-aria': 'scanOcrLang', 'aria-label': t('scanOcrLang') });
-    for (const [value, label] of SCAN_OCR_LANGS) ocrLang.append(scanNode('option', { value, text: label }));
-    ocrLang.value = scanStored('reader_scan_ocr_lang', scanOcrLangDefault(), SCAN_OCR_LANGS);
-    ocrLang.addEventListener('change', () => { scanStore('reader_scan_ocr_lang', ocrLang.value); scanSyncRowValues(); });
-    const dewarp = scanNode('input', { id: 'scan-dewarp' });
-    const engine = scanNode('select', { id: 'scan-engine', 'data-i18n-aria': 'scanEngine', 'aria-label': t('scanEngine') });
-    for (const [value, key] of [['device', 'scanDevice'], ['server', 'scanServer']]) engine.append(scanNode('option', { value, i18n: key }));
+    const modal = document.createElement('div'); modal.id = 'scanner'; modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'scan-title');
+    const box = document.createElement('div'); box.className = 'scan-box';
+    // Список сторінок
+    const head = document.createElement('div'); head.className = 'scan-head';
+    const title = document.createElement('h3'); title.id = 'scan-title'; title.dataset.i18n = 'scanTitle';
+    const close = document.createElement('button'); close.type = 'button'; close.className = 'close-panel-btn'; close.textContent = '✕'; close.dataset.i18nTitle = 'tClose';
+    close.addEventListener('click', closeScanner);
+    head.append(title, close);
+    const add = document.createElement('div'); add.className = 'scan-add';
+    const engineRow = document.createElement('label'); engineRow.className = 'scan-row';
+    const engineLabel = document.createElement('span'); engineLabel.dataset.i18n = 'scanEngine';
+    const engine = document.createElement('select'); engine.id = 'scan-engine'; engine.dataset.i18nAria = 'scanEngine';
+    for (const [value, key] of [['device', 'scanDevice'], ['server', 'scanServer']]) { const o = document.createElement('option'); o.value = value; o.dataset.i18n = key; engine.append(o); }
     engine.value = scanStored('reader_scan_engine', 'device', [['device'], ['server']]);
     engine.dataset.previous = engine.value;
-    const ocrRow = scanSwitchRow('scan-ocr-row', 'text', 'teal', 'scanOcr', 'scanOcrDesc', ocr);
-    const ocrLangRow = scanSelectRow('scan-ocr-lang-row', 'globe', 'orange', 'scanOcrLang', ocrLang);
-    const dewarpRow = scanSwitchRow('scan-dewarp-row', 'curve', 'teal', 'scanDewarp', null, dewarp);
-    const out = scanNode('div', { class: 'scan-out', id: 'scan-out' }, lookSec,
-        scanNode('section', { class: 'scan-sec' }, scanNode('div', { class: 'scan-sec-head' }, scanNode('h3', { i18n: 'scanFileHead' })),
-            scanNode('div', { class: 'scan-list' }, scanSelectRow('scan-format-row', 'file', 'red', 'scanFormat', format), scanSelectRow('scan-nup-row', 'grid', 'violet', 'scanNup', nupSel),
-                sizeRow, ocrRow, ocrLangRow, dewarpRow)));
-    // Де обробляти — потрібно й до першого фото (від цього залежить, як фото готуються), тож цей рядок видно завжди.
-    const privacy = scanNode('p', { id: 'scan-privacy', class: 'scan-privacy', i18n: scanUsesServer() ? 'scanServerPrivacy' : 'scanPrivacy' });
-    const engineSec = scanNode('section', { class: 'scan-sec' },
-        scanNode('div', { class: 'scan-list' }, scanSelectRow('scan-engine-row', 'phone', 'green', 'scanEngine', engine)),
-        scanNode('div', { class: 'scan-privacy-line' }, scanIcon('lock'), privacy));
-
-    const syncOcr = () => {
-        const server = scanUsesServer();
-        for (const o of format.options) o.disabled = server && !o.value.startsWith('pdf');
-        if (server && !format.value.startsWith('pdf')) format.value = 'pdf-fit';
-        ocrRow.hidden = server || !format.value.startsWith('pdf'); dewarpRow.hidden = !server;
-        ocrLangRow.hidden = ocrRow.hidden || !ocr.checked; ocrLang.hidden = ocrLangRow.hidden;
-        sizeRow.hidden = server;
-        nupSel.hidden = format.value !== 'pdf-a4' && format.value !== 'pdf-letter';
-        const p = scanEl('scan-privacy');
-        if (p) { p.dataset.i18n = server ? 'scanServerPrivacy' : 'scanPrivacy'; p.textContent = t(p.dataset.i18n); }
-        scanSyncRowValues(); scanSyncHeader();
-    };
-    engine.addEventListener('change', () => {
-        if (scanState.busy) { engine.value = engine.dataset.previous; scanSyncRowValues(); return; }
-        engine.dataset.previous = engine.value; scanStore('reader_scan_engine', engine.value); syncOcr();
-    });
-    format.addEventListener('change', syncOcr);
-
-    // ---- низ: «Сканувати далі» і «Зберегти PDF ▴» (стрілка — решта дій), під час експорту з сервера — «Скасувати»
-    const shoot = scanNode('button', { type: 'button', id: 'scan-shoot', class: 'scan-shoot', onclick: () => { scanState.retake = null; scanShoot(camera); } },
-        scanIcon('camera'), scanNode('span', { id: 'scan-shoot-label', i18n: 'scanCamera' }));
-    const save = scanNode('button', { type: 'button', id: 'scan-save', class: 'scan-save', onclick: () => scanExport('save') }, scanNode('span', { id: 'scan-save-label' }));
-    const saveMore = scanIconBtn('chevU', 'scanMoreSave', () => scanOpenSheet(), { id: 'scan-save-more', class: 'scan-save-more', 'aria-haspopup': 'dialog' });
-    const split = scanNode('div', { class: 'scan-split', id: 'scan-split' }, save, scanNode('span', { class: 'scan-split-sep', 'aria-hidden': 'true' }), saveMore);
-    const cancelExport = scanButton('scanCancel', () => scanState.controller?.abort(), 'scan-cancel'); cancelExport.id = 'scan-cancel-export'; cancelExport.hidden = true;
-    const foot = scanNode('footer', { class: 'scan-foot', id: 'scan-foot' }, shoot, split, cancelExport);
-
-    // ---- «Зберегти ▴»: зберегти на пристрій, поділитися, друк, відкрити в читалці
-    const act = (id, icon, hue, key, action, descKey) => scanNode('button', { type: 'button', id, class: 'scan-sheet-item scan-hue-' + hue, onclick: () => { scanCloseSheet(); scanExport(action); } },
-        scanNode('span', { class: 'scan-tile' }, scanIcon(icon)),
-        scanNode('span', { class: 'scan-item-text' }, scanNode('span', { class: 'scan-item-label', i18n: key }), descKey ? scanNode('span', { class: 'scan-item-desc', i18n: descKey }) : null));
-    const sheet = scanNode('div', { class: 'scan-sheet', id: 'scan-sheet', hidden: true },
-        scanNode('div', { class: 'scan-sheet-scrim', onclick: () => scanCloseSheet() }),
-        scanNode('section', { class: 'scan-sheet-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'scan-sheet-name' },
-            scanNode('span', { class: 'scan-sheet-grab', 'aria-hidden': 'true' }),
-            scanNode('div', { class: 'scan-sheet-head' }, scanNode('span', { class: 'scan-badge', id: 'scan-sheet-badge' }),
-                scanNode('span', { class: 'scan-item-text' }, scanNode('strong', { id: 'scan-sheet-name' }), scanNode('span', { class: 'scan-item-desc', id: 'scan-sheet-desc' }))),
-            act('scan-save-device', 'download', 'blue', 'scanSave', 'save'), act('scan-share', 'share', 'green', 'scanShare', 'share'),
-            act('scan-print', 'print', 'violet', 'scanPrint', 'print'), scanNode('hr'),
-            act('scan-open', 'book', 'orange', 'scanOpen', 'open', 'scanOpenDesc')));
-
-    const scroll = scanNode('div', { class: 'scan-scroll' }, empty, pagesSec, out, engineSec);
-    const status = scanNode('div', { id: 'scan-status', class: 'scan-status', role: 'status', 'aria-live': 'polite' });
-    const listView = scanNode('div', { id: 'scan-list-view', class: 'scan-view' }, head, scroll, status, foot, sheet, camera, gallery);
-
-    // ---- одна сторінка великою: гортання, порядок, обрізати / повернути / перезняти / видалити
-    const tool = (id, icon, hue, key, fn) => scanNode('button', { type: 'button', id, class: 'scan-tool scan-hue-' + hue, onclick: fn }, scanNode('span', { class: 'scan-tile' }, scanIcon(icon)), scanLabel(key));
-    const pageView = scanNode('div', { id: 'scan-page-view', class: 'scan-view', hidden: true },
-        scanNode('header', { class: 'scan-top' }, scanIconBtn('back', 'scanBack', () => scanClosePage(), { id: 'scan-page-back' }), scanNode('h3', { id: 'scan-page-title', class: 'scan-page-title' })),
-        scanNode('div', { class: 'scan-pv-stage' },
-            scanIconBtn('chevL', 'scanPrev', () => scanStepPage(-1), { id: 'scan-page-prev', class: 'scan-ibtn scan-pv-nav' }),
-            scanNode('img', { id: 'scan-page-img', alt: '' }),
-            scanIconBtn('chevR', 'scanNext', () => scanStepPage(1), { id: 'scan-page-next', class: 'scan-ibtn scan-pv-nav' })),
-        scanNode('div', { class: 'scan-pv-move' },
-            scanNode('button', { type: 'button', id: 'scan-move-earlier', class: 'scan-pill', onclick: () => scanMovePage(-1) }, scanIcon('back'), scanNode('span')),
-            scanNode('button', { type: 'button', id: 'scan-move-later', class: 'scan-pill', onclick: () => scanMovePage(1) }, scanNode('span'), scanIcon('fwd'))),
-        scanNode('div', { class: 'scan-pv-tools', role: 'toolbar' },
-            tool('scan-page-crop', 'crop', 'blue', 'scanCrop', () => scanState.view && scanOpenEditor(scanState.view)),
-            tool('scan-page-rotate', 'rotr', 'violet', 'scanRotate', () => scanState.view && scanRotatePage(scanState.view, 90)),
-            tool('scan-page-retake', 'retake', 'green', 'scanRetake', () => { if (!scanState.view || scanState.busy) return; scanState.retake = scanState.view; scanShoot(camera); }),
-            tool('scan-page-delete', 'trash', 'red', 'scanDeleteSelected', () => scanState.view && scanDeletePage(scanState.view))));
-
-    // ---- редактор однієї сторінки (темний, як у програмах для фото)
-    const hint = scanNode('div', { class: 'scan-hint', i18n: 'scanCorners' });
-    const stage = scanNode('div', { id: 'scan-stage' }, scanNode('canvas', { id: 'scan-photo' }), scanNode('canvas', { id: 'scan-outline' }), hint);
-    for (let i = 0; i < 4; i++) stage.append(scanNode('div', { class: 'scan-handle', 'data-i': String(i), role: 'slider', 'aria-label': '↖↗↘↙'[i], tabindex: '0' }));
-    stage.append(scanNode('img', { id: 'scan-preview', alt: '' }));
-    const editTool = (icon, key, fn, titleKey) => scanNode('button', { type: 'button', class: 'scan-etool', onclick: fn, 'data-i18n-title': titleKey || null, title: titleKey ? t(titleKey) : null }, scanIcon(icon), scanLabel(key));
-    const tools = scanNode('div', { class: 'scan-etools' },
-        editTool('full', 'scanFull', () => { const e = scanState.edit; if (e) { e.corners = SCAN_FULL.map(c => c.slice()); scanDrawEditor(); scanEditPreview(); } }),
-        editTool('rotl', 'scanLeft', () => { const e = scanState.edit; if (e) { e.rotation = (e.rotation + 270) % 360; scanEditPreview(); } }, 'scanRotL'),
-        editTool('rotr', 'scanRight', () => { const e = scanState.edit; if (e) { e.rotation = (e.rotation + 90) % 360; scanEditPreview(); } }, 'scanRotR'));
-    const editFilters = scanNode('div', { class: 'scan-efilters', role: 'radiogroup' });
-    for (const value of SCAN_FILTER_ORDER) {
-        const key = SCAN_FILTERS.find(f => f[0] === value)[1];
-        editFilters.append(scanNode('button', { type: 'button', class: 'scan-filter', role: 'radio', 'data-filter': value,
-            onclick: () => { const e = scanState.edit; if (!e) return; e.filter = value; scanStore('reader_scan_filter', value); scanSyncFilters(); scanEditPreview(); } },
-            scanNode('span', { class: 'scan-efilter-box' }, scanSwatch(value)), scanLabel(key)));
-    }
-    const cancel = scanButton('scanCancel', () => scanCloseEditor(false), 'scan-text-btn'); cancel.id = 'scan-edit-cancel';
-    const ok = scanButton('scanDone', () => scanCloseEditor(true), 'scan-done-btn'); ok.id = 'scan-edit-done';
-    const editView = scanNode('div', { id: 'scan-edit-view', class: 'scan-view scan-edit', hidden: true },
-        scanNode('header', { class: 'scan-edit-top' }, cancel, scanNode('h3', { i18n: 'scanEdit' }), ok), stage, tools, editFilters);
-
-    box.append(listView, pageView, editView); modal.append(box); document.body.append(modal);
-
+    engineRow.append(engineLabel, engine);
+    const camera = document.createElement('input'); camera.type = 'file'; camera.accept = 'image/*'; camera.setAttribute('capture', 'environment'); camera.id = 'scan-camera-input'; camera.hidden = true;
+    const gallery = document.createElement('input'); gallery.type = 'file'; gallery.accept = 'image/*'; gallery.multiple = true; gallery.id = 'scan-gallery-input'; gallery.hidden = true;
+    for (const input of [camera, gallery]) input.addEventListener('change', () => { const files = [...input.files]; input.value = ''; scanAddFiles(files, input === camera); });
+    const shoot = scanButton('scanCamera', () => scanShoot(camera), 'btn-primary'); shoot.id = 'scan-shoot';
+    add.append(shoot, scanButton('scanGallery', () => gallery.click()), camera, gallery);
     // Фото можна й перетягнути у вікно чи вставити (Ctrl+V) — усі одразу стають сторінками.
     modal.addEventListener('dragover', e => { if ([...(e.dataTransfer?.items || [])].some(i => i.kind === 'file')) { e.preventDefault(); modal.classList.add('scan-dropping'); } });
     modal.addEventListener('dragleave', e => { if (e.target === modal) modal.classList.remove('scan-dropping'); });
@@ -904,48 +594,123 @@ function buildScanner() {
         if (files.length && !scanState.edit) scanAddFiles(files, false);
     });
     document.addEventListener('paste', e => {
-        if (!scanIsOpen() || scanState.edit || e.target === name) return;
+        if (!scanIsOpen() || scanState.edit) return;
         const files = [...(e.clipboardData?.files || [])].filter(f => /^image\//.test(f.type));
         if (files.length) { e.preventDefault(); scanAddFiles(files, false); }
     });
+    // Один фільтр на всі сторінки серії одним натиском.
+    const allRow = document.createElement('div'); allRow.className = 'scan-row scan-all'; allRow.id = 'scan-all';
+    const allLabel = document.createElement('span'); allLabel.id = 'scan-all-label'; allLabel.dataset.i18n = 'scanAllFilter';
+    allRow.append(allLabel);
+    for (const [value, key] of SCAN_FILTERS) {
+        const b = scanButton(key, () => scanFilterAll(value), 'scan-all-filter'); b.dataset.filter = value; allRow.append(b);
+    }
+    for (const [text, key, step, id] of [['⟲', 'scanRotL', -90, 'scan-all-rotl'], ['⟳', 'scanRotR', 90, 'scan-all-rotr']]) {
+        const b = document.createElement('button'); b.type = 'button'; b.id = id; b.textContent = text; b.dataset.i18nTitle = key; b.dataset.i18nAria = key;
+        b.addEventListener('click', () => scanRotateAll(step)); allRow.append(b);
+    }
+    // Вибір сторінок: галочка на кожній картці, «Вибрати всі / Зняти вибір», видалити вибрані.
+    const selRow = document.createElement('div'); selRow.className = 'scan-row scan-select'; selRow.id = 'scan-select-row';
+    const selAll = document.createElement('button'); selAll.type = 'button'; selAll.id = 'scan-select-all';
+    selAll.addEventListener('click', () => scanSelectAll(!scanState.pages.every(p => p.selected)));
+    const selCount = document.createElement('span'); selCount.id = 'scan-selected';
+    const selDel = document.createElement('button'); selDel.type = 'button'; selDel.id = 'scan-delete-selected'; selDel.dataset.i18n = 'scanDeleteSelected';
+    selDel.addEventListener('click', scanDeleteSelected);
+    selRow.append(selAll, selCount, selDel);
+    const status = document.createElement('div'); status.id = 'scan-status'; status.setAttribute('aria-live', 'polite');
+    const list = document.createElement('div'); list.id = 'scan-pages';
+    const empty = document.createElement('p'); empty.id = 'scan-empty'; empty.dataset.i18n = 'scanEmpty';
+    const out = document.createElement('div'); out.className = 'scan-out'; out.id = 'scan-out';
+    const format = document.createElement('select'); format.id = 'scan-format'; format.dataset.i18nTitle = 'scanFormat';
+    for (const [value, key] of SCAN_FORMATS) { const o = document.createElement('option'); o.value = value; o.dataset.i18n = key; format.append(o); }
+    format.value = scanStored('reader_scan_format', 'pdf-a4', SCAN_FORMATS);
+    format.addEventListener('change', () => scanStore('reader_scan_format', format.value));
+    const nupSel = document.createElement('select'); nupSel.id = 'scan-nup'; nupSel.dataset.i18nTitle = 'scanNup'; nupSel.dataset.i18nAria = 'scanNup';
+    for (const n of SCAN_NUP) { const o = document.createElement('option'); o.value = String(n); o.dataset.n = n; nupSel.append(o); }
+    nupSel.value = String(scanStored('reader_scan_nup', '1', SCAN_NUP.map(n => [String(n)])));
+    nupSel.addEventListener('change', () => scanStore('reader_scan_nup', nupSel.value));
+    const actions = document.createElement('div'); actions.className = 'scan-actions';
+    const clear = scanButton('scanClear', () => {
+        if (clear.dataset.sure !== '1') { clear.dataset.sure = '1'; clear.textContent = t('scanClearSure'); setTimeout(() => { clear.dataset.sure = ''; clear.textContent = t('scanClear'); }, 3000); return; }
+        clear.dataset.sure = ''; clear.textContent = t('scanClear'); scanClearAll();
+    }, 'scan-clear');
+    clear.id = 'scan-clear';
+    actions.append(scanButton('scanPrint', () => scanExport('print')), scanButton('scanShare', () => scanExport('share')), scanButton('scanSave', () => scanExport('save')),
+        scanButton('scanOpen', () => scanExport('open')), clear);
+    for (const [i, b] of [...actions.children].entries()) b.id = ['scan-print', 'scan-share', 'scan-save', 'scan-open', 'scan-clear'][i];
+    const ocrRow = document.createElement('label'); ocrRow.className = 'scan-ocr'; ocrRow.id = 'scan-ocr-row';
+    const ocr = document.createElement('input'); ocr.type = 'checkbox'; ocr.id = 'scan-ocr';
+    ocr.checked = (() => { try { return localStorage.getItem('reader_scan_ocr') !== '0'; } catch (e) { return true; } })();
+    ocr.addEventListener('change', () => scanStore('reader_scan_ocr', ocr.checked ? '1' : '0'));
+    const ocrText = document.createElement('span'); ocrText.dataset.i18n = 'scanOcr';
+    const ocrLang = document.createElement('select'); ocrLang.id = 'scan-ocr-lang'; ocrLang.dataset.i18nTitle = 'scanOcrLang';
+    for (const [value, name] of SCAN_OCR_LANGS) { const o = document.createElement('option'); o.value = value; o.textContent = name; ocrLang.append(o); }
+    ocrLang.value = scanStored('reader_scan_ocr_lang', scanOcrLangDefault(), SCAN_OCR_LANGS);
+    ocrLang.addEventListener('change', () => scanStore('reader_scan_ocr_lang', ocrLang.value));
+    ocrRow.append(ocr, ocrText, ocrLang);
+    const dewarpRow = document.createElement('label'); dewarpRow.className = 'scan-ocr'; dewarpRow.id = 'scan-dewarp-row';
+    const dewarp = document.createElement('input'); dewarp.type = 'checkbox'; dewarp.id = 'scan-dewarp';
+    const dewarpText = document.createElement('span'); dewarpText.dataset.i18n = 'scanDewarp'; dewarpRow.append(dewarp, dewarpText);
+    const cancelExport = scanButton('scanCancel', () => scanState.controller?.abort()); cancelExport.id = 'scan-cancel-export'; cancelExport.hidden = true;
+    const syncOcr = () => {
+        const server = scanUsesServer();
+        for (const o of format.options) o.disabled = server && !o.value.startsWith('pdf');
+        if (server && !format.value.startsWith('pdf')) format.value = 'pdf-fit';
+        ocrRow.hidden = server || !format.value.startsWith('pdf'); dewarpRow.hidden = !server;
+        nupSel.hidden = format.value !== 'pdf-a4' && format.value !== 'pdf-letter';
+        const privacy = scanEl('scan-privacy');
+        if (privacy) { privacy.dataset.i18n = server ? 'scanServerPrivacy' : 'scanPrivacy'; privacy.textContent = t(privacy.dataset.i18n); }
+    };
+    engine.addEventListener('change', () => {
+        if (scanState.busy) { engine.value = engine.dataset.previous; return; }
+        engine.dataset.previous = engine.value; scanStore('reader_scan_engine', engine.value); syncOcr();
+    });
+    format.addEventListener('change', syncOcr); syncOcr();
+    const fmtRow = document.createElement('div'); fmtRow.className = 'scan-format-row'; fmtRow.append(format, nupSel);
+    out.append(allRow, fmtRow, ocrRow, dewarpRow, actions, cancelExport);
+    const privacy = document.createElement('p'); privacy.id = 'scan-privacy'; privacy.className = 'scan-privacy'; privacy.dataset.i18n = scanUsesServer() ? 'scanServerPrivacy' : 'scanPrivacy';
+    const listView = document.createElement('div'); listView.id = 'scan-list-view'; listView.className = 'scan-view';
+    listView.append(engineRow, add, status, empty, selRow, list, out, privacy);
+    // Редактор однієї сторінки
+    const editView = document.createElement('div'); editView.id = 'scan-edit-view'; editView.className = 'scan-view'; editView.hidden = true;
+    const hint = document.createElement('div'); hint.className = 'scan-hint'; hint.dataset.i18n = 'scanCorners';
+    const stage = document.createElement('div'); stage.id = 'scan-stage';
+    const photo = document.createElement('canvas'); photo.id = 'scan-photo';
+    const outline = document.createElement('canvas'); outline.id = 'scan-outline';
+    stage.append(photo, outline);
+    for (let i = 0; i < 4; i++) { const h = document.createElement('div'); h.className = 'scan-handle'; h.dataset.i = i; h.setAttribute('role', 'slider'); h.setAttribute('aria-label', '↖↗↘↙'[i]); h.tabIndex = 0; stage.append(h); }
+    const tools = document.createElement('div'); tools.className = 'scan-tools';
+    const edges = document.createElement('div'); edges.className = 'scan-row';
+    edges.append(scanButton('scanFull', () => { const e = scanState.edit; if (e) { e.corners = SCAN_FULL.map(c => c.slice()); scanDrawEditor(); } }));
+    const rot = document.createElement('div'); rot.className = 'scan-row';
+    const rl = document.createElement('button'); rl.type = 'button'; rl.textContent = '⟲'; rl.dataset.i18nTitle = 'scanRotL'; rl.dataset.i18nAria = 'scanRotL';
+    const rr = document.createElement('button'); rr.type = 'button'; rr.textContent = '⟳'; rr.dataset.i18nTitle = 'scanRotR'; rr.dataset.i18nAria = 'scanRotR';
+    rl.addEventListener('click', () => { const e = scanState.edit; if (e) { e.rotation = (e.rotation + 270) % 360; scanEditPreview(); } });
+    rr.addEventListener('click', () => { const e = scanState.edit; if (e) { e.rotation = (e.rotation + 90) % 360; scanEditPreview(); } });
+    rot.append(rl, rr);
+    edges.append(rot);
+    const filters = document.createElement('div'); filters.className = 'scan-row scan-filters'; filters.setAttribute('role', 'radiogroup');
+    for (const [value, key] of SCAN_FILTERS) {
+        const b = scanButton(key, () => { const e = scanState.edit; if (!e) return; e.filter = value; scanStore('reader_scan_filter', value); scanSyncFilters(); scanEditPreview(); }, 'scan-filter');
+        b.dataset.filter = value; b.setAttribute('role', 'radio'); filters.append(b);
+    }
+    const preview = document.createElement('img'); preview.id = 'scan-preview'; preview.alt = '';
+    const done = document.createElement('div'); done.className = 'scan-row scan-done';
+    const cancel = scanButton('scanCancel', () => scanCloseEditor(false)); cancel.id = 'scan-edit-cancel';
+    const ok = scanButton('scanDone', () => scanCloseEditor(true), 'btn-primary'); ok.id = 'scan-edit-done';
+    done.append(cancel, ok);
+    tools.append(edges, filters, preview, done);
+    editView.append(hint, stage, tools);
+    box.append(head, listView, editView); modal.append(box); document.body.append(modal);
+    syncOcr();
     scanBindHandles(stage);
     window.addEventListener('resize', () => { if (scanState.edit) scanDrawEditor(); });
     document.addEventListener('keydown', e => {
-        if (e.key !== 'Escape' || !scanIsOpen()) return;
+        if (e.key !== 'Escape' || !scanEl('scanner')?.classList.contains('open')) return;
         e.preventDefault(); if (scanState.edit) scanCloseEditor(false); else closeScanner();
     });
-    onI18nApplied(() => { if (scanEl('scanner')) { scanSyncSelection(); scanSyncSize(); scanSyncHeader(); if (scanState.view) scanRenderPage(); } });
     applyI18n();
-    syncOcr(); scanSyncSize();
 }
-// Назва файлу: що людина вписала, а без цього — «Скан 29.11.2026». Символи, яких не терплять файлові системи, — пробіли.
-function scanDefaultName() {
-    const d = new Date(), p = n => String(n).padStart(2, '0');
-    return `${t('scanNameDefault')} ${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}`;
-}
-function scanSafeName(text) {
-    return String(text || '').replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 80).trim();
-}
-function scanFormatShort(format) { return format.startsWith('pdf') ? 'PDF' : format === 'png' ? 'PNG' : 'JPG'; }
-// Верх і кнопка «Зберегти …»: назва, «Сторінок: 3 · PDF · A4», формат на кнопці.
-function scanSyncHeader() {
-    const name = scanEl('scan-name'), format = scanEl('scan-format'); if (!name || !format) return;
-    name.placeholder = scanDefaultName();
-    const n = scanState.pages.length, fmt = format.selectedOptions[0]?.textContent || '';
-    scanEl('scan-sub').textContent = n ? `${t('scanPages').replace('{n}', n)} · ${fmt}` : t('scanTitle');
-    scanEl('scan-save-label').textContent = t('scanSaveAs').replace('{fmt}', scanFormatShort(format.value));
-}
-function scanOpenSheet() {
-    if (!scanState.pages.length || scanState.busy) return;
-    const format = scanEl('scan-format').value, pages = scanTargets().length, short = scanFormatShort(format);
-    const ext = format.startsWith('pdf') ? 'pdf' : format === 'jpg-one' || pages === 1 ? (format === 'png' ? 'png' : 'jpg') : 'zip';
-    scanEl('scan-sheet-badge').textContent = short;
-    scanEl('scan-sheet-name').textContent = `${scanBaseName()}.${ext}`;
-    scanEl('scan-sheet-desc').textContent = `${t('scanPages').replace('{n}', pages)} · ${scanEl('scan-format').selectedOptions[0]?.textContent || ''}`;
-    scanEl('scan-sheet').hidden = false;
-    scanEl('scan-save-device').focus({ preventScroll: true });
-}
-function scanCloseSheet() { const s = scanEl('scan-sheet'); if (s) s.hidden = true; }
 // «📷 Зняти» на Android відкриває камеру через сам браузер. Коли браузерові (Android) чи сайтові (Chrome) не дано дозволу на
 // камеру, натискання мовчки нічого не робить (власник, 2026-11-28: на планшеті «натискаю — не відбувається нічого», на
 // телефоні працює). Тож якщо за SCAN_CAMERA_WAIT сторінка не втратила фокус і не пішла у фон, а вибір не з'явився й не був
@@ -1004,19 +769,9 @@ function openScanner() {
     if (typeof closeFullMenu === 'function' && typeof isFullMenuOpen === 'function' && isFullMenuOpen() && state.format) closeFullMenu();
     scanRenderList();
 }
-// Закрити — крок назад: спершу меню «Ще», «Зберегти ▴» чи сторінка, відкрита великою, і лише потім усе вікно
-// (Escape, системне «Назад» через js/pwa-lifecycle.js). all = true — одразу все (хрестик, перехід у читалку).
-function closeScanner(all = false) {
-    const menu = scanEl('scan-menu'), sheet = scanEl('scan-sheet');
-    if (!all && scanIsOpen()) {
-        if (sheet && !sheet.hidden) { scanCloseSheet(); return; }
-        if (menu && !menu.hidden) { menu.hidden = true; return; }
-        if (scanState.view && !scanState.edit) { scanClosePage(); return; }
-    }
+function closeScanner() {
     scanState.controller?.abort();
     if (scanState.edit) scanCloseEditor(false);
-    scanCloseSheet(); if (menu) menu.hidden = true;
-    if (scanState.view) scanClosePage();
     scanEl('scanner')?.classList.remove('open');
 }
 function scanIsOpen() { return !!scanEl('scanner')?.classList.contains('open'); }
@@ -1031,7 +786,7 @@ async function scanFailureKind(file, loaded) {
     const image = (head[0] === 0xff && head[1] === 0xd8) || ascii(1, 4) === 'PNG' || (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') || ascii(0, 3) === 'GIF';
     return loaded || image ? 'memory' : 'bad';
 }
-async function scanAddFiles(files, fromCamera, replace = null) {
+async function scanAddFiles(files, fromCamera) {
     if (!files.length) return;
     while (scanState.busy) await new Promise(r => setTimeout(r, 100));
     scanState.busy = true;
@@ -1040,8 +795,7 @@ async function scanAddFiles(files, fromCamera, replace = null) {
         for (let i = 0; i < files.length; i++) {
             scanStatus(t('scanProcessing').replace('{n}', i + 1).replace('{total}', files.length));
             await new Promise(r => setTimeout(r, 0));   // статус устигає намалюватися
-            const swap = i === 0 && replace && scanState.pages.includes(replace) ? replace : null;   // «Перезняти»: на місце цієї сторінки
-            const page = { id: scanState.nextId++, file: files[i], rotation: 0, filter: swap ? swap.filter : filter, corners: null, out: null, thumb: '' };
+            const page = { id: scanState.nextId++, file: files[i], rotation: 0, filter, corners: null, out: null, thumb: '' };
             // Збій одного фото (браузеру забракло пам'яті на полотно, файл зіпсований) — лише це фото пропускається, решта серії
             // обробляється далі; раніше виняток виривав увесь цикл, і з кількох вибраних фото додавалось одне або жодного.
             // Перед тим як здатися, фото пробується ще раз меншим (SCAN_RETRY_SIDE) — після паузи, коли пам'ять попередніх
@@ -1059,12 +813,7 @@ async function scanAddFiles(files, fromCamera, replace = null) {
                 await new Promise(r => setTimeout(r, 400));
             }
             if (!ok) { failed.push({ name: files[i].name || '?', why: await scanFailureKind(files[i], loaded) }); continue; }
-            if (swap && scanState.pages.includes(swap)) {
-                page.selected = swap.selected; scanState.pages[scanState.pages.indexOf(swap)] = page;
-                if (swap.thumb) URL.revokeObjectURL(swap.thumb);
-                if (scanState.view === swap) scanState.view = page;
-            } else scanState.pages.push(page);
-            added.push(page);
+            scanState.pages.push(page); added.push(page);
             scanRenderList();
             await new Promise(r => setTimeout(r, 30));   // між фото браузер встигає звільнити пам'ять попереднього
         }
@@ -1074,33 +823,33 @@ async function scanAddFiles(files, fromCamera, replace = null) {
     scanStatus(Object.entries(why).map(([kind, key]) => { const names = failed.filter(f => f.why === kind).map(f => f.name); return names.length ? t(key).replace('{name}', names.join(', ')) : ''; })
         .filter(Boolean).join(' '));
     scanRenderList();
-    if (scanState.view) scanRenderPage();
     // Серія: після знімка — одразу «📷 Наступна сторінка», без редактора; рамку кожної сторінки можна змінити з її картки.
 }
 function scanRenderList() {
     const list = scanEl('scan-pages'); if (!list) return;
     list.replaceChildren();
     scanState.pages.forEach((page, i) => {
-        const card = scanNode('div', { class: 'scan-card', 'data-id': String(page.id) });
-        const open = scanNode('button', { type: 'button', class: 'scan-thumb', title: t('scanEdit'), 'aria-label': t('scanPage').replace('{n}', i + 1), onclick: () => scanOpenPage(page) },
-            scanNode('img', { src: page.thumb, alt: '' }));
-        const pick = scanNode('input', { type: 'checkbox', class: 'scan-check', title: t('scanSelect'), 'aria-label': t('scanSelect') + ' ' + (i + 1) });
-        pick.checked = !!page.selected;
+        const card = document.createElement('div'); card.className = 'scan-card'; card.dataset.id = page.id;
+        const img = document.createElement('img'); img.src = page.thumb; img.alt = t('scanPage').replace('{n}', i + 1);
+        const open = document.createElement('button'); open.type = 'button'; open.className = 'scan-thumb'; open.title = t('scanEdit'); open.append(img);
+        open.addEventListener('click', () => scanOpenEditor(page));
+        const num = document.createElement('span'); num.className = 'scan-num'; num.textContent = i + 1;
+        const pick = document.createElement('input'); pick.type = 'checkbox'; pick.className = 'scan-check'; pick.checked = !!page.selected;
+        pick.title = t('scanSelect'); pick.setAttribute('aria-label', t('scanSelect') + ' ' + (i + 1));
         pick.addEventListener('change', () => { page.selected = pick.checked; card.classList.toggle('selected', pick.checked); scanSyncSelection(); });
         card.classList.toggle('selected', !!page.selected);
-        card.append(open, scanNode('span', { class: 'scan-num', text: String(i + 1) }), pick); list.append(card);
+        const bar = document.createElement('div'); bar.className = 'scan-card-bar';
+        const mk = (text, key, fn, disabled) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.title = t(key); b.setAttribute('aria-label', t(key)); b.disabled = disabled; b.addEventListener('click', fn); return b; };
+        bar.append(mk('◀', 'scanMoveLeft', () => scanMove(i, -1), i === 0), mk('✎', 'scanEdit', () => scanOpenEditor(page), false),
+            mk('🗑', 'scanDelete', () => scanDelete(page), false), mk('▶', 'scanMoveRight', () => scanMove(i, 1), i === scanState.pages.length - 1));
+        card.append(open, num, pick, bar); list.append(card);
     });
     const has = scanState.pages.length > 0;
-    if (has) list.append(scanNode('button', { type: 'button', class: 'scan-add-tile', onclick: () => scanEl('scan-gallery-input').click() }, scanIcon('image'), scanLabel('scanGallery')));
-    const label = scanEl('scan-shoot-label'); if (label) { label.dataset.i18n = has ? 'scanCameraNext' : 'scanCamera'; label.textContent = t(label.dataset.i18n); }
-    scanEl('scan-foot').classList.toggle('has-pages', has);
+    const shoot = scanEl('scan-shoot'); if (shoot) { shoot.dataset.i18n = has ? 'scanCameraNext' : 'scanCamera'; shoot.textContent = t(shoot.dataset.i18n); }
     scanSyncSelection();
     scanEl('scan-empty').hidden = has;
-    scanEl('scan-pages-sec').hidden = !has;
     scanEl('scan-out').hidden = !has;
-    scanEl('scan-split').hidden = !has;
-    if (!has) scanCloseSheet();
-    scanSyncHeader();
+    if (has && !scanState.busy && !scanEl('scan-status').textContent) scanStatus(t('scanPages').replace('{n}', scanState.pages.length));
 }
 function scanSyncSelection() {
     const pages = scanState.pages, chosen = pages.filter(p => p.selected).length, targets = scanTargets();
@@ -1112,9 +861,8 @@ function scanSyncSelection() {
     scanEl('scan-delete-selected').hidden = !chosen;
     const label = scanEl('scan-all-label'); label.dataset.i18n = chosen ? 'scanForSelected' : 'scanAllFilter'; label.textContent = t(label.dataset.i18n);
     const common = targets.length && targets.every(p => p.filter === targets[0].filter) ? targets[0].filter : '';
-    for (const b of document.querySelectorAll('#scan-all .scan-all-filter')) { b.classList.toggle('active', b.dataset.filter === common); b.setAttribute('aria-pressed', String(b.dataset.filter === common)); }
+    for (const b of document.querySelectorAll('#scan-all .scan-all-filter')) b.classList.toggle('active', b.dataset.filter === common);
     for (const o of scanEl('scan-nup')?.options || []) o.textContent = t('scanNupN').replace('{n}', o.dataset.n);
-    scanSyncRowValues();
 }
 async function scanFilterAll(filter) {
     if (!scanState.pages.length || scanState.edit) return;
@@ -1147,17 +895,6 @@ async function scanRotateAll(step) {
         }
     } finally { scanState.busy = false; scanStatus(''); scanRenderList(); }
 }
-// Поворот однієї сторінки (кнопка «Повернути» на сторінці, відкритій великою).
-async function scanRotatePage(page, step) {
-    while (scanState.busy) await new Promise(r => setTimeout(r, 100));
-    if (!scanState.pages.includes(page)) return;
-    scanState.busy = true;
-    try {
-        scanStatus(t('scanProcessing').replace('{n}', 1).replace('{total}', 1));
-        page.rotation = (page.rotation + step + 360) % 360;
-        try { await scanRender(page); } catch (e) {}
-    } finally { scanState.busy = false; scanStatus(''); scanRenderList(); if (scanState.view) scanRenderPage(); }
-}
 function scanSelectAll(on) { for (const p of scanState.pages) p.selected = on; scanRenderList(); }
 function scanDeleteSelected() {
     const chosen = scanState.pages.filter(p => p.selected); if (!chosen.length) return;
@@ -1176,63 +913,7 @@ function scanDelete(page) {
 }
 function scanClearAll() {
     for (const p of scanState.pages) if (p.thumb) URL.revokeObjectURL(p.thumb);
-    scanState.pages = []; scanStatus('');
-    const name = scanEl('scan-name'); if (name) name.value = '';
-    if (scanState.view) scanClosePage();
-    scanRenderList();
-}
-
-// ---------- сторінка великою ----------
-// Дотик до картки відкриває сторінку на весь екран: гортати сусідні, поставити її на інше місце, обрізати, повернути,
-// перезняти або видалити. Зображення — сама готова сторінка (page.out), посилання на неї звільняється при зміні.
-function scanShowView(name) {
-    scanEl('scan-list-view').hidden = name !== 'list';
-    scanEl('scan-page-view').hidden = name !== 'page';
-    scanEl('scan-edit-view').hidden = name !== 'edit';
-}
-function scanOpenPage(page) {
-    if (scanState.busy || !scanState.pages.includes(page)) return;
-    scanCloseSheet();
-    scanState.view = page; scanShowView('page'); scanRenderPage();
-    scanEl('scan-page-back').focus({ preventScroll: true });
-}
-function scanRenderPage() {
-    const page = scanState.view, pages = scanState.pages, i = pages.indexOf(page);
-    if (i < 0) { scanClosePage(); return; }
-    scanEl('scan-page-title').textContent = t('scanPageOf').replace('{n}', i + 1).replace('{total}', pages.length);
-    const img = scanEl('scan-page-img');
-    if (scanState.viewOut !== page.out) {
-        if (scanState.viewUrl) URL.revokeObjectURL(scanState.viewUrl);
-        scanState.viewUrl = URL.createObjectURL(page.out); scanState.viewOut = page.out; img.src = scanState.viewUrl;
-    }
-    img.alt = t('scanPage').replace('{n}', i + 1);
-    scanEl('scan-page-prev').disabled = i === 0; scanEl('scan-page-next').disabled = i === pages.length - 1;
-    const earlier = scanEl('scan-move-earlier'), later = scanEl('scan-move-later');
-    earlier.hidden = i === 0; later.hidden = i === pages.length - 1;
-    earlier.querySelector('span').textContent = t('scanMakePage').replace('{n}', i);
-    later.querySelector('span').textContent = t('scanMakePage').replace('{n}', i + 2);
-}
-function scanClosePage() {
-    scanState.view = null;
-    if (scanState.viewUrl) URL.revokeObjectURL(scanState.viewUrl);
-    scanState.viewUrl = null; scanState.viewOut = null;
-    scanEl('scan-page-img')?.removeAttribute('src');
-    if (!scanState.edit) scanShowView('list');
-    scanRenderList();
-}
-function scanStepPage(step) {
-    const i = scanState.pages.indexOf(scanState.view), next = scanState.pages[i + step];
-    if (next) { scanState.view = next; scanRenderPage(); }
-}
-function scanMovePage(step) {
-    const i = scanState.pages.indexOf(scanState.view); if (i < 0) return;
-    scanMove(i, step); scanRenderPage();
-}
-function scanDeletePage(page) {
-    const i = scanState.pages.indexOf(page); if (i < 0 || scanState.busy) return;
-    scanDelete(page);
-    const next = scanState.pages[Math.min(i, scanState.pages.length - 1)];
-    if (next) { scanState.view = next; scanRenderPage(); } else scanClosePage();
+    scanState.pages = []; scanStatus(''); scanRenderList();
 }
 
 // ---------- редактор кутів ----------
@@ -1241,14 +922,14 @@ async function scanOpenEditor(page) {
     let source;
     try { source = await scanLoad(page.file, scanWorkSide()); } catch (e) { scanStatus(t('scanBadImage').replace('{name}', page.file.name || '?')); return; }
     scanState.edit = { page, source, corners: page.corners.map(c => c.slice()), rotation: page.rotation, filter: page.filter, token: 0 };
-    scanShowView('edit');
+    scanEl('scan-list-view').hidden = true; scanEl('scan-edit-view').hidden = false;
     scanSyncFilters(); scanDrawEditor(); scanEditPreview();
     scanEl('scan-edit-done').focus({ preventScroll: true });
 }
 async function scanCloseEditor(apply) {
     const e = scanState.edit; if (!e) return;
     scanState.edit = null;
-    scanShowView(scanState.view ? 'page' : 'list');
+    scanEl('scan-edit-view').hidden = true; scanEl('scan-list-view').hidden = false;
     if (apply) {
         Object.assign(e.page, { corners: e.corners, rotation: e.rotation, filter: e.filter });
         scanState.busy = true; scanStatus(t('scanProcessing').replace('{n}', 1).replace('{total}', 1));
@@ -1256,7 +937,6 @@ async function scanCloseEditor(apply) {
     }
     e.source.width = 0;
     scanRenderList();
-    if (scanState.view) scanRenderPage();
 }
 function scanSyncFilters() {
     const e = scanState.edit; if (!e) return;
@@ -1364,7 +1044,7 @@ async function scanExport(action) {
         }
         scanState.controller = null;
         if (action === 'print') { scanPrintPdf(file); scanStatus(''); return; }
-        if (action === 'open') { closeScanner(true); scanStatus(''); await openBookFile(markShelfScan(file)); return; }
+        if (action === 'open') { closeScanner(); scanStatus(''); await openBookFile(markShelfScan(file)); return; }
         if (action === 'share' && navigator.canShare && navigator.canShare({ files: [file] })) {
             try { await navigator.share({ files: [file], title: file.name }); scanStatus(''); return; }
             catch (e) { if (e && e.name === 'AbortError') { scanStatus(''); return; } }
