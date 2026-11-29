@@ -148,7 +148,8 @@ check('tap word at 400% opens translation','__lookup.length>0 && els.tooltip.sty
 check('real PDF word tap records one exact help occurrence','calculateCurrentPageStats().helped===1')
 check('translation screen overlay bounded',"(()=>{const r=els.tooltip.getBoundingClientRect();return els.tooltip.parentElement===document.body && r.left>=0 && r.top>=0 && r.right<=innerWidth && r.bottom<=innerHeight})()")
 # Crop capture includes ink; actual crop selection through pointer stream.
-c.js("invalidateSelection();document.getElementById('btn-region').click();window.__vision=0;callAIVision=async(prompt,data)=>{__vision++;window.__visionData=data;return 'Test response'}")
+# Drawing the frame opens a Google tab by itself (owner 2026-11-28): record it, a real tab would background this page.
+c.js("window.__opens=[];window.open=u=>{__opens.push(String(u));return {opener:null}};invalidateSelection();document.getElementById('btn-region').click();window.__vision=0;callAIVision=async(prompt,data)=>{__vision++;window.__visionData=data;return 'Test response'}")
 touch('touchStart',[(1,200,350)]);touch('touchMove',[(1,620,650)]);touch('touchEnd',[]);settle()
 check('crop preview without AI','cropDialog.open && cropBlob.type==="image/png" && __vision===0')
 # Verify Save payload, Share and Copy API branches without platform UI.
