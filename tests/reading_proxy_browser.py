@@ -104,6 +104,14 @@ check('4 a selected sentence opens the panel with its translation', f"{SHOWN} &&
 check('4b the panel has 🔊 and a language choice, Ukrainian first', f"!!{PANEL}.shadowRoot.querySelector('.speak') && {PANEL}.shadowRoot.querySelector('.tl').value === 'uk'")
 c.js(f"(s => {{ s.value = 'en'; s.dispatchEvent(new Event('change')); }})({PANEL}.shadowRoot.querySelector('.tl')); 1")
 check('5 another language translates again and is remembered', f"{TR} === '[en] Le prix Goncourt' && localStorage.getItem('pp_target_lang') === 'en'", timeout=3)
+# Owner 2026-11-28: the bar offers every translation language the app has (index.html #target-lang), Polish kept.
+check('5a the language choice has all the app\'s translation languages (and Polish, offered before)',
+      f"[...{PANEL}.shadowRoot.querySelectorAll('.tl option')].map(o => o.value).join() === 'uk,en,fr,ru,zh,ko,hi,ga,de,es,fa,ar,pl'")
+c.js(f"(s => {{ s.value = 'zh'; s.dispatchEvent(new Event('change')); }})({PANEL}.shadowRoot.querySelector('.tl')); 1")
+check('5b Chinese goes to Google as zh-CN; the translation is laid out by its own direction (Arabic/Persian right-to-left)',
+      f"__tr.length > 0 && __tr[__tr.length - 1].tl === 'zh-CN' && {PANEL}.shadowRoot.querySelector('.tr').getAttribute('dir') === 'auto'", timeout=3)
+c.js(f"(s => {{ s.value = 'en'; s.dispatchEvent(new Event('change')); }})({PANEL}.shadowRoot.querySelector('.tl')); 1")
+check('5c back to English', f"{TR} === '[en] Le prix Goncourt'", timeout=3)
 c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); 1")
 check('6 ✕ closes the panel', f"!{SHOWN}")
 c.js("getSelection().removeAllRanges(); window.postMessage({ pp: 'translate', text: '  Bonjour  ' }, location.origin); 1")
