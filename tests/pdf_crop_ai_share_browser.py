@@ -44,6 +44,9 @@ Object.defineProperty(navigator, 'share', {configurable: true, value: async d =>
   if (__shareMode === 'denied') throw new DOMException('Permission denied', 'NotAllowedError');
 }});
 Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {write: async items => { __copies.push(items.map(i => i.types.join())); }}});
+// Drawing a frame now opens a Google tab by itself (owner 2026-11-28): record it instead of opening a real one, which
+// would put this page in the background (its timers and animations throttled).
+window.__opens = []; window.open = url => { __opens.push(String(url)); return { opener: null }; };
 const click = HTMLAnchorElement.prototype.click;
 HTMLAnchorElement.prototype.click = function () { if (this.download) { __downloads.push({name: this.download, href: this.href}); return; } return click.call(this); };
 ''')
