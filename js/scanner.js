@@ -33,6 +33,8 @@ Object.assign(I18N, {
     scanOcrFailed: { uk: 'Текст не розпізнано — PDF буде без нього.', en: 'Text was not recognised — the PDF will be without it.', fr: 'Texte non reconnu — le PDF sera sans texte.', ru: 'Текст не распознан — PDF будет без него.' },
     scanJpgOne: { uk: 'JPG · усі сторінки одним зображенням', en: 'JPG · all pages as one image', fr: 'JPG · toutes les pages en une image', ru: 'JPG · все страницы одним изображением' },
     scanGallery: { uk: '🖼 З галереї', en: '🖼 From gallery', fr: '🖼 Depuis la galerie', ru: '🖼 Из галереи' },
+    scanCameraAsking: { uk: 'Камера не відкрилася — прошу дозвіл на камеру…', en: 'The camera did not open — asking for camera permission…', fr: 'L’appareil photo ne s’est pas ouvert — demande d’autorisation…', ru: 'Камера не открылась — запрашиваю разрешение на камеру…' },
+    scanCameraAllowed: { uk: '✅ Камеру дозволено — натисніть «📷 Зняти» ще раз.', en: '✅ Camera allowed — tap «📷 Take photo» again.', fr: '✅ Appareil photo autorisé — touchez «📷 Photographier» à nouveau.', ru: '✅ Камера разрешена — нажмите «📷 Снять» ещё раз.' },
     scanCameraSilent: { uk: 'Камера не відкрилася — браузерові не дано дозволу на камеру. Android: Налаштування → Додатки → Chrome → Дозволи → Камера → Дозволити; у Chrome: ⋮ → Налаштування → Налаштування сайтів → Камера. Поки що можна зняти камерою телефона й додати кнопкою «🖼 З галереї».',
         en: 'The camera did not open — the browser has no camera permission. Android: Settings → Apps → Chrome → Permissions → Camera → Allow; in Chrome: ⋮ → Settings → Site settings → Camera. Meanwhile, take the photo with the camera app and add it with «🖼 From gallery».',
         fr: 'L’appareil photo ne s’est pas ouvert — le navigateur n’a pas l’autorisation. Android : Paramètres → Applications → Chrome → Autorisations → Appareil photo → Autoriser ; dans Chrome : ⋮ → Paramètres → Paramètres des sites → Appareil photo. En attendant, prenez la photo avec l’appareil et ajoutez-la avec «🖼 Depuis la galerie».',
@@ -715,7 +717,7 @@ function buildScanner() {
 // скасований, — камера не відкрилася: кажемо, де дати дозвіл, і що поки можна додати знімок з галереї. Що сталося —
 // у звіті 📋 (scanCameraReport).
 const SCAN_CAMERA_WAIT = 1500;
-const scanCameraState = { permission: 'unknown', lastTap: null };
+const scanCameraState = { permission: 'unknown', granted: false, lastTap: null };
 function scanCameraPolicy() {
     const policy = document.permissionsPolicy || document.featurePolicy;
     try { return policy && typeof policy.allowsFeature === 'function' ? policy.allowsFeature('camera') : null; } catch (e) { return null; }
@@ -735,8 +737,25 @@ function scanShoot(camera) {
         for (const [target, type] of events) target.removeEventListener(type, away);
         if (tap.opened) return;
         tap.opened = false; scanCameraPermission();
-        if (scanIsOpen() && !scanState.busy) scanStatus(t('scanCameraSilent'));
+        if (scanIsOpen() && !scanState.busy) scanCameraAsk(tap);
     }, SCAN_CAMERA_WAIT);
+}
+// Встановлений застосунок (WebAPK) не має власних дозволів: камеру для <input capture> відкриває Chrome, і без його
+// дозволу Android мовчки нічого не показує (власник, 2026-11-28, планшет: «AI Reader — немає наданих дозволів», кнопка лише
+// блимає). Запит камери через getUserMedia натомість показує звичайне вікно «Дозволити?»: після згоди «📷 Зняти» працює.
+// Якщо дозвіл уже дано, а камера все одно мовчить, — пояснення, де ще подивитися, без нового запиту по колу.
+async function scanCameraAsk(tap) {
+    if (!navigator.mediaDevices?.getUserMedia || scanCameraState.granted) { scanStatus(t('scanCameraSilent')); return; }
+    scanStatus(t('scanCameraAsking'));
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        stream.getTracks().forEach(track => track.stop());
+        scanCameraState.granted = true; scanCameraState.permission = 'granted'; tap.asked = 'granted';
+        if (scanIsOpen()) scanStatus(t('scanCameraAllowed'));
+    } catch (e) {
+        tap.asked = e && e.name || 'error';
+        if (scanIsOpen()) scanStatus(t('scanCameraSilent'));
+    }
 }
 function scanCameraReport() {
     return { permission: scanCameraState.permission, policyAllows: scanCameraPolicy(), lastTap: scanCameraState.lastTap };
