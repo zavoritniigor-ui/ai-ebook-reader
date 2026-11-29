@@ -77,11 +77,6 @@ regionOverlay.addEventListener('pointerup', async (e) => {
     const dataUrl = cropPdfRegion(rect, startWrapper);
     if (!dataUrl) { showToast(t('regionFail')); return; }
     openCropPreview(dataUrl, pdfTextInRect(rect, startWrapper));
-    // Власник, 2026-11-28: «після виділення має відкриватися одразу пошук Гугл з фразою поясни». Тож рамка сама й запускає
-    // пошук — у тому ж дотику (інакше браузер блокує вкладку): є текст → Google «Поясни, що це означає: …» мовою меню; немає
-    // тексту → QR-код або пошук за зображенням, як кнопка «Пошук в інтернеті». Вікно перегляду лишається позаду з іншими діями.
-    const status = document.getElementById('crop-status');
-    searchCropOnWeb(cropText, cropBlob, msg => { status.textContent = msg; }, cropText ? null : cropScan);
 });
 
 // Текст PDF усередині рамки (для «Пошук в інтернеті»): з текстового шару сторінки беремо лише символи, центр яких

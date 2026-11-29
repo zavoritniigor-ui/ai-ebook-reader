@@ -128,19 +128,53 @@ c.wait("window.__added === 2", timeout=90)
 check('7 a file that is not a photo is reported by name (as not an image) and skipped; the other two are added', "scanState.pages.length === 3 && document.getElementById('scan-status').textContent === t('scanBadImage').replace('{name}', 'notes.jpg')")
 check('7b three page cards with numbers', "[...document.querySelectorAll('#scan-pages .scan-num')].map(n => n.textContent).join() === '1,2,3'")
 ids = c.js("scanState.pages.map(p => p.id)")
-c.js("document.querySelectorAll('#scan-pages .scan-card')[0].querySelector('.scan-card-bar button:last-child').click(); 1"); time.sleep(0.2)
-check('8 ▶ moves the first page after the second', "JSON.stringify(scanState.pages.map(p => p.id)) === %s" % json.dumps(json.dumps([ids[1], ids[0], ids[2]], separators=(',', ':'))))
-c.js("document.querySelectorAll('#scan-pages .scan-card')[2].querySelector('[aria-label=\"' + t('scanDelete') + '\"]').click(); 1"); time.sleep(0.2)
-check('8b 🗑 deletes a page', "scanState.pages.length === 2 && !scanState.pages.some(p => p.id === %d)" % ids[2])
+# ---- a page opened large (2026-11-29 redesign): tap a card → «Page 1 of 3», neighbours, order, rotate, retake, delete
+c.js("document.querySelectorAll('#scan-pages .scan-card')[0].querySelector('.scan-thumb').click(); 1"); time.sleep(0.3)
+check('8 tapping a card opens that page large: «Page 1 of 3», its image, no «earlier» button on the first page, «Make it page 2»',
+      "!document.getElementById('scan-page-view').hidden && document.getElementById('scan-list-view').hidden && document.getElementById('scan-page-title').textContent === t('scanPageOf').replace('{n}', 1).replace('{total}', 3) && !!document.getElementById('scan-page-img').src && document.getElementById('scan-move-earlier').hidden && document.getElementById('scan-move-later').textContent === t('scanMakePage').replace('{n}', 2) && document.getElementById('scan-page-prev').disabled")
+c.js("document.getElementById('scan-move-later').click(); 1"); time.sleep(0.2)
+check('8a «Make it page 2» moves the first page after the second, and the view follows it',
+      "JSON.stringify(scanState.pages.map(p => p.id)) === %s && document.getElementById('scan-page-title').textContent === t('scanPageOf').replace('{n}', 2).replace('{total}', 3)" % json.dumps(json.dumps([ids[1], ids[0], ids[2]], separators=(',', ':'))))
+c.js("document.getElementById('scan-page-next').click(); window.__rp = [scanState.view.rotation, scanState.view.w, scanState.view.h]; document.getElementById('scan-page-rotate').click(); 1")
+check('8c ▶ goes to the next page; «Rotate» turns only that page (sides swap)',
+      "!scanState.busy && scanState.view === scanState.pages[2] && scanState.view.rotation === (__rp[0] + 90) % 360 && scanState.view.w === __rp[2] && scanState.pages[0].rotation === 0", timeout=30)
+c.js("document.getElementById('scan-page-rotate').click(); document.getElementById('scan-page-rotate').click(); document.getElementById('scan-page-rotate').click(); 1")
+c.wait("!scanState.busy && scanState.view.rotation === 0", timeout=60)
+c.js("""window.__retake = null; (async () => { const old = scanState.view, at = scanState.pages.indexOf(old), input = document.getElementById('scan-camera-input'), real = input.click;
+  const f = await __photo(%s, 'again.jpg');
+  input.click = () => {}; scanState.retake = null; document.getElementById('scan-page-retake').click(); input.click = real; const dt = new DataTransfer(); dt.items.add(f); input.files = dt.files; input.dispatchEvent(new Event('change'));
+  while (scanState.busy || scanState.pages[at] === old) await new Promise(r => setTimeout(r, 100));
+  window.__retake = { at: scanState.pages.indexOf(scanState.view), same: scanState.pages.length, name: scanState.pages[at].file.name, viewed: scanState.view === scanState.pages[at] }; })(); 1""" % json.dumps(QUAD))
+check('8d «Retake» opens the camera for this page; the new shot takes its place (same position, same count), and the view shows it',
+      "!!__retake && __retake.at === 2 && __retake.same === 3 && __retake.name === 'again.jpg' && __retake.viewed || JSON.stringify(__retake)", timeout=60)
+c.js("document.getElementById('scan-page-delete').click(); 1"); time.sleep(0.2)
+check('8b «Delete» removes the page shown; the view moves to its neighbour', "scanState.pages.length === 2 && !scanState.pages.some(p => p.file.name === 'again.jpg') && scanState.view === scanState.pages[1]")
+c.js("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); 1"); time.sleep(0.2)
+check('8e Escape (or Back) from a page returns to the list, not out of the scanner', "scanIsOpen() && !scanState.view && !document.getElementById('scan-list-view').hidden")
 
 # ---- outputs
 c.js("window.__zip = null; scanMakeFile('jpg').then(async f => { const z = await JSZip.loadAsync(f); window.__zip = {name: f.name, type: f.type, files: Object.keys(z.files)}; }); 1")
-check('9 two pages as JPG come in one ZIP with two .jpg files', "!!__zip && __zip.type === 'application/zip' && __zip.files.length === 2 && __zip.files.every(n => /^scan-.*-0[12]\\.jpg$/.test(n)) || JSON.stringify(__zip)", timeout=20)
+check('9 two pages as JPG come in one ZIP with two .jpg files', "!!__zip && __zip.type === 'application/zip' && __zip.files.length === 2 && __zip.files.every(n => n.startsWith(scanBaseName() + '-0') && /-0[12]\\.jpg$/.test(n)) || JSON.stringify(__zip)", timeout=20)
+check('9a the file is named after the scan: «Scan DD.MM.YYYY» until the person types a name; characters file systems refuse become spaces',
+      "(() => { const n = document.getElementById('scan-name'), a = scanBaseName() === scanDefaultName(); n.value = 'Contrat: page/2'; n.dispatchEvent(new Event('input')); const b = scanBaseName(); n.value = ''; n.dispatchEvent(new Event('input')); return a && b === 'Contrat page 2' && /\\d\\d\\.\\d\\d\\.\\d{4}$/.test(scanDefaultName()) || JSON.stringify([scanDefaultName(), b]); })()")
+c.js("""window.__sized = null; (async () => { const pages = scanState.pages.map(p => ({ ...p })); const p0 = pages[0];
+  p0.ocr = { out: p0.out, lang: 'fra', words: [{ t: 'mot', x0: 100, y0: 100, x1: 300, y1: 140, ly0: 98, ly1: 142 }] };
+  const small = await scanSizedPages(pages, 'small'), best = await scanSizedPages(pages, 'best'), same = await scanSizedPages(pages, 'normal');
+  window.__sized = { side: Math.max(small[0].w, small[0].h), smaller: small[0].out.size < p0.out.size, words: small[0].ocr && small[0].ocr.out === small[0].out ? small[0].ocr.words[0].x1 / 300 : 0, ratio: small[0].w / p0.w,
+    best: best[0].out.size > p0.out.size, bestW: best[0].w === p0.w, same: same === pages, untouched: scanState.pages[0].out === p0.out }; })().catch(e => { window.__sized = { error: String(e) }; }); 1""")
+check('9c «File size»: Smaller shrinks pages to 1600 px with stronger compression and scales the text layer with them; Best re-renders from the photo with less compression; Normal leaves them; the pages themselves never change',
+      "!!__sized && !__sized.error && __sized.side <= SCAN_SMALL_SIDE && __sized.smaller && Math.abs(__sized.words - __sized.ratio) < 1e-6 && __sized.best && __sized.bestW && __sized.same && __sized.untouched || JSON.stringify(__sized)", timeout=60)
 c.js("window.__png = null; const keep = scanState.pages; scanState.pages = [keep[0]]; scanMakeFile('png').then(async f => { const b = await createImageBitmap(f); window.__png = {type: f.type, name: f.name, w: b.width}; scanState.pages = keep; }); 1")
 check('9b one page as PNG is a real PNG file', "!!__png && __png.type === 'image/png' && /\\.png$/.test(__png.name) && __png.w === scanState.pages[0].w || JSON.stringify(__png)", timeout=20)
 c.js("window.__pdf = null; scanBuildPdf(scanState.pages, 'a4').then(async b => { const t = new TextDecoder('latin1').decode(new Uint8Array(await b.arrayBuffer())); window.__pdf = {head: t.slice(0, 8), tail: t.slice(-6), pages: (t.match(/\\/Type \\/Page /g) || []).length}; }); 1")
 check('10 the PDF has a PDF header, %%EOF and two pages', "!!__pdf && __pdf.head === '%PDF-1.4' && __pdf.tail.startsWith('%%EOF') && __pdf.pages === 2 || JSON.stringify(__pdf)", timeout=20)
-c.js("(f => { f.value = 'pdf-a4'; f.dispatchEvent(new Event('change')); })(document.getElementById('scan-format')); document.getElementById('scan-open').click(); 1")
+c.js("(f => { f.value = 'pdf-a4'; f.dispatchEvent(new Event('change')); })(document.getElementById('scan-format')); 1")
+check('10b the main button says «Save PDF»; the header says how many pages and in which format', "document.getElementById('scan-save').textContent === t('scanSaveAs').replace('{fmt}', 'PDF') && document.getElementById('scan-sub').textContent === t('scanPages').replace('{n}', 2) + ' · ' + t('scanPdfA4')")
+c.js("document.getElementById('scan-save-more').click(); 1")
+check('10c ▴ opens the other ways to save — save, share, print, open in the reader — with the file name', "!document.getElementById('scan-sheet').hidden && document.getElementById('scan-sheet-name').textContent === scanBaseName() + '.pdf' && ['scan-save-device', 'scan-share', 'scan-print', 'scan-open'].every(id => !!document.getElementById(id))")
+c.js("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); 1")
+check('10d Escape closes that sheet first, the scanner stays', "document.getElementById('scan-sheet').hidden && scanIsOpen()")
+c.js("document.getElementById('scan-save-more').click(); document.getElementById('scan-open').click(); 1")
 check('11 «Open in the reader»: the scanner closes and the reader opens the A4 PDF with both pages', "!scanIsOpen() && state.format === 'pdf' && state.totalPages === 2", timeout=30)
 check('11b ... its pages are A4, turned to the page (a wide whole photo goes on a landscape A4)', "!!state.pdfDoc && state.pdfDoc.getPage(1).then(p => Math.abs(Math.min(p.view[2], p.view[3]) - 595.28) < 0.5 && Math.abs(Math.max(p.view[2], p.view[3]) - 841.89) < 0.5 && (p.view[2] > p.view[3]) === (scanState.pages[0].w > scanState.pages[0].h * 1.1) || JSON.stringify([p.view, scanState.pages.map(q => [q.w, q.h, q.corners])]))", timeout=10)
 c.wait("!scanState.busy", timeout=20)   # «Open» stays busy until the reader has opened the A4 PDF
@@ -155,7 +189,7 @@ check('12b the chosen format is remembered', "localStorage.getItem('reader_scan_
 check('12c still no network request', "__net.filter(u => !/\\/(vendor|js)\\//.test(u)).length === 0 || JSON.stringify(__net)")
 
 # ---- a series: the camera button becomes «Next page», one filter for all pages, all pages as one image, drop several photos
-check('15 with pages the camera button says «Next page» (a series is shot without the editor in between)', "document.getElementById('scan-shoot').textContent === t('scanCameraNext')")
+check('15 with pages the camera button says «Keep scanning» (a series is shot without the editor in between)', "document.getElementById('scan-shoot').textContent === t('scanCameraNext')")
 c.js("window.__added = 0; __photo(%s, 'cam.jpg').then(f => scanAddFiles([f], true)).then(() => window.__added = 1); 1" % json.dumps(QUAD))
 c.wait("window.__added === 1", timeout=60); time.sleep(0.3)
 check('15b a camera shot goes straight to the list (whole photo), no editor', "!scanState.edit && scanState.pages.length === 3")
@@ -362,7 +396,7 @@ c.js("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubble
 check('13b ... then Escape closes the scanner; the pages stay for this session', "!scanIsOpen() && scanState.pages.length === 6")
 c.js("openScanner(); 1"); time.sleep(0.3)
 c.js("document.getElementById('scan-clear').click(); 1")
-check('14 Clear asks for a second tap', "scanState.pages.length === 6 && document.getElementById('scan-clear').textContent === t('scanClearSure')")
+check('14 Clear (in the «More» menu) asks for a second tap', "scanState.pages.length === 6 && document.getElementById('scan-clear').textContent === t('scanClearSure')")
 c.js("document.getElementById('scan-clear').click(); 1")
 check('14b ... and then clears everything', "scanState.pages.length === 0 && !document.getElementById('scan-empty').hidden")
 print('ALL SCANNER CHECKS PASSED')
