@@ -134,7 +134,7 @@ def main():
             if(!els.ttTranslation.textContent.includes('Переклад перевірено'))return 'translation';
             els.ttAskBtn.click();await new Promise(r=>setTimeout(r,20));
             if(!els.askPanel.classList.contains('ready')||!els.askContent.textContent.includes('Audit response'))return 'Ask';
-            els.ttAiBtn.click();await new Promise(r=>setTimeout(r,20));
+            els.ttAiBtn.click();for(let i=0;i<60&&!(els.grammarPanel.classList.contains('ready')&&els.grammarContent.querySelector('.grammar-card'));i++)await new Promise(r=>setTimeout(r,50));   // up to 3 s: 20 ms lost the race on a slow CI runner and locally
             if(!els.grammarPanel.classList.contains('ready')||!els.grammarContent.querySelector('.grammar-card'))return 'grammar';
             return !window.__auditUnsafe&&!els.askContent.querySelector('script')&&calculateCurrentPageStats().helped>0;
           }finally{
