@@ -166,4 +166,13 @@ check('7 the glass capsule under the row is not animated (no endless repaint of 
       """(() => { const s = getComputedStyle(document.getElementById('page-arrows'), '::before');
         return s.content !== 'none' && s.animationName === 'none'
           && !document.getAnimations().some(a => a.effect && a.effect.getTiming().iterations === Infinity && a.playState === 'running'); })()""")
+# 2026-11-28: the Rules tab position was written as a custom property on <html>; every element inherits it, so each menu
+# tap re-styled the whole page twice (115–195 ms each with a PDF open). It lives on the element that uses it.
+c.js("layoutRulesPanel(); 1")
+check('8 the Rules tab/panel variables sit on their own elements, not on <html>',
+      """(() => { const h = document.documentElement.style;
+        return !h.getPropertyValue('--rules-tab-top') && !h.getPropertyValue('--rules-top') && !h.getPropertyValue('--rules-inset')
+          && !!document.getElementById('rules-tab').style.getPropertyValue('--rules-tab-top')
+          && !!document.getElementById('rules-panel').style.getPropertyValue('--rules-top')
+          && !!els.pages.style.getPropertyValue('--rules-inset'); })()""")
 print('ALL READING BOTTOM ROW CHECKS PASSED')
