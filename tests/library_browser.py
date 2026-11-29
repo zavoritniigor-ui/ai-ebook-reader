@@ -201,9 +201,18 @@ check('19 metadata over 300 MB permits downloading, but an incomplete body is re
 c.js("document.querySelectorAll('#library-list .library-card')[0].querySelector('.library-actions').lastElementChild.click(); 1"); time.sleep(.5)
 check('19b an archive item exposes its individual issue/volume files for explicit selection',
       "document.querySelectorAll('#library-list .library-card .library-files .library-select').length===2 && libraryBookId({ia:true,id:'set',file:{name:'one.pdf'}})!==libraryBookId({ia:true,id:'set',file:{name:'two.pdf'}})")
-c.js("document.querySelectorAll('#library-list .library-card .library-files .library-select')[1].click(); document.getElementById('library-batch').click(); 1"); time.sleep(1)
+check('19b2 with nothing ticked the «Download selected» button is not shown at all (a grey dead button only puzzled the owner)',
+      "document.getElementById('library-batch').hidden === true")
+c.js("document.querySelectorAll('#library-list .library-card .library-files .library-select')[1].click(); 1")
+check('19b3 ticking a file shows it with the count of what it will download — only the ticked ones, never the whole list',
+      "(b => !b.hidden && !b.disabled && b.textContent === '⬇ ' + t('libBatch') + ' (1)')(document.getElementById('library-batch'))")
+c.js("document.getElementById('library-batch').click(); 1"); time.sleep(1)
 check('19c a single explicitly selected file is downloaded to My books, independently of Read',
       "!libraryQueueRunning && libraryDownloads.size===1 && [...libraryDownloads.values()][0].state==='saved' && [...libraryDownloads.values()][0].book.file.name==='kobzar_1889_text.pdf'")
+check('19c2 after queueing, the ticks are cleared and the button hides again',
+      "librarySelection.size === 0 && document.getElementById('library-batch').hidden && ![...document.querySelectorAll('#library-modal .library-select')].some(b => b.checked)")
+check('19c3 in «My books» (no ticks there) the button never shows, even with a selection left from a catalogue',
+      "(() => { librarySelection.set('x', {}); libraryBatchSync(true); const hiddenOnShelf = document.getElementById('library-batch').hidden; libraryBatchSync(false); const shownElsewhere = !document.getElementById('library-batch').hidden; librarySelection.delete('x'); libraryBatchSync(false); return hiddenOnShelf && shownElsewhere; })()")
 check('20 the Internet Archive choice and its language are remembered', "(() => { const f = JSON.parse(localStorage.getItem('reader_library_filters')); return f.source === 'archive' && f.iaLang === 'ukr'; })()")
 
 # ---- Library of Congress: its digitised books, i.e. the library_of_congress collection of Internet Archive (loc.gov itself
@@ -225,6 +234,15 @@ check('20e every source has a button with its own icon (loaded), and the active 
          return chips.map(b => b.dataset.source).join() === 'shelf,gutenberg,wikisource,archive,loc,press,bnr,se'
            && chips.filter(b => b.querySelector('img')).every(b => b.querySelector('img').complete && b.querySelector('img').naturalWidth === 64)
            && document.querySelector('#library-chips .library-chip.active').dataset.source === 'loc' && getComputedStyle(document.getElementById('library-source')).display === 'none'; })()""")
+# ---- 2026-11-28 (owner: «nobody will understand the arrows that are almost invisible»): a hint until the strip is used once
+c.js("localStorage.removeItem('reader_lib_chips_seen'); closeLibrary(); window.__chipScroll = []; const ch = document.getElementById('library-chips'); ch.addEventListener('scroll', () => __chipScroll.push(ch.scrollLeft)); openLibrary(); 1")
+time.sleep(0.3)
+check('20e1 opening the library: the light-green arrows pulse (hint)', "[...document.querySelectorAll('.library-chips-nav')].some(b => !b.hidden && b.classList.contains('hint')) && (([r, g, b]) => g > r + 20 && g > b + 5)(getComputedStyle(document.querySelector('.library-chips-nav:not([hidden])')).backgroundColor.match(/\\d+/g).map(Number)) || JSON.stringify((ch => ({ w: ch.clientWidth, sw: ch.scrollWidth, seen: localStorage.getItem('reader_lib_chips_seen'), navs: [...document.querySelectorAll('.library-chips-nav')].map(b => [b.hidden, b.disabled, b.className, getComputedStyle(b).backgroundColor]) }))(document.getElementById('library-chips')))")
+time.sleep(2.4)
+check('20e1b ... and the strip itself slides a little and comes back', "__chipScroll.length > 2 && Math.max(...__chipScroll) - Math.min(...__chipScroll) > 40 || JSON.stringify(__chipScroll.slice(-5))")
+c.js("document.querySelector('.library-chips-nav.next').click(); closeLibrary(); window.__chipScroll = []; openLibrary(); 1"); time.sleep(1.6)
+check('20e1c once the person used an arrow, it is remembered and the hint does not come back',
+      "localStorage.getItem('reader_lib_chips_seen') === '1' && ![...document.querySelectorAll('.library-chips-nav')].some(b => b.classList.contains('hint'))")
 c.js("openLibrary(); 1")
 check('20e2 desktop navigation for library chips: arrow buttons exist, wheel and drag scroll horizontally',
       """(() => {

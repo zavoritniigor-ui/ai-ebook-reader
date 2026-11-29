@@ -21,8 +21,16 @@ function libraryBookId(book) {
     return book.file ? base + ':' + book.file.name : base;
 }
 function buildLibraryQueue(box) {
-    const batch = document.createElement('button'); batch.type = 'button'; batch.id = 'library-batch'; batch.dataset.i18n = 'libBatch'; batch.textContent = t('libBatch'); batch.disabled = true;
-    batch.onclick = () => { for (const book of librarySelection.values()) enqueueLibraryBook(book); };
+    // Завантажує лише книжки з поставленою галочкою, ніколи не весь список. Поки нічого не вибрано (і в «Моїх книгах», де
+    // галочок немає), кнопки не видно: сіра неактивна кнопка без пояснення лише плутала (власник, 2026-11-28).
+    const batch = document.createElement('button'); batch.type = 'button'; batch.id = 'library-batch'; batch.className = 'btn-primary';
+    batch.dataset.i18n = 'libBatch'; batch.textContent = t('libBatch'); batch.disabled = true; batch.hidden = true;
+    batch.onclick = () => {
+        for (const book of librarySelection.values()) enqueueLibraryBook(book);
+        librarySelection.clear();
+        for (const box of document.querySelectorAll('#library-modal .library-select')) box.checked = false;
+        libraryBatchSync();
+    };
     const queue = document.createElement('section'); queue.id = 'library-downloads'; queue.hidden = true; queue.dataset.i18nAria = 'libQueue'; queue.setAttribute('aria-label', t('libQueue'));
     box.append(batch, queue);
 }
@@ -31,9 +39,18 @@ function librarySelectControl(book) {
     const id = libraryBookId(book); input.checked = librarySelection.has(id);
     input.onchange = () => {
         if (input.checked) librarySelection.set(id, book); else librarySelection.delete(id);
-        document.getElementById('library-batch').disabled = !librarySelection.size;
+        libraryBatchSync();
     };
     return input;
+}
+// shelf: відкрито «Мої книги» (js/library.js передає сам — без читання його стану звідси).
+let libraryBatchShelf = false;
+function libraryBatchSync(shelf = libraryBatchShelf) {
+    const batch = document.getElementById('library-batch'); if (!batch) return;
+    libraryBatchShelf = shelf;
+    const n = shelf ? 0 : librarySelection.size;
+    batch.disabled = !n; batch.hidden = !n;
+    batch.textContent = n ? '⬇ ' + t('libBatch') + ' (' + n + ')' : t('libBatch');
 }
 function renderLibraryDownloads() {
     const host = document.getElementById('library-downloads'); if (!host) return;
