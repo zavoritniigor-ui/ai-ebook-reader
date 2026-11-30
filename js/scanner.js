@@ -469,13 +469,24 @@ function scanPaddleStop() {
     const p = scanPaddle; scanPaddle = null;
     if (p) { p.failAll(new Error('stopped')); p.worker.terminate(); }
 }
+// Розпізнавач, що перестав відповідати (телефон тихо прибив Worker через пам'ять, рушій застряг), не має вічно тримати
+// «Розпізнавання тексту 2 з 5…» без кнопки «Скасувати» (власник, 2026-11-30: «кілька раз обривалося»). Тому — межа часу:
+// завантаження рушія й моделей (мережа) і одна сторінка (на телефоні 5–30 с). Після неї сторінку читає запасний шлях
+// або вона лишається без тексту, а збереження йде далі. Об'єкт, а не числа, щоб тести могли вкоротити межі.
+const SCAN_OCR_TIMEOUT = { load: 180000, page: 120000 };
+function scanWithin(promise, ms) {
+    let timer;
+    const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('ocr timeout')), ms); });
+    return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
 // Ті самі слова, що й від Tesseract нижче: рамка слова з колонок CTC, ly0/ly1 — похила смуга рядка в точці слова.
 async function scanPaddlePage(page) {
+    if (!scanPaddle?.loaded) { await scanWithin(scanPaddleCall({ type: 'load' }), SCAN_OCR_TIMEOUT.load); if (scanPaddle) scanPaddle.loaded = true; }
     const k = Math.min(1, SCAN_OCR_SIDE / Math.max(page.w, page.h));
     const bitmap = k < 1 ? await createImageBitmap(page.out, { resizeWidth: Math.round(page.w * k), resizeHeight: Math.round(page.h * k), resizeQuality: 'high' })
                          : await createImageBitmap(page.out);
     const back = page.w / bitmap.width;
-    const { words } = await scanPaddleCall({ type: 'recognize', bitmap }, [bitmap]);
+    const { words } = await scanWithin(scanPaddleCall({ type: 'recognize', bitmap }, [bitmap]), SCAN_OCR_TIMEOUT.page);
     return words.map(w => ({ t: w.t, x0: w.x0 * back, y0: w.y0 * back, x1: w.x1 * back, y1: w.y1 * back, ly0: w.ly0 * back, ly1: w.ly1 * back }));
 }
 // Слова сторінки з рамками в пікселях page.out; висота кожного слова — висота його рядка (рівний текстовий шар).
@@ -503,7 +514,13 @@ async function scanOcrPage(page, lang) {
         try { image = await scanBlob(canvas, 'image/jpeg', 0.9); } finally { canvas.width = canvas.height = 0; }
         back = page.w / Math.round(page.w * k);
     }
-    const { data } = await worker.recognize(image, {}, { blocks: true, text: false });
+    let data;
+    try { ({ data } = await scanWithin(worker.recognize(image, {}, { blocks: true, text: false }), SCAN_OCR_TIMEOUT.page)); }
+    catch (e) {
+        // Застряглий Tesseract закривається: наступна сторінка підніме новий, а ця лишиться без тексту (scanOcrAll).
+        if (e.message === 'ocr timeout' && scanOcrWorker === worker) { scanOcrWorker = null; scanOcrWorkerLang = ''; Promise.resolve().then(() => worker.terminate()).catch(() => {}); }
+        throw e;
+    }
     const words = [];
     for (const block of data.blocks || []) for (const para of block.paragraphs || []) for (const line of para.lines || []) {
         const kept = (line.words || []).filter(w => (w.text || '').trim() && w.confidence >= 20);

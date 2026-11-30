@@ -145,6 +145,8 @@ tests/reading_bottom_row_browser.py
 tests/fullscreen_browser.py
 tests/scanner_browser.py
 tests/scanner_server_browser.py
+# scanner_ocr_browser.py: recognised text through «Зберегти PDF» / «Відкрити в читалці», recogniser crash / hang / restart
+tests/scanner_ocr_browser.py
 tests/update_button_browser.py
 tests/tts_double_voice_browser.py
 tests/tts_lang_voice_mismatch_browser.py
