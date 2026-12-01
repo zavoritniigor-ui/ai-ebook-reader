@@ -69,7 +69,14 @@ check('original bytes and normalized editing metadata go in a serial job; PDF is
  return put.body===__original&&put.body!==p.out&&JSON.stringify(JSON.parse(put.headers['X-OCR-Options']))===JSON.stringify({corners:p.corners,rotation:90,filter:'gray'})&&
  JSON.stringify(JSON.parse(post.body))===JSON.stringify({paper:'fit',nup:1,dewarp:false})&&
  __calls.map(c=>c.method).join(',')==='POST,PUT,GET,GET,DELETE'&&
- __saved.type==='application/pdf'&&await __saved.text()===await __pdf.text()&&!scanState.busy&&scanEl('scan-cancel-export').hidden;
+ __saved.type==='application/pdf'&&await __saved.text()===await __pdf.text()&&!scanState.busy&&scanEl('scan-cancel-export').hidden&&
+ __saved.name===scanBaseName()+'.pdf';
+})()""")
+check('the server PDF keeps the name typed at the top of the scanner (not «scan-<UTC date>»)', """(async()=>{
+ scanEl('scan-name').value='Мій договір';scanEl('scan-name').dispatchEvent(new Event('input'));
+ __calls=[];__mode='ok';await scanExport('save');const named=__saved.name==='Мій договір.pdf';
+ scanEl('scan-name').value='';scanEl('scan-name').dispatchEvent(new Event('input'));
+ return named;
 })()""")
 check('cancellation aborts a pending page, releases its job and unlocks the editor', """(async()=>{
  __calls=[];__mode='wait';const run=scanExport('save');

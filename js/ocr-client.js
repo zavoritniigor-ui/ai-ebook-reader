@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Zavoritnii Ihor. All rights reserved. See LICENSE.
 // Same-origin transport only. Server credentials never belong in this browser module.
 const OcrClient = (() => {
+    // Local calendar day: toISOString() is UTC, so an evening scan in America was dated tomorrow.
+    const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const BASE = '/api/ocr', MAX_IMAGE = 20 * 1024 * 1024, MAX_PDF = 100 * 1024 * 1024;
     function failure(code, status = 0) { const e = new Error(code); e.code = code; e.status = status; return e; }
     function cancelled() { return new DOMException('Cancelled', 'AbortError'); }
@@ -61,7 +63,7 @@ const OcrClient = (() => {
             onProgress({ stage: 'pdf', n: inputs.length, total: inputs.length });
             const pdf = await request('/jobs/' + id + '/pdf', {}, signal, 'pdf');
             const manifest = await request('/jobs/' + id + '/manifest', {}, signal);
-            return { file: new File([pdf], 'scan-' + new Date().toISOString().slice(0, 10) + '.pdf', { type: 'application/pdf' }), manifest };
+            return { file: new File([pdf], 'scan-' + localDay() + '.pdf', { type: 'application/pdf' }), manifest };
         } finally {
             // A cancelled request also releases its job; this cleanup has its own short deadline.
             if (id) {
