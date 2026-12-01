@@ -10,6 +10,10 @@ Object.assign(I18N, {
     scanEngine: { uk: 'Обробка', en: 'Processing', fr: 'Traitement', ru: 'Обработка', es: 'Procesamiento' },
     scanDevice: { uk: 'На пристрої', en: 'On this device', fr: 'Sur l’appareil', ru: 'На устройстве', es: 'En este dispositivo' },
     scanServer: { uk: 'На OCR-сервері', en: 'On the OCR server', fr: 'Sur le serveur OCR', ru: 'На OCR-сервере', es: 'En el servidor OCR' },
+    scanServerShort: { uk: 'На сервері', en: 'On the server', fr: 'Sur le serveur', ru: 'На сервере', es: 'En el servidor' },
+    scanEngineDeviceHint: { uk: 'без інтернету, фото нікуди не надсилаються', en: 'works offline, photos stay here', fr: 'hors ligne, les photos restent ici', ru: 'без интернета, фото никуда не отправляются', es: 'sin internet, las fotos no salen de aquí' },
+    scanEngineServerHint: { uk: 'точніше розпізнає текст і вирівнює вигин сторінки', en: 'reads text more accurately and flattens curved pages', fr: 'lit le texte plus précisément et redresse les pages courbées', ru: 'точнее распознаёт текст и выпрямляет изгиб страницы', es: 'reconoce el texto con más precisión y aplana páginas curvas' },
+    scanEngineServerOff: { uk: 'сервер зараз вимкнений — обробка на пристрої', en: 'the server is off now — processing on this device', fr: 'le serveur est éteint — traitement sur l’appareil', ru: 'сервер сейчас выключен — обработка на устройстве', es: 'el servidor está apagado — se procesa en este dispositivo' },
     scanServerPrivacy: { uk: 'Оригінали вибраних фото надсилаються через HTTPS на OCR-сервер власника Reader лише після натискання дії. Сервер повертає PDF з текстом англійською та французькою.', en: 'Selected original photos are sent over HTTPS to the Reader owner’s OCR server only when you choose an export action. It returns a PDF with English and French text.', fr: 'Les photos originales sélectionnées sont envoyées en HTTPS au serveur OCR du propriétaire de Reader uniquement lors de l’export. Il renvoie un PDF avec le texte anglais et français.', ru: 'Оригиналы выбранных фото отправляются по HTTPS на OCR-сервер владельца Reader только при экспорте. Он возвращает PDF с английским и французским текстом.', es: 'Las fotos originales seleccionadas se envían por HTTPS al servidor OCR del propietario de Reader solo al exportar. Devuelve un PDF con texto inglés y francés.' },
     scanDewarp: { uk: 'Випрямляти вигин сторінки (експериментально)', en: 'Flatten page curvature (experimental)', fr: 'Aplatir la courbure (expérimental)', ru: 'Выпрямлять изгиб страницы (экспериментально)', es: 'Aplanar la curvatura (experimental)' },
     scanServerBusy: { uk: 'OCR на сервері: сторінка {n} з {total}…', en: 'Server OCR: page {n} of {total}…', fr: 'OCR serveur : page {n} sur {total}…', ru: 'OCR на сервере: страница {n} из {total}…', es: 'OCR del servidor: página {n} de {total}…' },
@@ -759,6 +763,33 @@ function scanSyncSize() {
     for (const b of document.querySelectorAll('#scanner .scan-size')) { const on = b.dataset.size === size; b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on)); }
     if (hint) { hint.dataset.i18n = SCAN_SIZES.find(s => s[0] === size)[2]; hint.textContent = t(hint.dataset.i18n); }
 }
+// Обробка: «На пристрої» — завжди; «На сервері» — лише коли OCR-сервер власника увімкнений (власник, 2026-11-30: «сервер
+// здебільшого недоступний, тож за замовчуванням — на телефоні»). Стан сервера — короткий GET /api/ocr/health (без ШІ-токенів),
+// пам'ятається хвилину. Вимкнений сервер: кнопка сіра з поясненням, а вибраний раніше сервер сам повертається на пристрій.
+const scanServerCheck = { at: 0, ready: null, pending: null };
+function scanServerReady() {
+    if (scanServerCheck.pending) return scanServerCheck.pending;
+    if (scanServerCheck.ready !== null && Date.now() - scanServerCheck.at < 60000) return Promise.resolve(scanServerCheck.ready);
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 4000);
+    scanServerCheck.pending = fetch('/api/ocr/health', { cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal: ctl.signal })
+        .then(r => r.ok ? r.json() : null).then(j => !!j && j.status === 'ready').catch(() => false)
+        .then(ready => { clearTimeout(timer); Object.assign(scanServerCheck, { at: Date.now(), ready, pending: null }); scanSyncEngine(); return ready; });
+    return scanServerCheck.pending;
+}
+async function scanCheckServer() {
+    const ready = await scanServerReady(), engine = scanEl('scan-engine');
+    if (!ready && engine && engine.value === 'server' && !scanState.busy) { engine.value = 'device'; engine.dispatchEvent(new Event('change')); }
+    scanSyncEngine();
+}
+function scanSyncEngine() {
+    const engine = scanEl('scan-engine'), hint = scanEl('scan-engine-hint'); if (!engine) return;
+    const off = scanServerCheck.ready === false;
+    for (const b of document.querySelectorAll('#scanner .scan-engine-opt')) {
+        const on = b.dataset.engine === engine.value; b.classList.toggle('active', on); b.setAttribute('aria-checked', String(on));
+        if (b.dataset.engine === 'server') b.disabled = off;
+    }
+    if (hint) { hint.dataset.i18n = engine.value === 'server' ? 'scanEngineServerHint' : off ? 'scanEngineServerOff' : 'scanEngineDeviceHint'; hint.textContent = t(hint.dataset.i18n); }
+}
 // Вікно сканера (власник, 2026-11-29, макет «велика сторінка, внизу кнопки»): більшу частину екрана займає поточна
 // сторінка зі стрілками ‹ › і «Сторінка 2 з 3»; під нею стрічка мініатюр, інструменти з підписами (Обрізати, Повернути,
 // Вигляд, Перезняти, Порядок, Видалити), внизу «Сканувати далі» і «Зберегти PDF ▴». Хід обробки — картка з відсотками.
@@ -790,7 +821,9 @@ function buildScanner() {
     }, 'scan-menu-item scan-danger');
     clear.id = 'scan-clear'; clear.setAttribute('role', 'menuitem');
     const pickMany = scanButton('scanPickMany', () => { menu.hidden = true; scanState.selecting = true; scanRenderList(); }, 'scan-menu-item'); pickMany.id = 'scan-pick-many';
-    menu.append(pickMany, scanNode('div', { class: 'scan-list' }, scanSelectRow('scan-engine-row', 'phone', 'green', 'scanEngine', engine)), clear);
+    // Обробка (пристрій / сервер) — не в меню «⋮», а першим рядком панелі «Зберегти ▴» (власник, 2026-11-30: «ніхто не
+    // здогадається, що це можна зробити і на сервері, бо меню заховане за 3 крапочками»).
+    menu.append(pickMany, clear);
     const moreBtn = scanIconBtn('more', 'scanMore', e => { e.stopPropagation(); menu.hidden = !menu.hidden; }, { id: 'scan-more-btn', 'aria-haspopup': 'menu' });
     document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && !moreBtn.contains(e.target)) menu.hidden = true; });
     const close = scanIconBtn('close', 'tClose', () => closeScanner(true)); close.classList.add('close-panel-btn');
@@ -883,6 +916,13 @@ function buildScanner() {
     const sizeRow = scanNode('div', { class: 'scan-item scan-item-col scan-hue-pink', id: 'scan-size-row' },
         scanNode('div', { class: 'scan-item-line' }, scanNode('span', { class: 'scan-tile' }, scanIcon('size')), scanNode('span', { class: 'scan-item-label', i18n: 'scanSize' }), scanNode('span', { class: 'scan-item-desc', id: 'scan-size-hint' })),
         sizeSeg);
+    const engineSeg = scanNode('div', { class: 'scan-seg', role: 'radiogroup', 'data-i18n-aria': 'scanEngine', 'aria-label': t('scanEngine') });
+    for (const [value, key] of [['device', 'scanDevice'], ['server', 'scanServerShort']]) engineSeg.append(scanNode('button', { type: 'button', role: 'radio', class: 'scan-engine-opt', 'data-engine': value, i18n: key,
+        onclick: () => { if (engine.value === value || scanState.busy) return; engine.value = value; engine.dispatchEvent(new Event('change')); } }));
+    const engineRow = scanNode('div', { class: 'scan-item scan-item-col scan-hue-green', id: 'scan-engine-row' },
+        scanNode('div', { class: 'scan-item-line' }, scanNode('span', { class: 'scan-tile' }, scanIcon('phone')), scanNode('span', { class: 'scan-item-label', i18n: 'scanEngine' }), scanNode('span', { class: 'scan-item-desc', id: 'scan-engine-hint' })),
+        engineSeg, engine);
+    engine.hidden = true;
     const ocr = scanNode('input', { id: 'scan-ocr' });
     ocr.checked = (() => { try { return localStorage.getItem('reader_scan_ocr') !== '0'; } catch (e) { return true; } })();
     ocr.addEventListener('change', () => { scanStore('reader_scan_ocr', ocr.checked ? '1' : '0'); syncOcr(); });
@@ -902,7 +942,7 @@ function buildScanner() {
             scanNode('span', { class: 'scan-sheet-grab', 'aria-hidden': 'true' }),
             scanNode('div', { class: 'scan-sheet-head' }, scanNode('span', { class: 'scan-badge', id: 'scan-sheet-badge' }),
                 scanNode('span', { class: 'scan-item-text' }, scanNode('strong', { id: 'scan-sheet-name' }), scanNode('span', { class: 'scan-item-desc', id: 'scan-sheet-desc' }))),
-            scanNode('div', { class: 'scan-list' }, scanSelectRow('scan-format-row', 'file', 'red', 'scanFormat', format), scanSelectRow('scan-nup-row', 'grid', 'violet', 'scanNup', nupSel),
+            scanNode('div', { class: 'scan-list' }, engineRow, scanSelectRow('scan-format-row', 'file', 'red', 'scanFormat', format), scanSelectRow('scan-nup-row', 'grid', 'violet', 'scanNup', nupSel),
                 sizeRow, ocrRow, ocrLangRow, dewarpRow),
             scanNode('div', { class: 'scan-acts' }, act('scan-save-device', 'download', 'blue', 'scanSaveDevice', 'save'), act('scan-share', 'share', 'green', 'scanShare', 'share'),
                 act('scan-print', 'print', 'violet', 'scanPrint', 'print'), act('scan-open', 'book', 'orange', 'scanOpenShort', 'open')),
@@ -917,7 +957,7 @@ function buildScanner() {
         sizeRow.hidden = server;
         nupSel.hidden = format.value !== 'pdf-a4' && format.value !== 'pdf-letter';
         for (const p of [scanEl('scan-privacy'), scanEl('scan-sheet-privacy')]) if (p) { p.dataset.i18n = server ? 'scanServerPrivacy' : 'scanPrivacy'; p.textContent = t(p.dataset.i18n); }
-        scanSyncRowValues(); scanSyncHeader();
+        scanSyncEngine(); scanSyncRowValues(); scanSyncHeader();
     };
     engine.addEventListener('change', () => {
         if (scanState.busy) { engine.value = engine.dataset.previous; scanSyncRowValues(); return; }
@@ -1028,6 +1068,7 @@ async function scanOpenSheet() {
     scanEl('scan-sheet-name').textContent = `${scanBaseName()}.${ext}`;
     scanEl('scan-sheet-desc').textContent = `${t('scanPages').replace('{n}', pages)} · ${scanEl('scan-format').selectedOptions[0]?.textContent || ''}`;
     scanEl('scan-sheet').hidden = false;
+    scanCheckServer();
     scanEl('scan-save-device').focus({ preventScroll: true });
 }
 function scanCloseSheet() { const s = scanEl('scan-sheet'); if (s) s.hidden = true; }
@@ -1086,6 +1127,7 @@ function openScanner() {
     // Панель будується раз; поки людина сама не вибрала мову, вона йде за книжкою, відкритою зараз.
     scanEl('scan-ocr-lang').value = scanStored('reader_scan_ocr_lang', scanOcrLangDefault(), SCAN_OCR_LANGS);
     scanEl('scanner').classList.add('open');
+    if (scanUsesServer()) scanCheckServer();   // збережений вибір «сервер», а сервер вимкнений — головна кнопка не впреться в помилку
     if (typeof closeFullMenu === 'function' && typeof isFullMenuOpen === 'function' && isFullMenuOpen() && state.format) closeFullMenu();
     scanRenderList();
 }
