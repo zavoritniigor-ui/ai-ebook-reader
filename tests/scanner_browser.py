@@ -73,6 +73,15 @@ c.wait("window.__added === 1", timeout=60)
 print('   one photo processed in %.1f s' % (time.time() - t0), flush=True)
 check('2 one page; its frame is the whole photo (no automatic edge finding, owner 2026-11-01), and the editor has no «Find edges»',
       "scanState.pages.length === 1 && JSON.stringify(scanState.pages[0].corners) === JSON.stringify(SCAN_FULL) && typeof scanDetectCorners === 'undefined' && !document.querySelector('#scanner [data-i18n=scanAuto]') || JSON.stringify(scanState.pages[0]?.corners)")
+# Owner 2026-11-30: with the whole-photo frame «Colour» turned the dark table into a muddy brown-pink band around the page
+# (the table was taken for very dark paper and brightened ~2.5×: luma ~133, colour ~26). The table must stay dark and neutral.
+BORDER = """(async (blob) => { const b = await createImageBitmap(blob), cv = document.createElement('canvas'); cv.width = b.width; cv.height = b.height; const x = cv.getContext('2d'); x.drawImage(b, 0, 0);
+  const d = x.getImageData(0, 0, cv.width, cv.height).data; let l = 0, ch = 0, n = 0;
+  for (let y = 0; y < cv.height; y += 3) for (let X = 0; X < cv.width * .2; X += 3) { const o = (y * cv.width + X) * 4; l += (d[o] * 77 + d[o + 1] * 150 + d[o + 2] * 29) / 256; ch += Math.max(d[o], d[o + 1], d[o + 2]) - Math.min(d[o], d[o + 1], d[o + 2]); n++; }
+  return JSON.stringify({luma: l / n, colour: ch / n}); })"""
+border = json.loads(c.js(BORDER + "(scanState.pages[0].out)"))
+assert border['luma'] < 90 and border['colour'] < 18, border
+print('PASS 2b «Colour» on the whole photo leaves the table dark and neutral (luma %.0f, colour %.1f), no brown band' % (border['luma'], border['colour']), flush=True)
 # the reader sets the frame to the sheet by hand (as in the editor); the checks below need the straightened sheet
 c.js("window.__framed = 0; scanState.pages[0].corners = %s; scanRender(scanState.pages[0]).then(() => { scanRenderList(); window.__framed = 1; }); 1" % json.dumps(QUAD))
 c.wait("window.__framed === 1", timeout=60)
@@ -190,6 +199,19 @@ check('11 shelf: a document opened from the scanner is kept separately from book
 c.js("openScanner(); (f => { f.value = 'pdf-fit'; f.dispatchEvent(new Event('change')); })(document.getElementById('scan-format')); document.getElementById('scan-open').click(); 1")
 check('11c «PDF · photo size»: pages in the page\'s own proportions', "state.format === 'pdf' && !!state.pdfDoc && !scanState.busy && state.pdfDoc.getPage(1).then(p => Math.abs(p.view[2] / p.view[3] - scanState.pages[0].w / scanState.pages[0].h) < 0.01)", timeout=30)
 c.wait("!scanState.busy", timeout=20)
+# Owner 2026-11-30: «перейти в читалку дуже часто завершується нічим». A tap while a photo is still being processed used to be
+# dropped silently, and «Open» kept the scanner busy (all its buttons dead) until the reader had opened the PDF.
+c.js("""window.__q = null; openScanner(); scanState.busy = true; document.getElementById('scan-save-more').click();
+  const early = !document.getElementById('scan-sheet').hidden;
+  setTimeout(() => { scanState.busy = false; setTimeout(() => { window.__q = { early, late: !document.getElementById('scan-sheet').hidden }; }, 300); }, 300); 1""")
+check('11d «Save ▴» tapped while a photo is processed opens the sheet once processing ends (not nothing)', "!!__q && __q.early === false && __q.late === true || JSON.stringify(__q)", timeout=10)
+c.js("""window.__q = null; window.__opens = 0; const realOpen = openBookFile; openBookFile = f => { __opens++; return realOpen(f); };
+  scanState.busy = true; const run = scanExport('open'); const twice = scanExport('open');
+  setTimeout(() => { const waiting = scanIsOpen(); scanState.busy = false; (async () => { while (scanIsOpen()) await new Promise(r => setTimeout(r, 20));
+    const free = !scanState.busy && !scanState.exporting; await run; await twice; openBookFile = realOpen; window.__q = { waiting, freeWhileOpening: free, opens: __opens }; })(); }, 300); 1""")
+check('11e «Open» tapped while busy waits and then opens; the scanner is free while the reader opens; a double tap opens once',
+      "!!__q && __q.waiting && __q.freeWhileOpening && __q.opens === 1 || JSON.stringify(__q)", timeout=30)
+check('11f ... and the reader shows the scan', "state.format === 'pdf' && !scanIsOpen() && !state.bookOpening", timeout=30)
 c.js("openScanner(); (f => { f.value = 'jpg'; f.dispatchEvent(new Event('change')); })(document.getElementById('scan-format')); document.getElementById('scan-save').click(); 1")
 check('12 Save without a file picker downloads the file and says so', "document.getElementById('scan-status').textContent === t('scanSavedDownloads')", timeout=20)
 check('12b the chosen format is remembered', "localStorage.getItem('reader_scan_format') === 'jpg'")

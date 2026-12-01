@@ -145,7 +145,7 @@ const SCAN_FILTERS = [['doc', 'scanFilterDoc'], ['bw', 'scanFilterBw'], ['gray',
 const SCAN_FORMATS = [['pdf-a4', 'scanPdfA4'], ['pdf-letter', 'scanPdfLetter'], ['pdf-fit', 'scanPdfFit'], ['jpg', 'scanJpg'], ['jpg-one', 'scanJpgOne'], ['png', 'scanPng']];
 // Сторінка: { file, corners: [[x,y]×4] частки фото (ЛВ, ПВ, ПН, ЛН), rotation (0/90/180/270), filter, out: JPEG Blob, w, h, thumb: blob-URL }.
 // view — сторінка, відкрита великою (її готове зображення показується за viewUrl); retake — сторінка, яку знімають наново.
-const scanState = { pages: [], busy: false, edit: null, nextId: 1, controller: null, view: null, viewUrl: null, viewOut: null, retake: null, panel: '', selecting: false, lookScope: 'all', exporting: false };
+const scanState = { pages: [], busy: false, edit: null, nextId: 1, controller: null, view: null, viewUrl: null, viewOut: null, retake: null, panel: '', selecting: false, lookScope: 'all', exporting: false, exportWaiting: false };
 function scanEl(id) { return document.getElementById(id); }
 function scanUsesServer() { return scanEl('scan-engine')?.value === 'server'; }
 function scanWorkSide() { return scanUsesServer() ? 1000 : SCAN_WORK_SIDE; }
@@ -226,6 +226,7 @@ function scanWarp(canvas, corners, release = false) {
     }
     return out;
 }
+const SCAN_TABLE_LO = 0.35, SCAN_TABLE_HI = 0.5;
 // Яскравість «паперу» навколо кожної точки: максимум у клітинках сітки (текст темніший — він не потрапляє), згладжений.
 function scanBackground(lum, w, h) {
     const cell = Math.max(8, Math.round(Math.min(w, h) / 40)), gw = Math.ceil(w / cell), gh = Math.ceil(h / cell);
@@ -240,6 +241,15 @@ function scanBackground(lum, w, h) {
         wide[gy * gw + gx] = m;
     }
     grid = wide;
+    // Стіл навколо аркуша — не папір. Рамка нової сторінки — усе фото, і темний стіл бралася за «дуже темний папір»: ділення
+    // на нього роздувало стіл у брудну коричнево-рожеву смугу навколо сторінки (власник, 2026-11-30: «працює некоректно»).
+    // Тож клітинка, набагато темніша за папір сторінки (SCAN_TABLE_LO частки), лишається як є (ділиться на справжній папір),
+    // між SCAN_TABLE_LO і SCAN_TABLE_HI — плавний перехід; тінь на самому аркуші (світліша за SCAN_TABLE_HI) вирівнюється, як і раніше.
+    const sorted = Float32Array.from(grid).sort(), paperLevel = Math.max(24, sorted[Math.floor(sorted.length * .9)]);
+    for (let i = 0; i < grid.length; i++) {
+        const t = (grid[i] / paperLevel - SCAN_TABLE_LO) / (SCAN_TABLE_HI - SCAN_TABLE_LO);
+        if (t < 1) grid[i] = t <= 0 ? paperLevel : paperLevel + (grid[i] - paperLevel) * t;
+    }
     for (let pass = 0; pass < 2; pass++) {
         const next = new Float32Array(gw * gh);
         for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
@@ -1007,8 +1017,11 @@ function scanSyncHeader() {
     scanEl('scan-sub').textContent = n ? `${t('scanPages').replace('{n}', n)} · ${fmt}` : t('scanTitle');
     scanEl('scan-save-label').textContent = t('scanSaveAs').replace('{fmt}', scanFormatShort(format.value));
 }
-function scanOpenSheet() {
-    if (!scanState.pages.length || scanState.busy) return;
+async function scanOpenSheet() {
+    // «Зберегти ▴», натиснуте, поки фото ще обробляється, відкриває панель, щойно обробка скінчиться (а не нічого).
+    if (scanState.exporting) return;
+    while (scanState.busy) await new Promise(r => setTimeout(r, 100));
+    if (!scanState.pages.length || scanState.exporting || !scanIsOpen()) return;
     const format = scanEl('scan-format').value, pages = scanTargets().length, short = scanFormatShort(format);
     const ext = format.startsWith('pdf') ? 'pdf' : format === 'jpg-one' || pages === 1 ? (format === 'png' ? 'png' : 'jpg') : 'zip';
     scanEl('scan-sheet-badge').textContent = short;
@@ -1424,7 +1437,13 @@ async function scanEditPreview() {
 
 // ---------- друк, «Поділитися», зберегти, відкрити ----------
 async function scanExport(action) {
-    if (!scanState.pages.length || scanState.busy) return;
+    // Поки щойно зняте фото ще обробляється, дія чекає на нього, а не пропадає мовчки (власник, 2026-11-30: «перейти в
+    // читалку дуже часто завершується нічим»). Друге натискання під час самого збереження — ігнорується.
+    if (scanState.exporting || scanState.exportWaiting) return;
+    scanState.exportWaiting = true;
+    try { while (scanState.busy) await new Promise(r => setTimeout(r, 100)); } finally { scanState.exportWaiting = false; }
+    if (!scanState.pages.length || scanState.exporting) return;
+    let openFile = null;
     const format = scanEl('scan-format').value, pages = scanTargets(), nup = scanNup();
     const server = scanUsesServer();
     scanState.busy = true; scanState.exporting = true; scanStatus(t('libLoading'));
@@ -1440,7 +1459,8 @@ async function scanExport(action) {
                 signal: scanState.controller.signal,
                 onProgress: p => scanStatus(p.stage === 'page' ? t('scanServerBusy').replace('{n}', p.n).replace('{total}', p.total) : t('libLoading'))
             });
-            file = result.file;
+            // Сервер віддає PDF без назви, яку людина бачить і може змінити вгорі вікна, — файл зветься так само, як у режимі «На пристрої».
+            file = new File([result.file], scanBaseName() + '.pdf', { type: 'application/pdf' });
         } else {
             // A page first added in server mode is only a preview. Re-render it from its original for local export.
             for (const page of pages) if (page.previewOnly) await scanRender(page);
@@ -1453,12 +1473,15 @@ async function scanExport(action) {
         }
         scanState.controller = null;
         if (action === 'print') { scanPrintPdf(file); scanStatus(''); return; }
-        if (action === 'open') { closeScanner(true); scanStatus(''); await openBookFile(markShelfScan(file)); return; }
-        if (action === 'share' && navigator.canShare && navigator.canShare({ files: [file] })) {
-            try { await navigator.share({ files: [file], title: file.name }); scanStatus(''); return; }
-            catch (e) { if (e && e.name === 'AbortError') { scanStatus(''); return; } }
+        // Книжка відкривається вже після того, як сканер звільнився: раніше він лишався «зайнятим», доки читалка відкривала
+        // PDF (на телефоні — десятки секунд), і всі його кнопки за цей час мовчки нічого не робили.
+        // (Без return: return усередині try пропустив би відкриття книжки після finally.)
+        if (action === 'open') { openFile = file; scanStatus(''); }
+        else if (action === 'share' && navigator.canShare && navigator.canShare({ files: [file] })) {
+            try { await navigator.share({ files: [file], title: file.name }); scanStatus(''); }
+            catch (e) { if (e && e.name === 'AbortError') scanStatus(''); else scanStatus(await scanSaveFile(file)); }
         }
-        scanStatus(await scanSaveFile(file));
+        else scanStatus(await scanSaveFile(file));
     } catch (e) {
         const key = { too_large: 'scanServerLimit', invalid_image: 'scanServerImage', busy: 'scanServerRetry', unavailable: 'scanServerUnavailable', offline: 'scanServerOffline' }[e.code];
         scanStatus(e.name === 'AbortError' ? '' : t(key || 'scanFailed'));
@@ -1468,6 +1491,7 @@ async function scanExport(action) {
         controls.forEach((el, i) => { el.disabled = disabled[i]; });
         scanEl('scan-cancel-export').hidden = true;
     }
+    if (openFile) { closeScanner(true); await openBookFile(markShelfScan(openFile)); }
 }
 function scanPrintPdf(file) {
     const url = URL.createObjectURL(file), frame = document.createElement('iframe');
