@@ -4,7 +4,7 @@
 
 Owner (2026-11-30): «Зроби тести функції сканера в новій оболонці, оскільки кілька раз обривалося вибірка тексту із
 зображення». tests/scanner_browser.py checks the recognisers one call at a time; this suite goes the way a person does —
-photos into the scanner, «Зберегти PDF» (or «Відкрити в читалці» in the «▴» sheet) — and checks that the text of every
+photos into the scanner, «Зберегти PDF» or the direct «Відкрити в читалці» button — and checks that the text of every
 page, from its first line to its last and to the end of each line, reaches the file, also when the recogniser breaks:
 - three pages → one PDF whose every page carries its own words; the bottom bar shows «Розпізнавання тексту n з 3»;
   the buttons come back afterwards;
@@ -184,10 +184,10 @@ check('8 a page turned by 90° after it was recognised: its old words are not re
       "scanState.pages[1].rotation === 90 && scanState.pages[1].ocr !== __oldOcr && scanState.pages[1].ocr.out === scanState.pages[1].out && /fin2x1/.test(__text[1]) || JSON.stringify({ r: scanState.pages[1].rotation, text: __text[1].slice(0, 120) })")
 c.js("(async () => { await scanRotatePage(scanState.pages[1], -90); window.__rot = 2; })(); 1"); c.wait("window.__rot === 2", timeout=60)
 
-# ---- 9. «Відкрити в читалці» from the «▴» sheet
-c.js("for (const p of scanState.pages) p.ocr = null; document.getElementById('scan-save-more').click(); 1")
-check('9 «▴» opens the sheet with «Відкрити в читалці»', "!document.getElementById('scan-sheet').hidden && !document.getElementById('scan-open').hidden")
-c.js("document.getElementById('scan-open').click(); 1")
+# ---- 9. Direct «Відкрити в читалці», with no trip through the «▴» sheet
+c.js("for (const p of scanState.pages) p.ocr = null; 1")
+check('9 «Відкрити в читалці» is available directly in the footer', "document.getElementById('scan-sheet').hidden && !document.getElementById('scan-open-reader').hidden && !document.getElementById('scan-open-reader').disabled")
+c.js("document.getElementById('scan-open-reader').click(); 1")
 check('9b «Відкрити в читалці»: the scanner closes, the reader opens the scan as a 3-page PDF with the words of page 1 in its text layer',
       "!scanIsOpen() && state.format === 'pdf' && state.pdfDoc && state.pdfDoc.numPages === 3 && [...document.querySelectorAll('.pdf-text-layer span')].some(s => /fin1x1/.test(s.textContent))", timeout=240)
 c.js("window.__last = null; (async () => { const tc = await (await state.pdfDoc.getPage(3)).getTextContent(); window.__last = tc.items.map(i => i.str).join(' '); })(); 1")

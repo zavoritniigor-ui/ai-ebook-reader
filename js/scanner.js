@@ -77,6 +77,7 @@ Object.assign(I18N, {
     scanShare: { uk: 'Поділитися', en: 'Share', fr: 'Partager', ru: 'Поделиться' },
     scanSave: { uk: 'Зберегти на пристрій', en: 'Save to device', fr: 'Enregistrer sur l’appareil', ru: 'Сохранить на устройство' },
     scanOpen: { uk: 'Відкрити в читалці', en: 'Open in the reader', fr: 'Ouvrir dans la liseuse', ru: 'Открыть в читалке' },
+    scanPreparing: { uk: 'Готуємо файл…', en: 'Preparing the file…', fr: 'Préparation du fichier…', ru: 'Готовим файл…', es: 'Preparando el archivo…' },
     scanClear: { uk: 'Очистити все', en: 'Clear all', fr: 'Tout effacer', ru: 'Очистить всё' },
     scanClearSure: { uk: 'Ще раз — і все зникне', en: 'Tap again to clear all', fr: 'Encore une fois pour tout effacer', ru: 'Ещё раз — и всё исчезнет' },
     scanSaved: { uk: 'Збережено.', en: 'Saved.', fr: 'Enregistré.', ru: 'Сохранено.' },
@@ -149,7 +150,7 @@ const SCAN_FILTERS = [['doc', 'scanFilterDoc'], ['bw', 'scanFilterBw'], ['gray',
 const SCAN_FORMATS = [['pdf-a4', 'scanPdfA4'], ['pdf-letter', 'scanPdfLetter'], ['pdf-fit', 'scanPdfFit'], ['jpg', 'scanJpg'], ['jpg-one', 'scanJpgOne'], ['png', 'scanPng']];
 // Сторінка: { file, corners: [[x,y]×4] частки фото (ЛВ, ПВ, ПН, ЛН), rotation (0/90/180/270), filter, out: JPEG Blob, w, h, thumb: blob-URL }.
 // view — сторінка, відкрита великою (її готове зображення показується за viewUrl); retake — сторінка, яку знімають наново.
-const scanState = { pages: [], busy: false, edit: null, nextId: 1, controller: null, view: null, viewUrl: null, viewOut: null, retake: null, panel: '', selecting: false, lookScope: 'all', exporting: false, exportWaiting: false };
+const scanState = { pages: [], busy: false, edit: null, nextId: 1, controller: null, view: null, viewUrl: null, viewOut: null, retake: null, panel: '', selecting: false, lookScope: 'all', exporting: false, exportWaiting: null };
 function scanEl(id) { return document.getElementById(id); }
 function scanUsesServer() { return scanEl('scan-engine')?.value === 'server'; }
 function scanWorkSide() { return scanUsesServer() ? 1000 : SCAN_WORK_SIDE; }
@@ -885,8 +886,10 @@ function buildScanner() {
         tool('scan-page-retake', 'retake', 'green', 'scanRetake', () => { if (!scanState.view || scanState.busy) return; scanState.retake = scanState.view; scanShoot(camera); }),
         tool('scan-order-btn', 'order', 'orange', 'scanOrder', () => scanShowPanel(scanState.panel === 'order' ? '' : 'order')),
         tool('scan-page-delete', 'trash', 'red', 'scanDeleteSelected', () => scanState.view && scanDeletePage(scanState.view)));
+    const panelBack = scanNode('div', { class: 'scan-panel-nav', id: 'scan-panel-nav', hidden: true },
+        scanNode('button', { type: 'button', id: 'scan-panel-back', class: 'scan-link', onclick: () => scanShowPanel('') }, scanIcon('back'), scanLabel('scanBack')));
     const out = scanNode('div', { class: 'scan-out', id: 'scan-out' },
-        scanNode('div', { id: 'scan-pages', role: 'list', 'data-i18n-aria': 'scanPagesHead', 'aria-label': t('scanPagesHead') }), selRow, lookPanel, orderPanel, tools);
+        scanNode('div', { id: 'scan-pages', role: 'list', 'data-i18n-aria': 'scanPagesHead', 'aria-label': t('scanPagesHead') }), selRow, panelBack, lookPanel, orderPanel, tools);
 
     // ---- низ: «Зняти сторінку» / «Сканувати далі» і «Зберегти PDF ▴»; під час збереження — етапи, відсотки, «Скасувати»
     const shoot = scanNode('button', { type: 'button', id: 'scan-shoot', class: 'scan-shoot', onclick: () => { scanState.retake = null; scanShoot(camera); } },
@@ -894,13 +897,15 @@ function buildScanner() {
     const save = scanNode('button', { type: 'button', id: 'scan-save', class: 'scan-save', onclick: () => scanExport('save') }, scanNode('span', { id: 'scan-save-label' }));
     const saveMore = scanIconBtn('chevU', 'scanMoreSave', () => scanOpenSheet(), { id: 'scan-save-more', class: 'scan-save-more', 'aria-haspopup': 'dialog' });
     const split = scanNode('div', { class: 'scan-split', id: 'scan-split' }, save, scanNode('span', { class: 'scan-split-sep', 'aria-hidden': 'true' }), saveMore);
+    const openReader = scanNode('button', { type: 'button', id: 'scan-open-reader', class: 'scan-reader', hidden: true, onclick: () => scanExport('open') },
+        scanIcon('book'), scanNode('span', { id: 'scan-open-reader-label', i18n: 'scanOpen' }));
     const cancelExport = scanButton('scanCancel', () => scanState.controller?.abort(), 'scan-cancel'); cancelExport.id = 'scan-cancel-export'; cancelExport.hidden = true;
     const exportBox = scanNode('div', { class: 'scan-export', id: 'scan-export', hidden: true },
         scanNode('div', { class: 'scan-progress-top' }, scanNode('span', { class: 'scan-spin', 'aria-hidden': 'true' }), scanNode('span', { id: 'scan-export-text', class: 'scan-progress-text' }), scanNode('span', { id: 'scan-export-pct', class: 'scan-progress-pct' })),
         scanNode('div', { class: 'scan-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', id: 'scan-export-bar' }, scanNode('i')),
         cancelExport);
     const status = scanNode('div', { id: 'scan-status', class: 'scan-status', role: 'status', 'aria-live': 'polite' });
-    const foot = scanNode('footer', { class: 'scan-foot', id: 'scan-foot' }, shoot, split);
+    const foot = scanNode('footer', { class: 'scan-foot', id: 'scan-foot' }, openReader, shoot, split);
 
     // ---- «Зберегти ▴»: файл (формат, сторінок на аркуш, розмір, текст, мова) і дії
     const format = scanNode('select', { id: 'scan-format', 'data-i18n-aria': 'scanFormat', 'aria-label': t('scanFormat') });
@@ -940,6 +945,8 @@ function buildScanner() {
         scanNode('div', { class: 'scan-sheet-scrim', onclick: () => scanCloseSheet() }),
         scanNode('section', { class: 'scan-sheet-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'scan-sheet-name' },
             scanNode('span', { class: 'scan-sheet-grab', 'aria-hidden': 'true' }),
+            scanNode('div', { class: 'scan-sheet-nav' },
+                scanNode('button', { type: 'button', id: 'scan-sheet-back', class: 'scan-link', onclick: () => scanCloseSheet() }, scanIcon('back'), scanLabel('scanBack'))),
             scanNode('div', { class: 'scan-sheet-head' }, scanNode('span', { class: 'scan-badge', id: 'scan-sheet-badge' }),
                 scanNode('span', { class: 'scan-item-text' }, scanNode('strong', { id: 'scan-sheet-name' }), scanNode('span', { class: 'scan-item-desc', id: 'scan-sheet-desc' }))),
             scanNode('div', { class: 'scan-list' }, engineRow, scanSelectRow('scan-format-row', 'file', 'red', 'scanFormat', format), scanSelectRow('scan-nup-row', 'grid', 'violet', 'scanNup', nupSel),
@@ -1024,9 +1031,12 @@ function buildScanner() {
 }
 // Панель під стрічкою мініатюр: '' — інструменти; 'look' — вигляд; 'order' — порядок.
 function scanShowPanel(name) {
+    const previous = scanState.panel;
     scanState.panel = name || '';
     scanSyncSelection();
     if (scanState.view) scanRenderPage();
+    if (name) scanEl('scan-panel-back').focus({ preventScroll: true });
+    else if (previous) scanEl(previous === 'look' ? (scanState.selecting ? 'scan-sel-look' : 'scan-look-btn') : 'scan-order-btn').focus({ preventScroll: true });
 }
 // Вигляд: для поточної сторінки або для всіх (вибраних) — одним дотиком.
 async function scanApplyLook(filter) {
@@ -1056,6 +1066,10 @@ function scanSyncHeader() {
     const n = scanState.pages.length, fmt = format.selectedOptions[0]?.textContent || '';
     scanEl('scan-sub').textContent = n ? `${t('scanPages').replace('{n}', n)} · ${fmt}` : t('scanTitle');
     scanEl('scan-save-label').textContent = t('scanSaveAs').replace('{fmt}', scanFormatShort(format.value));
+    const reader = scanEl('scan-open-reader'), preparing = !!scanState.exportWaiting;
+    reader.disabled = preparing || scanState.exporting;
+    reader.setAttribute('aria-busy', String(preparing || scanState.exporting));
+    scanEl('scan-open-reader-label').textContent = t(preparing ? 'scanPreparing' : 'scanOpen');
 }
 async function scanOpenSheet() {
     // «Зберегти ▴», натиснуте, поки фото ще обробляється, відкриває панель, щойно обробка скінчиться (а не нічого).
@@ -1071,7 +1085,10 @@ async function scanOpenSheet() {
     scanCheckServer();
     scanEl('scan-save-device').focus({ preventScroll: true });
 }
-function scanCloseSheet() { const s = scanEl('scan-sheet'); if (s) s.hidden = true; }
+function scanCloseSheet() {
+    const s = scanEl('scan-sheet');
+    if (s && !s.hidden) { s.hidden = true; scanEl('scan-save-more').focus({ preventScroll: true }); }
+}
 // «📷 Зняти» на Android відкриває камеру через сам браузер. Коли браузерові (Android) чи сайтові (Chrome) не дано дозволу на
 // камеру, натискання мовчки нічого не робить (власник, 2026-11-28: на планшеті «натискаю — не відбувається нічого», на
 // телефоні працює). Тож якщо за SCAN_CAMERA_WAIT сторінка не втратила фокус і не пішла у фон, а вибір не з'явився й не був
@@ -1141,6 +1158,7 @@ function closeScanner(all = false) {
         if (scanState.selecting || scanState.pages.some(p => p.selected)) { scanState.selecting = false; scanSelectAll(false); return; }
         if (scanState.panel) { scanShowPanel(''); return; }
     }
+    scanState.exportWaiting?.abort();
     scanState.controller?.abort();
     if (scanState.edit) scanCloseEditor(false);
     scanCloseSheet(); if (menu) menu.hidden = true;
@@ -1235,6 +1253,7 @@ function scanRenderList() {
     scanEl('scan-viewer').hidden = !has;
     scanEl('scan-out').hidden = !has;
     scanEl('scan-split').hidden = !has;
+    scanEl('scan-open-reader').hidden = !has;
     if (!has) scanCloseSheet();
     scanSyncSelection();
     scanSyncHeader();
@@ -1253,6 +1272,7 @@ function scanSyncSelection() {
     scanEl('scan-delete-selected').hidden = !chosen;
     const label = scanEl('scan-all-label'); label.dataset.i18n = chosen ? 'scanForSelected' : 'scanAllFilter'; label.textContent = t(label.dataset.i18n);
     const panel = pages.length ? scanState.panel : '';
+    scanEl('scan-panel-nav').hidden = !panel;
     scanEl('scan-all').hidden = panel !== 'look';
     scanEl('scan-order-row').hidden = panel !== 'order' || selecting;
     scanEl('scan-tools').hidden = selecting || panel === 'look';
@@ -1481,10 +1501,12 @@ async function scanEditPreview() {
 async function scanExport(action) {
     // Поки щойно зняте фото ще обробляється, дія чекає на нього, а не пропадає мовчки (власник, 2026-11-30: «перейти в
     // читалку дуже часто завершується нічим»). Друге натискання під час самого збереження — ігнорується.
-    if (scanState.exporting || scanState.exportWaiting) return;
-    scanState.exportWaiting = true;
-    try { while (scanState.busy) await new Promise(r => setTimeout(r, 100)); } finally { scanState.exportWaiting = false; }
-    if (!scanState.pages.length || scanState.exporting) return;
+    if (scanState.exporting || scanState.exportWaiting || !scanIsOpen()) return;
+    const waiting = new AbortController();
+    scanState.exportWaiting = waiting; scanSyncHeader();
+    try { while (scanState.busy && !waiting.signal.aborted) await new Promise(r => setTimeout(r, 100)); }
+    finally { scanState.exportWaiting = null; scanSyncHeader(); }
+    if (waiting.signal.aborted || !scanIsOpen() || !scanState.pages.length || scanState.exporting) return;
     let openFile = null;
     const format = scanEl('scan-format').value, pages = scanTargets(), nup = scanNup();
     const server = scanUsesServer();
@@ -1529,9 +1551,10 @@ async function scanExport(action) {
         scanStatus(e.name === 'AbortError' ? '' : t(key || 'scanFailed'));
     } finally {
         scanState.controller = null; scanState.busy = false; scanState.exporting = false;
-        scanEl('scan-export').hidden = true; scanEl('scan-foot').hidden = false;
         controls.forEach((el, i) => { el.disabled = disabled[i]; });
         scanEl('scan-cancel-export').hidden = true;
+        // Помилка виставлялася ще під час busy, тому рядок лишався прихованим навіть після завершення експорту.
+        scanStatus(scanEl('scan-status').textContent); scanSyncHeader();
     }
     if (openFile) { closeScanner(true); await openBookFile(markShelfScan(openFile)); }
 }
