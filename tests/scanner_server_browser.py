@@ -35,6 +35,7 @@ c.js("""(async()=>{
    if(!String(url).startsWith('/api/ocr/'))return __realFetch(url,init);
    __calls.push({url:String(url),method:init.method||'GET',body:init.body,headers:init.headers});
    if(__mode==='offline')throw new TypeError('network unavailable');
+   if(String(url).endsWith('/health'))return window.__health==='ready'?Response.json({status:'ready',model_loaded:true}):new Response('',{status:502});
    if((init.method||'GET')==='DELETE'){
      if(__mode==='cleanup')return new Promise(resolve=>{window.__finishCleanup=()=>resolve(new Response(null,{status:204}));});
      return new Response(null,{status:204});
@@ -130,6 +131,27 @@ check('mode cannot change midway through asynchronous preview encoding; later lo
    scanState.pages.forEach(page=>{page.selected=page===p;});scanEl('scan-format').value='jpg';await scanExport('save');
    return stayed&&preview&&!p.previewOnly&&Math.max(p.w,p.h)>1000&&__calls.length===0;
  }finally{HTMLCanvasElement.prototype.toBlob=encode;}
+})()""")
+# Owner 2026-11-30: the device/server choice was hidden behind «⋮»; the server is mostly off, so the device is the default.
+check('the processing choice is the first row of the «Save ▴» sheet, not in the «⋮» menu, and the device is chosen by default', """(async()=>{
+ scanEl('scan-engine').value='device';scanEl('scan-engine').dispatchEvent(new Event('change'));localStorage.removeItem('reader_scan_engine');
+ window.__health='ready';Object.assign(scanServerCheck,{at:0,ready:null,pending:null});scanCloseSheet();await scanOpenSheet();
+ const first=scanEl('scan-sheet').querySelector('.scan-list > .scan-item');await scanServerReady();
+ const opts=[...document.querySelectorAll('#scanner .scan-engine-opt')];
+ return !scanEl('scan-sheet').hidden&&first&&first.id==='scan-engine-row'&&!scanEl('scan-menu').contains(scanEl('scan-engine'))&&
+  opts.length===2&&opts[0].classList.contains('active')&&!opts[1].disabled&&scanEl('scan-engine-hint').textContent===t('scanEngineDeviceHint');
+})()""")
+check('with the server on, «On the server» switches to it (and says what it is good for)', """(async()=>{
+ document.querySelector('#scanner .scan-engine-opt[data-engine=server]').click();
+ return scanUsesServer()&&document.querySelector('#scanner .scan-engine-opt[data-engine=server]').classList.contains('active')&&
+  scanEl('scan-engine-hint').textContent===t('scanEngineServerHint')&&!scanEl('scan-dewarp-row').hidden;
+})()""")
+check('with the server off, «On the server» is greyed out with a reason and a remembered «server» falls back to the device', """(async()=>{
+ window.__health='down';Object.assign(scanServerCheck,{at:0,ready:null,pending:null});scanCloseSheet();await scanOpenSheet();
+ for(let i=0;i<100&&scanServerCheck.ready===null;i++)await new Promise(r=>setTimeout(r,20));await new Promise(r=>setTimeout(r,50));
+ const srv=document.querySelector('#scanner .scan-engine-opt[data-engine=server]');
+ const ok=!scanUsesServer()&&srv.disabled&&scanEl('scan-engine-hint').textContent===t('scanEngineServerOff')&&localStorage.getItem('reader_scan_engine')==='device';
+ scanCloseSheet();return ok;
 })()""")
 c.js('window.fetch=__realFetch;closeScanner();localStorage.clear();1')
 c.sock.close()
