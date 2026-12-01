@@ -11,7 +11,6 @@ Read before your first edit; add your row; remove it after your merge ([how](doc
 | --- | --- | --- | --- | --- |
 | Claude Code, cloud session «Порівняння функцій конкурентів» | `ccr-a7aab2dd-fip6w9` | untangling module cycles: `core-i18n.js`, `pwa-lifecycle.js`, `ui-tooltip.js`, label refreshers in `tts`/`navigation`/`dictation`/`learning-stats`/`lang-detect`/`grammar-lookup`/`book-audio` | PR open | 2026-11-14 |
 | Claude Code on the owner's computer (setup session) | `claude-code-setup` | `.claude/settings.json` (deny rules, syntax hook), `.claude/hooks/`, `.claude/skills/ship/` | PR open, waits for the owner's review | 2026-11-16 |
-| Claude Code on the owner's computer | `fix/scanner-frame-and-name` | scanner table band, «Open» dropped while busy, server PDF name: `js/scanner.js`, `js/ocr-client.js`, `tests/scanner_browser.py`, `tests/scanner_server_browser.py` | PR open | 2026-11-30 |
 | Claude Code on the owner's computer | — | «Analects» OCR highlight offset (`js/pdf-render.js`); waits for the owner's PDF file | not started | 2026-10-31 |
 
 New browser suites go into `tests/ci_browser_suites.txt` (one line), not into `ci.yml`.

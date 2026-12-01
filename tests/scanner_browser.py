@@ -38,7 +38,7 @@ def check(name, expression, timeout=0):
 
 c.call('Page.navigate', url=URL); c.wait(READY, timeout=30)
 c.js("localStorage.clear(); localStorage.setItem('reader_onboarding_done','1'); 1"); c.call('Page.reload'); c.wait(READY, timeout=30)
-c.js("""showUpdateBanner=()=>{}; window.showSaveFilePicker = undefined; window.__net = []; const realFetch = window.fetch; window.fetch = (u, o) => { window.__net.push(String(u)); return realFetch(u, o); }; 1""")
+c.js("""showUpdateBanner=()=>{}; window.showSaveFilePicker = undefined; window.__net = []; const realFetch = window.fetch; window.fetch = (u, o) => { window.__net.push(String(u) + (o && o.body != null ? ' +body' : '') + (o && o.method && o.method !== 'GET' ? ' ' + o.method : '')); return realFetch(u, o); }; 1""")
 
 # ---- the three ways in
 check('1 the scanner row is in the menu Tools section and opens it',
@@ -215,7 +215,9 @@ check('11f ... and the reader shows the scan', "state.format === 'pdf' && !scanI
 c.js("openScanner(); (f => { f.value = 'jpg'; f.dispatchEvent(new Event('change')); })(document.getElementById('scan-format')); document.getElementById('scan-save').click(); 1")
 check('12 Save without a file picker downloads the file and says so', "document.getElementById('scan-status').textContent === t('scanSavedDownloads')", timeout=20)
 check('12b the chosen format is remembered', "localStorage.getItem('reader_scan_format') === 'jpg'")
-check('12c still no network request', "__net.filter(u => !/\\/(vendor|js)\\//.test(u)).length === 0 || JSON.stringify(__net)")
+# Opening «Save ▴» asks the OCR server whether it is on: a bodiless GET /api/ocr/health (no photo data, no AI tokens).
+# It is the only request allowed here; anything else, or a health call that sends a body or another method, fails.
+check('12c still no network request (only the bodiless server-health GET)', "__net.filter(u => !/\\/(vendor|js)\\//.test(u) && !/^(https?:\\/\\/[^/]+)?\\/api\\/ocr\\/health$/.test(u)).length === 0 || JSON.stringify(__net)")
 
 # ---- a series: the camera button becomes «Next page», one filter for all pages, all pages as one image, drop several photos
 check('15 with pages the camera button says «Keep scanning» (a series is shot without the editor in between)', "document.getElementById('scan-shoot').textContent === t('scanCameraNext')")
