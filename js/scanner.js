@@ -77,7 +77,7 @@ Object.assign(I18N, {
     scanShare: { uk: 'Поділитися', en: 'Share', fr: 'Partager', ru: 'Поделиться' },
     scanSave: { uk: 'Зберегти на пристрій', en: 'Save to device', fr: 'Enregistrer sur l’appareil', ru: 'Сохранить на устройство' },
     scanOpen: { uk: 'Відкрити в читалці', en: 'Open in the reader', fr: 'Ouvrir dans la liseuse', ru: 'Открыть в читалке' },
-    scanPreparing: { uk: 'Готуємо файл…', en: 'Preparing the file…', fr: 'Préparation du fichier…', ru: 'Готовим файл…', es: 'Preparando el archivo…' },
+    scanPreparing: { uk: 'Готуємо файл…', en: 'Preparing the file…', fr: 'Préparation du fichier…', ru: 'Готовим файл…', es: 'Preparando el archivo…', ar: 'جارٍ تجهيز الملف…', zh: '正在准备文件…', ko: '파일 준비 중…', hi: 'फ़ाइल तैयार की जा रही है…', ga: 'An comhad á ullmhú…' },
     scanClear: { uk: 'Очистити все', en: 'Clear all', fr: 'Tout effacer', ru: 'Очистить всё' },
     scanClearSure: { uk: 'Ще раз — і все зникне', en: 'Tap again to clear all', fr: 'Encore une fois pour tout effacer', ru: 'Ещё раз — и всё исчезнет' },
     scanSaved: { uk: 'Збережено.', en: 'Saved.', fr: 'Enregistré.', ru: 'Сохранено.' },
