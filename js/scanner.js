@@ -827,12 +827,16 @@ function buildScanner() {
     const moreBtn = scanIconBtn('more', 'scanMore', e => { e.stopPropagation(); menu.hidden = !menu.hidden; }, { id: 'scan-more-btn', 'aria-haspopup': 'menu' });
     document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && !moreBtn.contains(e.target)) menu.hidden = true; });
     const close = scanIconBtn('close', 'tClose', () => closeScanner(true)); close.classList.add('close-panel-btn');
+    // «У читалку» — на видному місці вгорі, а не лише в панелі «Зберегти ▴» (власник, 2026-12-01: «кнопку відкрити в рідері
+    // винести на видне місце»). Видно, щойно є хоч одна сторінка.
+    const openTop = scanNode('button', { type: 'button', id: 'scan-open-top', class: 'scan-open-top', hidden: true, 'data-i18n-title': 'scanOpen', title: t('scanOpen'), onclick: () => scanExport('open') },
+        scanIcon('book'), scanLabel('scanOpenShort'));
     const head = scanNode('header', { class: 'scan-top' }, close,
         scanNode('div', { class: 'scan-titles' },
             scanNode('h2', { id: 'scan-title', class: 'scan-sr', i18n: 'scanTitle' }),
             scanNode('label', { class: 'scan-name-box' }, name, scanIcon('pencil')),
             scanNode('span', { id: 'scan-sub', class: 'scan-sub' })),
-        moreBtn, menu);
+        openTop, moreBtn, menu);
 
     // ---- сцена: порожньо — підказка; є сторінки — поточна великою, стрілки, «Сторінка n з N», хід обробки
     const privacy = scanNode('p', { id: 'scan-privacy', class: 'scan-privacy', i18n: scanUsesServer() ? 'scanServerPrivacy' : 'scanPrivacy' });
@@ -1094,19 +1098,28 @@ function scanShoot(camera) {
     const away = () => { tap.opened = true; };
     for (const [target, type] of events) target.addEventListener(type, away, { once: true });
     camera.click();
-    setTimeout(() => {
+    setTimeout(async () => {
+        // Камера, якій уже дозволено, на повільному телефоні чи планшеті може відкриватися довше за SCAN_CAMERA_WAIT. Тоді
+        // не можна самим брати камеру (getUserMedia): це забирало її в програми камери, і фото з першого натискання
+        // пропадало — працювало лише з другого (власник, 2026-12-01). Дозволено — просто чекаємо довше.
+        if (!tap.opened && !document.hidden && await scanCameraPermissionState() === 'granted') await new Promise(r => setTimeout(r, SCAN_CAMERA_WAIT * 2));
         for (const [target, type] of events) target.removeEventListener(type, away);
-        if (tap.opened) return;
-        tap.opened = false; scanCameraPermission();
+        if (tap.opened || document.hidden) { tap.opened = true; return; }
+        tap.opened = false;
         if (scanIsOpen() && !scanState.busy) scanCameraAsk(tap);
     }, SCAN_CAMERA_WAIT);
+}
+async function scanCameraPermissionState() {
+    try { const s = await navigator.permissions?.query({ name: 'camera' }); scanCameraState.permission = s ? s.state : 'unsupported'; }
+    catch (e) { scanCameraState.permission = 'unsupported'; }
+    return scanCameraState.permission;
 }
 // Встановлений застосунок (WebAPK) не має власних дозволів: камеру для <input capture> відкриває Chrome, і без його
 // дозволу Android мовчки нічого не показує (власник, 2026-11-28, планшет: «AI Reader — немає наданих дозволів», кнопка лише
 // блимає). Запит камери через getUserMedia натомість показує звичайне вікно «Дозволити?»: після згоди «📷 Зняти» працює.
 // Якщо дозвіл уже дано, а камера все одно мовчить, — пояснення, де ще подивитися, без нового запиту по колу.
 async function scanCameraAsk(tap) {
-    if (!navigator.mediaDevices?.getUserMedia || scanCameraState.granted) { scanStatus(t('scanCameraSilent')); return; }
+    if (!navigator.mediaDevices?.getUserMedia || scanCameraState.granted || scanCameraState.permission === 'granted') { scanStatus(t('scanCameraSilent')); return; }
     scanStatus(t('scanCameraAsking'));
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
@@ -1191,7 +1204,11 @@ async function scanAddFiles(files, fromCamera, replace = null) {
                 page.selected = swap.selected; scanState.pages[scanState.pages.indexOf(swap)] = page;
                 if (swap.thumb) URL.revokeObjectURL(swap.thumb);
                 if (scanState.view === swap) scanState.view = page;
-            } else scanState.pages.push(page);
+            } else {
+                scanState.pages.push(page);
+                // Щойно додане фото — одразу велике: раніше вигляд лишався на старій сторінці, і нове фото «не відкривалось».
+                if (!added.length) scanState.view = page;
+            }
             added.push(page);
             scanRenderList();
             await new Promise(r => setTimeout(r, 30));   // між фото браузер встигає звільнити пам'ять попереднього
@@ -1235,6 +1252,7 @@ function scanRenderList() {
     scanEl('scan-viewer').hidden = !has;
     scanEl('scan-out').hidden = !has;
     scanEl('scan-split').hidden = !has;
+    scanEl('scan-open-top').hidden = !has;
     if (!has) scanCloseSheet();
     scanSyncSelection();
     scanSyncHeader();

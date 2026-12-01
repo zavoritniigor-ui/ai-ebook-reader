@@ -1798,6 +1798,9 @@
         .scan-name::placeholder { color: var(--text-color); opacity: 1; }
         .scan-name:focus { border-bottom-color: var(--scan-accent); outline: none; }
         .scan-name-box .scan-ic { width: 16px; height: 16px; stroke-width: 2; }
+        #scanner .scan-open-top { flex: 0 0 auto; height: 40px; gap: 6px; padding: 0 14px 0 11px; border: 0; border-radius: 20px; background: var(--scan-accent); color: var(--scan-on-accent); font-size: 14.5px; font-weight: 700; white-space: nowrap; box-shadow: 0 3px 10px color-mix(in srgb, var(--scan-accent) 35%, transparent); }
+        #scanner .scan-open-top .scan-ic { width: 20px; height: 20px; stroke-width: 2.2; }
+        @media (max-width: 340px) { #scanner .scan-open-top { padding: 0 10px; } #scanner .scan-open-top span { display: none; } }
         .scan-sub { font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .scan-menu { position: absolute; right: 8px; top: calc(100% - 4px); z-index: 7; width: min(300px, calc(100vw - 16px)); padding: 6px; border-radius: 14px; background: var(--panel-bg); border: 1px solid var(--border-color); box-shadow: 0 12px 34px rgba(0,0,0,.2);
             display: flex; flex-direction: column; gap: 4px; }
@@ -2830,7 +2833,7 @@
     <script src="js/book-shelf.js?v=767155d1ee35"></script>
     <script src="js/saved-links.js?v=4b76a0f612d2"></script>
     <script src="js/ocr-client.js?v=b8cdc8d5c22d"></script>
-    <script src="js/scanner.js?v=1b6f23a2ebc4"></script>
+    <script src="js/scanner.js?v=65f3274ae758"></script>
     <script src="js/sync.js?v=01fd5d86deb6"></script>
     <script src="js/quick-wheel.js?v=8dbec94c3e2e"></script>
     <script src="js/developer.js?v=713fea59c43d"></script>
