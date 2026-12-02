@@ -63,6 +63,8 @@ Object.assign(I18N, {
     scanRotR: { uk: 'Повернути праворуч', en: 'Rotate right', fr: 'Pivoter à droite', ru: 'Повернуть вправо' },
     scanDone: { uk: 'Готово', en: 'Done', fr: 'Terminé', ru: 'Готово' },
     scanCancel: { uk: 'Скасувати', en: 'Cancel', fr: 'Annuler', ru: 'Отмена' },
+    scanTextReady: { uk: 'текст {n} з {total}', en: 'text {n} of {total}', fr: 'texte {n} sur {total}', ru: 'текст {n} из {total}', es: 'texto {n} de {total}' },
+    scanSkipOcr: { uk: 'Пропустити розпізнавання тексту', en: 'Skip text recognition', fr: 'Ignorer la reconnaissance du texte', ru: 'Пропустить распознавание текста', es: 'Omitir el reconocimiento de texto' },
     scanFilterOrig: { uk: 'Оригінал', en: 'Original', fr: 'Original', ru: 'Оригинал' },
     scanFilterDoc: { uk: 'Кольоровий', en: 'Colour', fr: 'Couleur', ru: 'Цветной' },
     scanFilterBw: { uk: 'Ч/Б', en: 'B/W', fr: 'N/B', ru: 'Ч/Б' },
@@ -494,7 +496,7 @@ function scanWithin(promise, ms) {
     return Promise.race([promise, late]).finally(() => clearTimeout(timer));
 }
 // Ті самі слова, що й від Tesseract нижче: рамка слова з колонок CTC, ly0/ly1 — похила смуга рядка в точці слова.
-async function scanPaddlePage(page) {
+async function scanPaddlePage(page) {   // page: { out, w, h } — the image as it was when recognition started
     if (!scanPaddle?.loaded) { await scanWithin(scanPaddleCall({ type: 'load' }), SCAN_OCR_TIMEOUT.load); if (scanPaddle) scanPaddle.loaded = true; }
     const k = Math.min(1, SCAN_OCR_SIDE / Math.max(page.w, page.h));
     const bitmap = k < 1 ? await createImageBitmap(page.out, { resizeWidth: Math.round(page.w * k), resizeHeight: Math.round(page.h * k), resizeQuality: 'high' })
@@ -504,15 +506,19 @@ async function scanPaddlePage(page) {
     return words.map(w => ({ t: w.t, x0: w.x0 * back, y0: w.y0 * back, x1: w.x1 * back, y1: w.y1 * back, ly0: w.ly0 * back, ly1: w.ly1 * back }));
 }
 // Слова сторінки з рамками в пікселях page.out; висота кожного слова — висота його рядка (рівний текстовий шар).
-async function scanOcrPage(page, lang) {
-    if (page.ocr && page.ocr.out === page.out && page.ocr.lang === lang) return;
+async function scanOcrPage(target, lang) {
+    if (target.ocr && target.ocr.out === target.out && target.ocr.lang === lang) return;
+    // Знімок зображення на початку: фонове розпізнавання (scanBgOcr) може йти, поки сторінку повертають чи обрізають.
+    // Тоді текст запишеться для старого зображення, не збіжеться з новим page.out і сторінка розпізнається ще раз.
+    const page = { out: target.out, w: target.w, h: target.h };
     if (SCAN_PADDLE_LANGS.has(lang) && !scanPaddleBroken) {
-        try { page.ocr = { out: page.out, lang, words: await scanPaddlePage(page) }; scanPaddleWorked = true; return; }
+        try { target.ocr = { out: page.out, lang, words: await scanPaddlePage(page) }; scanPaddleWorked = true; return; }
         catch (e) {
             // Рушій ні разу не запустився (немає модульних Worker, SIMD тощо) — далі все читає Tesseract. Якщо ж він уже
             // працював, Tesseract підхоплює лише цю сторінку, а наступна знову піде через PP-OCRv6 (новий Worker).
             console.warn('PP-OCRv6 failed, this page falls back to Tesseract:', e);
-            if (!scanPaddleWorked && e.message !== 'stopped') scanPaddleBroken = true;   // зупинка scanOcrStop — не поломка
+            if (e.message === 'stopped') throw e;   // зупинено («Пропустити розпізнавання») — Tesseract не підхоплює
+            if (!scanPaddleWorked) scanPaddleBroken = true;
             scanPaddleStop();
         }
     }
@@ -540,7 +546,7 @@ async function scanOcrPage(page, lang) {
         const kept = (line.words || []).filter(w => (w.text || '').trim() && w.confidence >= 20);
         for (const [w, band] of scanWordBands(line, kept)) words.push({ t: w.text.trim(), x0: w.bbox.x0 * back, y0: w.bbox.y0 * back, x1: w.bbox.x1 * back, y1: w.bbox.y1 * back, ly0: band[0] * back, ly1: band[1] * back });
     }
-    page.ocr = { out: page.out, lang, words };
+    target.ocr = { out: page.out, lang, words };
 }
 // Смуга тексту (верх, низ) для кожного слова рядка. Рамка всього рядка не годиться: на фото, знятому під кутом, рядок
 // похилий, його прямокутник заввишки у два-три рядки, і кожне слово текстового шару накривало сусідні рядки
@@ -567,16 +573,73 @@ async function scanOcrStop() {
     const worker = scanOcrWorker; scanOcrWorker = null; scanOcrWorkerLang = '';
     if (worker) { try { await worker.terminate(); } catch (e) {} }
 }
-async function scanOcrAll(lang, pages = scanState.pages) {
+async function scanOcrAll(lang, pages = scanState.pages, cancel = null) {
     try {
-        for (let i = 0, done = 0; i < pages.length; i++) {
+        for (let i = 0, done = 0; i < pages.length && !cancel?.stopped; i++) {
             scanStatus(t('scanOcrBusy').replace('{n}', i + 1).replace('{total}', pages.length));
             if (pages[i].ocr && pages[i].ocr.out === pages[i].out && pages[i].ocr.lang === lang) continue;
             if (done && done % SCAN_OCR_RECYCLE === 0) await scanOcrStop();
             // сторінка, яку не вдалося розпізнати, лишається без тексту; решта розпізнається далі
-            try { await scanOcrPage(pages[i], lang); done++; } catch (e) { if (i === 0 && !window.Tesseract) throw e; }
+            try { await scanOcrPage(pages[i], lang); done++; scanExportStep('ocr ' + (i + 1) + '/' + pages.length); }
+            catch (e) { if (cancel?.stopped) break; scanExportStep('ocr ' + (i + 1) + ' failed: ' + (e && e.message || e)); if (i === 0 && !window.Tesseract) throw e; }
         }
     } finally { await scanOcrStop(); }
+}
+
+// ---------- фонове розпізнавання ----------
+// Текст кожної сторінки розпізнається одразу після знімка, по одній сторінці, поки людина знімає далі чи править кадр:
+// на слабкому телефоні це хвилини, і раніше вони всі припадали на «У читалку» (власник, 2026-12-02, Android 10: «не міг
+// перейти в рідер … мені потрібне розпізнавання тексту»). Тоді збереження бере вже готовий текст (scanOcrAll пропускає
+// розпізнані сторінки). Лише для «На пристрої» і PDF з увімкненим «Текст»; не поки сканер зайнятий, не у фоні, не під
+// час знімка (камера на слабкому телефоні сама потребує пам'яті).
+const scanBg = { timer: 0, running: null, cancel: null, done: 0 };
+function scanBgOcrWanted() {
+    return scanIsOpen() && !scanUsesServer() && !!scanEl('scan-ocr')?.checked && (scanEl('scan-format')?.value || '').startsWith('pdf');
+}
+function scanBgOcrNext(lang) {
+    return scanState.pages.find(p => !p.previewOnly && p.out && !(p.ocr && p.ocr.out === p.out && p.ocr.lang === lang) && p.bgOcrFailed !== p.out);
+}
+function scanBgOcrKick(delay = 700) {
+    clearTimeout(scanBg.timer);
+    if (!scanBg.running) scanBg.timer = setTimeout(scanBgOcrRun, delay);
+}
+async function scanBgOcrRun() {
+    if (scanBg.running) return;
+    if (!scanBgOcrWanted()) { if (!scanState.exporting) scanBgOcrIdle(); return; }
+    if (scanState.busy || scanState.edit || document.hidden) { scanBgOcrKick(1500); return; }
+    const lang = scanEl('scan-ocr-lang').value, page = scanBgOcrNext(lang);
+    if (!page) { scanBgOcrIdle(); return; }   // усе розпізнано: пам'ять рушія звільняється
+    const cancel = scanBg.cancel = { stopped: false };
+    if (scanBg.done && scanBg.done % SCAN_OCR_RECYCLE === 0) await scanOcrStop();
+    scanBg.running = (async () => {
+        try { await scanOcrPage(page, lang); scanBg.done++; }
+        catch (e) { if (!cancel.stopped) page.bgOcrFailed = page.out; }   // збій — ця сторінка ще раз під час збереження
+    })();
+    await scanBg.running;
+    scanBg.running = null; scanBg.cancel = null;
+    scanSyncHeader();
+    if (!cancel.stopped) scanBgOcrKick(200);
+}
+// Зупинити фонову роботу; true — ще й звільнити рушій (камера, закриття сканера).
+async function scanBgOcrStop(release = false) {
+    clearTimeout(scanBg.timer);
+    if (scanBg.cancel) scanBg.cancel.stopped = true;
+    if (release) { await scanOcrStop(); scanBg.done = 0; }
+    if (scanBg.running) await scanBg.running;
+}
+// Збереження чекає на сторінку, яку фонове розпізнавання вже почало (вона буде готова), і далі робить решту саме.
+async function scanBgOcrSettle() {
+    clearTimeout(scanBg.timer);
+    if (scanBg.running) await scanBg.running;
+}
+// Назад з камери без знімка: сторінка або ховалась (visibilitychange), або лише втрачала фокус (камера поверх).
+const scanBgOcrResume = () => { if (!document.hidden && scanIsOpen() && scanState.pages.length) scanBgOcrKick(1500); };
+document.addEventListener('visibilitychange', scanBgOcrResume);
+window.addEventListener('focus', scanBgOcrResume);
+function scanBgOcrIdle() { if (!scanBg.running && scanBg.done) { scanBg.done = 0; scanOcrStop(); } }
+function scanOcrReadyCount() {
+    const lang = scanEl('scan-ocr-lang')?.value;
+    return scanState.pages.filter(p => p.ocr && p.ocr.out === p.out && p.ocr.lang === lang).length;
 }
 
 // ---------- файли ----------
@@ -827,12 +890,16 @@ function buildScanner() {
     const moreBtn = scanIconBtn('more', 'scanMore', e => { e.stopPropagation(); menu.hidden = !menu.hidden; }, { id: 'scan-more-btn', 'aria-haspopup': 'menu' });
     document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && !moreBtn.contains(e.target)) menu.hidden = true; });
     const close = scanIconBtn('close', 'tClose', () => closeScanner(true)); close.classList.add('close-panel-btn');
+    // «У читалку» — на видному місці вгорі, а не лише в панелі «Зберегти ▴» (власник, 2026-12-01: «кнопку відкрити в рідері
+    // винести на видне місце»). Видно, щойно є хоч одна сторінка.
+    const openTop = scanNode('button', { type: 'button', id: 'scan-open-top', class: 'scan-open-top', hidden: true, 'data-i18n-title': 'scanOpen', title: t('scanOpen'), onclick: () => scanExport('open') },
+        scanIcon('book'), scanLabel('scanOpenShort'));
     const head = scanNode('header', { class: 'scan-top' }, close,
         scanNode('div', { class: 'scan-titles' },
             scanNode('h2', { id: 'scan-title', class: 'scan-sr', i18n: 'scanTitle' }),
             scanNode('label', { class: 'scan-name-box' }, name, scanIcon('pencil')),
             scanNode('span', { id: 'scan-sub', class: 'scan-sub' })),
-        moreBtn, menu);
+        openTop, moreBtn, menu);
 
     // ---- сцена: порожньо — підказка; є сторінки — поточна великою, стрілки, «Сторінка n з N», хід обробки
     const privacy = scanNode('p', { id: 'scan-privacy', class: 'scan-privacy', i18n: scanUsesServer() ? 'scanServerPrivacy' : 'scanPrivacy' });
@@ -895,10 +962,11 @@ function buildScanner() {
     const saveMore = scanIconBtn('chevU', 'scanMoreSave', () => scanOpenSheet(), { id: 'scan-save-more', class: 'scan-save-more', 'aria-haspopup': 'dialog' });
     const split = scanNode('div', { class: 'scan-split', id: 'scan-split' }, save, scanNode('span', { class: 'scan-split-sep', 'aria-hidden': 'true' }), saveMore);
     const cancelExport = scanButton('scanCancel', () => scanState.controller?.abort(), 'scan-cancel'); cancelExport.id = 'scan-cancel-export'; cancelExport.hidden = true;
+    const skipOcr = scanButton('scanSkipOcr', () => scanState.skipOcr?.(), 'scan-cancel'); skipOcr.id = 'scan-skip-ocr'; skipOcr.hidden = true;
     const exportBox = scanNode('div', { class: 'scan-export', id: 'scan-export', hidden: true },
         scanNode('div', { class: 'scan-progress-top' }, scanNode('span', { class: 'scan-spin', 'aria-hidden': 'true' }), scanNode('span', { id: 'scan-export-text', class: 'scan-progress-text' }), scanNode('span', { id: 'scan-export-pct', class: 'scan-progress-pct' })),
         scanNode('div', { class: 'scan-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', id: 'scan-export-bar' }, scanNode('i')),
-        cancelExport);
+        cancelExport, skipOcr);
     const status = scanNode('div', { id: 'scan-status', class: 'scan-status', role: 'status', 'aria-live': 'polite' });
     const foot = scanNode('footer', { class: 'scan-foot', id: 'scan-foot' }, shoot, split);
 
@@ -1054,7 +1122,8 @@ function scanSyncHeader() {
     const name = scanEl('scan-name'), format = scanEl('scan-format'); if (!name || !format) return;
     name.placeholder = scanDefaultName();
     const n = scanState.pages.length, fmt = format.selectedOptions[0]?.textContent || '';
-    scanEl('scan-sub').textContent = n ? `${t('scanPages').replace('{n}', n)} · ${fmt}` : t('scanTitle');
+    const ready = n && scanBgOcrWanted() ? ' · ' + t('scanTextReady').replace('{n}', scanOcrReadyCount()).replace('{total}', n) : '';
+    scanEl('scan-sub').textContent = n ? `${t('scanPages').replace('{n}', n)} · ${fmt}${ready}` : t('scanTitle');
     scanEl('scan-save-label').textContent = t('scanSaveAs').replace('{fmt}', scanFormatShort(format.value));
 }
 async function scanOpenSheet() {
@@ -1089,24 +1158,34 @@ function scanCameraPermission() {
     } catch (e) { scanCameraState.permission = 'unsupported'; }
 }
 function scanShoot(camera) {
+    scanBgOcrStop(true);   // камера на слабкому телефоні потребує пам'яті; розпізнавання продовжиться після знімка
     const tap = { at: new Date().toISOString(), opened: null }; scanCameraState.lastTap = tap;
     const events = [[window, 'blur'], [document, 'visibilitychange'], [camera, 'change'], [camera, 'cancel']];
     const away = () => { tap.opened = true; };
     for (const [target, type] of events) target.addEventListener(type, away, { once: true });
     camera.click();
-    setTimeout(() => {
+    setTimeout(async () => {
+        // Камера, якій уже дозволено, на повільному телефоні чи планшеті може відкриватися довше за SCAN_CAMERA_WAIT. Тоді
+        // не можна самим брати камеру (getUserMedia): це забирало її в програми камери, і фото з першого натискання
+        // пропадало — працювало лише з другого (власник, 2026-12-01). Дозволено — просто чекаємо довше.
+        if (!tap.opened && !document.hidden && await scanCameraPermissionState() === 'granted') await new Promise(r => setTimeout(r, SCAN_CAMERA_WAIT * 2));
         for (const [target, type] of events) target.removeEventListener(type, away);
-        if (tap.opened) return;
-        tap.opened = false; scanCameraPermission();
+        if (tap.opened || document.hidden) { tap.opened = true; return; }
+        tap.opened = false;
         if (scanIsOpen() && !scanState.busy) scanCameraAsk(tap);
     }, SCAN_CAMERA_WAIT);
+}
+async function scanCameraPermissionState() {
+    try { const s = await navigator.permissions?.query({ name: 'camera' }); scanCameraState.permission = s ? s.state : 'unsupported'; }
+    catch (e) { scanCameraState.permission = 'unsupported'; }
+    return scanCameraState.permission;
 }
 // Встановлений застосунок (WebAPK) не має власних дозволів: камеру для <input capture> відкриває Chrome, і без його
 // дозволу Android мовчки нічого не показує (власник, 2026-11-28, планшет: «AI Reader — немає наданих дозволів», кнопка лише
 // блимає). Запит камери через getUserMedia натомість показує звичайне вікно «Дозволити?»: після згоди «📷 Зняти» працює.
 // Якщо дозвіл уже дано, а камера все одно мовчить, — пояснення, де ще подивитися, без нового запиту по колу.
 async function scanCameraAsk(tap) {
-    if (!navigator.mediaDevices?.getUserMedia || scanCameraState.granted) { scanStatus(t('scanCameraSilent')); return; }
+    if (!navigator.mediaDevices?.getUserMedia || scanCameraState.granted || scanCameraState.permission === 'granted') { scanStatus(t('scanCameraSilent')); return; }
     scanStatus(t('scanCameraAsking'));
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
@@ -1119,7 +1198,7 @@ async function scanCameraAsk(tap) {
     }
 }
 function scanCameraReport() {
-    return { permission: scanCameraState.permission, policyAllows: scanCameraPolicy(), lastTap: scanCameraState.lastTap };
+    return { permission: scanCameraState.permission, policyAllows: scanCameraPolicy(), lastTap: scanCameraState.lastTap, lastExport: scanExportReport() };
 }
 function openScanner() {
     buildScanner();
@@ -1146,6 +1225,7 @@ function closeScanner(all = false) {
     scanCloseSheet(); if (menu) menu.hidden = true;
     scanState.panel = ''; scanState.selecting = false;
     scanEl('scanner')?.classList.remove('open');
+    if (!scanState.exporting) scanBgOcrStop(true);
 }
 function scanIsOpen() { return !!scanEl('scanner')?.classList.contains('open'); }
 
@@ -1191,7 +1271,11 @@ async function scanAddFiles(files, fromCamera, replace = null) {
                 page.selected = swap.selected; scanState.pages[scanState.pages.indexOf(swap)] = page;
                 if (swap.thumb) URL.revokeObjectURL(swap.thumb);
                 if (scanState.view === swap) scanState.view = page;
-            } else scanState.pages.push(page);
+            } else {
+                scanState.pages.push(page);
+                // Щойно додане фото — одразу велике: раніше вигляд лишався на старій сторінці, і нове фото «не відкривалось».
+                if (!added.length) scanState.view = page;
+            }
             added.push(page);
             scanRenderList();
             await new Promise(r => setTimeout(r, 30));   // між фото браузер встигає звільнити пам'ять попереднього
@@ -1235,11 +1319,13 @@ function scanRenderList() {
     scanEl('scan-viewer').hidden = !has;
     scanEl('scan-out').hidden = !has;
     scanEl('scan-split').hidden = !has;
+    scanEl('scan-open-top').hidden = !has;
     if (!has) scanCloseSheet();
     scanSyncSelection();
     scanSyncHeader();
     if (has) scanRenderPage();
     list.querySelector('.scan-card.current')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    if (has) scanBgOcrKick();
 }
 function scanSyncSelection() {
     const pages = scanState.pages, chosen = pages.filter(p => p.selected).length, targets = scanTargets();
@@ -1489,7 +1575,8 @@ async function scanExport(action) {
     const format = scanEl('scan-format').value, pages = scanTargets(), nup = scanNup();
     const server = scanUsesServer();
     scanState.busy = true; scanState.exporting = true; scanStatus(t('libLoading'));
-    const controls = [...scanEl('scanner').querySelectorAll('button,input,select')].filter(el => !el.classList.contains('close-panel-btn') && el.id !== 'scan-cancel-export');
+    const controls = [...scanEl('scanner').querySelectorAll('button,input,select')].filter(el => !el.classList.contains('close-panel-btn') && el.id !== 'scan-cancel-export' && el.id !== 'scan-skip-ocr');
+    scanExportBegin(action, { pages: pages.length, engine: server ? 'server' : 'device', format, ocr: !server && !!scanEl('scan-ocr')?.checked, lang: scanEl('scan-ocr-lang')?.value });
     const disabled = controls.map(el => el.disabled); controls.forEach(el => { el.disabled = true; });
     scanState.controller = server ? new AbortController() : null;
     scanEl('scan-cancel-export').hidden = !server;
@@ -1508,9 +1595,20 @@ async function scanExport(action) {
             for (const page of pages) if (page.previewOnly) await scanRender(page);
             if (action === 'print') { scanPrint(format, pages, nup); scanStatus(''); return; }
             if (target.startsWith('pdf') && scanEl('scan-ocr')?.checked) {
-                try { await scanOcrAll(scanEl('scan-ocr-lang').value, pages); }
-                catch (e) { scanStatus(t('scanOcrFailed')); await new Promise(r => setTimeout(r, 1200)); }
+                scanStatus(t('scanOcrBusy').replace('{n}', Math.min(pages.length, scanOcrReadyCount() + 1)).replace('{total}', pages.length));
+                await scanBgOcrSettle();
+                scanExportStep('ready before export ' + scanOcrReadyCount() + '/' + scanState.pages.length);
+                // На слабкому телефоні розпізнавання може йти хвилинами (власник, 2026-12-02, Android 10: «не міг перейти
+                // в рідер оглянути документ після сканування»). «Пропустити» — файл одразу, з текстом лише вже розпізнаних сторінок.
+                const cancel = { stopped: false }, skipBtn = scanEl('scan-skip-ocr');
+                const skipped = new Promise(resolve => { scanState.skipOcr = () => { cancel.stopped = true; resolve('skipped'); }; });
+                skipBtn.hidden = false;
+                try {
+                    if (await Promise.race([scanOcrAll(scanEl('scan-ocr-lang').value, pages, cancel), skipped]) === 'skipped') { scanExportStep('ocr skipped'); await scanOcrStop(); }
+                } catch (e) { scanExportStep('ocr failed: ' + (e && e.message || e)); scanStatus(t('scanOcrFailed')); await new Promise(r => setTimeout(r, 1200)); }
+                finally { scanState.skipOcr = null; skipBtn.hidden = true; }
             }
+            scanStatus(t('libLoading'));
             file = await scanMakeFile(target, pages, target === format ? nup : 1);
         }
         scanState.controller = null;
@@ -1518,6 +1616,7 @@ async function scanExport(action) {
         // Книжка відкривається вже після того, як сканер звільнився: раніше він лишався «зайнятим», доки читалка відкривала
         // PDF (на телефоні — десятки секунд), і всі його кнопки за цей час мовчки нічого не робили.
         // (Без return: return усередині try пропустив би відкриття книжки після finally.)
+        scanExportStep('file ' + Math.round(file.size / 1024) + ' KB');
         if (action === 'open') { openFile = file; scanStatus(''); }
         else if (action === 'share' && navigator.canShare && navigator.canShare({ files: [file] })) {
             try { await navigator.share({ files: [file], title: file.name }); scanStatus(''); }
@@ -1526,6 +1625,7 @@ async function scanExport(action) {
         else scanStatus(await scanSaveFile(file));
     } catch (e) {
         const key = { too_large: 'scanServerLimit', invalid_image: 'scanServerImage', busy: 'scanServerRetry', unavailable: 'scanServerUnavailable', offline: 'scanServerOffline' }[e.code];
+        scanExportStep('error: ' + (e && (e.code || e.name) || '') + ' ' + (e && e.message || e));
         scanStatus(e.name === 'AbortError' ? '' : t(key || 'scanFailed'));
     } finally {
         scanState.controller = null; scanState.busy = false; scanState.exporting = false;
@@ -1533,7 +1633,28 @@ async function scanExport(action) {
         controls.forEach((el, i) => { el.disabled = disabled[i]; });
         scanEl('scan-cancel-export').hidden = true;
     }
-    if (openFile) { closeScanner(true); await openBookFile(markShelfScan(openFile)); }
+    if (openFile) {
+        closeScanner(true); scanExportStep('opening');
+        try { await openBookFile(markShelfScan(openFile)); scanExportStep('reader: ' + (state.format || 'nothing') + ', ' + (state.totalPages || 0) + ' pages'); }
+        catch (e) { scanExportStep('reader error: ' + (e && e.message || e)); throw e; }
+    } else scanExportStep('done');
+}
+// Хід останнього збереження / «У читалку» — у звіті 📋 (scanCameraReport → lastExport). Пишеться в localStorage на кожному
+// кроці, тож якщо телефон перезавантажив вкладку посеред роботи (забракло пам'яті), звіт покаже, де саме це сталося.
+const SCAN_EXPORT_TRACE_KEY = 'reader_scan_export_trace';
+let scanExportTrace = null;
+function scanExportBegin(action, info) {
+    scanExportTrace = { at: new Date().toISOString(), action, ...info, steps: [] };
+    scanExportStep('start');
+}
+function scanExportStep(step) {
+    if (!scanExportTrace) return;
+    scanExportTrace.steps.push([Date.now() - Date.parse(scanExportTrace.at), step]);
+    if (scanExportTrace.steps.length > 40) scanExportTrace.steps.splice(1, 1);
+    scanStore(SCAN_EXPORT_TRACE_KEY, JSON.stringify(scanExportTrace));
+}
+function scanExportReport() {
+    try { return JSON.parse(localStorage.getItem(SCAN_EXPORT_TRACE_KEY) || 'null'); } catch (e) { return null; }
 }
 function scanPrintPdf(file) {
     const url = URL.createObjectURL(file), frame = document.createElement('iframe');

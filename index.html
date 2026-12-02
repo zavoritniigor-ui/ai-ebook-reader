@@ -809,6 +809,7 @@
                      background: rgba(33,37,41,0.94); padding: 8px 12px; border-radius: 26px;
                      box-shadow: 0 6px 20px rgba(0,0,0,0.35); }
         body.ink-mode #ink-tools { display: flex; }
+        #ink-tools [hidden] { display: none !important; }   /* the global button rule must not show ☝️ ‹ › on a PDF */
         .ink-btn { background: rgba(255,255,255,0.14); color: #fff; border: none;
                    width: 40px; height: 40px; border-radius: 50%; font-size: 17px; cursor: pointer;
                    transition: background-color .15s, transform .1s; }
@@ -1798,6 +1799,9 @@
         .scan-name::placeholder { color: var(--text-color); opacity: 1; }
         .scan-name:focus { border-bottom-color: var(--scan-accent); outline: none; }
         .scan-name-box .scan-ic { width: 16px; height: 16px; stroke-width: 2; }
+        #scanner .scan-open-top { flex: 0 0 auto; height: 40px; gap: 6px; padding: 0 14px 0 11px; border: 0; border-radius: 20px; background: var(--scan-accent); color: var(--scan-on-accent); font-size: 14.5px; font-weight: 700; white-space: nowrap; box-shadow: 0 3px 10px color-mix(in srgb, var(--scan-accent) 35%, transparent); }
+        #scanner .scan-open-top .scan-ic { width: 20px; height: 20px; stroke-width: 2.2; }
+        @media (max-width: 340px) { #scanner .scan-open-top { padding: 0 10px; } #scanner .scan-open-top span { display: none; } }
         .scan-sub { font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .scan-menu { position: absolute; right: 8px; top: calc(100% - 4px); z-index: 7; width: min(300px, calc(100vw - 16px)); padding: 6px; border-radius: 14px; background: var(--panel-bg); border: 1px solid var(--border-color); box-shadow: 0 12px 34px rgba(0,0,0,.2);
             display: flex; flex-direction: column; gap: 4px; }
@@ -2765,7 +2769,7 @@
     <script src="js/core-languages.js?v=ee26f24ad521"></script>
     <script src="js/core-state.js?v=61e7c85cf78a"></script>
     <script src="js/core-voices.js?v=858460eaa8fb"></script>
-    <script src="js/core-i18n.js?v=7077b9a387bb"></script>
+    <script src="js/core-i18n.js?v=e8ddbf6b8e47"></script>
     <script src="js/core-text.js?v=17197c408d62"></script>
     <script src="js/reader-workspace.js?v=33bf4da760d5"></script>
     <script src="js/lang-detect.js?v=1b92f7bf3d2e"></script>
@@ -2781,7 +2785,7 @@
     <script src="js/reading-ribbon.js?v=8761784beb06"></script>
     <script src="js/book-marks.js?v=f208cc027c88"></script>
     <script src="js/navigation.js?v=31d62f45bd34"></script>
-    <script src="js/pdf-zoom-pan.js?v=1be11806ff0e"></script>
+    <script src="js/pdf-zoom-pan.js?v=bca507a964d2"></script>
     <script src="js/ui-tooltip.js?v=98b472172f96"></script>
     <script src="js/translation.js?v=2fa092ba3e72"></script>
     <script src="js/dictionaries.js?v=80ede6109a70"></script>
@@ -2810,7 +2814,7 @@
     <script src="js/offline-dict.js?v=3988dc67d6ed"></script>
     <script src="js/device-llm-catalog.js?v=c63f891a1ce2"></script>
     <script src="js/device-llm.js?v=326f0c80fa13"></script>
-    <script src="js/pdf-ink.js?v=00a04f241a55"></script>
+    <script src="js/pdf-ink.js?v=53cbab3fbc72"></script>
     <script src="js/text-ink.js?v=33e254f9c673"></script>
     <script src="js/pdf-crop.js?v=d92355ccc286"></script>
     <script src="js/pdf-qr.js?v=823bcde68481"></script>
@@ -2830,14 +2834,14 @@
     <script src="js/book-shelf.js?v=767155d1ee35"></script>
     <script src="js/saved-links.js?v=4b76a0f612d2"></script>
     <script src="js/ocr-client.js?v=b8cdc8d5c22d"></script>
-    <script src="js/scanner.js?v=1b6f23a2ebc4"></script>
+    <script src="js/scanner.js?v=6ae0e67e5d5b"></script>
     <script src="js/sync.js?v=01fd5d86deb6"></script>
     <script src="js/quick-wheel.js?v=8dbec94c3e2e"></script>
     <script src="js/developer.js?v=713fea59c43d"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=e0126685cec3"></script>
     <script src="js/pwa-lifecycle.js?v=2a9d1da063bc"></script>
-    <script src="js/i18n-ar.js?v=5080639a7dd1"></script>
-    <script src="js/i18n-es.js?v=641304d5e9b9"></script>
+    <script src="js/i18n-ar.js?v=fd6fa77e5bfc"></script>
+    <script src="js/i18n-es.js?v=882ab3617126"></script>
 </body>
 </html>

@@ -168,16 +168,24 @@ check("3d Undo twice more: the red stroke is gone too (marker only)", "inkStroke
 click('ink-redo')
 check("3e Redo returns the red stroke", f"JSON.stringify(state.ink['1'])==={json.dumps(before)}")
 
-# ---- 4 second tap on 🧽: whole-stroke eraser
+# ---- 4 a second tap on 🧽 goes back to the pen; holding 🧽 switches to the whole-stroke eraser (owner 2026-12-01)
+check("4- ☝️ and the text-book ‹ › stay hidden on a PDF without a stylus (the global button rule used to show them)",
+      "['ink-finger', 'ink-prev', 'ink-next'].every(id => getComputedStyle(document.getElementById(id)).display === 'none')")
 click('ink-erase')
-check("4 a second tap on 🧽 switches to whole strokes (marked, remembered)", "state.inkEraseWhole && document.getElementById('ink-erase').classList.contains('whole') && localStorage.getItem('reader_ink_erase_whole')==='1'")
+check("4a a second tap on 🧽 goes back to the pen", "!state.inkErase && document.getElementById('ink-pen').classList.contains('active') && !document.getElementById('ink-erase').classList.contains('active')")
+click('ink-erase')
+check("4a' ... and the next tap is the eraser again", "state.inkErase && document.getElementById('ink-erase').classList.contains('active')")
+hold = lambda el: (c.js(f"document.getElementById('{el}').dispatchEvent(new PointerEvent('pointerdown', {{bubbles: true}})); 1"), time.sleep(0.8),
+                   c.js(f"(b => {{ b.dispatchEvent(new PointerEvent('pointerup', {{bubbles: true}})); b.click(); }})(document.getElementById('{el}')); 1"))
+hold('ink-erase')
+check("4 holding 🧽 switches to whole strokes (marked, remembered), the eraser stays on", "state.inkErase && state.inkEraseWhole && document.getElementById('ink-erase').classList.contains('whole') && localStorage.getItem('reader_ink_erase_whole')==='1'")
 r = rect(1)
 c.call('Input.dispatchMouseEvent', type='mousePressed', x=r['l'] + r['w'] * 0.30, y=r['t'] + r['h'] * 0.30, button='left', buttons=1, clickCount=1)
 c.call('Input.dispatchMouseEvent', type='mouseMoved', x=r['l'] + r['w'] * 0.30, y=r['t'] + r['h'] * 0.30, button='left', buttons=1)
 c.call('Input.dispatchMouseEvent', type='mouseReleased', x=r['l'] + r['w'] * 0.30, y=r['t'] + r['h'] * 0.30, button='left', buttons=0, clickCount=1)
 check("4b a tap of the whole-stroke eraser removes the topmost stroke there entirely (the pen line), not the marker under it", "inkStrokes(1).length===1 && inkStrokes(1)[0].m===1 || JSON.stringify(inkStrokes(1).map(s => s.m||0))")
-click('ink-erase')
-check("4c a third tap: back to erasing only what is under it", "!state.inkEraseWhole && localStorage.getItem('reader_ink_erase_whole')==='0'")
+hold('ink-erase')
+check("4c holding it again: back to erasing only what is under it", "!state.inkEraseWhole && localStorage.getItem('reader_ink_erase_whole')==='0'")
 
 # ---- 5 stored with the marker flag, back identical after closing the app
 click('ink-pen')

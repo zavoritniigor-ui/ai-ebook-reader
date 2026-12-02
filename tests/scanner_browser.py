@@ -135,6 +135,8 @@ c.js("Promise.all([__photo(%s, 'two.jpg'), __photo(%s, 'three.jpg')]).then(fs =>
      % (json.dumps([[0.2, 0.1], [0.8, 0.1], [0.8, 0.9], [0.2, 0.9]]), json.dumps([[0.25, 0.12], [0.75, 0.1], [0.78, 0.88], [0.22, 0.9]])))
 c.wait("window.__added === 2", timeout=90)
 check('7 a file that is not a photo is reported by name (as not an image) and skipped; the other two are added', "scanState.pages.length === 3 && document.getElementById('scan-status').textContent === t('scanBadImage').replace('{name}', 'notes.jpg')")
+check('7a the newly added photo is shown large at once (not the page that was shown before)', "scanState.view === scanState.pages[1] && scanState.view.file.name === 'two.jpg'")
+check('7c «To reader» sits in the top bar as soon as there are pages', "!document.getElementById('scan-open-top').hidden && document.getElementById('scan-open-top').textContent === t('scanOpenShort')")
 check('7b three page cards with numbers', "[...document.querySelectorAll('#scan-pages .scan-num')].map(n => n.textContent).join() === '1,2,3'")
 ids = c.js("scanState.pages.map(p => p.id)")
 # ---- one page large (2026-11-29 design «big page, buttons below»): thumbnails strip, ‹ ›, «Page n of N», tools under it
@@ -185,13 +187,13 @@ check('9b one page as PNG is a real PNG file', "!!__png && __png.type === 'image
 c.js("window.__pdf = null; scanBuildPdf(scanState.pages, 'a4').then(async b => { const t = new TextDecoder('latin1').decode(new Uint8Array(await b.arrayBuffer())); window.__pdf = {head: t.slice(0, 8), tail: t.slice(-6), pages: (t.match(/\\/Type \\/Page /g) || []).length}; }); 1")
 check('10 the PDF has a PDF header, %%EOF and two pages', "!!__pdf && __pdf.head === '%PDF-1.4' && __pdf.tail.startsWith('%%EOF') && __pdf.pages === 2 || JSON.stringify(__pdf)", timeout=20)
 c.js("(f => { f.value = 'pdf-a4'; f.dispatchEvent(new Event('change')); })(document.getElementById('scan-format')); 1")
-check('10b the main button says «Save PDF»; the header says how many pages and in which format', "document.getElementById('scan-save').textContent === t('scanSaveAs').replace('{fmt}', 'PDF') && document.getElementById('scan-sub').textContent === t('scanPages').replace('{n}', 2) + ' · ' + t('scanPdfA4')")
+check('10b the main button says «Save PDF»; the header says how many pages and in which format', "document.getElementById('scan-save').textContent === t('scanSaveAs').replace('{fmt}', 'PDF') && document.getElementById('scan-sub').textContent.startsWith(t('scanPages').replace('{n}', 2) + ' · ' + t('scanPdfA4'))")
 c.js("document.getElementById('scan-save-more').click(); 1")
 check('10c ▴ opens the other ways to save — save, share, print, open in the reader — with the file name', "!document.getElementById('scan-sheet').hidden && document.getElementById('scan-sheet-name').textContent === scanBaseName() + '.pdf' && ['scan-save-device', 'scan-share', 'scan-print', 'scan-open'].every(id => !!document.getElementById(id))")
 c.js("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})); 1")
 check('10d Escape closes that sheet first, the scanner stays', "document.getElementById('scan-sheet').hidden && scanIsOpen()")
-c.js("document.getElementById('scan-save-more').click(); document.getElementById('scan-open').click(); 1")
-check('11 «Open in the reader»: the scanner closes and the reader opens the A4 PDF with both pages', "!scanIsOpen() && state.format === 'pdf' && state.totalPages === 2", timeout=30)
+c.js("document.getElementById('scan-open-top').click(); 1")
+check('11 «To reader» in the top bar: the scanner closes and the reader opens the A4 PDF with both pages', "!scanIsOpen() && state.format === 'pdf' && state.totalPages === 2", timeout=30)
 check('11b ... its pages are A4, turned to the page (a wide whole photo goes on a landscape A4)', "!!state.pdfDoc && state.pdfDoc.getPage(1).then(p => Math.abs(Math.min(p.view[2], p.view[3]) - 595.28) < 0.5 && Math.abs(Math.max(p.view[2], p.view[3]) - 841.89) < 0.5 && (p.view[2] > p.view[3]) === (scanState.pages[0].w > scanState.pages[0].h * 1.1) || JSON.stringify([p.view, scanState.pages.map(q => [q.w, q.h, q.corners])]))", timeout=10)
 c.wait("!scanState.busy", timeout=20)   # «Open» stays busy until the reader has opened the A4 PDF
 check('11 shelf: a document opened from the scanner is kept separately from books',
@@ -212,6 +214,19 @@ c.js("""window.__q = null; window.__opens = 0; const realOpen = openBookFile; op
 check('11e «Open» tapped while busy waits and then opens; the scanner is free while the reader opens; a double tap opens once',
       "!!__q && __q.waiting && __q.freeWhileOpening && __q.opens === 1 || JSON.stringify(__q)", timeout=30)
 check('11f ... and the reader shows the scan', "state.format === 'pdf' && !scanIsOpen() && !state.bookOpening", timeout=30)
+# Owner 2026-12-02 (Android 10): «не міг перейти в рідер оглянути документ після сканування». Text recognition on a weak
+# phone can take minutes; «Skip text recognition» opens the document at once, and 📋 records how far the last export got.
+c.js("""window.__skip = null; openScanner(); (f => { f.value = 'pdf-a4'; f.dispatchEvent(new Event('change')); })(document.getElementById('scan-format'));
+  document.getElementById('scan-ocr').checked = true; for (const p of scanState.pages) p.ocr = null;
+  const realPage = scanOcrPage; let calls = 0;
+  scanOcrPage = () => { calls++; return new Promise(() => {}); };   // a recogniser that never finishes
+  (async () => { const run = scanExport('open');
+    await new Promise(r => setTimeout(r, 600));
+    const btn = document.getElementById('scan-skip-ocr'), shown = !btn.hidden && !btn.disabled && btn.textContent === t('scanSkipOcr');
+    btn.click(); await run; scanOcrPage = realPage;
+    window.__skip = { shown, calls, open: scanIsOpen(), fmt: state.format, hiddenAfter: btn.hidden, trace: scanCameraReport().lastExport }; })(); 1""")
+check('11g a stuck text recognition shows «Skip text recognition»; it opens the document in the reader at once, and the 📋 trace says so',
+      "!!__skip && __skip.shown && __skip.calls === 1 && !__skip.open && __skip.fmt === 'pdf' && __skip.hiddenAfter && __skip.trace.action === 'open' && __skip.trace.steps.some(s => s[1] === 'ocr skipped') && /^reader: pdf/.test(__skip.trace.steps.at(-1)[1]) || JSON.stringify(__skip)", timeout=30)
 c.js("openScanner(); (f => { f.value = 'jpg'; f.dispatchEvent(new Event('change')); })(document.getElementById('scan-format')); document.getElementById('scan-save').click(); 1")
 check('12 Save without a file picker downloads the file and says so', "document.getElementById('scan-status').textContent === t('scanSavedDownloads')", timeout=20)
 check('12b the chosen format is remembered', "localStorage.getItem('reader_scan_format') === 'jpg'")
@@ -417,6 +432,19 @@ check('26 when «📷 Take photo» opens no camera within 1.5 s, the scanner ask
       "!!__cam && __cam.silent === t('scanCameraSilent') && __cam.report && __cam.report.lastTap.opened === false && __cam.report.lastTap.asked === 'NotAllowedError' && 'permission' in __cam.report && 'policyAllows' in __cam.report || JSON.stringify(__cam)", timeout=15)
 check('26a allowed → «tap Take photo again»; still nothing after that → the explanation, without asking in circles',
       "__ask.allowed === t('scanCameraAllowed') && __ask.again === t('scanCameraSilent') && __ask.asks === 2 || JSON.stringify(__ask)")
+# Owner 2026-12-01: photos came only on the second tap. A camera already allowed but slow to start must not be grabbed by
+# getUserMedia (that took it from the camera app); the scanner just waits longer.
+c.js("""window.__slow = null; (async () => { const input = document.getElementById('scan-camera-input'), real = input.click;
+  const md = navigator.mediaDevices, realGum = md && md.getUserMedia, realQuery = navigator.permissions.query; let asks = 0;
+  try { scanCameraState.granted = false; scanStatus('');
+    navigator.permissions.query = async () => ({ state: 'granted' });
+    md.getUserMedia = async () => { asks++; return { getTracks: () => [] }; };
+    input.click = () => setTimeout(() => window.dispatchEvent(new Event('blur')), SCAN_CAMERA_WAIT + 800);   // camera opens after 2.3 s
+    document.getElementById('scan-shoot').click(); await new Promise(r => setTimeout(r, SCAN_CAMERA_WAIT * 3 + 500));
+    window.__slow = { asks, status: document.getElementById('scan-status').textContent, opened: scanCameraReport().lastTap.opened };
+  } catch (e) { window.__slow = { error: String(e) }; } finally { input.click = real; md.getUserMedia = realGum; navigator.permissions.query = realQuery; scanCameraState.permission = 'unknown'; scanStatus(''); } })(); 1""")
+check('26c a camera already allowed but slow to open is not taken by the page (no getUserMedia) and no message appears',
+      "!!__slow && __slow.asks === 0 && __slow.status === '' && __slow.opened === true || JSON.stringify(__slow)", timeout=15)
 check('26b when the camera does open (the page loses focus), no message appears',
       "__cam.opened === '' && __cam.lastOpened === true || JSON.stringify(__cam)")
 

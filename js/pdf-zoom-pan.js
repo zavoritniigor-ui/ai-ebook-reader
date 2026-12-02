@@ -308,11 +308,12 @@ function relayoutContinuousPdfAtScale(explicitAnchor) {
 function cancelPdfRender() {
     cancelContinuousPdfRenders();
 }
-function cancelPdfInteraction(keepTrackingSuppressed = false) {
+function cancelPdfInteraction(keepTrackingSuppressed = false, keepInkStroke = false) {
     clearTimeout(wheelZoomTimer); cancelAnimationFrame(pdfFrame); pdfFrame = 0;
     pdfPointers.clear(); pdfGesture = null;
     // A stylus stroke ends with its own pointerup; a finger (a palm put down before the stylus) lifting must not cut it.
-    if (inkDrawing && inkPointerType !== 'pen') { inkDrawing = false; inkCurrent = null; redrawInk(activeInkCanvas(), activeInkPage()); saveInk(activeInkPage()); }
+    // keepInkStroke: the finger that wrote the stroke is lifting — the ink layer finishes it (Undo step, toolbar).
+    if (inkDrawing && inkPointerType !== 'pen' && !keepInkStroke) { inkDrawing = false; inkCurrent = null; redrawInk(activeInkCanvas(), activeInkPage()); saveInk(activeInkPage()); }
     inkGestureSnapshot = null;
     els.pages.style.removeProperty('will-change');
     // Safety net: every gesture-end path reaches here, including the "zoom
@@ -392,7 +393,9 @@ function endPdfPointer(e) {
         // Capture before releasing tracking or clearing the transformed stack.
         // Re-read the local point to include panning by the remaining finger.
         const anchor = multi ? pdfDocumentAnchor(pdfGesture.clientX ?? pdfGesture.x, pdfGesture.clientY ?? pdfGesture.y) : pdfAnchor();
-        cancelPdfInteraction(dirty);
+        // One finger writing and lifting: this capture listener runs before the ink layer's own pointerup, which records
+        // the stroke for Undo. Cutting it here lost every finger stroke from Undo / Redo (owner 2026-12-01, scans).
+        cancelPdfInteraction(dirty, !multi && inkDrawing && e.pointerId === inkPointerId);
         if (e.type === 'pointercancel') pdfBlockClick = true;
         if (dirty && !document.hidden) rerenderPdfAtCurrentZoom(anchor);
         saveBookmark();
