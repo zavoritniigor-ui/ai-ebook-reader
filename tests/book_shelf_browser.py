@@ -213,4 +213,16 @@ check('13 a scan with a custom PDF name keeps its category after reopening', """
   await shelveBook(new File([f],f.name,{type:f.type,lastModified:f.lastModified}),key);
   return (await listShelfBooks('scan')).some(s=>s.key===key && s.kind==='scan');
 })()""")
+# Owner 2026-12-02: «відкрив папку з сканами і на протискання не було нічого ні відкрити, ні удалити». The page stayed inert
+# until window «load», i.e. until every image had loaded; one stalled image left all buttons visible but dead.
+c.call('Network.enable'); c.call('Network.setCacheDisabled', cacheDisabled=True)
+c.call('Fetch.enable', patterns=[{'urlPattern': '*ai-ebook-reader-qr.png*', 'requestStage': 'Request'}])   # this image never arrives
+try:
+    c.call('Page.reload')
+    c.wait("document.readyState !== 'loading' && typeof shelveBook === 'function'", timeout=30); time.sleep(1.0)
+    check('11 a stalled image no longer keeps the page dead: input works before «load», the 📋 screen report says so',
+          "document.readyState !== 'complete' && !document.body.inert && (r => r.inert === false && r.ready === 'interactive' && typeof r.center === 'string')(JSON.parse(buildDiagnosticsReport()).screen.now) || JSON.stringify([document.readyState, document.body.inert])")
+finally:
+    c.call('Fetch.disable'); c.call('Network.setCacheDisabled', cacheDisabled=False)
+c.wait("document.readyState === 'complete'", timeout=30)
 print('ALL PASS')
