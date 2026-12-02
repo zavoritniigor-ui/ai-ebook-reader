@@ -734,6 +734,8 @@ const I18N_AR = {
     "scanRotR": "تدوير لليمين",
     "scanDone": "تم",
     "scanCancel": "إلغاء",
+    "scanSkipOcr": "تخطي التعرف على النص",
+    "scanTextReady": "النص {n} من {total}",
     "scanFilterOrig": "الأصل",
     "scanFilterDoc": "ألوان",
     "scanFilterBw": "أبيض/أسود",
