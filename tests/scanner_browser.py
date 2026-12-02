@@ -214,6 +214,19 @@ c.js("""window.__q = null; window.__opens = 0; const realOpen = openBookFile; op
 check('11e «Open» tapped while busy waits and then opens; the scanner is free while the reader opens; a double tap opens once',
       "!!__q && __q.waiting && __q.freeWhileOpening && __q.opens === 1 || JSON.stringify(__q)", timeout=30)
 check('11f ... and the reader shows the scan', "state.format === 'pdf' && !scanIsOpen() && !state.bookOpening", timeout=30)
+# Owner 2026-12-02 (Android 10): «не міг перейти в рідер оглянути документ після сканування». Text recognition on a weak
+# phone can take minutes; «Skip text recognition» opens the document at once, and 📋 records how far the last export got.
+c.js("""window.__skip = null; openScanner(); (f => { f.value = 'pdf-a4'; f.dispatchEvent(new Event('change')); })(document.getElementById('scan-format'));
+  document.getElementById('scan-ocr').checked = true; for (const p of scanState.pages) p.ocr = null;
+  const realPage = scanOcrPage; let calls = 0;
+  scanOcrPage = () => { calls++; return new Promise(() => {}); };   // a recogniser that never finishes
+  (async () => { const run = scanExport('open');
+    await new Promise(r => setTimeout(r, 600));
+    const btn = document.getElementById('scan-skip-ocr'), shown = !btn.hidden && !btn.disabled && btn.textContent === t('scanSkipOcr');
+    btn.click(); await run; scanOcrPage = realPage;
+    window.__skip = { shown, calls, open: scanIsOpen(), fmt: state.format, hiddenAfter: btn.hidden, trace: scanCameraReport().lastExport }; })(); 1""")
+check('11g a stuck text recognition shows «Skip text recognition»; it opens the document in the reader at once, and the 📋 trace says so',
+      "!!__skip && __skip.shown && __skip.calls === 1 && !__skip.open && __skip.fmt === 'pdf' && __skip.hiddenAfter && __skip.trace.action === 'open' && __skip.trace.steps.some(s => s[1] === 'ocr skipped') && /^reader: pdf/.test(__skip.trace.steps.at(-1)[1]) || JSON.stringify(__skip)", timeout=30)
 c.js("openScanner(); (f => { f.value = 'jpg'; f.dispatchEvent(new Event('change')); })(document.getElementById('scan-format')); document.getElementById('scan-save').click(); 1")
 check('12 Save without a file picker downloads the file and says so', "document.getElementById('scan-status').textContent === t('scanSavedDownloads')", timeout=20)
 check('12b the chosen format is remembered', "localStorage.getItem('reader_scan_format') === 'jpg'")

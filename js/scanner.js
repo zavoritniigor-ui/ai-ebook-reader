@@ -63,6 +63,7 @@ Object.assign(I18N, {
     scanRotR: { uk: 'Повернути праворуч', en: 'Rotate right', fr: 'Pivoter à droite', ru: 'Повернуть вправо' },
     scanDone: { uk: 'Готово', en: 'Done', fr: 'Terminé', ru: 'Готово' },
     scanCancel: { uk: 'Скасувати', en: 'Cancel', fr: 'Annuler', ru: 'Отмена' },
+    scanSkipOcr: { uk: 'Пропустити розпізнавання тексту', en: 'Skip text recognition', fr: 'Ignorer la reconnaissance du texte', ru: 'Пропустить распознавание текста', es: 'Omitir el reconocimiento de texto' },
     scanFilterOrig: { uk: 'Оригінал', en: 'Original', fr: 'Original', ru: 'Оригинал' },
     scanFilterDoc: { uk: 'Кольоровий', en: 'Colour', fr: 'Couleur', ru: 'Цветной' },
     scanFilterBw: { uk: 'Ч/Б', en: 'B/W', fr: 'N/B', ru: 'Ч/Б' },
@@ -512,7 +513,8 @@ async function scanOcrPage(page, lang) {
             // Рушій ні разу не запустився (немає модульних Worker, SIMD тощо) — далі все читає Tesseract. Якщо ж він уже
             // працював, Tesseract підхоплює лише цю сторінку, а наступна знову піде через PP-OCRv6 (новий Worker).
             console.warn('PP-OCRv6 failed, this page falls back to Tesseract:', e);
-            if (!scanPaddleWorked && e.message !== 'stopped') scanPaddleBroken = true;   // зупинка scanOcrStop — не поломка
+            if (e.message === 'stopped') throw e;   // зупинено («Пропустити розпізнавання») — Tesseract не підхоплює
+            if (!scanPaddleWorked) scanPaddleBroken = true;
             scanPaddleStop();
         }
     }
@@ -567,14 +569,15 @@ async function scanOcrStop() {
     const worker = scanOcrWorker; scanOcrWorker = null; scanOcrWorkerLang = '';
     if (worker) { try { await worker.terminate(); } catch (e) {} }
 }
-async function scanOcrAll(lang, pages = scanState.pages) {
+async function scanOcrAll(lang, pages = scanState.pages, cancel = null) {
     try {
-        for (let i = 0, done = 0; i < pages.length; i++) {
+        for (let i = 0, done = 0; i < pages.length && !cancel?.stopped; i++) {
             scanStatus(t('scanOcrBusy').replace('{n}', i + 1).replace('{total}', pages.length));
             if (pages[i].ocr && pages[i].ocr.out === pages[i].out && pages[i].ocr.lang === lang) continue;
             if (done && done % SCAN_OCR_RECYCLE === 0) await scanOcrStop();
             // сторінка, яку не вдалося розпізнати, лишається без тексту; решта розпізнається далі
-            try { await scanOcrPage(pages[i], lang); done++; } catch (e) { if (i === 0 && !window.Tesseract) throw e; }
+            try { await scanOcrPage(pages[i], lang); done++; scanExportStep('ocr ' + (i + 1) + '/' + pages.length); }
+            catch (e) { if (cancel?.stopped) break; scanExportStep('ocr ' + (i + 1) + ' failed: ' + (e && e.message || e)); if (i === 0 && !window.Tesseract) throw e; }
         }
     } finally { await scanOcrStop(); }
 }
@@ -899,10 +902,11 @@ function buildScanner() {
     const saveMore = scanIconBtn('chevU', 'scanMoreSave', () => scanOpenSheet(), { id: 'scan-save-more', class: 'scan-save-more', 'aria-haspopup': 'dialog' });
     const split = scanNode('div', { class: 'scan-split', id: 'scan-split' }, save, scanNode('span', { class: 'scan-split-sep', 'aria-hidden': 'true' }), saveMore);
     const cancelExport = scanButton('scanCancel', () => scanState.controller?.abort(), 'scan-cancel'); cancelExport.id = 'scan-cancel-export'; cancelExport.hidden = true;
+    const skipOcr = scanButton('scanSkipOcr', () => scanState.skipOcr?.(), 'scan-cancel'); skipOcr.id = 'scan-skip-ocr'; skipOcr.hidden = true;
     const exportBox = scanNode('div', { class: 'scan-export', id: 'scan-export', hidden: true },
         scanNode('div', { class: 'scan-progress-top' }, scanNode('span', { class: 'scan-spin', 'aria-hidden': 'true' }), scanNode('span', { id: 'scan-export-text', class: 'scan-progress-text' }), scanNode('span', { id: 'scan-export-pct', class: 'scan-progress-pct' })),
         scanNode('div', { class: 'scan-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', id: 'scan-export-bar' }, scanNode('i')),
-        cancelExport);
+        cancelExport, skipOcr);
     const status = scanNode('div', { id: 'scan-status', class: 'scan-status', role: 'status', 'aria-live': 'polite' });
     const foot = scanNode('footer', { class: 'scan-foot', id: 'scan-foot' }, shoot, split);
 
@@ -1132,7 +1136,7 @@ async function scanCameraAsk(tap) {
     }
 }
 function scanCameraReport() {
-    return { permission: scanCameraState.permission, policyAllows: scanCameraPolicy(), lastTap: scanCameraState.lastTap };
+    return { permission: scanCameraState.permission, policyAllows: scanCameraPolicy(), lastTap: scanCameraState.lastTap, lastExport: scanExportReport() };
 }
 function openScanner() {
     buildScanner();
@@ -1507,7 +1511,8 @@ async function scanExport(action) {
     const format = scanEl('scan-format').value, pages = scanTargets(), nup = scanNup();
     const server = scanUsesServer();
     scanState.busy = true; scanState.exporting = true; scanStatus(t('libLoading'));
-    const controls = [...scanEl('scanner').querySelectorAll('button,input,select')].filter(el => !el.classList.contains('close-panel-btn') && el.id !== 'scan-cancel-export');
+    const controls = [...scanEl('scanner').querySelectorAll('button,input,select')].filter(el => !el.classList.contains('close-panel-btn') && el.id !== 'scan-cancel-export' && el.id !== 'scan-skip-ocr');
+    scanExportBegin(action, { pages: pages.length, engine: server ? 'server' : 'device', format, ocr: !server && !!scanEl('scan-ocr')?.checked, lang: scanEl('scan-ocr-lang')?.value });
     const disabled = controls.map(el => el.disabled); controls.forEach(el => { el.disabled = true; });
     scanState.controller = server ? new AbortController() : null;
     scanEl('scan-cancel-export').hidden = !server;
@@ -1526,9 +1531,17 @@ async function scanExport(action) {
             for (const page of pages) if (page.previewOnly) await scanRender(page);
             if (action === 'print') { scanPrint(format, pages, nup); scanStatus(''); return; }
             if (target.startsWith('pdf') && scanEl('scan-ocr')?.checked) {
-                try { await scanOcrAll(scanEl('scan-ocr-lang').value, pages); }
-                catch (e) { scanStatus(t('scanOcrFailed')); await new Promise(r => setTimeout(r, 1200)); }
+                // На слабкому телефоні розпізнавання може йти хвилинами (власник, 2026-12-02, Android 10: «не міг перейти
+                // в рідер оглянути документ після сканування»). «Пропустити» — файл одразу, з текстом лише вже розпізнаних сторінок.
+                const cancel = { stopped: false }, skipBtn = scanEl('scan-skip-ocr');
+                const skipped = new Promise(resolve => { scanState.skipOcr = () => { cancel.stopped = true; resolve('skipped'); }; });
+                skipBtn.hidden = false;
+                try {
+                    if (await Promise.race([scanOcrAll(scanEl('scan-ocr-lang').value, pages, cancel), skipped]) === 'skipped') { scanExportStep('ocr skipped'); await scanOcrStop(); }
+                } catch (e) { scanExportStep('ocr failed: ' + (e && e.message || e)); scanStatus(t('scanOcrFailed')); await new Promise(r => setTimeout(r, 1200)); }
+                finally { scanState.skipOcr = null; skipBtn.hidden = true; }
             }
+            scanStatus(t('libLoading'));
             file = await scanMakeFile(target, pages, target === format ? nup : 1);
         }
         scanState.controller = null;
@@ -1536,6 +1549,7 @@ async function scanExport(action) {
         // Книжка відкривається вже після того, як сканер звільнився: раніше він лишався «зайнятим», доки читалка відкривала
         // PDF (на телефоні — десятки секунд), і всі його кнопки за цей час мовчки нічого не робили.
         // (Без return: return усередині try пропустив би відкриття книжки після finally.)
+        scanExportStep('file ' + Math.round(file.size / 1024) + ' KB');
         if (action === 'open') { openFile = file; scanStatus(''); }
         else if (action === 'share' && navigator.canShare && navigator.canShare({ files: [file] })) {
             try { await navigator.share({ files: [file], title: file.name }); scanStatus(''); }
@@ -1544,6 +1558,7 @@ async function scanExport(action) {
         else scanStatus(await scanSaveFile(file));
     } catch (e) {
         const key = { too_large: 'scanServerLimit', invalid_image: 'scanServerImage', busy: 'scanServerRetry', unavailable: 'scanServerUnavailable', offline: 'scanServerOffline' }[e.code];
+        scanExportStep('error: ' + (e && (e.code || e.name) || '') + ' ' + (e && e.message || e));
         scanStatus(e.name === 'AbortError' ? '' : t(key || 'scanFailed'));
     } finally {
         scanState.controller = null; scanState.busy = false; scanState.exporting = false;
@@ -1551,7 +1566,28 @@ async function scanExport(action) {
         controls.forEach((el, i) => { el.disabled = disabled[i]; });
         scanEl('scan-cancel-export').hidden = true;
     }
-    if (openFile) { closeScanner(true); await openBookFile(markShelfScan(openFile)); }
+    if (openFile) {
+        closeScanner(true); scanExportStep('opening');
+        try { await openBookFile(markShelfScan(openFile)); scanExportStep('reader: ' + (state.format || 'nothing') + ', ' + (state.totalPages || 0) + ' pages'); }
+        catch (e) { scanExportStep('reader error: ' + (e && e.message || e)); throw e; }
+    } else scanExportStep('done');
+}
+// Хід останнього збереження / «У читалку» — у звіті 📋 (scanCameraReport → lastExport). Пишеться в localStorage на кожному
+// кроці, тож якщо телефон перезавантажив вкладку посеред роботи (забракло пам'яті), звіт покаже, де саме це сталося.
+const SCAN_EXPORT_TRACE_KEY = 'reader_scan_export_trace';
+let scanExportTrace = null;
+function scanExportBegin(action, info) {
+    scanExportTrace = { at: new Date().toISOString(), action, ...info, steps: [] };
+    scanExportStep('start');
+}
+function scanExportStep(step) {
+    if (!scanExportTrace) return;
+    scanExportTrace.steps.push([Date.now() - Date.parse(scanExportTrace.at), step]);
+    if (scanExportTrace.steps.length > 40) scanExportTrace.steps.splice(1, 1);
+    scanStore(SCAN_EXPORT_TRACE_KEY, JSON.stringify(scanExportTrace));
+}
+function scanExportReport() {
+    try { return JSON.parse(localStorage.getItem(SCAN_EXPORT_TRACE_KEY) || 'null'); } catch (e) { return null; }
 }
 function scanPrintPdf(file) {
     const url = URL.createObjectURL(file), frame = document.createElement('iframe');
