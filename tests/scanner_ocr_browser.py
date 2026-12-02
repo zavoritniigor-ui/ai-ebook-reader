@@ -233,5 +233,37 @@ c.js("""window.__off = null; (async () => { const p = scanState.pages[0]; p.ocr 
 check('12b with the network blocked for the engine files, a page is still read by PP-OCRv6 from the stored copy (📋: ocrEngine «stored»)',
       "!!__off && __off.words > 5 && __off.from === 'stored' && !__off.tess || JSON.stringify(__off)", timeout=240)
 c.call('Network.setBlockedURLs', urls=[])
+
+# ---- 13. «12 photos and the engine hung» (owner 2026-12-02)
+c.js("""window.__bg = null; (async () => { const real = scanOcrPage; let calls = 0;
+  try { localStorage.removeItem(SCAN_BG_TRACE_KEY); openScanner(); scanState.pages.forEach(p => { p.ocr = null; p.bgOcrFailed = null; });
+    scanOcrPage = async () => { calls++; throw new Error('engine gone'); };          // the recogniser keeps failing
+    scanBgOcrKick(0); await new Promise(r => setTimeout(r, 2500));
+    window.__bg = { calls, paused: scanBg.paused, running: !!scanBg.running, trace: scanCameraReport().bgOcr };
+  } catch (e) { window.__bg = { error: String(e) }; } finally { scanOcrPage = real; } })(); 1""")
+check('13 a recogniser that fails twice in a row stops the background work (no 2-3 minutes per page for every page); 📋 bgOcr says so',
+      "!!__bg && __bg.calls === 2 && __bg.paused && !__bg.running && __bg.trace.some(s => s[1] === 'paused') && __bg.trace.some(s => /failed after/.test(s[1])) || JSON.stringify(__bg)", timeout=15)
+c.js("closeScanner(true); openScanner(); 1")
+check('13a reopening the scanner tries again', "!scanBg.paused && scanState.pages.every(p => !p.bgOcrFailed)")
+c.js("""window.__settle = null; (async () => { const real = scanOcrPage;
+  try { scanBgOcrStop(true); scanState.pages.forEach(p => { p.ocr = null; });
+    scanOcrPage = () => new Promise(() => {});                                       // a page the background started never finishes
+    scanBgOcrKick(0); await new Promise(r => setTimeout(r, 300));
+    const started = !!scanBg.running, run = scanExport('open'); await new Promise(r => setTimeout(r, 600));
+    const btn = document.getElementById('scan-skip-ocr'), shown = !btn.hidden;
+    btn.click(); await run;
+    window.__settle = { started, shown, open: scanIsOpen(), fmt: state.format, steps: scanCameraReport().lastExport.steps.map(s => s[1]) };
+  } catch (e) { window.__settle = { error: String(e) }; } finally { scanOcrPage = real; } })(); 1""")
+check('13b «Skip text recognition» is there while the export waits for the page the background started, and opens the reader',
+      "!!__settle && __settle.started && __settle.shown && !__settle.open && __settle.fmt === 'pdf' && __settle.steps.includes('ocr skipped') || JSON.stringify(__settle)", timeout=60)
+c.js("""window.__free = null; openScanner(); (async () => { scanState.pages.forEach(p => { p.ocr = null; p.bgOcrFailed = null; }); scanBgOcrKick(0);
+  for (let i = 0; i < 100 && !scanPaddle; i++) await new Promise(r => setTimeout(r, 100));
+  const had = !!scanPaddle; await scanAddFiles([await __mk(9, 3)], false);
+  window.__free = { had, trace: scanCameraReport().bgOcr.map(s => s[1]) }; })(); 1""")
+check('13c new photos free the recogniser first (photos and recognition together do not fit a weak phone\'s memory)',
+      "!!__free && __free.had && __free.trace.some(s => /recogniser freed/.test(s)) || JSON.stringify(__free)", timeout=120)
+c.js("scanStatusEngine('loading'); 1")
+check('13d while the engine loads, the header says so instead of a «text 0 of N» that looks stuck', "document.getElementById('scan-sub').textContent.endsWith(t('scanEngineLoading'))")
+c.js("scanStatusEngine('stored'); 1")
 c.js("scanSaveFile = __realSave; closeScanner(true); 1")
 print('ALL SCANNER OCR CHECKS PASSED')
