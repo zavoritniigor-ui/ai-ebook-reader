@@ -1568,7 +1568,13 @@ async function scanAddFiles(files, fromCamera, replace = null) {
             scanStatus(t('scanProcessing').replace('{n}', i + 1).replace('{total}', files.length));
             await new Promise(r => setTimeout(r, 0));   // статус устигає намалюватися
             const swap = i === 0 && replace && scanState.pages.includes(replace) ? replace : null;   // «Перезняти»: на місце цієї сторінки
-            const page = { id: scanState.nextId++, file: files[i], rotation: 0, filter: swap ? swap.filter : filter, corners: null, out: null, thumb: '' };
+            // Власна копія оригіналу: на Android доступ браузера до фото з галереї зникає за кілька хвилин (власник,
+            // 2026-12-02, 📋: «Найкраща» — усі 9 оригіналів «could not be decoded», хоча щойно відкрились), а оригінал ще
+            // потрібен для «Найкраща», «Обрізати», «Вигляд» і повороту. Копія — Blob браузера (великий лежить на диску).
+            let original = files[i];
+            try { original = new File([await files[i].arrayBuffer()], files[i].name || 'photo.jpg', { type: files[i].type || 'image/jpeg', lastModified: files[i].lastModified }); }
+            catch (e) { original = files[i]; }
+            const page = { id: scanState.nextId++, file: original, rotation: 0, filter: swap ? swap.filter : filter, corners: null, out: null, thumb: '' };
             // Збій одного фото (браузеру забракло пам'яті на полотно, файл зіпсований) — лише це фото пропускається, решта серії
             // обробляється далі; раніше виняток виривав увесь цикл, і з кількох вибраних фото додавалось одне або жодного.
             // Перед тим як здатися, фото пробується ще раз меншим (SCAN_RETRY_SIDE) — після паузи, коли пам'ять попередніх
@@ -1576,7 +1582,7 @@ async function scanAddFiles(files, fromCamera, replace = null) {
             let ok = false, loaded = false;
             for (const side of [scanWorkSide(), Math.min(scanWorkSide(), SCAN_RETRY_SIDE)]) {
                 let source;
-                try { source = await scanLoad(files[i], side); loaded = true; } catch (e) { source = null; }
+                try { source = await scanLoad(original, side); loaded = true; } catch (e) { source = null; }
                 if (source) {
                     try {
                         // Рамка — по краях аркуша, якщо їх знайдено впевнено; інакше все фото, як раніше.

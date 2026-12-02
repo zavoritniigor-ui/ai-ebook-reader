@@ -84,6 +84,13 @@ c.js("""window.__doubt = null; (() => { const mk = (draw) => { const cv = docume
   window.__doubt = [full, darkFoot, twoSheets].map(scanDetectSheet); })(); 1""")
 check('2a in doubt there is no frame (the whole photo, as before): a scan filling the photo, a dark picture along the page\'s foot (it would be cut off), two sheets side by side',
       "__doubt.every(q => q === null) || JSON.stringify(__doubt)")
+c.js("""window.__copy = null; (async () => { const f = await __photo(%s, 'gallery.jpg'), before = scanState.pages.slice();
+  await scanAddFiles([f], false); const page = scanState.pages.find(p => !before.includes(p));
+  const [x, y] = await Promise.all([page.file.arrayBuffer(), f.arrayBuffer()]), same = x.byteLength === y.byteLength && new Uint8Array(x).every((v, i) => v === new Uint8Array(y)[i]);
+  window.__copy = { own: page.file !== f && same && page.file.name === f.name, page }; })(); 1""" % json.dumps(QUAD))
+c.wait("!!window.__copy", timeout=60)
+check('2c a photo from the gallery is kept as the scanner\'s own copy (on Android the browser loses access to gallery photos within minutes; «Best», crop and «Look» re-read the original)',
+      "__copy.own && (scanState.pages = scanState.pages.filter(p => p !== __copy.page), scanRenderList(), true)")
 # Owner 2026-11-30: with the whole-photo frame «Colour» turned the dark table into a muddy brown-pink band around the page
 # (the table was taken for very dark paper and brightened ~2.5×: luma ~133, colour ~26). The table must stay dark and neutral.
 BORDER = """(async (blob) => { const b = await createImageBitmap(blob), cv = document.createElement('canvas'); cv.width = b.width; cv.height = b.height; const x = cv.getContext('2d'); x.drawImage(b, 0, 0);

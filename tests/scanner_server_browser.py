@@ -61,13 +61,15 @@ check('choosing server is explicit, changes privacy and restricts output to PDF'
 })()""")
 check('server preview is bounded and adding/editing photos sends nothing', """(async()=>{
  await scanAddFiles([__original],false);const p=scanState.pages[0];
- return p.file===__original&&p.previewOnly&&Math.max(p.w,p.h)<=1000&&__calls.length===0&&JSON.stringify(p.corners)===JSON.stringify(SCAN_FULL);
+ // the scanner keeps its own copy of the original (Android loses access to gallery photos within minutes): same bytes
+ window.__sameBytes=async(a,b)=>{const[x,y]=await Promise.all([a.arrayBuffer(),b.arrayBuffer()]);return x.byteLength===y.byteLength&&new Uint8Array(x).every((v,i)=>v===new Uint8Array(y)[i]);};
+ return p.file!==__original&&await __sameBytes(p.file,__original)&&p.previewOnly&&Math.max(p.w,p.h)<=1000&&__calls.length===0&&JSON.stringify(p.corners)===JSON.stringify(SCAN_FULL);
 })()""")
 check('original bytes and normalized editing metadata go in a serial job; PDF is saved unchanged', """(async()=>{
  const p=scanState.pages[0];p.corners=[[.1,.1],[.9,.1],[.9,.9],[.1,.9]];p.rotation=90;p.filter='gray';
  scanEl('scan-format').value='pdf-fit';scanEl('scan-nup').value='4';await scanExport('save');
  const put=__calls.find(c=>c.method==='PUT'),post=__calls.find(c=>c.method==='POST');
- return put.body===__original&&put.body!==p.out&&JSON.stringify(JSON.parse(put.headers['X-OCR-Options']))===JSON.stringify({corners:p.corners,rotation:90,filter:'gray'})&&
+ return await __sameBytes(put.body,__original)&&put.body!==p.out&&JSON.stringify(JSON.parse(put.headers['X-OCR-Options']))===JSON.stringify({corners:p.corners,rotation:90,filter:'gray'})&&
  JSON.stringify(JSON.parse(post.body))===JSON.stringify({paper:'fit',nup:1,dewarp:false})&&
  __calls.map(c=>c.method).join(',')==='POST,PUT,GET,GET,DELETE'&&
  __saved.type==='application/pdf'&&await __saved.text()===await __pdf.text()&&!scanState.busy&&scanEl('scan-cancel-export').hidden&&
