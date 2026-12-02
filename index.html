@@ -2034,7 +2034,14 @@
         .recent-list::-webkit-scrollbar { display: none; }
         .recent-list.drum-top { --fade-top: 56px; }
         .recent-list.drum-bottom { --fade-bottom: 72px; }
-        .recent-list > .recent-book { flex: none; }
+        .recent-list > .recent-book, .recent-list > .recent-row { flex: none; }
+        .recent-row { display: flex; align-items: stretch; gap: 8px; }
+        .recent-row > .recent-book { flex: 1 1 auto; min-width: 0; }
+        .recent-row.armed > .recent-book { border-color: var(--danger-color, #d1242f); }
+        .recent-row.removing { opacity: .4; pointer-events: none; }
+        .recent-del { flex: 0 0 64px; height: auto; align-self: stretch; border: 0; border-radius: 12px; background: #d1242f; color: #fff; font-size: 26px; cursor: pointer; }
+        .recent-del:active { transform: scale(.96); }
+        .recent-del[hidden] { display: none; }
         .recent-book { display: grid; grid-template-columns: 52px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 14px; row-gap: 3px; align-items: center;
             text-align: left; padding: 8px 12px 8px 8px; min-height: 92px; border: 1px solid var(--border-color); border-radius: 12px;
             background: var(--panel-bg); color: inherit; cursor: pointer; font: inherit; transition: transform .12s ease; }
@@ -2843,7 +2850,7 @@
     <script src="js/onboarding.js?v=f891fd83c9f2"></script>
     <script src="js/library-queue.js?v=d954903443fe"></script>
     <script src="js/library.js?v=0582c45f87c5"></script>
-    <script src="js/book-shelf.js?v=15ba8681a925"></script>
+    <script src="js/book-shelf.js?v=8bd9bba091e2"></script>
     <script src="js/saved-links.js?v=4b76a0f612d2"></script>
     <script src="js/ocr-client.js?v=b8cdc8d5c22d"></script>
     <script src="js/scanner.js?v=1eb1fff902da"></script>
