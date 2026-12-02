@@ -68,6 +68,8 @@ Object.assign(I18N, {
     scanLedBusy: { uk: 'Текст сторінок розпізнається', en: 'Recognising the text of the pages', fr: 'Reconnaissance du texte des pages en cours', ru: 'Текст страниц распознаётся', es: 'Reconociendo el texto de las páginas' },
     scanLedDone: { uk: 'Текст усіх сторінок розпізнано', en: 'Text of every page recognised', fr: 'Texte de toutes les pages reconnu', ru: 'Текст всех страниц распознан', es: 'Texto de todas las páginas reconocido' },
     scanLedStopped: { uk: 'Розпізнавання зупинилося — решта сторінок під час збереження', en: 'Recognition stopped — the other pages are read when saving', fr: 'Reconnaissance arrêtée — les autres pages seront lues à l’enregistrement', ru: 'Распознавание остановилось — остальные страницы при сохранении', es: 'Reconocimiento detenido: las demás páginas se leen al guardar' },
+    scanFindSheet: { uk: 'Краї аркуша', en: 'Sheet edges', fr: 'Bords de la feuille', ru: 'Края листа', es: 'Bordes de la hoja' },
+    scanSheetNotFound: { uk: 'Краї аркуша не знайдено — підтягніть кути рукою', en: 'Sheet edges not found — drag the corners by hand', fr: 'Bords de la feuille introuvables — déplacez les coins à la main', ru: 'Края листа не найдены — подвиньте углы вручную', es: 'No se encontraron los bordes: mueve las esquinas a mano' },
     scanSkew: { uk: 'Нахил', en: 'Tilt', fr: 'Inclinaison', ru: 'Наклон', es: 'Inclinación' },
     scanSkewAuto: { uk: 'Авто', en: 'Auto', fr: 'Auto', ru: 'Авто', es: 'Automático' },
     scanSkipOcr: { uk: 'Пропустити розпізнавання тексту', en: 'Skip text recognition', fr: 'Ignorer la reconnaissance du texte', ru: 'Пропустить распознавание текста', es: 'Omitir el reconocimiento de texto' },
@@ -188,9 +190,10 @@ function scanLuma(data, n) {
     return out;
 }
 const SCAN_FULL = [[0, 0], [1, 0], [1, 1], [0, 1]];
-// Рамка нової сторінки — усе фото (власник, 2026-11-01: «прибрати автоматичне розпізнавання країв, це не працює; має
-// виділятися усе фото, а рамку я зміню, якщо захочу»). Пошук країв (маски, опукла оболонка, найбільший чотирикутник)
-// прибрано разом з кнопкою «Знайти краї»: рамку тепер ставить лише сам читач у редакторі.
+// Рамка нової сторінки — краї аркуша, лише коли пошук певен (scanDetectSheet), інакше усе фото. Старий пошук країв
+// власник прибрав 2026-11-01 («це не працює; має виділятися усе фото, а рамку я зміню, якщо захочу»): той ставив рамку
+// завжди, навіть помиляючись. Новий (2026-12-02, «якщо буде працювати дуже добре, то так») відмовляється за будь-якого
+// сумніву, тож гірше, ніж «усе фото», не буває; рамку, як і раніше, можна змінити в редакторі («Усе фото», «Краї аркуша»).
 // Гомографія, що переводить точки прямокутника 0..w×0..h (результат) у чотирикутник на фото: розв'язок 8 рівнянь.
 function scanHomography(w, h, quad) {
     const src = [[0, 0], [w, 0], [w, h], [0, h]], A = [];
@@ -253,6 +256,15 @@ function scanWarp(canvas, corners, release = false, skew = 0) {
 // смуги (сума квадратів гістограми найбільша). Спершу крок 0.5° у межах ±SCAN_SKEW_MAX, потім 0.1° біля найкращого.
 // Фото збоку (текст вертикальний), сторінка без тексту чи з малюнком на пів аркуша не дають явного виграшу — тоді 0.
 const SCAN_SKEW_MAX = 12;
+// Нахил рядків уже вирізаного аркуша: на все фото — по самому фото, інакше по зменшеній вирізаній копії.
+function scanSkewOf(source, corners) {
+    if (corners.every((c, i) => c[0] === SCAN_FULL[i][0] && c[1] === SCAN_FULL[i][1])) return scanEstimateSkew(source);
+    const k = Math.min(1, 1200 / Math.max(source.width, source.height)), small = document.createElement('canvas');
+    small.width = Math.max(1, Math.round(source.width * k)); small.height = Math.max(1, Math.round(source.height * k));
+    small.getContext('2d').drawImage(source, 0, 0, small.width, small.height);
+    const flat = scanRotate(scanWarp(small, corners), 0); small.width = 0;
+    try { return scanEstimateSkew(flat); } finally { flat.width = 0; }
+}
 function scanEstimateSkew(canvas) {
     const k = Math.min(1, 900 / Math.max(canvas.width, canvas.height));
     const w = Math.max(1, Math.round(canvas.width * k)), h = Math.max(1, Math.round(canvas.height * k));
@@ -275,6 +287,184 @@ function scanEstimateSkew(canvas) {
     for (let d = best - 0.4; d <= best + 0.4 + 1e-9; d += 0.1) { const sc = score(d); if (sc > bestScore) { bestScore = sc; best = d; } }
     best = Math.round(best * 10) / 10;
     return Math.abs(best) >= 0.3 && Math.abs(best) < SCAN_SKEW_MAX && bestScore > flat * 1.08 ? best : 0;
+}
+// ---------- краї аркуша ----------
+// Аркуш на фото: світлий і безбарвний на темнішому чи кольоровому столі (власник, 2026-12-02: «якщо автоматичний пошук
+// країв листка буде працювати дуже добре, то так; якщо раз через раз, то не потрібно»). Тому рамка ставиться лише тоді,
+// коли знахідка однозначна; інакше null — лишається все фото, як раніше, а рамку можна підтягнути рукою.
+// Кроки на копії ~360 px: «папірність» точки = яскравість − 1.2 × насиченість; поріг Оцу; дірки в аркуші (текст,
+// малюнки, дірки від перфоратора) заповнюються — фоном вважається лише те, що з'єднане з краєм фото; найбільша пляма —
+// аркуш; кути — крайні точки по діагоналях. Перевірки: аркуш і стіл чітко різні (розрив Оцу), аркуш — від 15 до 92 %
+// фото, пляма майже повністю заповнює свій чотирикутник (це прямокутний аркуш, а не відблиск чи частина столу),
+// чотирикутник опуклий, із не надто гострими кутами, і не прилягає до країв фото з усіх боків.
+function scanDetectSheet(canvas) {
+    const k = Math.min(1, 360 / Math.max(canvas.width, canvas.height));
+    const w = Math.max(8, Math.round(canvas.width * k)), h = Math.max(8, Math.round(canvas.height * k)), n = w * h;
+    const small = document.createElement('canvas'); small.width = w; small.height = h;
+    const cx = small.getContext('2d', { willReadFrequently: true }); cx.imageSmoothingQuality = 'high'; cx.drawImage(canvas, 0, 0, w, h);
+    const d = cx.getImageData(0, 0, w, h).data; small.width = small.height = 0;
+    const score = new Uint8Array(n), hist = new Float64Array(256);
+    for (let i = 0, o = 0; i < n; i++, o += 4) {
+        const r = d[o], g = d[o + 1], b = d[o + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+        const v = Math.max(0, Math.min(255, Math.round(0.299 * r + 0.587 * g + 0.114 * b - 1.2 * (mx - mn))));
+        score[i] = v; hist[v]++;
+    }
+    // Поріг Оцу і наскільки два класи розділені (відношення міжкласової дисперсії до загальної).
+    let sum = 0, sumSq = 0; for (let v = 0; v < 256; v++) { sum += v * hist[v]; sumSq += v * v * hist[v]; }
+    const mean = sum / n, total = sumSq / n - mean * mean;
+    let wB = 0, sB = 0, bestT = 0, bestVar = 0, mLo = 0, mHi = 0;
+    for (let t = 0; t < 255; t++) {
+        wB += hist[t]; sB += t * hist[t]; if (!wB || wB === n) continue;
+        const m0 = sB / wB, m1 = (sum - sB) / (n - wB), between = wB * (n - wB) / (n * n) * (m0 - m1) ** 2;
+        if (between > bestVar) { bestVar = between; bestT = t; mLo = m0; mHi = m1; }
+    }
+    if (!(total > 0) || bestVar / total < 0.6 || mHi - mLo < 60 || mHi < 120) return null;
+    // Фон — точки нижче порогу, з'єднані з краєм фото; решта (аркуш разом із текстом і дірками) — кандидат.
+    const BG = 1, SHEET = 2, mark = new Uint8Array(n), stack = [];
+    const pushBg = i => { if (!mark[i] && score[i] <= bestT) { mark[i] = BG; stack.push(i); } };
+    for (let x = 0; x < w; x++) { pushBg(x); pushBg((h - 1) * w + x); }
+    for (let y = 0; y < h; y++) { pushBg(y * w); pushBg(y * w + w - 1); }
+    while (stack.length) {
+        const i = stack.pop(), x = i % w, y = (i / w) | 0;
+        if (x > 0) pushBg(i - 1); if (x < w - 1) pushBg(i + 1); if (y > 0) pushBg(i - w); if (y < h - 1) pushBg(i + w);
+    }
+    // Найбільша з'єднана пляма не-фону (і друга за розміром: два аркуші поруч — неоднозначно, рамки немає).
+    let best = null, second = 0;
+    for (let s0 = 0; s0 < n; s0++) {
+        if (mark[s0]) continue;
+        const comp = []; mark[s0] = SHEET; stack.push(s0);
+        while (stack.length) {
+            const i = stack.pop(); comp.push(i); const x = i % w, y = (i / w) | 0;
+            for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]) if (j >= 0 && !mark[j]) { mark[j] = SHEET; stack.push(j); }
+        }
+        if (!best || comp.length > best.length) { if (best) second = Math.max(second, best.length); best = comp; }
+        else second = Math.max(second, comp.length);
+    }
+    if (!best || best.length < n * 0.15 || best.length > n * 0.92 || second > best.length * 0.35) return null;
+    let tl = null, tr = null, br = null, bl = null;
+    for (const i of best) {
+        const x = i % w, y = (i / w) | 0, s = x + y, df = x - y;
+        if (!tl || s < tl[2]) tl = [x, y, s]; if (!br || s > br[2]) br = [x, y, s];
+        if (!tr || df > tr[2]) tr = [x, y, df]; if (!bl || df < bl[2]) bl = [x, y, df];
+    }
+    const rough = [tl, tr, br, bl].map(([x, y]) => [x + 0.5, y + 0.5]);
+    const quad = scanFitSheetSides(best, w, h, rough) || rough;
+    let area = 0, sign = 0, convex = true;
+    for (let i = 0; i < 4; i++) {
+        const [a0, a1] = quad[i], [b0, b1] = quad[(i + 1) % 4], [c0, c1] = quad[(i + 2) % 4];
+        area += a0 * b1 - b0 * a1;
+        const cross = (b0 - a0) * (c1 - b1) - (b1 - a1) * (c0 - b0);
+        if (!sign) sign = Math.sign(cross); else if (Math.sign(cross) !== sign) convex = false;
+        const v1 = [a0 - b0, a1 - b1], v2 = [c0 - b0, c1 - b1];
+        const cos = (v1[0] * v2[0] + v1[1] * v2[1]) / (Math.hypot(...v1) * Math.hypot(...v2) || 1);
+        if (Math.abs(cos) > Math.cos(55 * Math.PI / 180)) convex = false;   // кут аркуша між 55° і 125°
+    }
+    area = Math.abs(area) / 2;
+    if (!convex || best.length < area * 0.9 || best.length > area * 1.1) return null;
+    // Аркуш, що торкається всіх чотирьох країв фото, — це вже скан на все фото: рамка не потрібна.
+    const edge = 2, touches = [quad.some(q => q[0] < edge), quad.some(q => q[0] > w - edge), quad.some(q => q[1] < edge), quad.some(q => q[1] > h - edge)].filter(Boolean).length;
+    if (touches >= 4) return null;
+    // Два кути аркуша за кадром — він обрізаний фото; рамка по видимих краях зрізала б його, тож краще все фото.
+    if (quad.filter(([x, y]) => x < 0.5 || y < 0.5 || x > w - 0.5 || y > h - 0.5).length >= 2) return null;
+    if (!scanSheetEdgesHold(quad, d, score, mark, w, h, bestT)) return null;
+    return quad.map(([x, y]) => [Math.min(1, Math.max(0, x / w)), Math.min(1, Math.max(0, y / h))]);
+}
+// Край рамки — справді край аркуша: уздовж кожної сторони відразу всередині — папір (вище порогу), а відразу зовні — той
+// самий стіл, що й по краях фото (колір близький до середнього кольору фону). Інакше рамка пройшла по темному малюнку
+// на самій сторінці, по тіні між сторінками розвороту чи по клітинках скатертини — і зрізала б вміст (перевірено на таких
+// фото 2026-12-02). Зразки — у середніх 70 % кожної сторони, ≈1 % розміру від неї; поза фото зовнішні не беруться.
+// Усередині папером мають бути 80 % зразків, назовні столом — 60 %.
+function scanSheetEdgesHold(quad, d, score, mark, w, h, thr) {
+    // Колір столу — лише зі смуги вздовж країв фото: темний малюнок на самій сторінці, що торкається її краю, теж
+    // з'єднаний із фоном, але це не стіл.
+    const ring = Math.max(2, Math.round(0.04 * Math.min(w, h))), table = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (x >= ring && y >= ring && x < w - ring && y < h - ring) continue;
+        const i = y * w + x; if (mark[i] === 1) table.push(i * 4);
+    }
+    if (table.length < 20) return false;
+    const mean = [0, 0, 0]; for (const o of table) { mean[0] += d[o]; mean[1] += d[o + 1]; mean[2] += d[o + 2]; }
+    mean[0] /= table.length; mean[1] /= table.length; mean[2] /= table.length;
+    let dev = 0; for (const o of table) dev += Math.abs(d[o] - mean[0]) + Math.abs(d[o + 1] - mean[1]) + Math.abs(d[o + 2] - mean[2]);
+    const tol = Math.max(50, 2.5 * dev / table.length);
+    let cx = 0, cy = 0; for (const [x, y] of quad) { cx += x / 4; cy += y / 4; }
+    const off = Math.max(3, Math.round(0.011 * Math.max(w, h)));
+    for (let side = 0; side < 4; side++) {
+        const a = quad[side], b = quad[(side + 1) % 4], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+        let nx = (b[1] - a[1]) / len, ny = -(b[0] - a[0]) / len;
+        const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+        if ((cx - mx) * nx + (cy - my) * ny > 0) { nx = -nx; ny = -ny; }   // n — назовні
+        let inOk = 0, inN = 0, outOk = 0, outN = 0;
+        for (let k = 0; k <= 24; k++) {
+            const t = 0.15 + 0.7 * k / 24, px = a[0] + (b[0] - a[0]) * t, py = a[1] + (b[1] - a[1]) * t;
+            const ix = Math.round(px - nx * off), iy = Math.round(py - ny * off);
+            if (ix >= 0 && iy >= 0 && ix < w && iy < h) { inN++; if (score[iy * w + ix] > thr) inOk++; }
+            const ox = Math.round(px + nx * off), oy = Math.round(py + ny * off);
+            if (ox >= 0 && oy >= 0 && ox < w && oy < h) {
+                const o = (oy * w + ox) * 4; outN++;
+                if (Math.abs(d[o] - mean[0]) + Math.abs(d[o + 1] - mean[1]) + Math.abs(d[o + 2] - mean[2]) <= tol) outOk++;
+            }
+        }
+        if (inN && inOk < inN * 0.8) return false;
+        if (outN >= 6 && outOk < outN * 0.6) return false;   // 0.6: під аркушем може виступати стос інших аркушів
+    }
+    return true;
+}
+// Крайні точки по діагоналях — це кути, лише поки кути аркуша цілі. Зрізаний чи загнутий кут (власник, 2026-12-02: аркуш
+// із відрізаним верхнім лівим кутом) зсуває таку точку всередину, і рамка зрізала б поле. Тому через межові точки кожної
+// сторони проводиться пряма (найменші квадрати, двічі з відкиданням далеких точок), а кут — перетин сусідніх прямих.
+// Межа фото — не край аркуша: її точки не враховуються (аркуш, що виходить за кадр, отримує кут за межами фото).
+function scanFitSheetSides(comp, w, h, rough) {
+    const inside = new Uint8Array(w * h); for (const i of comp) inside[i] = 1;
+    const sides = [[], [], [], []];
+    const lines = rough.map((a, i) => { const b = rough[(i + 1) % 4], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1; return { a, dx: dx / len, dy: dy / len, len }; });
+    for (const i of comp) {
+        const x = i % w, y = (i / w) | 0;
+        if (x < 1 || y < 1 || x > w - 2 || y > h - 2) continue;
+        if (inside[i - 1] && inside[i + 1] && inside[i - w] && inside[i + w]) continue;
+        const px = x + 0.5, py = y + 0.5;
+        let bestSide = -1, bestDist = Infinity;
+        lines.forEach((l, s) => {
+            const t = ((px - l.a[0]) * l.dx + (py - l.a[1]) * l.dy) / l.len;
+            if (t < 0.08 || t > 0.92) return;   // біля кутів точка може належати обом сторонам
+            const dist = Math.abs((px - l.a[0]) * l.dy - (py - l.a[1]) * l.dx);
+            if (dist < bestDist) { bestDist = dist; bestSide = s; }
+        });
+        if (bestSide >= 0) sides[bestSide].push([px, py]);
+    }
+    // Сторона: спершу лише точки біля її грубого положення (інакше стос аркушів чи край кадру тягнуть пряму вбік), далі —
+    // точки біля підігнаної прямої. Пряма, що відхилилася від грубої більше ніж на 15°, — не край аркуша: тоді груба лінія.
+    const near = Math.max(4, 0.04 * Math.max(w, h));
+    const fit = (pts, l) => {
+        const asRough = { mx: l.a[0], my: l.a[1], dx: l.dx, dy: l.dy };
+        let line = asRough;
+        for (let pass = 0; pass < 3; pass++) {
+            const res = pts.map(([x, y]) => Math.abs((x - line.mx) * line.dy - (y - line.my) * line.dx));
+            let tol = near;
+            if (pass) { const sorted = res.slice().sort((p, q) => p - q); tol = Math.max(1.5, Math.min(near, 2.5 * sorted[sorted.length >> 1])); }
+            const use = pts.filter((_, j) => res[j] <= tol);
+            if (use.length < 12) return asRough;
+            let mx = 0, my = 0; for (const [x, y] of use) { mx += x; my += y; } mx /= use.length; my /= use.length;
+            let sxx = 0, syy = 0, sxy = 0; for (const [x, y] of use) { sxx += (x - mx) ** 2; syy += (y - my) ** 2; sxy += (x - mx) * (y - my); }
+            const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+            let dx = Math.cos(ang), dy = Math.sin(ang);
+            if (dx * l.dx + dy * l.dy < 0) { dx = -dx; dy = -dy; }
+            if (dx * l.dx + dy * l.dy < Math.cos(15 * Math.PI / 180)) return asRough;
+            line = { mx, my, dx, dy };
+        }
+        return line;
+    };
+    const fitted = sides.map((pts, i) => fit(pts, lines[i]));
+    const corners = [];
+    for (let i = 0; i < 4; i++) {
+        const p = fitted[(i + 3) % 4], q = fitted[i];   // кут i — між стороною перед ним і стороною після нього
+        const det = p.dx * q.dy - p.dy * q.dx; if (Math.abs(det) < 1e-6) return null;
+        const t = ((q.mx - p.mx) * q.dy - (q.my - p.my) * q.dx) / det;
+        const c = [p.mx + p.dx * t, p.my + p.dy * t];
+        if (Math.hypot(c[0] - rough[i][0], c[1] - rough[i][1]) > 0.25 * Math.max(w, h)) return null;   // прямі не про цей аркуш
+        corners.push(c);
+    }
+    return corners;
 }
 const SCAN_TABLE_LO = 0.35, SCAN_TABLE_HI = 0.5;
 // Яскравість «паперу» навколо кожної точки: максимум у клітинках сітки (текст темніший — він не потрапляє), згладжений.
@@ -1144,6 +1334,12 @@ function buildScanner() {
     const editTool = (icon, key, fn, titleKey) => scanNode('button', { type: 'button', class: 'scan-etool', onclick: fn, 'data-i18n-title': titleKey || null, title: titleKey ? t(titleKey) : null }, scanIcon(icon), scanLabel(key));
     const etools = scanNode('div', { class: 'scan-etools' },
         editTool('full', 'scanFull', () => { const e = scanState.edit; if (e) { e.corners = SCAN_FULL.map(c => c.slice()); scanDrawEditor(); scanEditPreview(); } }),
+        editTool('scan', 'scanFindSheet', () => {
+            const e = scanState.edit; if (!e) return;
+            const sheet = scanDetectSheet(e.source);
+            if (!sheet) { showToast(t('scanSheetNotFound')); return; }
+            e.corners = sheet; e.skew = scanSkewOf(e.source, e.corners); scanSyncSkew(); scanDrawEditor(); scanEditPreview();
+        }),
         editTool('rotl', 'scanLeft', () => { const e = scanState.edit; if (e) { e.rotation = (e.rotation + 270) % 360; scanEditPreview(); } }, 'scanRotL'),
         editTool('rotr', 'scanRight', () => { const e = scanState.edit; if (e) { e.rotation = (e.rotation + 90) % 360; scanEditPreview(); } }, 'scanRotR'));
     // «Нахил»: рядки тексту паралельно краям екрана. Сканер ставить його сам (scanEstimateSkew); тут — доточити рукою
@@ -1152,11 +1348,7 @@ function buildScanner() {
     skew.addEventListener('input', () => { const e = scanState.edit; if (!e) return; e.skew = +skew.value; scanSyncSkew(); scanEditPreview(); });
     const skewAuto = scanButton('scanSkewAuto', () => {
         const e = scanState.edit; if (!e) return;
-        const k = 1200 / Math.max(e.source.width, e.source.height), small = document.createElement('canvas');
-        small.width = Math.max(1, Math.round(e.source.width * Math.min(1, k))); small.height = Math.max(1, Math.round(e.source.height * Math.min(1, k)));
-        small.getContext('2d').drawImage(e.source, 0, 0, small.width, small.height);
-        const flat = scanRotate(scanWarp(small, e.corners), 0); small.width = 0;
-        e.skew = scanEstimateSkew(flat); flat.width = 0;
+        e.skew = scanSkewOf(e.source, e.corners);
         scanSyncSkew(); scanEditPreview();
     }, 'scan-skew-auto'); skewAuto.id = 'scan-skew-auto';
     const skewRow = scanNode('div', { class: 'scan-skew-row' },
@@ -1387,8 +1579,10 @@ async function scanAddFiles(files, fromCamera, replace = null) {
                 try { source = await scanLoad(files[i], side); loaded = true; } catch (e) { source = null; }
                 if (source) {
                     try {
-                        page.corners = SCAN_FULL.map(c => c.slice());
-                        try { page.skew = scanEstimateSkew(source); } catch (e) { page.skew = 0; }   // рядки — паралельно краям екрана
+                        // Рамка — по краях аркуша, якщо їх знайдено впевнено; інакше все фото, як раніше.
+                        let sheet = null; try { sheet = scanDetectSheet(source); } catch (e) { sheet = null; }
+                        page.corners = sheet || SCAN_FULL.map(c => c.slice()); page.sheetFound = !!sheet;
+                        try { page.skew = scanSkewOf(source, page.corners); } catch (e) { page.skew = 0; }   // рядки — паралельно краям екрана
                         await scanRender(page, source, true); ok = true;
                     }
                     catch (e) { ok = false; }
