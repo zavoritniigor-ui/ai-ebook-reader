@@ -303,7 +303,10 @@ function uiWhyHidden(el) {
 function uiSnapshot() {
     return {
         body: document.body.className, size: innerWidth + 'x' + innerHeight, fullscreen: !!document.fullscreenElement,
-        format: state.format || null, overlay: typeof topOpenOverlay === 'function' ? topOpenOverlay() : null, homeScreen: !!document.getElementById('home-screen'),
+        format: state.format || null, homeScreen: !!document.getElementById('home-screen'),
+        // Відкриті шари — прямо з розмітки (не через js/pwa-lifecycle.js: той сам користується цим файлом).
+        layers: [['scanner', '#scanner.open'], ['library', '#library-modal.open'], ['settings', '#settings-modal[style*="flex"]'], ['quickMenu', '#quick-menu:not([hidden])'],
+            ['demo', '#demo-tour:not([hidden])'], ['ink', 'body.ink-mode'], ['region', 'body.region-mode'], ['footer', 'body.footer-open']].filter(([, sel]) => document.querySelector(sel)).map(([n]) => n),
         controls: Object.fromEntries(UI_WATCH.map(id => [id, uiWhyHidden(document.getElementById(id))]))
     };
 }
