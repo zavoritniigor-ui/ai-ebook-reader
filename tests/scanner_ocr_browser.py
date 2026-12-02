@@ -12,10 +12,11 @@ page, from its first line to its last and to the end of each line, reaches the f
 - PP-OCRv6's Worker that crashes on page 2 → that page is read by Tesseract, page 3 by a fresh PP-OCRv6;
 - a Worker that stops answering (killed by the phone for memory, stuck) used to hold «2 з 3» for ever with no
   «Cancel»: now the page has a time limit (SCAN_OCR_TIMEOUT), after which it falls back to Tesseract and the save ends;
-- a Tesseract that hangs on one page → that page stays without text, the other pages keep theirs, the file is saved;
+- a Tesseract (the fallback when PP-OCRv6 cannot start) that hangs on one page → that page stays without text, the
+  other pages keep theirs, the file is saved;
 - more pages than SCAN_OCR_RECYCLE (the recogniser restarts every 8 pages for memory): all 9 pages have text;
 - a page turned after recognition is read again (the cached words belong to the old picture);
-- a Ukrainian page chosen in the sheet's «Мова тексту» is read by Tesseract's ukr model;
+- no Ukrainian text language (owner 2026-12-02): the sheet offers French, English, German, Spanish;
 - «Відкрити в читалці»: the reader shows the scan with a text layer on the first and on the last page;
 - «Розпізнати текст» off → a PDF with no text and no recogniser started.
 """
@@ -135,31 +136,32 @@ print('   save with a silent recogniser ended in %.1f s' % (time.time() - t0), f
 check('4 a recogniser that stops answering on page 2 does not hold «2 з 3» for ever: after the page time limit Tesseract reads it and the PDF is saved with all three pages\' text',
       "__complete(__text, 10) && __made === 2 && __stages.some(s => s === t('scanOcrBusy').replace('{n}', 3).replace('{total}', 3)) || JSON.stringify({ made: __made, stages: __stages, text: __text.map(t => t.slice(-60)) })")
 
-# ---- 5. Tesseract hangs on one page (Ukrainian text: PP-OCRv6 has no Cyrillic, Tesseract is the only engine)
-c.js(r"""window.__realFor = scanOcrWorkerFor; window.__hung = 0;
+# ---- 5. Tesseract hangs on one page (PP-OCRv6 could not start on this phone, Tesseract reads the French pages)
+c.js(r"""window.__realFor = scanOcrWorkerFor; window.__hung = 0; window.__keepBroken = scanPaddleBroken; scanPaddleBroken = true;
 scanOcrWorkerFor = async lang => { const w = await __realFor(lang);
   if (!w.__wrapped) { const real = w.recognize.bind(w); w.__wrapped = true; w.recognize = (...a) => (++__hung === 2 ? new Promise(() => {}) : real(...a)); }
   return w; };
 window.__ukMk = async (n) => { const cv = document.createElement('canvas'); cv.width = 1500; cv.height = 900; const x = cv.getContext('2d');
   x.fillStyle = '#fff'; x.fillRect(0, 0, 1500, 900); x.fillStyle = '#111'; x.font = '56px serif';
-  x.fillText('Сторінка ' + ['перша', 'друга', 'третя'][n - 1] + ': добрий день', 90, 300); x.fillText('як справи у школі сьогодні', 90, 500);
+  x.fillText('Page ' + ['premiere', 'deuxieme', 'troisieme'][n - 1] + ' : bonjour', 90, 300); x.fillText('nous allons a la maison', 90, 500);
   return new File([await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92))], 'uk' + n + '.jpg', { type: 'image/jpeg', lastModified: 10 + n }); };
 window.__keepPages = scanState.pages; scanState.pages = [];
 window.__added = 0; (async () => { await scanAddFiles([await __ukMk(1), await __ukMk(2), await __ukMk(3)], false);
-  const lang = document.getElementById('scan-ocr-lang'); lang.value = 'ukr'; lang.dispatchEvent(new Event('change')); window.__added = 1; })(); 1""")
+  const lang = document.getElementById('scan-ocr-lang'); lang.value = 'fra'; lang.dispatchEvent(new Event('change')); window.__added = 1; })(); 1""")
 c.wait("window.__added === 1", timeout=60)
 save(timeout=180)
 c.js("scanOcrWorkerFor = __realFor; 1")
-check('5 Tesseract hangs on page 2 of a Ukrainian scan: after the time limit that page is left without text, pages 1 and 3 keep theirs, the PDF is saved',
-      "__text.length === 3 && /перша/.test(__text[0]) && /школі/.test(__text[0]) && __text[1].trim() === '' && /третя/.test(__text[2]) && /школі/.test(__text[2]) || JSON.stringify(__text)")
+check('5 Tesseract (fallback) hangs on page 2: after the time limit that page is left without text, pages 1 and 3 keep theirs, the PDF is saved',
+      "__text.length === 3 && /premiere/.test(__text[0]) && /maison/.test(__text[0]) && __text[1].trim() === '' && /troisieme/.test(__text[2]) && /maison/.test(__text[2]) || JSON.stringify(__text)")
 check('5b ... the stuck Tesseract was shut down (a fresh one read page 3), nothing is left running',
       "scanOcrWorker === null && scanPaddle === null && __hung >= 2 || JSON.stringify({ worker: !!scanOcrWorker, paddle: !!scanPaddle, hung: __hung })")
 c.js("Object.assign(SCAN_OCR_TIMEOUT, __keepLimit); 1")
 
-# ---- 6. the Ukrainian text language through the sheet, without any failure
-save(timeout=180)
-check('6 «Мова тексту: Українська» in the sheet: every page of a Ukrainian scan is read in Cyrillic by Tesseract',
-      "__text.length === 3 && ['перша', 'друга', 'третя'].every((w, i) => __text[i].includes(w) && /добрий/.test(__text[i])) || JSON.stringify(__text)")
+c.js("scanPaddleBroken = __keepBroken; 1")
+
+# ---- 6. no Ukrainian text language (owner 2026-12-02: «для української мови не потрібний рушій»)
+check('6 «Мова тексту» offers French, English, German and Spanish only; the Ukrainian model is not shipped',
+      "[...document.getElementById('scan-ocr-lang').options].map(o => o.value).join() === 'fra,eng,deu,spa' && fetch(SCAN_OCR_DIR + 'lang/ukr.traineddata.gz', { method: 'HEAD' }).then(r => r.status === 404)", timeout=10)
 c.js("scanState.pages = __keepPages; (l => { l.value = 'fra'; l.dispatchEvent(new Event('change')); })(document.getElementById('scan-ocr-lang')); scanRenderList(); 1")
 
 # ---- 7. more pages than SCAN_OCR_RECYCLE: the recogniser restarts after 8 pages and goes on

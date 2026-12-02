@@ -343,13 +343,13 @@ check('20c the PDF carries each page\'s JPEG as the Blob itself (no copy in JS m
           return t.startsWith('xref', xref) && offs.every((o, i) => t.startsWith((i + 1) + ' 0 obj', o)) || JSON.stringify(offs.slice(0, 8)); })()""", timeout=20)
 
 # ---- Text language for OCR: the page's language, not the interface's (owner 2026-11-27: «Сканер не читає французької»)
-check('23 OCR language: Ukrainian interface without a book language → French; the book\'s own language wins (a manual choice over metadata); a choice the person made stays',
+check('23 OCR language: Ukrainian interface without a book language → French; the book\'s own language wins (a manual choice over metadata); a Ukrainian book → French (no Ukrainian engine); a choice the person made stays',
       """(() => { const keep = { ui: state.uiLang, man: state.bookLangManual, meta: state.bookLangMeta, ls: localStorage.getItem('reader_scan_ocr_lang') };
           const at = (ui, man, meta) => { state.uiLang = ui; state.bookLangManual = man; state.bookLangMeta = meta; openScanner(); return document.getElementById('scan-ocr-lang').value; };
           try { localStorage.removeItem('reader_scan_ocr_lang');
                 const got = [at('uk', '', ''), at('en', '', ''), at('uk', 'en', 'uk'), at('uk', '', 'uk')];
                 localStorage.setItem('reader_scan_ocr_lang', 'deu'); got.push(at('uk', 'fr', ''));
-                return got.join() === 'fra,fra,eng,ukr,deu' || got.join(); }
+                return got.join() === 'fra,fra,eng,fra,deu' || got.join(); }
           finally { state.uiLang = keep.ui; state.bookLangManual = keep.man; state.bookLangMeta = keep.meta;
                     if (keep.ls === null) localStorage.removeItem('reader_scan_ocr_lang'); else localStorage.setItem('reader_scan_ocr_lang', keep.ls); openScanner(); } })()""")
 c.js("""window.__ocrFr = null; (async () => { const keep = { ui: state.uiLang, man: state.bookLangManual, meta: state.bookLangMeta };
@@ -388,16 +388,16 @@ c.js("""window.__eng = null; (async () => { try {
     const frText = fr.ocr.words.map(w => w.t).join(' '), frTess = !!window.Tesseract, worked = scanPaddleWorked;
     const word = fr.ocr.words.find(w => /cœur/.test(w.t)), m = document.createElement('canvas').getContext('2d'); m.font = '46px serif';
     const ex0 = 40 + m.measureText('Le ').width, ex1 = ex0 + m.measureText('cœur').width;
-    const uk = await line('Добрий день, як справи у школі?', '46px serif');
-    await scanOcrPage(uk, 'ukr');
-    const ukText = uk.ocr.words.map(w => w.t).join(' '), ukLang = scanOcrWorkerLang;
     await scanOcrStop();
-    window.__eng = { frText, frTess, worked, word: word && [word.x0 - ex0, word.x1 - ex1, word.ly0, word.ly1].map(Math.round), ukText, ukLang };
+    window.__eng = { frText, frTess, worked, word: word && [word.x0 - ex0, word.x1 - ex1, word.ly0, word.ly1].map(Math.round) };
   } catch (e) { window.__eng = { error: String(e) }; } })(); 1""")
 check('25 a French page is read by PP-OCRv6 (Tesseract not even loaded), with its accents; «cœur» gets its own box on the line',
       "!!__eng && !__eng.error && __eng.worked === true && __eng.frTess === false && ['cœur', 'êtes-vous', 'déjà', \"l'école\"].every(w => __eng.frText.includes(w)) && __eng.word && Math.abs(__eng.word[0]) <= 16 && Math.abs(__eng.word[1]) <= 16 && __eng.word[2] < 120 && __eng.word[3] > 150 || JSON.stringify(__eng)", timeout=180)
-check('25b a Ukrainian page stays with Tesseract\'s ukr model (PP-OCRv6 has no Cyrillic)',
-      "__eng.ukLang === 'ukr' && /Добрий/.test(__eng.ukText) && /школі/.test(__eng.ukText) || JSON.stringify(__eng)")
+check('25b no Ukrainian text language any more (owner 2026-12-02); an old saved «ukr» falls back to the default',
+      """(() => { const keep = localStorage.getItem('reader_scan_ocr_lang'); localStorage.setItem('reader_scan_ocr_lang', 'ukr'); openScanner();
+          const v = document.getElementById('scan-ocr-lang').value, opts = [...document.getElementById('scan-ocr-lang').options].map(o => o.value).join();
+          if (keep === null) localStorage.removeItem('reader_scan_ocr_lang'); else localStorage.setItem('reader_scan_ocr_lang', keep); openScanner();
+          return opts === 'fra,eng,deu,spa' && v === scanOcrLangDefault() || [opts, v].join(' / '); })()""")
 c.js("""window.__fallback = null; (async () => { const RealWorker = window.Worker, keep = [scanPaddleBroken, scanPaddleWorked];
   try { scanPaddleBroken = false; scanPaddleWorked = false; await scanOcrStop();
     window.Worker = function (url, opts) { if (opts && opts.type === 'module') throw new TypeError('module workers unsupported'); return new RealWorker(url, opts); };
