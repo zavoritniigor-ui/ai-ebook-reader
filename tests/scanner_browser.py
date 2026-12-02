@@ -218,6 +218,12 @@ c.js("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubble
 check('10d Escape closes that sheet first, the scanner stays', "document.getElementById('scan-sheet').hidden && scanIsOpen()")
 c.js("document.getElementById('scan-open-top').click(); 1")
 check('11 «To reader» in the top bar: the scanner closes and the reader opens the A4 PDF with both pages', "!scanIsOpen() && state.format === 'pdf' && state.totalPages === 2", timeout=30)
+# 📋 report: screen state and its history (owner 2026-12-02: «в певний момент зникли кнопки меню, нижня панель»)
+time.sleep(1.2); c.js("document.getElementById('menu-handle').hidden = true; 1"); time.sleep(0.8)
+check('11-screen the 📋 report says which menu buttons and panels are shown, what hid one, and keeps a history of the changes',
+      """(() => { const r = JSON.parse(buildDiagnosticsReport()).screen; document.getElementById('menu-handle').hidden = false;
+        return r.now.format === 'pdf' && r.now.controls['menu-handle'] === 'hidden' && r.now.controls['qm-launcher'] === 'shown' && 'body' in r.now &&
+          Array.isArray(r.history) && r.history.at(-1).controls['menu-handle'] === 'hidden' && r.history.some(h => h.controls['menu-handle'] === 'shown') || JSON.stringify(r); })()""")
 check('11b ... its pages are A4, turned to the page (a wide whole photo goes on a landscape A4)', "!!state.pdfDoc && state.pdfDoc.getPage(1).then(p => Math.abs(Math.min(p.view[2], p.view[3]) - 595.28) < 0.5 && Math.abs(Math.max(p.view[2], p.view[3]) - 841.89) < 0.5 && (p.view[2] > p.view[3]) === (scanState.pages[0].w > scanState.pages[0].h * 1.1) || JSON.stringify([p.view, scanState.pages.map(q => [q.w, q.h, q.corners])]))", timeout=10)
 c.wait("!scanState.busy", timeout=20)   # «Open» stays busy until the reader has opened the A4 PDF
 check('11 shelf: a document opened from the scanner is kept separately from books',
