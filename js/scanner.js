@@ -465,8 +465,11 @@ function scanOcrLangDefault() {
 // 96 % проти 83 %; ціна — приблизно втричі довше на сторінку й одноразово ~10 МБ рушія та моделей. Кирилиці ця модель
 // не знає, тож українську, як і раніше, читає Tesseract; він же — запасний шлях, якщо новий рушій не запуститься
 // (старий браузер без модульних Worker чи WebAssembly SIMD).
-const SCAN_PADDLE_WORKER = 'js/scan-ocr-worker.mjs?v=c7158a220fb9', SCAN_PADDLE_LANGS = new Set(['fra', 'eng', 'deu', 'spa']);
+const SCAN_PADDLE_WORKER = 'js/scan-ocr-worker.mjs?v=0d9c4cffcc99', SCAN_PADDLE_LANGS = new Set(['fra', 'eng', 'deu', 'spa']);
 let scanPaddle = null, scanPaddleSeq = 0, scanPaddleBroken = false, scanPaddleWorked = false;
+// Звідки рушій узявся востаннє: stored — з телефона, downloaded — з мережі (перший раз), partly stored (📋 звіт).
+let scanEngineFrom = '';
+function scanStatusEngine(from) { scanEngineFrom = from; }
 function scanPaddleCall(message, transfer = []) {
     if (!scanPaddle) {
         const worker = new Worker(SCAN_PADDLE_WORKER, { type: 'module' }), pending = new Map();
@@ -497,7 +500,14 @@ function scanWithin(promise, ms) {
 }
 // Ті самі слова, що й від Tesseract нижче: рамка слова з колонок CTC, ly0/ly1 — похила смуга рядка в точці слова.
 async function scanPaddlePage(page) {   // page: { out, w, h } — the image as it was when recognition started
-    if (!scanPaddle?.loaded) { await scanWithin(scanPaddleCall({ type: 'load' }), SCAN_OCR_TIMEOUT.load); if (scanPaddle) scanPaddle.loaded = true; }
+    if (!scanPaddle?.loaded) {
+        scanStatusEngine('loading');
+        const { from } = await scanWithin(scanPaddleCall({ type: 'load' }), SCAN_OCR_TIMEOUT.load);
+        if (scanPaddle) scanPaddle.loaded = true;
+        scanStatusEngine(from);
+        // Рушій тепер на телефоні (js/scan-ocr-worker.mjs, кеш reader-scan-ocr): просимо браузер не чистити його за браком місця.
+        if (from === 'downloaded') { try { navigator.storage?.persist?.(); } catch (e) {} }
+    }
     const k = Math.min(1, SCAN_OCR_SIDE / Math.max(page.w, page.h));
     const bitmap = k < 1 ? await createImageBitmap(page.out, { resizeWidth: Math.round(page.w * k), resizeHeight: Math.round(page.h * k), resizeQuality: 'high' })
                          : await createImageBitmap(page.out);
@@ -1198,7 +1208,7 @@ async function scanCameraAsk(tap) {
     }
 }
 function scanCameraReport() {
-    return { permission: scanCameraState.permission, policyAllows: scanCameraPolicy(), lastTap: scanCameraState.lastTap, lastExport: scanExportReport() };
+    return { permission: scanCameraState.permission, policyAllows: scanCameraPolicy(), lastTap: scanCameraState.lastTap, lastExport: scanExportReport(), ocrEngine: scanEngineFrom || null };
 }
 function openScanner() {
     buildScanner();

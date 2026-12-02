@@ -218,5 +218,18 @@ check('11d «📷» stops the background recognition and frees the recogniser (t
       "!!__shot && __shot.before && !__shot.after && !__shot.engine || JSON.stringify(__shot)", timeout=60)
 c.js("window.dispatchEvent(new Event('focus')); 1")   # back from the camera without a shot
 check('11e ... and picks up again when the person comes back from the camera', "scanState.pages.every(p => p.ocr && p.ocr.out === p.out)", timeout=240)
+
+# ---- 12. the engine is kept on the phone (owner 2026-12-02: «чому рушій не завантажити один раз і назавжди»)
+check('12 after a recognition the engine and models are stored in their own cache (not the app shell cache that updates clear)',
+      "caches.open('reader-scan-ocr').then(c => c.keys()).then(k => ['ort-wasm-simd-threaded.wasm', 'config.json', 'det.onnx', 'rec.onnx'].every(n => k.some(r => r.url.endsWith('/' + n))) || k.map(r => r.url))", timeout=30)
+c.js("scanBgOcrStop(true).then(() => scanOcrStop()); 1"); time.sleep(1)
+c.call('Network.enable')
+c.call('Network.setBlockedURLs', urls=['*ort-wasm-simd-threaded.wasm*', '*pp-ocrv6-tiny/*'])
+c.js("""window.__off = null; (async () => { const p = scanState.pages[0]; p.ocr = null;
+  try { await scanOcrAll('fra', [p]); window.__off = { words: (p.ocr && p.ocr.words || []).length, from: scanCameraReport().ocrEngine, tess: !!p.ocr && scanPaddleBroken }; }
+  catch (e) { window.__off = { error: String(e) }; } })(); 1""")
+check('12b with the network blocked for the engine files, a page is still read by PP-OCRv6 from the stored copy (📋: ocrEngine «stored»)',
+      "!!__off && __off.words > 5 && __off.from === 'stored' && !__off.tess || JSON.stringify(__off)", timeout=240)
+c.call('Network.setBlockedURLs', urls=[])
 c.js("scanSaveFile = __realSave; closeScanner(true); 1")
 print('ALL SCANNER OCR CHECKS PASSED')

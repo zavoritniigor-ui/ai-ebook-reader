@@ -17,20 +17,53 @@ const MODEL_DIR = new URL('../vendor/pp-ocrv6-tiny/', import.meta.url).href;
 const DET_LIMIT = 2200, DET_MAX = 4000, MIN_SIDE = 3, REC_BATCH = 6, MAX_REC_W = 3200;
 const REC_NORM = 1 / 127.5;
 
+// Рушій (ORT wasm, 15 МБ) і моделі (6 МБ) зберігаються на телефоні один раз — в окремому кеші, який service worker
+// не чистить (там лише ai-reader-shell-*). Раніше вони лежали тільки у звичайному кеші браузера з «перевіряй щоразу»:
+// без мережі розпізнавання не починалося, а на телефоні з малою пам'яттю файли зникали й завантажувались знову
+// (власник, 2026-12-02: «чому рушій не завантажити один раз і назавжди»). Збережена копія береться одразу; якщо мережа
+// є, фоном коротко питаємо сервер (ETag / Last-Modified), чи файл не змінився, і нова версія замінює стару наступного разу.
+const OCR_CACHE = 'reader-scan-ocr';
+let engineFrom = '';
+async function storedResponse(url, used) {
+    used.add(url);
+    let cache = null;
+    try { cache = await caches.open(OCR_CACHE); } catch (e) { cache = null; }
+    const hit = cache ? await cache.match(url).catch(() => null) : null;
+    if (hit) { refreshStored(cache, url, hit); return { res: hit, cached: true }; }
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('model ' + url.split('/').pop() + ' ' + res.status);
+    if (cache) { try { await cache.put(url, res.clone()); } catch (e) { /* немає місця — працюємо з мережевою копією */ } }
+    return { res, cached: false };
+}
+async function refreshStored(cache, url, hit) {
+    const etag = hit.headers.get('etag'), modified = hit.headers.get('last-modified');
+    if (!etag && !modified) return;
+    try {
+        const res = await fetch(url, { cache: 'no-store', headers: etag ? { 'If-None-Match': etag } : { 'If-Modified-Since': modified } });
+        if (res.status === 200) await cache.put(url, res);
+    } catch (e) { /* без мережі — лишається збережена копія */ }
+}
+async function dropUnused(used) {   // старий рушій після оновлення (інша папка версії) звільняє місце
+    try { const cache = await caches.open(OCR_CACHE); for (const req of await cache.keys()) if (!used.has(req.url)) await cache.delete(req); } catch (e) {}
+}
+
 let engine = null;
 async function load() {
     if (!engine) engine = (async () => {
         // Лише шлях до .wasm: завантажувач (.mjs) уже вбудований у ort.wasm.bundle.min.mjs, а рядок-префікс змусив би
         // ORT шукати окремий ort-wasm-simd-threaded.mjs.
+        const used = new Set(), from = [];
+        const bytes = async url => {
+            const { res, cached } = await storedResponse(url, used); from.push(cached);
+            return url.endsWith('.json') ? res.json() : new Uint8Array(await res.arrayBuffer());
+        };
         ort.env.wasm.wasmPaths = { wasm: ORT_DIR + 'ort-wasm-simd-threaded.wasm' };
+        ort.env.wasm.wasmBinary = await bytes(ORT_DIR + 'ort-wasm-simd-threaded.wasm');   // зі збереженої копії, не з мережі
         ort.env.wasm.numThreads = 1;          // сторінка не cross-origin isolated: SharedArrayBuffer недоступний
         ort.env.wasm.proxy = false;           // ми вже у Worker
-        const bytes = async name => {
-            const r = await fetch(MODEL_DIR + name);
-            if (!r.ok) throw new Error('model ' + name + ' ' + r.status);
-            return name.endsWith('.json') ? r.json() : new Uint8Array(await r.arrayBuffer());
-        };
-        const [config, det, rec] = await Promise.all([bytes('config.json'), bytes('det.onnx'), bytes('rec.onnx')]);
+        const [config, det, rec] = await Promise.all([bytes(MODEL_DIR + 'config.json'), bytes(MODEL_DIR + 'det.onnx'), bytes(MODEL_DIR + 'rec.onnx')]);
+        engineFrom = from.every(Boolean) ? 'stored' : from.some(Boolean) ? 'partly stored' : 'downloaded';
+        dropUnused(used);
         const opts = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' };
         return { config, det: await ort.InferenceSession.create(det, opts), rec: await ort.InferenceSession.create(rec, opts) };
     })().catch(e => { engine = null; throw e; });
@@ -277,7 +310,7 @@ async function recognize(bitmap) {
 self.onmessage = async ({ data }) => {
     const { id, type } = data;
     try {
-        if (type === 'load') { await load(); self.postMessage({ id, ok: true }); return; }
+        if (type === 'load') { await load(); self.postMessage({ id, ok: true, from: engineFrom }); return; }
         if (type === 'recognize') {
             const t = performance.now();
             const bitmap = data.bitmap;
