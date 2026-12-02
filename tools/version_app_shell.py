@@ -18,6 +18,8 @@ for worker in sorted((root / 'js').glob('*.mjs')):
         updated = re.sub(re.escape(name) + r"(?:\?v=[a-f0-9]+)?(?=')", name + '?v=' + version, text)
         if updated != text:
             path.write_text(updated)
+    # ...and in the offline shell (sw.js), so the worker also starts without the network
+    sw = re.sub(re.escape(name) + r"(?:\?v=[a-f0-9]+)?(?=')", name + '?v=' + version, sw)
 for path in sorted((root / 'js').glob('*.js')):
     name = path.relative_to(root).as_posix()
     version = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
