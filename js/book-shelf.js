@@ -277,7 +277,7 @@ function shelfCoverEl(b) {
 const SHELF_EXTRA_TABS = [];
 function registerShelfTab(tab) { SHELF_EXTRA_TABS.push(tab); }
 const shelfExtraTab = kind => SHELF_EXTRA_TABS.find(x => x.kind === kind);
-// «Новий скан» — показується над списком «Скани» (стартовий екран і бібліотека), щоб сканер був за один дотик звідти,
+// «Новий скан» — показується над списком «Скани» у вікні бібліотеки, щоб сканер був за один дотик звідти,
 // а не ховався в головному меню. Бібліотеку не закриваємо: скасований сканер повертає до того самого списку сканів.
 // Сканер сам реєструє свою дію (js/scanner.js → onShelfNewScan), тож полиця не викликає його за іменем.
 let shelfNewScanHandler = null;
@@ -319,20 +319,23 @@ async function renderRecentBooks() {
     host.append(shelfTabs(all));
     const extra = shelfExtraTab(shelfView);
     if (extra) { extra.renderHome(host); return; }
-    if (shelfView === 'scan') host.append(scanNewButton());
+    // «Новий скан» тут не показуємо: на стартовому екрані вже є кнопка «Сканер документів» (#home-scanner) з тією ж дією.
     if (!books.length) {
         const empty = document.createElement('p'); empty.className = 'recent-empty'; empty.dataset.i18n = shelfView === 'scan' ? 'shelfScansEmpty' : 'shelfEmpty'; empty.textContent = t(empty.dataset.i18n);
         host.append(empty); return;
     }
     const view = shelfFolderView(books);
+    // Заголовок не повторює вкладку: для сканів назву й кількість уже показує вкладка «Скани (N)»,
+    // тож лишається тільки «Усі ›»; для книг — «Останні», бо на старті видно лише частину списку.
     const head = document.createElement('div'); head.className = 'recent-head';
     const h = document.createElement('h3');
-    if (view.inFolder) h.textContent = '📁 ' + shelfFolder; else { h.dataset.i18n = shelfView === 'scan' ? 'shelfScans' : 'shelfRecent'; h.textContent = t(h.dataset.i18n); }
-    head.append(h);
+    if (view.inFolder) h.textContent = '📁 ' + shelfFolder;
+    else if (shelfView !== 'scan') { h.dataset.i18n = 'shelfRecent'; h.textContent = t(h.dataset.i18n); }
+    if (h.textContent) head.append(h); else head.classList.add('recent-head-end');
     if (view.inFolder) head.append(shelfBackButton());
     else {
         const all = document.createElement('button'); all.type = 'button'; all.className = 'recent-all'; all.id = 'home-my-books';
-        all.textContent = t('shelfAll') + ' (' + books.length + ') ›';
+        all.textContent = t('shelfAll') + ' ›';
         all.addEventListener('click', () => openLibrary('shelf'));
         head.append(all);
     }

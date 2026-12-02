@@ -121,6 +121,11 @@ c.js("document.querySelector('#recent-books [data-kind=scan]').click(); 1")
 c.wait("document.querySelectorAll('#recent-books .recent-book').length===20", timeout=5)
 check('10c scans have their own start-screen list with a pressed accessible control',
       "document.querySelector('#recent-books [data-kind=scan]').getAttribute('aria-pressed')==='true' && [...document.querySelectorAll('#recent-books .recent-book b')].every(b=>b.textContent.startsWith('Document'))")
+check('10c1 the start screen does not repeat itself: no second scanner button, no «Scans» heading, no second count', """(() => {
+  const head=document.querySelector('#recent-books .recent-head'), all=document.getElementById('home-my-books');
+  return !document.querySelector('#recent-books .scan-new-btn') && !!document.getElementById('home-scanner') && !head.querySelector('h3')
+    && !!all && !/\\d/.test(all.textContent) || JSON.stringify({btn: !!document.querySelector('#recent-books .scan-new-btn'), head: head && head.textContent});
+})()""")
 check('10c2 changing the UI language translates collection labels without dropping their counts', """(() => {
   const previous=state.uiLang; state.uiLang='fr'; applyI18n();
   const label=document.querySelector('#recent-books [data-kind=scan]').textContent;
