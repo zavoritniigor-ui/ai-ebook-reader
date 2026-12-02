@@ -1802,7 +1802,14 @@
         #scanner .scan-open-top { flex: 0 0 auto; height: 40px; gap: 6px; padding: 0 14px 0 11px; border: 0; border-radius: 20px; background: var(--scan-accent); color: var(--scan-on-accent); font-size: 14.5px; font-weight: 700; white-space: nowrap; box-shadow: 0 3px 10px color-mix(in srgb, var(--scan-accent) 35%, transparent); }
         #scanner .scan-open-top .scan-ic { width: 20px; height: 20px; stroke-width: 2.2; }
         @media (max-width: 340px) { #scanner .scan-open-top { padding: 0 10px; } #scanner .scan-open-top span { display: none; } }
-        .scan-sub { font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .scan-sub { font-size: 13px; color: var(--text-muted); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+        .scan-sub-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .scan-led { flex: 0 0 auto; width: 12px; height: 12px; border-radius: 50%; }
+        .scan-led[data-state="busy"] { background: #e5332a; box-shadow: 0 0 6px 1px rgba(229,51,42,.75); animation: scan-led-blink 1s steps(2, jump-none) infinite; }
+        .scan-led[data-state="stopped"] { background: #e5332a; }
+        .scan-led[data-state="done"] { background: #1fb34a; box-shadow: 0 0 6px 1px rgba(31,179,74,.7); }
+        @keyframes scan-led-blink { 0% { opacity: 1; } 100% { opacity: .2; } }
+        @media (prefers-reduced-motion: reduce) { .scan-led[data-state="busy"] { animation-duration: 2s; } }
         .scan-menu { position: absolute; right: 8px; top: calc(100% - 4px); z-index: 7; width: min(300px, calc(100vw - 16px)); padding: 6px; border-radius: 14px; background: var(--panel-bg); border: 1px solid var(--border-color); box-shadow: 0 12px 34px rgba(0,0,0,.2);
             display: flex; flex-direction: column; gap: 4px; }
         #scanner .scan-menu-item { width: 100%; height: 46px; justify-content: flex-start; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; font-size: 15.5px; }
@@ -2838,14 +2845,14 @@
     <script src="js/book-shelf.js?v=767155d1ee35"></script>
     <script src="js/saved-links.js?v=4b76a0f612d2"></script>
     <script src="js/ocr-client.js?v=b8cdc8d5c22d"></script>
-    <script src="js/scanner.js?v=46b55f566b14"></script>
+    <script src="js/scanner.js?v=8256713cc383"></script>
     <script src="js/sync.js?v=01fd5d86deb6"></script>
     <script src="js/quick-wheel.js?v=8dbec94c3e2e"></script>
     <script src="js/developer.js?v=713fea59c43d"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=e0126685cec3"></script>
     <script src="js/pwa-lifecycle.js?v=2a9d1da063bc"></script>
-    <script src="js/i18n-ar.js?v=ebf89b9eea86"></script>
+    <script src="js/i18n-ar.js?v=4fdf56a21e8c"></script>
     <script src="js/i18n-es.js?v=882ab3617126"></script>
 </body>
 </html>

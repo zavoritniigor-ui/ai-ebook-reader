@@ -65,6 +65,9 @@ Object.assign(I18N, {
     scanCancel: { uk: 'Скасувати', en: 'Cancel', fr: 'Annuler', ru: 'Отмена' },
     scanTextReady: { uk: 'текст {n} з {total}', en: 'text {n} of {total}', fr: 'texte {n} sur {total}', ru: 'текст {n} из {total}', es: 'texto {n} de {total}' },
     scanEngineLoading: { uk: 'завантаження рушія тексту…', en: 'loading the text engine…', fr: 'chargement du moteur de texte…', ru: 'загрузка движка текста…', es: 'cargando el motor de texto…' },
+    scanLedBusy: { uk: 'Текст сторінок розпізнається', en: 'Recognising the text of the pages', fr: 'Reconnaissance du texte des pages en cours', ru: 'Текст страниц распознаётся', es: 'Reconociendo el texto de las páginas' },
+    scanLedDone: { uk: 'Текст усіх сторінок розпізнано', en: 'Text of every page recognised', fr: 'Texte de toutes les pages reconnu', ru: 'Текст всех страниц распознан', es: 'Texto de todas las páginas reconocido' },
+    scanLedStopped: { uk: 'Розпізнавання зупинилося — решта сторінок під час збереження', en: 'Recognition stopped — the other pages are read when saving', fr: 'Reconnaissance arrêtée — les autres pages seront lues à l’enregistrement', ru: 'Распознавание остановилось — остальные страницы при сохранении', es: 'Reconocimiento detenido: las demás páginas se leen al guardar' },
     scanSkew: { uk: 'Нахил', en: 'Tilt', fr: 'Inclinaison', ru: 'Наклон', es: 'Inclinación' },
     scanSkewAuto: { uk: 'Авто', en: 'Auto', fr: 'Auto', ru: 'Авто', es: 'Automático' },
     scanSkipOcr: { uk: 'Пропустити розпізнавання тексту', en: 'Skip text recognition', fr: 'Ignorer la reconnaissance du texte', ru: 'Пропустить распознавание текста', es: 'Omitir el reconocimiento de texto' },
@@ -639,7 +642,7 @@ async function scanOcrAll(lang, pages = scanState.pages, cancel = null) {
             if (pages[i].ocr && pages[i].ocr.out === pages[i].out && pages[i].ocr.lang === lang) continue;
             if (done && done % SCAN_OCR_RECYCLE === 0) await scanOcrStop();
             // сторінка, яку не вдалося розпізнати, лишається без тексту; решта розпізнається далі
-            try { await scanOcrPage(pages[i], lang); done++; scanExportStep('ocr ' + (i + 1) + '/' + pages.length); }
+            try { await scanOcrPage(pages[i], lang); done++; scanExportStep('ocr ' + (i + 1) + '/' + pages.length); scanSyncHeader(); }
             catch (e) { if (cancel?.stopped) break; scanExportStep('ocr ' + (i + 1) + ' failed: ' + (e && e.message || e)); if (i === 0 && !window.Tesseract) throw e; }
         }
     } finally { await scanOcrStop(); }
@@ -993,7 +996,10 @@ function buildScanner() {
         scanNode('div', { class: 'scan-titles' },
             scanNode('h2', { id: 'scan-title', class: 'scan-sr', i18n: 'scanTitle' }),
             scanNode('label', { class: 'scan-name-box' }, name, scanIcon('pencil')),
-            scanNode('span', { id: 'scan-sub', class: 'scan-sub' })),
+            scanNode('span', { class: 'scan-sub-row' }, scanNode('span', { id: 'scan-sub', class: 'scan-sub' }),
+                // Світлодіод розпізнавання (власник, 2026-12-02): блимає червоним, поки текст сторінок розпізнається, і світиться
+                // зеленим, коли текст усіх сторінок готовий; рівний червоний — розпізнавання зупинилося після збоїв.
+                scanNode('span', { id: 'scan-ocr-led', class: 'scan-led', role: 'img', hidden: true }))),
         openTop, moreBtn, menu);
 
     // ---- сцена: порожньо — підказка; є сторінки — поточна великою, стрілки, «Сторінка n з N», хід обробки
@@ -1234,6 +1240,13 @@ function scanSyncHeader() {
     const n = scanState.pages.length, fmt = format.selectedOptions[0]?.textContent || '';
     const ready = n && scanBgOcrWanted() ? ' · ' + (scanBg.loading ? t('scanEngineLoading') : t('scanTextReady').replace('{n}', scanOcrReadyCount()).replace('{total}', n)) : '';
     scanEl('scan-sub').textContent = n ? `${t('scanPages').replace('{n}', n)} · ${fmt}${ready}` : t('scanTitle');
+    const led = scanEl('scan-ocr-led');
+    if (led) {
+        const state = !ready ? '' : scanOcrReadyCount() === n ? 'done' : scanBg.paused ? 'stopped' : 'busy';
+        led.hidden = !state; led.dataset.state = state;
+        const key = { done: 'scanLedDone', stopped: 'scanLedStopped', busy: 'scanLedBusy' }[state];
+        if (key) { led.title = t(key); led.setAttribute('aria-label', t(key)); }
+    }
     scanEl('scan-save-label').textContent = t('scanSaveAs').replace('{fmt}', scanFormatShort(format.value));
 }
 async function scanOpenSheet() {
