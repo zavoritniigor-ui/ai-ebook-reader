@@ -424,7 +424,9 @@ async function scanBuildPdf(pages, paper, nup = 1) {
 // лягають у PDF невидимим текстом. Бібліотека й мовні дані — у vendor/tesseract-7.0.0 (завантажуються лише тут), фото
 // нікуди не надсилаються. Результат кешується на сторінці, поки її зображення (page.out) те саме.
 const SCAN_OCR_DIR = 'vendor/tesseract-7.0.0/', SCAN_OCR_SIDE = 2200;
-const SCAN_OCR_LANGS = [['fra', 'Français'], ['eng', 'English'], ['ukr', 'Українська'], ['deu', 'Deutsch'], ['spa', 'Español']];
+// Української немає (власник, 2026-12-02: «для української мови не потрібний рушій»): збережений раніше вибір «ukr»
+// scanStored відкидає, і сторінка читається мовою за замовчуванням.
+const SCAN_OCR_LANGS = [['fra', 'Français'], ['eng', 'English'], ['deu', 'Deutsch'], ['spa', 'Español']];
 let scanOcrScript = null, scanOcrWorker = null, scanOcrWorkerLang = '';
 function scanLoadTesseract() {
     if (window.Tesseract) return Promise.resolve();
@@ -452,21 +454,24 @@ async function scanOcrWorkerFor(lang) {
     scanOcrWorkerLang = lang;
     return scanOcrWorker;
 }
-// Мова інтерфейсу — не мова сторінки: українець, що вчить французьку, фотографує французький текст, а модель ukr читає
-// його кириличною кашею. Тому — мова книжки (вибрана вручну важливіша за метадані), а без неї французька модель: вона
-// читає англійську так само добре, як eng, і зберігає акценти (виміряно 2026-11-27: fra 95/94, eng на французькій 88).
+// Мова інтерфейсу — не мова сторінки: українець, що вчить французьку, фотографує французький текст. Тому — мова книжки
+// (вибрана вручну важливіша за метадані), а без неї (і для української книжки) французька модель: вона читає англійську
+// так само добре, як eng, і зберігає акценти (виміряно 2026-11-27: fra 95/94, eng на французькій 88).
 function scanOcrLangDefault() {
-    const map = { uk: 'ukr', fr: 'fra', en: 'eng', de: 'deu', es: 'spa' };
+    const map = { fr: 'fra', en: 'eng', de: 'deu', es: 'spa' };
     return map[state.bookLangManual] || map[state.bookLangMeta] || 'fra';
 }
 // ---------- розпізнавання тексту (PP-OCRv6, на пристрої) ----------
 // Латинські мови читає PP-OCRv6 tiny (js/scan-ocr-worker.mjs, окремий модульний Worker): виміряно 2026-11-28 на 24
 // сторінках Complete French і Par Ici — дотик у правильне слово на фото 94 % проти 61 % у Tesseract, на рівному скані
-// 96 % проти 83 %; ціна — приблизно втричі довше на сторінку й одноразово ~10 МБ рушія та моделей. Кирилиці ця модель
-// не знає, тож українську, як і раніше, читає Tesseract; він же — запасний шлях, якщо новий рушій не запуститься
-// (старий браузер без модульних Worker чи WebAssembly SIMD).
-const SCAN_PADDLE_WORKER = 'js/scan-ocr-worker.mjs?v=c7158a220fb9', SCAN_PADDLE_LANGS = new Set(['fra', 'eng', 'deu', 'spa']);
+// 96 % проти 83 %; ціна — приблизно втричі довше на сторінку й одноразово ~21 МБ рушія та моделей (зберігаються на
+// телефоні, js/scan-ocr-worker.mjs). Tesseract — лише запасний шлях, якщо новий рушій не запуститься (старий браузер без
+// модульних Worker чи WebAssembly SIMD); української моделі немає (власник, 2026-12-02).
+const SCAN_PADDLE_WORKER = 'js/scan-ocr-worker.mjs?v=0d9c4cffcc99', SCAN_PADDLE_LANGS = new Set(['fra', 'eng', 'deu', 'spa']);
 let scanPaddle = null, scanPaddleSeq = 0, scanPaddleBroken = false, scanPaddleWorked = false;
+// Звідки рушій узявся востаннє: stored — з телефона, downloaded — з мережі (перший раз), partly stored (📋 звіт).
+let scanEngineFrom = '';
+function scanStatusEngine(from) { scanEngineFrom = from; }
 function scanPaddleCall(message, transfer = []) {
     if (!scanPaddle) {
         const worker = new Worker(SCAN_PADDLE_WORKER, { type: 'module' }), pending = new Map();
@@ -497,7 +502,14 @@ function scanWithin(promise, ms) {
 }
 // Ті самі слова, що й від Tesseract нижче: рамка слова з колонок CTC, ly0/ly1 — похила смуга рядка в точці слова.
 async function scanPaddlePage(page) {   // page: { out, w, h } — the image as it was when recognition started
-    if (!scanPaddle?.loaded) { await scanWithin(scanPaddleCall({ type: 'load' }), SCAN_OCR_TIMEOUT.load); if (scanPaddle) scanPaddle.loaded = true; }
+    if (!scanPaddle?.loaded) {
+        scanStatusEngine('loading');
+        const { from } = await scanWithin(scanPaddleCall({ type: 'load' }), SCAN_OCR_TIMEOUT.load);
+        if (scanPaddle) scanPaddle.loaded = true;
+        scanStatusEngine(from);
+        // Рушій тепер на телефоні (js/scan-ocr-worker.mjs, кеш reader-scan-ocr): просимо браузер не чистити його за браком місця.
+        if (from === 'downloaded') { try { navigator.storage?.persist?.(); } catch (e) {} }
+    }
     const k = Math.min(1, SCAN_OCR_SIDE / Math.max(page.w, page.h));
     const bitmap = k < 1 ? await createImageBitmap(page.out, { resizeWidth: Math.round(page.w * k), resizeHeight: Math.round(page.h * k), resizeQuality: 'high' })
                          : await createImageBitmap(page.out);
@@ -1198,7 +1210,7 @@ async function scanCameraAsk(tap) {
     }
 }
 function scanCameraReport() {
-    return { permission: scanCameraState.permission, policyAllows: scanCameraPolicy(), lastTap: scanCameraState.lastTap, lastExport: scanExportReport() };
+    return { permission: scanCameraState.permission, policyAllows: scanCameraPolicy(), lastTap: scanCameraState.lastTap, lastExport: scanExportReport(), ocrEngine: scanEngineFrom || null };
 }
 function openScanner() {
     buildScanner();
