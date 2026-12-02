@@ -739,6 +739,8 @@ const I18N_AR = {
     "scanLedBusy": "جارٍ التعرف على نص الصفحات",
     "scanLedDone": "تم التعرف على نص كل الصفحات",
     "scanLedStopped": "توقف التعرف — تُقرأ بقية الصفحات عند الحفظ",
+    "scanFindSheet": "حواف الورقة",
+    "scanSheetNotFound": "لم يتم العثور على حواف الورقة — اسحب الزوايا يدويًا",
     "scanSkew": "الميل",
     "scanSkewAuto": "تلقائي",
     "scanTextReady": "النص {n} من {total}",

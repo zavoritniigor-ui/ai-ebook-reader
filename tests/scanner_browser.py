@@ -71,14 +71,27 @@ t0 = time.time()
 c.js("__photo(%s, 'one.jpg').then(f => scanAddFiles([f], false)).then(() => window.__added = 1); window.__added = 0; 1" % json.dumps(QUAD))
 c.wait("window.__added === 1", timeout=60)
 print('   one photo processed in %.1f s' % (time.time() - t0), flush=True)
-check('2 one page; its frame is the whole photo (no automatic edge finding, owner 2026-11-01), and the editor has no «Find edges»',
-      "scanState.pages.length === 1 && JSON.stringify(scanState.pages[0].corners) === JSON.stringify(SCAN_FULL) && typeof scanDetectCorners === 'undefined' && !document.querySelector('#scanner [data-i18n=scanAuto]') || JSON.stringify(scanState.pages[0]?.corners)")
+# Owner 2026-11-01 had the old edge finder removed («це не працює»); 2026-12-02: «якщо автоматичний пошук країв буде
+# працювати дуже добре, то так». The new one frames the sheet only when every check agrees, otherwise the whole photo.
+check('2 one page; a sheet on a dark table, in perspective, with a shadow and a red stamp: its frame is found on the sheet\'s edges (within 1 %)',
+      "scanState.pages.length === 1 && scanState.pages[0].sheetFound && scanState.pages[0].corners.every((c, i) => Math.hypot(c[0] - %s[i][0], c[1] - %s[i][1]) < 0.01) || JSON.stringify(scanState.pages[0]?.corners)" % (json.dumps(QUAD), json.dumps(QUAD)))
+c.js("""window.__doubt = null; (() => { const mk = (draw) => { const cv = document.createElement('canvas'); cv.width = 1500; cv.height = 2000; const x = cv.getContext('2d'); draw(x); return cv; };
+  const text = x => { x.fillStyle = '#222'; x.font = '40px serif'; for (let i = 0; i < 20; i++) x.fillText('Ce matin, une heure de pointe ' + i, 120, 200 + i * 70); };
+  const full = mk(x => { x.fillStyle = '#f6f5f0'; x.fillRect(0, 0, 1500, 2000); text(x); });                                   // a scan that fills the photo
+  const darkFoot = mk(x => { x.fillStyle = '#9a6a40'; x.fillRect(0, 0, 1500, 2000); x.fillStyle = '#f6f5f0'; x.fillRect(200, 200, 1100, 1600); text(x);
+    x.fillStyle = '#282828'; x.fillRect(200, 1350, 1100, 450); });                                                                  // a dark picture along the page's foot
+  const twoSheets = mk(x => { x.fillStyle = '#9a6a40'; x.fillRect(0, 0, 1500, 2000); x.fillStyle = '#f6f5f0'; x.fillRect(80, 300, 620, 1400); x.fillRect(800, 300, 620, 1400); });
+  window.__doubt = [full, darkFoot, twoSheets].map(scanDetectSheet); })(); 1""")
+check('2a in doubt there is no frame (the whole photo, as before): a scan filling the photo, a dark picture along the page\'s foot (it would be cut off), two sheets side by side',
+      "__doubt.every(q => q === null) || JSON.stringify(__doubt)")
 # Owner 2026-11-30: with the whole-photo frame «Colour» turned the dark table into a muddy brown-pink band around the page
 # (the table was taken for very dark paper and brightened ~2.5×: luma ~133, colour ~26). The table must stay dark and neutral.
 BORDER = """(async (blob) => { const b = await createImageBitmap(blob), cv = document.createElement('canvas'); cv.width = b.width; cv.height = b.height; const x = cv.getContext('2d'); x.drawImage(b, 0, 0);
   const d = x.getImageData(0, 0, cv.width, cv.height).data; let l = 0, ch = 0, n = 0;
   for (let y = 0; y < cv.height; y += 3) for (let X = 0; X < cv.width * .2; X += 3) { const o = (y * cv.width + X) * 4; l += (d[o] * 77 + d[o + 1] * 150 + d[o + 2] * 29) / 256; ch += Math.max(d[o], d[o + 1], d[o + 2]) - Math.min(d[o], d[o + 1], d[o + 2]); n++; }
   return JSON.stringify({luma: l / n, colour: ch / n}); })"""
+c.js("window.__whole = 0; scanState.pages[0].corners = SCAN_FULL.map(c => c.slice()); scanState.pages[0].skew = 0; scanRender(scanState.pages[0]).then(() => { window.__whole = 1; }); 1")   # «Whole photo»
+c.wait("window.__whole === 1", timeout=60)
 border = json.loads(c.js(BORDER + "(scanState.pages[0].out)"))
 assert border['luma'] < 90 and border['colour'] < 18, border
 print('PASS 2b «Colour» on the whole photo leaves the table dark and neutral (luma %.0f, colour %.1f), no brown band' % (border['luma'], border['colour']), flush=True)
@@ -118,6 +131,10 @@ c.call('Input.dispatchMouseEvent', type='mouseReleased', x=h[0] - 20, y=h[1] - 1
 check('5b dragging a handle moves that corner (and only in the editor copy)', "scanState.edit.corners[0][0] < %s - 0.005 && scanState.pages[0].corners[0][0] > scanState.edit.corners[0][0]" % before)
 c.js("scanEl('scan-edit-cancel').click(); 1"); time.sleep(0.5)
 check('5c Cancel keeps the page as it was', "!scanState.edit && Math.abs(scanState.pages[0].corners[0][0] - %s) < 1e-9" % before)
+c.js("scanOpenEditor(scanState.pages[0]); 1"); time.sleep(1.0)
+c.js("document.querySelector('#scan-edit-view [data-i18n=scanFull]').closest('button').click(); document.querySelector('#scan-edit-view [data-i18n=scanFindSheet]').closest('button').click(); 1")
+check('5d «Whole photo», then «Sheet edges» in the editor finds the sheet again', "scanState.edit.corners.every((c, i) => Math.hypot(c[0] - %s[i][0], c[1] - %s[i][1]) < 0.01) || JSON.stringify(scanState.edit.corners)" % (json.dumps(QUAD), json.dumps(QUAD)))
+c.js("scanEl('scan-edit-cancel').click(); 1"); time.sleep(0.5)
 c.js("scanOpenEditor(scanState.pages[0]); 1"); time.sleep(1.0)
 c.js("document.querySelector('#scanner .scan-filter[data-filter=\"bw\"]').click(); document.querySelector('#scan-edit-view [data-i18n-title=\"scanRotR\"]').click(); 1"); time.sleep(0.5)
 check('6 B/W chip is the active one; a small preview is shown', "document.querySelector('#scanner .scan-filter.active').dataset.filter === 'bw' && !!document.getElementById('scan-preview').src", timeout=5)
