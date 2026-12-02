@@ -222,6 +222,12 @@ check('offline shell contains every versioned module', '''(async()=>{
  const names=(await caches.keys()).filter(n=>n.startsWith('ai-reader-shell-'));
  const cache=await caches.open(names.at(-1));
  for(const s of [...document.scripts].filter(s=>s.src.includes('/js/'))){if(!s.src.includes('?v=')||!await cache.match(s.src))return false;}return true;})()''')
+# Scanner text recognition is stored on first use (owner 2026-12-02: «чи буде працювати без мережі»)
+check('scanner engine stored online, its worker and ORT module in the offline shell', '''(async()=>{
+ const r=await scanPaddleCall({type:'load'});scanPaddleStop();
+ const names=(await caches.keys()).filter(n=>n.startsWith('ai-reader-shell-')),shell=await caches.open(names.at(-1));
+ return ['downloaded','stored'].includes(r.from)&&!!await shell.match(new URL(SCAN_PADDLE_WORKER,location.href).href)&&
+  !!await shell.match(new URL('vendor/onnxruntime-web-1.31.1/ort.wasm.bundle.min.mjs',location.href).href);})()''')
 c.call('Network.emulateNetworkConditions', offline=True, latency=0, downloadThroughput=0, uploadThroughput=0)
 try:
     reload()
@@ -233,6 +239,12 @@ try:
      const ok=els.pages.textContent.includes('Right sentence')&&els.pages.querySelectorAll('.pdf-text-layer').length===1&&__errors.length===0;
      await state.pdfDoc.loadingTask.destroy();state.pdfDoc=null;pdfTasks.loading=null;return ok;
     }})()""")
+    check('offline scanner text recognition (engine from the device, worker from the offline shell)', '''(async()=>{
+     const cv=document.createElement('canvas');cv.width=1400;cv.height=260;const x=cv.getContext('2d');
+     x.fillStyle='#fff';x.fillRect(0,0,1400,260);x.fillStyle='#000';x.font='48px serif';x.fillText("Bonjour, une heure de pointe",40,150);
+     const page={out:await new Promise(r=>cv.toBlob(r,'image/jpeg',.92)),w:1400,h:260,ocr:null};
+     scanPaddleStop();scanPaddleBroken=false;await scanOcrPage(page,'fra');scanPaddleStop();
+     return scanEngineFrom==='stored'&&page.ocr.words.some(w=>/heure/.test(w.t))||JSON.stringify([scanEngineFrom,page.ocr&&page.ocr.words.map(w=>w.t)]);})()''')
 finally:
     c.call('Network.emulateNetworkConditions', offline=False, latency=0, downloadThroughput=-1, uploadThroughput=-1)
     c.call('Page.removeScriptToEvaluateOnNewDocument', identifier=preload)

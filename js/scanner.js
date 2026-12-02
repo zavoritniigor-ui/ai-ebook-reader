@@ -1434,7 +1434,10 @@ function scanSyncHeader() {
     scanEl('scan-sub').textContent = n ? `${t('scanPages').replace('{n}', n)} · ${fmt}${ready}` : t('scanTitle');
     const led = scanEl('scan-ocr-led');
     if (led) {
-        const state = !ready ? '' : scanOcrReadyCount() === n ? 'done' : scanBg.paused ? 'stopped' : 'busy';
+        // Червоний блимає, лише поки є що розпізнавати; якщо решта сторінок не вдалася (без мережі, збій рушія) і фон
+        // нічого не робить — рівний червоний, а не вічне блимання.
+        const lang = scanEl('scan-ocr-lang')?.value, waiting = scanState.exporting || scanBg.running || scanBgOcrNext(lang);
+        const state = !ready ? '' : scanOcrReadyCount() === n ? 'done' : scanBg.paused || !waiting ? 'stopped' : 'busy';
         led.hidden = !state; led.dataset.state = state;
         const key = { done: 'scanLedDone', stopped: 'scanLedStopped', busy: 'scanLedBusy' }[state];
         if (key) { led.title = t(key); led.setAttribute('aria-label', t(key)); }
