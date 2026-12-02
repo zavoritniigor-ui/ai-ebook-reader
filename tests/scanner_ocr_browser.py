@@ -199,5 +199,24 @@ save(timeout=60)
 c.js("window.Worker = __RealWorker; (o => { o.checked = true; o.dispatchEvent(new Event('change')); })(document.getElementById('scan-ocr')); 1")
 check('10 with «Розпізнати текст» off the PDF has no text and no recogniser (PP-OCRv6 or Tesseract) is started',
       "__text.length === 3 && __text.every(t => t.trim() === '') && __made === 0 && !__stages.some(s => s.startsWith(t('scanOcrBusy').split('{n}')[0])) || JSON.stringify({ made: __made, stages: __stages })")
+
+# ---- 11. text is recognised in the background, right after the photos (owner 2026-12-02, Android 10: «не міг перейти в рідер
+# … мені потрібне розпізнавання тексту»): by the time «У читалку» is tapped the text is ready and the reader opens at once
+c.js("openScanner(); scanState.pages = []; scanRenderList(); window.__added = 0; window.__exports = 0; window.__realAll = scanOcrAll; __add(2, 6).then(() => { window.__added = 1; }); 1")
+c.wait("window.__added === 1", timeout=120)
+check('11 without any save, both pages get their text in the background, one after the other; the header says «текст 2 з 2»',
+      "scanState.pages.every(p => p.ocr && p.ocr.out === p.out && p.ocr.words.some(w => /fin2x6|fin1x6/.test(w.t))) && document.getElementById('scan-sub').textContent.endsWith(t('scanTextReady').replace('{n}', 2).replace('{total}', 2)) && !scanBg.running", timeout=240)
+check('11b ... and with nothing left to read, the recogniser is shut down (its memory freed)', "!scanPaddle && !scanOcrWorker", timeout=10)
+c.js("window.__t0 = performance.now(); document.getElementById('scan-open-top').click(); 1")
+check('11c «У читалку» then opens the reader without recognising again (the 📋 trace: ready 2/2 before the export)',
+      "!scanIsOpen() && state.format === 'pdf' && state.pdfDoc && state.pdfDoc.numPages === 2 && scanCameraReport().lastExport.steps.some(s => s[1] === 'ready before export 2/2') && !scanCameraReport().lastExport.steps.some(s => /^ocr \\d/.test(s[1])) || JSON.stringify(scanCameraReport().lastExport)", timeout=60)
+c.js("""openScanner(); window.__shot = null; (async () => { scanState.pages.forEach(p => { p.ocr = null; }); scanBgOcrKick(0); await new Promise(r => setTimeout(r, 300));
+  const before = !!scanBg.running; const input = document.getElementById('scan-camera-input'), real = input.click; input.click = () => window.dispatchEvent(new Event('blur'));
+  document.getElementById('scan-shoot').click(); await new Promise(r => setTimeout(r, 300)); input.click = real;
+  window.__shot = { before, after: !!scanBg.running, engine: !!scanPaddle || !!scanOcrWorker }; })(); 1""")
+check('11d «📷» stops the background recognition and frees the recogniser (the camera needs the memory on a weak phone)',
+      "!!__shot && __shot.before && !__shot.after && !__shot.engine || JSON.stringify(__shot)", timeout=60)
+c.js("window.dispatchEvent(new Event('focus')); 1")   # back from the camera without a shot
+check('11e ... and picks up again when the person comes back from the camera', "scanState.pages.every(p => p.ocr && p.ocr.out === p.out)", timeout=240)
 c.js("scanSaveFile = __realSave; closeScanner(true); 1")
 print('ALL SCANNER OCR CHECKS PASSED')
