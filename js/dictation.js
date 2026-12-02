@@ -277,6 +277,64 @@ async function probeChromeBuiltinAi() {
     return chromeBuiltinAi;
 }
 setTimeout(() => { probeChromeBuiltinAi().catch(() => {}); }, 3000);
+// ---- Стан екрана для звіту 📋 (власник, 2026-12-02: «в певний момент зникли кнопки меню, нижня панель»). Звіт
+// збирається вже в налаштуваннях, коли екран інший, тож пишеться й історія: щоразу, як змінюються режими сторінки (класи
+// body), розмір вікна чи повноекранний режим, — які з кнопок і панелей видно, а для схованої — що саме її сховало.
+// Лише назви елементів і класів, без тексту книжки. Історія — останні 40 змін, переживає перезавантаження вкладки.
+const UI_TRACE_KEY = 'reader_ui_trace';
+const UI_WATCH = ['menu-handle', 'qm-launcher', 'page-arrows', 'page-arrow-prev', 'page-arrow-next', 'pdf-scrubber', 'tts-controls', 'app-footer', 'footer-handle', 'book-title-bar'];
+function uiWhyHidden(el) {
+    if (!el) return 'missing';
+    for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+        const cs = getComputedStyle(n), who = n === el ? '' : ' by ' + (n.id ? '#' + n.id : n.tagName.toLowerCase() + (n.className && typeof n.className === 'string' ? '.' + n.className.trim().split(/\s+/).join('.') : ''));
+        if (n.hidden) return 'hidden' + who;
+        if (cs.display === 'none') return 'display:none' + who;
+        if (cs.visibility === 'hidden' || cs.visibility === 'collapse') return 'visibility:hidden' + who;
+        if (+cs.opacity === 0) return 'opacity:0' + who;
+    }
+    const r = el.getBoundingClientRect();
+    if (!r.width && !r.height) return 'zero size';
+    if (r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth) return 'off screen ' + [r.left, r.top].map(Math.round).join(',');
+    const x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
+    const top = document.elementFromPoint(x, y);
+    if (top && top !== el && !el.contains(top) && !top.contains(el)) return 'covered by ' + (top.id ? '#' + top.id : top.tagName.toLowerCase() + (typeof top.className === 'string' && top.className ? '.' + top.className.trim().split(/\s+/)[0] : ''));
+    return 'shown';
+}
+function uiSnapshot() {
+    return {
+        body: document.body.className, size: innerWidth + 'x' + innerHeight, fullscreen: !!document.fullscreenElement,
+        format: state.format || null, homeScreen: !!document.getElementById('home-screen'),
+        // Відкриті шари — прямо з розмітки (не через js/pwa-lifecycle.js: той сам користується цим файлом).
+        layers: [['scanner', '#scanner.open'], ['library', '#library-modal.open'], ['settings', '#settings-modal[style*="flex"]'], ['quickMenu', '#quick-menu:not([hidden])'],
+            ['demo', '#demo-tour:not([hidden])'], ['ink', 'body.ink-mode'], ['region', 'body.region-mode'], ['footer', 'body.footer-open']].filter(([, sel]) => document.querySelector(sel)).map(([n]) => n),
+        controls: Object.fromEntries(UI_WATCH.map(id => [id, uiWhyHidden(document.getElementById(id))]))
+    };
+}
+let uiTraceLast = '';
+function uiTraceRecord(why) {
+    let snap; try { snap = uiSnapshot(); } catch (e) { return; }
+    const key = JSON.stringify([snap.body, snap.controls, snap.size, snap.fullscreen]);
+    if (key === uiTraceLast) return;
+    uiTraceLast = key;
+    let trace; try { trace = JSON.parse(localStorage.getItem(UI_TRACE_KEY) || '[]'); } catch (e) { trace = []; }
+    if (!Array.isArray(trace)) trace = [];
+    trace.push({ at: new Date().toISOString().slice(11, 23), why, ...snap });
+    try { localStorage.setItem(UI_TRACE_KEY, JSON.stringify(trace.slice(-40))); } catch (e) {}
+}
+function uiTraceReport() { try { return JSON.parse(localStorage.getItem(UI_TRACE_KEY) || 'null'); } catch (e) { return null; } }
+{
+    let timer = 0;
+    const later = why => { clearTimeout(timer); timer = setTimeout(() => uiTraceRecord(why), 400); };   // після переходів CSS
+    try { new MutationObserver(() => later('mode')).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    try {
+        const watched = UI_WATCH.map(id => document.getElementById(id)).filter(Boolean);
+        const mo = new MutationObserver(() => later('panel'));
+        for (const el of watched) mo.observe(el, { attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
+    } catch (e) {}
+    addEventListener('resize', () => later('resize'));
+    document.addEventListener('fullscreenchange', () => later('fullscreen'));
+    addEventListener('load', () => later('load'));
+}
 function buildDiagnosticsReport() {
     const synth = typeof ttsSynth !== 'undefined' && ttsSynth ? ttsSynth : null;
     const shell = document.querySelector('script[src*="js/core.js"]')?.getAttribute('src')?.split('v=')[1] || '';
@@ -299,6 +357,7 @@ function buildDiagnosticsReport() {
         deviceAi: typeof deviceLlmReport === 'function' ? deviceLlmReport() : null,   // js/device-llm.js: WebGPU, installed model, load time, speed, why it failed
         pdfContrast: typeof pdfContrastReport === 'function' ? pdfContrastReport() : null,   // js/pdf-contrast.js: виміряні рівні сканованої сторінки й застосований фільтр
         scannerCamera: typeof scanCameraReport === 'function' ? scanCameraReport() : null,   // js/scanner.js: camera permission, site policy, whether «📷 Take photo» opened anything
+        screen: { now: uiSnapshot(), history: uiTraceReport() },   // which menu buttons / panels were shown, and what hid one (see above)
         bookSpeech: typeof bsReport === 'function' ? bsReport() : null,   // js/book-speech.js: the book's narration and piste marks, what each tap decided
         speech: {
             engine: synth ? { speaking: synth.speaking, pending: synth.pending, paused: synth.paused } : 'none',
