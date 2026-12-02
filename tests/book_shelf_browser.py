@@ -138,6 +138,27 @@ check('10c3 the three collection buttons (books, scans, links) fit a narrow phon
   return tabs.length===3 && tabs.every(b=>{const r=b.getBoundingClientRect();return r.height>=44 && r.left>=0 && r.right<=innerWidth;});
 })()""")
 c.call('Emulation.setDeviceMetricsOverride', width=412, height=860, deviceScaleFactor=1, mobile=True)
+# Owner 2026-12-02: «напроти скана корзинка, щоб можна було видалити небажаний скан» — hold a scan to show 🗑 beside it.
+def hold_first_scan(ms):
+    r = c.js("(r => [r.left + r.width / 2, r.top + r.height / 2])(document.querySelector('#recent-books .recent-row .recent-book').getBoundingClientRect())")
+    c.call('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': r[0], 'y': r[1], 'id': 1}])
+    time.sleep(ms / 1000)
+    c.call('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
+    time.sleep(0.3)
+c.js("window.__opened = 0; window.__realOpenShelf = openShelfBook; openShelfBook = async k => { __opened++; }; 1")
+check('10e every scan on the start screen has a hidden 🗑 beside it', "(rows => rows.length > 0 && rows.every(r => r.querySelector('.recent-del').hidden && getComputedStyle(r.querySelector('.recent-del')).display === 'none'))([...document.querySelectorAll('#recent-books .recent-row')])")
+hold_first_scan(900)
+check('10f holding a scan shows 🗑 beside it (red, labelled) and does not open the scan',
+      "(row => { const d = row.querySelector('.recent-del'), r = d.getBoundingClientRect(), card = row.querySelector('.recent-book').getBoundingClientRect(); return !d.hidden && row.classList.contains('armed') && r.left >= card.right && r.width >= 44 && d.getAttribute('aria-label').startsWith(t('shelfRemove')) && __opened === 0; })(document.querySelector('#recent-books .recent-row'))")
+c.js("window.__gone = document.querySelector('#recent-books .recent-row .recent-book b').textContent; document.querySelector('#recent-books .recent-row .recent-del').click(); 1"); time.sleep(0.6)
+check('10g 🗑 removes that scan from the device and from the list', "listShelfBooks('scan').then(s => s.length === 19 && ![...document.querySelectorAll('#recent-books .recent-book b')].some(b => b.textContent === __gone))", )
+hold_first_scan(150)
+check('10h a short tap still opens the scan (no 🗑)', "__opened === 1 && !document.querySelector('#recent-books .recent-row.armed')")
+hold_first_scan(900)
+c.js("document.body.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true})); 1"); time.sleep(0.2)
+check('10i a touch elsewhere hides 🗑 again', "!document.querySelector('#recent-books .recent-row.armed') && __opened === 1")
+c.js("openShelfBook = __realOpenShelf; (async () => { const n = +__gone.replace(/\\D/g, ''); await shelveBook(markShelfScan(new File(['scan ' + n], 'Document ' + n + '.txt', {lastModified: n + 100})), 's' + n); window.__back = 1; })(); 1")
+c.wait("window.__back === 1", timeout=5)
 if os.environ.get('SHELF_SCANS_SHOT'):
     import base64; open(os.environ['SHELF_SCANS_SHOT'], 'wb').write(base64.b64decode(c.call('Page.captureScreenshot')['data']))
 c.js("openLibrary('shelf'); 1")

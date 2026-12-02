@@ -352,6 +352,7 @@ async function renderRecentBooks() {
             name.textContent = b.title || b.name; meta.textContent = shelfCardMeta(b);
             btn.append(shelfCoverEl(b), name, meta);
             btn.addEventListener('click', () => openShelfBook(b.key));
+            if (b.kind === 'scan') { grid.append(shelfHoldToRemove(btn, b)); continue; }
         }
         grid.append(btn);
     }
@@ -359,6 +360,42 @@ async function renderRecentBooks() {
     drumBind(grid);
     drumFrame(grid);
 }
+// Скан у списку «Скани»: дотик відкриває, утримання (550 мс) показує 🗑 праворуч — видалити непотрібний скан (власник,
+// 2026-12-02: «напроти скана корзинка, щоб можна було видалити небажаний скан»; вибрав «утримати — кошик»). Дотик деінде
+// чи на сам скан ще раз кошик ховає. Прокрутка пальцем утримання не запускає.
+const SHELF_HOLD_MS = 550;
+function shelfHoldToRemove(card, b) {
+    const row = document.createElement('div'); row.className = 'recent-row';
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'recent-del'; del.textContent = '🗑';
+    del.title = t('shelfRemove'); del.setAttribute('aria-label', t('shelfRemove') + ': ' + (b.title || b.name)); del.hidden = true;
+    del.addEventListener('click', e => { e.stopPropagation(); row.classList.add('removing'); removeShelfBook(b.key); });
+    const show = on => { del.hidden = !on; row.classList.toggle('armed', on); };
+    let hold = 0, start = null, held = false;
+    const cancel = () => { clearTimeout(hold); hold = 0; start = null; };
+    card.addEventListener('pointerdown', e => {
+        held = false; start = { x: e.clientX, y: e.clientY };
+        clearTimeout(hold);
+        hold = setTimeout(() => {
+            hold = 0; held = true;
+            for (const other of document.querySelectorAll('#recent-books .recent-row.armed')) if (other !== row) other.dispatchEvent(new Event('disarm'));
+            show(true); if (typeof haptic === 'function') haptic(12);
+        }, SHELF_HOLD_MS);
+    });
+    card.addEventListener('pointermove', e => { if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) cancel(); });
+    for (const type of ['pointerup', 'pointerleave', 'pointercancel']) card.addEventListener(type, cancel);
+    card.addEventListener('contextmenu', e => e.preventDefault());   // Android: утримання — не меню браузера
+    // Після утримання дотик, що його завершує, не відкриває скан; дотик на скан, коли кошик уже видно, — ховає кошик.
+    card.addEventListener('click', e => {
+        if (held || !del.hidden) { e.stopImmediatePropagation(); e.preventDefault(); if (!held) show(false); held = false; }
+    }, true);
+    row.addEventListener('disarm', () => show(false));
+    row.append(card, del);
+    return row;
+}
+document.addEventListener('pointerdown', e => {
+    if (e.target.closest('.recent-row.armed')) return;
+    for (const row of document.querySelectorAll('#recent-books .recent-row.armed')) row.dispatchEvent(new Event('disarm'));
+}, true);
 // Список прокручується у своїй висоті, верх і низ зникають прозоро (маска в index.html), картки не нахиляються.
 // Кнопки над списком лишаються на місці.
 // Стан кожного барабана: стартовий екран і «Мої книги» в бібліотеці.
