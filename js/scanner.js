@@ -64,6 +64,9 @@ Object.assign(I18N, {
     scanDone: { uk: 'Готово', en: 'Done', fr: 'Terminé', ru: 'Готово' },
     scanCancel: { uk: 'Скасувати', en: 'Cancel', fr: 'Annuler', ru: 'Отмена' },
     scanTextReady: { uk: 'текст {n} з {total}', en: 'text {n} of {total}', fr: 'texte {n} sur {total}', ru: 'текст {n} из {total}', es: 'texto {n} de {total}' },
+    scanEngineLoading: { uk: 'завантаження рушія тексту…', en: 'loading the text engine…', fr: 'chargement du moteur de texte…', ru: 'загрузка движка текста…', es: 'cargando el motor de texto…' },
+    scanSkew: { uk: 'Нахил', en: 'Tilt', fr: 'Inclinaison', ru: 'Наклон', es: 'Inclinación' },
+    scanSkewAuto: { uk: 'Авто', en: 'Auto', fr: 'Auto', ru: 'Авто', es: 'Automático' },
     scanSkipOcr: { uk: 'Пропустити розпізнавання тексту', en: 'Skip text recognition', fr: 'Ignorer la reconnaissance du texte', ru: 'Пропустить распознавание текста', es: 'Omitir el reconocimiento de texto' },
     scanFilterOrig: { uk: 'Оригінал', en: 'Original', fr: 'Original', ru: 'Оригинал' },
     scanFilterDoc: { uk: 'Кольоровий', en: 'Colour', fr: 'Couleur', ru: 'Цветной' },
@@ -204,7 +207,10 @@ const scanDist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 // Вирівнювання: чотирикутник аркуша → прямокутник (білінійна вибірка), розмір — за довжинами сторін аркуша на фото.
 // Читаються лише пікселі прямокутника навколо аркуша (не все фото), а з release полотно фото звільняється одразу після
 // цього: раніше фото, його повна копія в пам'яті JS і вирівняна сторінка жили водночас — найвищий пік пам'яті сканера.
-function scanWarp(canvas, corners, release = false) {
+// skew (градуси) — нахил рядків тексту на вирівняній сторінці: сторінка ще й повертається на −skew навколо центру, тож
+// рядки стають паралельні краям екрана (власник, 2026-12-02, скриншот: рядки похилі, підсвітка речення рівна — не на
+// рядку). Кути, що виходять за аркуш, — білі.
+function scanWarp(canvas, corners, release = false, skew = 0) {
     const quad = corners.map(([x, y]) => [x * canvas.width, y * canvas.height]);
     let ow = Math.max(scanDist(quad[0], quad[1]), scanDist(quad[3], quad[2]));
     let oh = Math.max(scanDist(quad[0], quad[3]), scanDist(quad[1], quad[2]));
@@ -216,8 +222,15 @@ function scanWarp(canvas, corners, release = false) {
     const src = canvas.getContext('2d', { willReadFrequently: true }).getImageData(bx, by, Math.max(1, sw), Math.max(1, sh)).data;
     if (release) canvas.width = canvas.height = 0;
     const out = new ImageData(ow, oh), d = out.data;
-    for (let v = 0, o = 0; v < oh; v++) {
-        for (let u = 0; u < ow; u++, o += 4) {
+    const a = (skew || 0) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), cx = ow / 2, cy = oh / 2;
+    for (let v0 = 0, o = 0; v0 < oh; v0++) {
+        for (let u0 = 0; u0 < ow; u0++, o += 4) {
+            let u = u0, v = v0;
+            if (a) {
+                const du = u0 - cx, dv = v0 - cy;
+                u = cx + du * ca - dv * sa; v = cy + du * sa + dv * ca;
+                if (u < 0 || v < 0 || u > ow || v > oh) { d[o] = d[o + 1] = d[o + 2] = d[o + 3] = 255; continue; }
+            }
             const z = H[6] * u + H[7] * v + 1;
             let x = (H[0] * u + H[1] * v + H[2]) / z - .5 - bx, y = (H[3] * u + H[4] * v + H[5]) / z - .5 - by;   // у вирізаному прямокутнику
             x = x < 0 ? 0 : x > sw - 1.001 ? sw - 1.001 : x; y = y < 0 ? 0 : y > sh - 1.001 ? sh - 1.001 : y;
@@ -231,6 +244,34 @@ function scanWarp(canvas, corners, release = false) {
         }
     }
     return out;
+}
+// Нахил рядків тексту на фото, у градусах (додатний — рядки йдуть униз праворуч), або 0, якщо впевненості немає.
+// Темні точки зменшеної копії проєктуються на вертикаль під різними кутами: під кутом рядків вони збираються у вузькі
+// смуги (сума квадратів гістограми найбільша). Спершу крок 0.5° у межах ±SCAN_SKEW_MAX, потім 0.1° біля найкращого.
+// Фото збоку (текст вертикальний), сторінка без тексту чи з малюнком на пів аркуша не дають явного виграшу — тоді 0.
+const SCAN_SKEW_MAX = 12;
+function scanEstimateSkew(canvas) {
+    const k = Math.min(1, 900 / Math.max(canvas.width, canvas.height));
+    const w = Math.max(1, Math.round(canvas.width * k)), h = Math.max(1, Math.round(canvas.height * k));
+    const small = document.createElement('canvas'); small.width = w; small.height = h;
+    const ctx = small.getContext('2d', { willReadFrequently: true }); ctx.drawImage(canvas, 0, 0, w, h);
+    const lum = scanLuma(ctx.getImageData(0, 0, w, h).data, w * h); small.width = small.height = 0;
+    const bg = scanBackground(lum, w, h), xs = [], ys = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (lum[y * w + x] < scanBgAt(bg, x, y) * 0.62) { xs.push(x); ys.push(y); }
+    if (xs.length < 200) return 0;
+    const step = Math.max(1, Math.floor(xs.length / 60000)), span = Math.ceil(h + w * Math.tan(SCAN_SKEW_MAX * Math.PI / 180)) + 2;
+    const hist = new Float64Array(span * 2 + 2);
+    const score = deg => {
+        const t = Math.tan(deg * Math.PI / 180); hist.fill(0);
+        for (let i = 0; i < xs.length; i += step) hist[Math.round(ys[i] - xs[i] * t) + span]++;
+        let s = 0; for (let i = 0; i < hist.length; i++) s += hist[i] * hist[i]; return s;
+    };
+    let best = 0, bestScore = score(0);
+    const flat = bestScore;
+    for (let d = -SCAN_SKEW_MAX; d <= SCAN_SKEW_MAX + 1e-9; d += 0.5) { const sc = score(d); if (sc > bestScore) { bestScore = sc; best = d; } }
+    for (let d = best - 0.4; d <= best + 0.4 + 1e-9; d += 0.1) { const sc = score(d); if (sc > bestScore) { bestScore = sc; best = d; } }
+    best = Math.round(best * 10) / 10;
+    return Math.abs(best) >= 0.3 && Math.abs(best) < SCAN_SKEW_MAX && bestScore > flat * 1.08 ? best : 0;
 }
 const SCAN_TABLE_LO = 0.35, SCAN_TABLE_HI = 0.5;
 // Яскравість «паперу» навколо кожної точки: максимум у клітинках сітки (текст темніший — він не потрапляє), згладжений.
@@ -314,7 +355,7 @@ async function scanRender(page, source = null, release = false) {
     const previewOnly = scanUsesServer();
     const canvas = source || await scanLoad(page.file, scanWorkSide());
     try {
-        const out = scanRotate(scanFilter(scanWarp(canvas, page.corners, release || !source), page.filter), page.rotation);
+        const out = scanRotate(scanFilter(scanWarp(canvas, page.corners, release || !source, page.skew || 0), page.filter), page.rotation);
         page.out = await scanBlob(out, 'image/jpeg', page.filter === 'bw' ? 0.82 : 0.88);
         page.w = out.width; page.h = out.height;
         page.previewOnly = previewOnly;
@@ -471,7 +512,11 @@ const SCAN_PADDLE_WORKER = 'js/scan-ocr-worker.mjs?v=0d9c4cffcc99', SCAN_PADDLE_
 let scanPaddle = null, scanPaddleSeq = 0, scanPaddleBroken = false, scanPaddleWorked = false;
 // Звідки рушій узявся востаннє: stored — з телефона, downloaded — з мережі (перший раз), partly stored (📋 звіт).
 let scanEngineFrom = '';
-function scanStatusEngine(from) { scanEngineFrom = from; }
+function scanStatusEngine(from) {
+    scanEngineFrom = from; scanBg.loading = from === 'loading';
+    scanBgTrace(from === 'loading' ? 'engine loading' : 'engine ' + from);
+    scanSyncHeader();
+}
 function scanPaddleCall(message, transfer = []) {
     if (!scanPaddle) {
         const worker = new Worker(SCAN_PADDLE_WORKER, { type: 'module' }), pending = new Map();
@@ -504,7 +549,9 @@ function scanWithin(promise, ms) {
 async function scanPaddlePage(page) {   // page: { out, w, h } — the image as it was when recognition started
     if (!scanPaddle?.loaded) {
         scanStatusEngine('loading');
-        const { from } = await scanWithin(scanPaddleCall({ type: 'load' }), SCAN_OCR_TIMEOUT.load);
+        let from;
+        try { ({ from } = await scanWithin(scanPaddleCall({ type: 'load' }), SCAN_OCR_TIMEOUT.load)); }
+        catch (e) { scanStatusEngine('load failed: ' + (e && e.message || e)); throw e; }
         if (scanPaddle) scanPaddle.loaded = true;
         scanStatusEngine(from);
         // Рушій тепер на телефоні (js/scan-ocr-worker.mjs, кеш reader-scan-ocr): просимо браузер не чистити його за браком місця.
@@ -604,7 +651,20 @@ async function scanOcrAll(lang, pages = scanState.pages, cancel = null) {
 // перейти в рідер … мені потрібне розпізнавання тексту»). Тоді збереження бере вже готовий текст (scanOcrAll пропускає
 // розпізнані сторінки). Лише для «На пристрої» і PDF з увімкненим «Текст»; не поки сканер зайнятий, не у фоні, не під
 // час знімка (камера на слабкому телефоні сама потребує пам'яті).
-const scanBg = { timer: 0, running: null, cancel: null, done: 0 };
+const scanBg = { timer: 0, running: null, cancel: null, done: 0, failsInRow: 0, paused: false, loading: false };
+// Рушій двічі поспіль не впорався (не відповідає, телефон прибив Worker) — фонова робота стає до наступного відкриття
+// сканера, а не пробує кожну сторінку по 2–3 хвилини (власник, 2026-12-02: «завантажив 12 фото і рушій завис»).
+const SCAN_BG_MAX_FAILS = 2;
+// Хід фонового розпізнавання — у звіті 📋 (scanCameraReport → bgOcr): завантаження рушія, час кожної сторінки, збої.
+// Зберігається між перезавантаженнями вкладки, як і хід збереження.
+const SCAN_BG_TRACE_KEY = 'reader_scan_bg_trace';
+function scanBgTrace(step) {
+    let trace; try { trace = JSON.parse(localStorage.getItem(SCAN_BG_TRACE_KEY) || '[]'); } catch (e) { trace = []; }
+    if (!Array.isArray(trace)) trace = [];
+    trace.push([new Date().toISOString().slice(11, 19), step]);
+    scanStore(SCAN_BG_TRACE_KEY, JSON.stringify(trace.slice(-30)));
+}
+function scanBgTraceReport() { try { return JSON.parse(localStorage.getItem(SCAN_BG_TRACE_KEY) || 'null'); } catch (e) { return null; } }
 function scanBgOcrWanted() {
     return scanIsOpen() && !scanUsesServer() && !!scanEl('scan-ocr')?.checked && (scanEl('scan-format')?.value || '').startsWith('pdf');
 }
@@ -618,26 +678,40 @@ function scanBgOcrKick(delay = 700) {
 async function scanBgOcrRun() {
     if (scanBg.running) return;
     if (!scanBgOcrWanted()) { if (!scanState.exporting) scanBgOcrIdle(); return; }
+    if (scanBg.paused) return;
     if (scanState.busy || scanState.edit || document.hidden) { scanBgOcrKick(1500); return; }
     const lang = scanEl('scan-ocr-lang').value, page = scanBgOcrNext(lang);
     if (!page) { scanBgOcrIdle(); return; }   // усе розпізнано: пам'ять рушія звільняється
     const cancel = scanBg.cancel = { stopped: false };
     if (scanBg.done && scanBg.done % SCAN_OCR_RECYCLE === 0) await scanOcrStop();
-    scanBg.running = (async () => {
-        try { await scanOcrPage(page, lang); scanBg.done++; }
-        catch (e) { if (!cancel.stopped) page.bgOcrFailed = page.out; }   // збій — ця сторінка ще раз під час збереження
+    const n = scanState.pages.indexOf(page) + 1, t0 = performance.now();
+    const running = scanBg.running = (async () => {
+        try {
+            await scanOcrPage(page, lang); scanBg.done++; scanBg.failsInRow = 0;
+            scanBgTrace('page ' + n + '/' + scanState.pages.length + ' ' + Math.round((performance.now() - t0) / 1000) + 's ' + (scanEngineFrom || ''));
+        } catch (e) {
+            if (cancel.stopped) { scanBgTrace('page ' + n + ' stopped'); return; }
+            page.bgOcrFailed = page.out;   // збій — ця сторінка ще раз під час збереження
+            scanBgTrace('page ' + n + ' failed after ' + Math.round((performance.now() - t0) / 1000) + 's: ' + (e && e.message || e));
+            if (++scanBg.failsInRow >= SCAN_BG_MAX_FAILS) { scanBg.paused = true; scanBgTrace('paused'); scanOcrStop(); }
+        }
     })();
-    await scanBg.running;
-    scanBg.running = null; scanBg.cancel = null;
+    await running;
+    if (scanBg.running === running) { scanBg.running = null; scanBg.cancel = null; }   // зупинена робота вже від'єднана
     scanSyncHeader();
-    if (!cancel.stopped) scanBgOcrKick(200);
+    if (!cancel.stopped && !scanBg.paused) scanBgOcrKick(200);
 }
 // Зупинити фонову роботу; true — ще й звільнити рушій (камера, закриття сканера).
+// Сторінку, яку рушій читає, чекаємо щонайбільше секунду: рушій, що перестав відповідати, не повинен тримати ні нові
+// фото, ні «Пропустити» (зупинений Tesseract не завжди відхиляє свою роботу). Далі вона від'єднана; якщо все ж
+// закінчиться, її текст лишається правильним (він прив'язаний до зображення, з якого читався).
 async function scanBgOcrStop(release = false) {
     clearTimeout(scanBg.timer);
+    const running = scanBg.running;
     if (scanBg.cancel) scanBg.cancel.stopped = true;
+    scanBg.running = null; scanBg.cancel = null;
     if (release) { await scanOcrStop(); scanBg.done = 0; }
-    if (scanBg.running) await scanBg.running;
+    if (running) await Promise.race([running, new Promise(r => setTimeout(r, 1000))]);
 }
 // Збереження чекає на сторінку, яку фонове розпізнавання вже почало (вона буде готова), і далі робить решту саме.
 async function scanBgOcrSettle() {
@@ -1057,6 +1131,21 @@ function buildScanner() {
         editTool('full', 'scanFull', () => { const e = scanState.edit; if (e) { e.corners = SCAN_FULL.map(c => c.slice()); scanDrawEditor(); scanEditPreview(); } }),
         editTool('rotl', 'scanLeft', () => { const e = scanState.edit; if (e) { e.rotation = (e.rotation + 270) % 360; scanEditPreview(); } }, 'scanRotL'),
         editTool('rotr', 'scanRight', () => { const e = scanState.edit; if (e) { e.rotation = (e.rotation + 90) % 360; scanEditPreview(); } }, 'scanRotR'));
+    // «Нахил»: рядки тексту паралельно краям екрана. Сканер ставить його сам (scanEstimateSkew); тут — доточити рукою
+    // або «Авто» ще раз, коли рамку змінено.
+    const skew = scanNode('input', { type: 'range', id: 'scan-skew', min: String(-SCAN_SKEW_MAX), max: String(SCAN_SKEW_MAX), step: '0.1', 'data-i18n-aria': 'scanSkew', 'aria-label': t('scanSkew') });
+    skew.addEventListener('input', () => { const e = scanState.edit; if (!e) return; e.skew = +skew.value; scanSyncSkew(); scanEditPreview(); });
+    const skewAuto = scanButton('scanSkewAuto', () => {
+        const e = scanState.edit; if (!e) return;
+        const k = 1200 / Math.max(e.source.width, e.source.height), small = document.createElement('canvas');
+        small.width = Math.max(1, Math.round(e.source.width * Math.min(1, k))); small.height = Math.max(1, Math.round(e.source.height * Math.min(1, k)));
+        small.getContext('2d').drawImage(e.source, 0, 0, small.width, small.height);
+        const flat = scanRotate(scanWarp(small, e.corners), 0); small.width = 0;
+        e.skew = scanEstimateSkew(flat); flat.width = 0;
+        scanSyncSkew(); scanEditPreview();
+    }, 'scan-skew-auto'); skewAuto.id = 'scan-skew-auto';
+    const skewRow = scanNode('div', { class: 'scan-skew-row' },
+        scanNode('span', { class: 'scan-skew-label', i18n: 'scanSkew' }), skew, scanNode('output', { id: 'scan-skew-value', class: 'scan-skew-value' }), skewAuto);
     const editFilters = scanNode('div', { class: 'scan-efilters', role: 'radiogroup' });
     for (const value of SCAN_FILTER_ORDER) {
         const key = SCAN_FILTERS.find(f => f[0] === value)[1];
@@ -1067,7 +1156,7 @@ function buildScanner() {
     const cancel = scanButton('scanCancel', () => scanCloseEditor(false), 'scan-text-btn'); cancel.id = 'scan-edit-cancel';
     const ok = scanButton('scanDone', () => scanCloseEditor(true), 'scan-done-btn'); ok.id = 'scan-edit-done';
     const editView = scanNode('div', { id: 'scan-edit-view', class: 'scan-view scan-edit', hidden: true },
-        scanNode('header', { class: 'scan-edit-top' }, cancel, scanNode('h3', { i18n: 'scanEdit' }), ok), editStage, etools, editFilters);
+        scanNode('header', { class: 'scan-edit-top' }, cancel, scanNode('h3', { i18n: 'scanEdit' }), ok), editStage, etools, skewRow, editFilters);
 
     box.append(listView, editView); modal.append(box); document.body.append(modal);
 
@@ -1134,7 +1223,7 @@ function scanSyncHeader() {
     const name = scanEl('scan-name'), format = scanEl('scan-format'); if (!name || !format) return;
     name.placeholder = scanDefaultName();
     const n = scanState.pages.length, fmt = format.selectedOptions[0]?.textContent || '';
-    const ready = n && scanBgOcrWanted() ? ' · ' + t('scanTextReady').replace('{n}', scanOcrReadyCount()).replace('{total}', n) : '';
+    const ready = n && scanBgOcrWanted() ? ' · ' + (scanBg.loading ? t('scanEngineLoading') : t('scanTextReady').replace('{n}', scanOcrReadyCount()).replace('{total}', n)) : '';
     scanEl('scan-sub').textContent = n ? `${t('scanPages').replace('{n}', n)} · ${fmt}${ready}` : t('scanTitle');
     scanEl('scan-save-label').textContent = t('scanSaveAs').replace('{fmt}', scanFormatShort(format.value));
 }
@@ -1210,7 +1299,7 @@ async function scanCameraAsk(tap) {
     }
 }
 function scanCameraReport() {
-    return { permission: scanCameraState.permission, policyAllows: scanCameraPolicy(), lastTap: scanCameraState.lastTap, lastExport: scanExportReport(), ocrEngine: scanEngineFrom || null };
+    return { permission: scanCameraState.permission, policyAllows: scanCameraPolicy(), lastTap: scanCameraState.lastTap, lastExport: scanExportReport(), ocrEngine: scanEngineFrom || null, bgOcr: scanBgTraceReport() };
 }
 function openScanner() {
     buildScanner();
@@ -1218,6 +1307,7 @@ function openScanner() {
     // Панель будується раз; поки людина сама не вибрала мову, вона йде за книжкою, відкритою зараз.
     scanEl('scan-ocr-lang').value = scanStored('reader_scan_ocr_lang', scanOcrLangDefault(), SCAN_OCR_LANGS);
     scanEl('scanner').classList.add('open');
+    if (scanBg.paused) { scanBg.paused = false; scanBg.failsInRow = 0; for (const p of scanState.pages) p.bgOcrFailed = null; }
     if (scanUsesServer()) scanCheckServer();   // збережений вибір «сервер», а сервер вимкнений — головна кнопка не впреться в помилку
     if (typeof closeFullMenu === 'function' && typeof isFullMenuOpen === 'function' && isFullMenuOpen() && state.format) closeFullMenu();
     scanRenderList();
@@ -1253,6 +1343,9 @@ async function scanFailureKind(file, loaded) {
 }
 async function scanAddFiles(files, fromCamera, replace = null) {
     if (!files.length) return;
+    // Нові фото й розпізнавання разом не вміщаються в пам'ять слабкого телефона: рушій звільняється, сторінка, яку він
+    // читав, дочитається після обробки фото (scanRenderList знову запускає фонове розпізнавання).
+    if (scanBg.running || scanPaddle || scanOcrWorker) { scanBgTrace('add ' + files.length + ' photos: recogniser freed'); await scanBgOcrStop(true); }
     while (scanState.busy) await new Promise(r => setTimeout(r, 100));
     scanState.busy = true;
     const filter = scanStored('reader_scan_filter', 'doc', SCAN_FILTERS), added = [], failed = [];
@@ -1271,7 +1364,11 @@ async function scanAddFiles(files, fromCamera, replace = null) {
                 let source;
                 try { source = await scanLoad(files[i], side); loaded = true; } catch (e) { source = null; }
                 if (source) {
-                    try { page.corners = SCAN_FULL.map(c => c.slice()); await scanRender(page, source, true); ok = true; }
+                    try {
+                        page.corners = SCAN_FULL.map(c => c.slice());
+                        try { page.skew = scanEstimateSkew(source); } catch (e) { page.skew = 0; }   // рядки — паралельно краям екрана
+                        await scanRender(page, source, true); ok = true;
+                    }
                     catch (e) { ok = false; }
                     finally { source.width = source.height = 0; }
                 }
@@ -1482,17 +1579,22 @@ async function scanOpenEditor(page) {
     if (scanState.busy) return;
     let source;
     try { source = await scanLoad(page.file, scanWorkSide()); } catch (e) { scanStatus(t('scanBadImage').replace('{name}', page.file.name || '?')); return; }
-    scanState.edit = { page, source, corners: page.corners.map(c => c.slice()), rotation: page.rotation, filter: page.filter, token: 0 };
+    scanState.edit = { page, source, corners: page.corners.map(c => c.slice()), rotation: page.rotation, filter: page.filter, skew: page.skew || 0, token: 0 };
+    scanSyncSkew();
     scanShowView('edit');
     scanSyncFilters(); scanDrawEditor(); scanEditPreview();
     scanEl('scan-edit-done').focus({ preventScroll: true });
+}
+function scanSyncSkew() {
+    const e = scanState.edit, input = scanEl('scan-skew'), out = scanEl('scan-skew-value'); if (!e || !input) return;
+    input.value = String(e.skew); out.textContent = (e.skew > 0 ? '+' : '') + (Math.round(e.skew * 10) / 10).toLocaleString(undefined, { minimumFractionDigits: 1 }) + '°';
 }
 async function scanCloseEditor(apply) {
     const e = scanState.edit; if (!e) return;
     scanState.edit = null;
     scanShowView('list');
     if (apply) {
-        Object.assign(e.page, { corners: e.corners, rotation: e.rotation, filter: e.filter });
+        Object.assign(e.page, { corners: e.corners, rotation: e.rotation, filter: e.filter, skew: e.skew });
         scanState.busy = true; scanStatus(t('scanProcessing').replace('{n}', 1).replace('{total}', 1));
         try { await scanRender(e.page, e.source); } finally { scanState.busy = false; scanStatus(''); }
     }
@@ -1569,7 +1671,7 @@ async function scanEditPreview() {
     const k = 700 / Math.max(e.source.width, e.source.height), small = document.createElement('canvas');
     small.width = Math.max(1, Math.round(e.source.width * Math.min(1, k))); small.height = Math.max(1, Math.round(e.source.height * Math.min(1, k)));
     small.getContext('2d', { willReadFrequently: true }).drawImage(e.source, 0, 0, small.width, small.height);
-    const out = scanRotate(scanFilter(scanWarp(small, e.corners), e.filter), e.rotation);
+    const out = scanRotate(scanFilter(scanWarp(small, e.corners, false, e.skew), e.filter), e.rotation);
     const blob = await scanBlob(out, 'image/jpeg', 0.8); out.width = 0; small.width = 0;
     if (scanState.edit !== e || token !== e.token) return;
     const img = scanEl('scan-preview'); if (img.src) URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(blob);
@@ -1608,15 +1710,19 @@ async function scanExport(action) {
             if (action === 'print') { scanPrint(format, pages, nup); scanStatus(''); return; }
             if (target.startsWith('pdf') && scanEl('scan-ocr')?.checked) {
                 scanStatus(t('scanOcrBusy').replace('{n}', Math.min(pages.length, scanOcrReadyCount() + 1)).replace('{total}', pages.length));
-                await scanBgOcrSettle();
-                scanExportStep('ready before export ' + scanOcrReadyCount() + '/' + scanState.pages.length);
                 // На слабкому телефоні розпізнавання може йти хвилинами (власник, 2026-12-02, Android 10: «не міг перейти
-                // в рідер оглянути документ після сканування»). «Пропустити» — файл одразу, з текстом лише вже розпізнаних сторінок.
+                // в рідер оглянути документ після сканування»). «Пропустити» — файл одразу, з текстом лише вже розпізнаних
+                // сторінок; кнопка є й поки дочікується сторінка, яку почало фонове розпізнавання.
                 const cancel = { stopped: false }, skipBtn = scanEl('scan-skip-ocr');
                 const skipped = new Promise(resolve => { scanState.skipOcr = () => { cancel.stopped = true; resolve('skipped'); }; });
                 skipBtn.hidden = false;
                 try {
-                    if (await Promise.race([scanOcrAll(scanEl('scan-ocr-lang').value, pages, cancel), skipped]) === 'skipped') { scanExportStep('ocr skipped'); await scanOcrStop(); }
+                    const work = (async () => {
+                        await scanBgOcrSettle();
+                        scanExportStep('ready before export ' + scanOcrReadyCount() + '/' + scanState.pages.length);
+                        if (!cancel.stopped) await scanOcrAll(scanEl('scan-ocr-lang').value, pages, cancel);
+                    })();
+                    if (await Promise.race([work, skipped]) === 'skipped') { scanExportStep('ocr skipped'); await scanBgOcrStop(true); await scanOcrStop(); }
                 } catch (e) { scanExportStep('ocr failed: ' + (e && e.message || e)); scanStatus(t('scanOcrFailed')); await new Promise(r => setTimeout(r, 1200)); }
                 finally { scanState.skipOcr = null; skipBtn.hidden = true; }
             }
