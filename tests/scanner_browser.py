@@ -227,6 +227,26 @@ c.js("""window.__skip = null; openScanner(); (f => { f.value = 'pdf-a4'; f.dispa
     window.__skip = { shown, calls, open: scanIsOpen(), fmt: state.format, hiddenAfter: btn.hidden, trace: scanCameraReport().lastExport }; })(); 1""")
 check('11g a stuck text recognition shows «Skip text recognition»; it opens the document in the reader at once, and the 📋 trace says so',
       "!!__skip && __skip.shown && __skip.calls === 1 && !__skip.open && __skip.fmt === 'pdf' && __skip.hiddenAfter && __skip.trace.action === 'open' && __skip.trace.steps.some(s => s[1] === 'ocr skipped') && /^reader: pdf/.test(__skip.trace.steps.at(-1)[1]) || JSON.stringify(__skip)", timeout=30)
+# Owner 2026-12-02 (Android 10, 📋): «error: 11 The source image could not be decoded» on «To reader» with 8 pages — one
+# picture that cannot be read again (an original from the gallery the browser lost access to) failed the whole document.
+c.js("""window.__lost = null; (async () => { const keepSize = localStorage.getItem('reader_scan_size'), keep = scanState.pages.map(p => [p, p.file, p.out]);
+  try { openScanner(); (f => { f.value = 'pdf-a4'; f.dispatchEvent(new Event('change')); })(document.getElementById('scan-format'));
+    document.getElementById('scan-ocr').checked = false;
+    const bad = new File([new Uint8Array([0xff, 0xd8, 1, 2, 3])], 'gone.jpg', { type: 'image/jpeg' });
+    const res = {};
+    for (const size of ['best', 'small']) {
+      localStorage.setItem('reader_scan_size', size);
+      if (size === 'best') scanState.pages[0].file = bad; else scanState.pages[1].out = bad;
+      const run = scanExport('open'); await run;
+      res[size] = { open: scanIsOpen(), fmt: state.format, pages: state.totalPages, steps: scanCameraReport().lastExport.steps.map(s => s[1]) };
+      openScanner();
+    }
+    window.__lost = res;
+  } catch (e) { window.__lost = { error: String(e) }; }
+  finally { for (const [p, f, o] of keep) { p.file = f; p.out = o; } if (keepSize === null) localStorage.removeItem('reader_scan_size'); else localStorage.setItem('reader_scan_size', keepSize);
+    document.getElementById('scan-ocr').checked = true; } })(); 1""")
+check('11h a page whose picture cannot be read again («Best» re-reads the original, «Smaller» the page) goes in as it is; the reader opens with every page',
+      "!!__lost && !__lost.error && ['best', 'small'].every(k => !__lost[k].open && __lost[k].fmt === 'pdf' && __lost[k].pages === scanState.pages.length && __lost[k].steps.some(s => /kept as it is/.test(s)) && /^reader: pdf/.test(__lost[k].steps.at(-1))) || JSON.stringify(__lost)", timeout=120)
 c.js("openScanner(); (f => { f.value = 'jpg'; f.dispatchEvent(new Event('change')); })(document.getElementById('scan-format')); document.getElementById('scan-save').click(); 1")
 check('12 Save without a file picker downloads the file and says so', "document.getElementById('scan-status').textContent === t('scanSavedDownloads')", timeout=20)
 check('12b the chosen format is remembered', "localStorage.getItem('reader_scan_format') === 'jpg'")

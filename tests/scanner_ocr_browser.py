@@ -265,5 +265,17 @@ check('13c new photos free the recogniser first (photos and recognition together
 c.js("scanStatusEngine('loading'); 1")
 check('13d while the engine loads, the header says so instead of a «text 0 of N» that looks stuck', "document.getElementById('scan-sub').textContent.endsWith(t('scanEngineLoading'))")
 c.js("scanStatusEngine('stored'); 1")
+
+# ---- 14. the recognition light (owner 2026-12-02: red and blinking while the text is read, green when every page is done)
+c.js("openScanner(); scanBgOcrStop(true); scanState.pages.forEach(p => { p.ocr = null; p.bgOcrFailed = null; }); scanSyncHeader(); scanBgOcrKick(0); 1")
+check('14 while pages are being read the light next to «text n of N» blinks red',
+      "(l => !l.hidden && l.dataset.state === 'busy' && getComputedStyle(l).backgroundColor === 'rgb(229, 51, 42)' && getComputedStyle(l).animationName === 'scan-led-blink' && l.getAttribute('aria-label') === t('scanLedBusy'))(document.getElementById('scan-ocr-led'))")
+check('14b when the text of every page is ready it is steady green',
+      "(l => !l.hidden && l.dataset.state === 'done' && getComputedStyle(l).backgroundColor === 'rgb(31, 179, 74)' && getComputedStyle(l).animationName === 'none' && l.getAttribute('aria-label') === t('scanLedDone'))(document.getElementById('scan-ocr-led'))", timeout=300)
+c.js("scanState.pages[0].ocr = null; scanBg.paused = true; scanSyncHeader(); 1")
+check('14c recognition stopped after failures: steady red, not blinking', "(l => l.dataset.state === 'stopped' && getComputedStyle(l).animationName === 'none')(document.getElementById('scan-ocr-led'))")
+c.js("scanBg.paused = false; (o => { o.checked = false; o.dispatchEvent(new Event('change')); })(document.getElementById('scan-ocr')); 1")
+check('14d with «Recognise text» off there is no light', "document.getElementById('scan-ocr-led').hidden")
+c.js("(o => { o.checked = true; o.dispatchEvent(new Event('change')); })(document.getElementById('scan-ocr')); 1")
 c.js("scanSaveFile = __realSave; closeScanner(true); 1")
 print('ALL SCANNER OCR CHECKS PASSED')

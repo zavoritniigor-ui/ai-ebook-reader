@@ -65,6 +65,9 @@ Object.assign(I18N, {
     scanCancel: { uk: 'Скасувати', en: 'Cancel', fr: 'Annuler', ru: 'Отмена' },
     scanTextReady: { uk: 'текст {n} з {total}', en: 'text {n} of {total}', fr: 'texte {n} sur {total}', ru: 'текст {n} из {total}', es: 'texto {n} de {total}' },
     scanEngineLoading: { uk: 'завантаження рушія тексту…', en: 'loading the text engine…', fr: 'chargement du moteur de texte…', ru: 'загрузка движка текста…', es: 'cargando el motor de texto…' },
+    scanLedBusy: { uk: 'Текст сторінок розпізнається', en: 'Recognising the text of the pages', fr: 'Reconnaissance du texte des pages en cours', ru: 'Текст страниц распознаётся', es: 'Reconociendo el texto de las páginas' },
+    scanLedDone: { uk: 'Текст усіх сторінок розпізнано', en: 'Text of every page recognised', fr: 'Texte de toutes les pages reconnu', ru: 'Текст всех страниц распознан', es: 'Texto de todas las páginas reconocido' },
+    scanLedStopped: { uk: 'Розпізнавання зупинилося — решта сторінок під час збереження', en: 'Recognition stopped — the other pages are read when saving', fr: 'Reconnaissance arrêtée — les autres pages seront lues à l’enregistrement', ru: 'Распознавание остановилось — остальные страницы при сохранении', es: 'Reconocimiento detenido: las demás páginas se leen al guardar' },
     scanSkew: { uk: 'Нахил', en: 'Tilt', fr: 'Inclinaison', ru: 'Наклон', es: 'Inclinación' },
     scanSkewAuto: { uk: 'Авто', en: 'Auto', fr: 'Auto', ru: 'Авто', es: 'Automático' },
     scanSkipOcr: { uk: 'Пропустити розпізнавання тексту', en: 'Skip text recognition', fr: 'Ignorer la reconnaissance du texte', ru: 'Пропустить распознавание текста', es: 'Omitir el reconocimiento de texto' },
@@ -639,7 +642,7 @@ async function scanOcrAll(lang, pages = scanState.pages, cancel = null) {
             if (pages[i].ocr && pages[i].ocr.out === pages[i].out && pages[i].ocr.lang === lang) continue;
             if (done && done % SCAN_OCR_RECYCLE === 0) await scanOcrStop();
             // сторінка, яку не вдалося розпізнати, лишається без тексту; решта розпізнається далі
-            try { await scanOcrPage(pages[i], lang); done++; scanExportStep('ocr ' + (i + 1) + '/' + pages.length); }
+            try { await scanOcrPage(pages[i], lang); done++; scanExportStep('ocr ' + (i + 1) + '/' + pages.length); scanSyncHeader(); }
             catch (e) { if (cancel?.stopped) break; scanExportStep('ocr ' + (i + 1) + ' failed: ' + (e && e.message || e)); if (i === 0 && !window.Tesseract) throw e; }
         }
     } finally { await scanOcrStop(); }
@@ -761,20 +764,28 @@ async function scanStitch(pages) {
 // месенджери); «Найкращий» — сторінка наново з оригіналу фото з мінімальним стисненням. Сторінки не змінюються — файл
 // отримує копії; розпізнаний текст переходить на копію, рамки слів масштабуються під її розмір.
 const SCAN_SMALL_SIDE = 1600;
+// Сторінка, яку не вдалося перечитати, іде у файл такою, як є в сканері, — а не зриває весь документ (власник, 2026-12-02,
+// Android 10, 📋: «error: 11 The source image could not be decoded» на «У читалку» з 8 сторінками). «Найкраща» перечитує
+// оригінал фото з галереї, а доступ браузера до вибраного в галереї файлу на Android з часом може зникнути.
 async function scanSizedPages(pages, size) {
     if (size !== 'small' && size !== 'best') return pages;
     const out = [];
-    for (const p of pages) {
+    for (const [i, p] of pages.entries()) {
         let blob, w, h;
-        if (size === 'best') {
-            const canvas = await scanLoad(p.file, scanWorkSide());
-            const img = scanRotate(scanFilter(scanWarp(canvas, p.corners, true), p.filter), p.rotation);
-            try { blob = await scanBlob(img, 'image/jpeg', 0.95); w = img.width; h = img.height; } finally { img.width = 0; canvas.width = 0; }
-        } else {
-            const k = Math.min(1, SCAN_SMALL_SIDE / Math.max(p.w, p.h)), bitmap = await createImageBitmap(p.out), canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.round(p.w * k)); canvas.height = Math.max(1, Math.round(p.h * k));
-            const ctx = canvas.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
-            try { blob = await scanBlob(canvas, 'image/jpeg', p.filter === 'bw' ? 0.6 : 0.62); w = canvas.width; h = canvas.height; } finally { canvas.width = 0; }
+        try {
+            if (size === 'best') {
+                const canvas = await scanLoad(p.file, scanWorkSide());
+                const img = scanRotate(scanFilter(scanWarp(canvas, p.corners, true, p.skew || 0), p.filter), p.rotation);
+                try { blob = await scanBlob(img, 'image/jpeg', 0.95); w = img.width; h = img.height; } finally { img.width = 0; canvas.width = 0; }
+            } else {
+                const k = Math.min(1, SCAN_SMALL_SIDE / Math.max(p.w, p.h)), bitmap = await createImageBitmap(p.out), canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(p.w * k)); canvas.height = Math.max(1, Math.round(p.h * k));
+                const ctx = canvas.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
+                try { blob = await scanBlob(canvas, 'image/jpeg', p.filter === 'bw' ? 0.6 : 0.62); w = canvas.width; h = canvas.height; } finally { canvas.width = 0; }
+            }
+        } catch (e) {
+            scanExportStep('size ' + size + ': page ' + (i + 1) + ' kept as it is (' + (e && e.message || e) + ')');
+            out.push(p); continue;
         }
         const r = w / p.w, sc = wd => ({ t: wd.t, x0: wd.x0 * r, y0: wd.y0 * r, x1: wd.x1 * r, y1: wd.y1 * r, ly0: wd.ly0 * r, ly1: wd.ly1 * r });
         const ocr = p.ocr && p.ocr.out === p.out ? { lang: p.ocr.lang, out: blob, words: p.ocr.words.map(sc) } : null;
@@ -784,6 +795,7 @@ async function scanSizedPages(pages, size) {
 }
 async function scanMakeFile(format, pages = scanState.pages, nup = 1) {
     const base = scanBaseName();
+    scanExportStep('making ' + format + ', size ' + scanSize());
     pages = await scanSizedPages(pages, scanSize());
     if (format.startsWith('pdf')) return new File([await scanBuildPdf(pages, format.slice(4), nup)], base + '.pdf', { type: 'application/pdf' });
     if (format === 'jpg-one') return new File([pages.length === 1 ? pages[0].out : await scanStitch(pages)], base + '.jpg', { type: 'image/jpeg' });
@@ -984,7 +996,10 @@ function buildScanner() {
         scanNode('div', { class: 'scan-titles' },
             scanNode('h2', { id: 'scan-title', class: 'scan-sr', i18n: 'scanTitle' }),
             scanNode('label', { class: 'scan-name-box' }, name, scanIcon('pencil')),
-            scanNode('span', { id: 'scan-sub', class: 'scan-sub' })),
+            scanNode('span', { class: 'scan-sub-row' }, scanNode('span', { id: 'scan-sub', class: 'scan-sub' }),
+                // Світлодіод розпізнавання (власник, 2026-12-02): блимає червоним, поки текст сторінок розпізнається, і світиться
+                // зеленим, коли текст усіх сторінок готовий; рівний червоний — розпізнавання зупинилося після збоїв.
+                scanNode('span', { id: 'scan-ocr-led', class: 'scan-led', role: 'img', hidden: true }))),
         openTop, moreBtn, menu);
 
     // ---- сцена: порожньо — підказка; є сторінки — поточна великою, стрілки, «Сторінка n з N», хід обробки
@@ -1225,6 +1240,13 @@ function scanSyncHeader() {
     const n = scanState.pages.length, fmt = format.selectedOptions[0]?.textContent || '';
     const ready = n && scanBgOcrWanted() ? ' · ' + (scanBg.loading ? t('scanEngineLoading') : t('scanTextReady').replace('{n}', scanOcrReadyCount()).replace('{total}', n)) : '';
     scanEl('scan-sub').textContent = n ? `${t('scanPages').replace('{n}', n)} · ${fmt}${ready}` : t('scanTitle');
+    const led = scanEl('scan-ocr-led');
+    if (led) {
+        const state = !ready ? '' : scanOcrReadyCount() === n ? 'done' : scanBg.paused ? 'stopped' : 'busy';
+        led.hidden = !state; led.dataset.state = state;
+        const key = { done: 'scanLedDone', stopped: 'scanLedStopped', busy: 'scanLedBusy' }[state];
+        if (key) { led.title = t(key); led.setAttribute('aria-label', t(key)); }
+    }
     scanEl('scan-save-label').textContent = t('scanSaveAs').replace('{fmt}', scanFormatShort(format.value));
 }
 async function scanOpenSheet() {
