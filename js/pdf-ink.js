@@ -603,14 +603,25 @@ state.inkColor = readStored('reader_ink_color') || state.inkColor;
 state.inkMarkerColor = readStored('reader_ink_marker_color') || state.inkMarkerColor;
 document.getElementById('ink-pen').onclick = () => { state.inkErase = false; state.inkMarker = false; updateInkTools(); };
 document.getElementById('ink-marker').onclick = () => { state.inkErase = false; state.inkMarker = true; updateInkTools(); };
-// The eraser removes the part under it; tapping it again while it is on switches to removing whole strokes (and back).
-document.getElementById('ink-erase').onclick = () => {
-    if (state.inkErase) {
-        state.inkEraseWhole = !state.inkEraseWhole;
-        writeStored('reader_ink_erase_whole', state.inkEraseWhole ? '1' : '0');
-        showToast(t(state.inkEraseWhole ? 'inkEraseWhole' : 'inkErasePart'));
-    }
+// 🧽 switches between the eraser and the pen (or marker) it replaced: a second tap goes back to writing (owner
+// 2026-12-01: «немає перемикання між губкою та олівцем» — the second tap used to change the eraser kind instead).
+// Holding 🧽 switches what it removes: only the part under it, or whole strokes.
+const inkEraseBtn = document.getElementById('ink-erase');
+let inkEraseHold = null;
+function toggleInkEraseWhole() {
+    state.inkEraseWhole = !state.inkEraseWhole;
+    writeStored('reader_ink_erase_whole', state.inkEraseWhole ? '1' : '0');
     state.inkErase = true; updateInkTools();
+    showToast(t(state.inkEraseWhole ? 'inkEraseWhole' : 'inkErasePart'));
+}
+inkEraseBtn.addEventListener('pointerdown', () => { clearTimeout(inkEraseHold); inkEraseHold = setTimeout(() => { inkEraseHold = 'done'; toggleInkEraseWhole(); }, 550); });
+for (const type of ['pointerup', 'pointerleave', 'pointercancel']) inkEraseBtn.addEventListener(type, () => { if (inkEraseHold !== 'done') { clearTimeout(inkEraseHold); inkEraseHold = null; } });
+inkEraseBtn.addEventListener('contextmenu', e => e.preventDefault());
+inkEraseBtn.onclick = () => {
+    if (inkEraseHold === 'done') { inkEraseHold = null; return; }   // the hold already switched the kind
+    state.inkErase = !state.inkErase;
+    if (state.inkErase) showToast(t(state.inkEraseWhole ? 'inkEraseWhole' : 'inkErasePart'));
+    updateInkTools();
 };
 state.inkEraseWhole = readStored('reader_ink_erase_whole') === '1';
 document.getElementById('ink-finger').onclick = () => {

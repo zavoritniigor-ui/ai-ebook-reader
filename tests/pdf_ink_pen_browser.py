@@ -184,6 +184,14 @@ for i in range(1, 6):
 c.call('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
 check("7 ☝️ on: a finger stroke is written again (no pressure: two numbers per point), remembered",
       "inkFingerWrites && inkStrokes(3).length===2 && inkStrokes(3)[1].p.every(pt => pt.length===2) && localStorage.getItem('reader_ink_finger')==='1'", timeout=2)
+# Owner 2026-12-01 (scans): the PDF gesture handler ended a finger stroke before the ink layer did, so it never became an
+# Undo step (↶ stayed grey). The stroke is now finished by the ink layer.
+check("7b ... and that finger stroke is one Undo step (↶ enabled); Undo removes exactly it",
+      "getInkHistory(3).at(-1)?.type==='draw' && getInkHistory(3).at(-1).stroke===inkStrokes(3)[1] && !document.getElementById('ink-undo').disabled", timeout=2)
+c.js("document.getElementById('ink-undo').click(); 1")
+check("7c Undo after the finger stroke leaves the stylus stroke", "inkStrokes(3).length===1 && inkStrokes(3)[0].p.every(pt => pt.length===3)")
+c.js("document.getElementById('ink-redo').click(); 1")
+check("7d Redo puts the finger stroke back", "inkStrokes(3).length===2 && inkStrokes(3)[1].p.every(pt => pt.length===2)")
 c.js("document.getElementById('ink-finger').click(); 1")
 c.call('Emulation.setTouchEmulationEnabled', enabled=False)
 
