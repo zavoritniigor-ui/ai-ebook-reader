@@ -362,6 +362,30 @@ c.js("""window.__ocrFr = null; (async () => { const keep = { ui: state.uiLang, m
 check('23b ... and that default really reads a French page with its accents (the Ukrainian model gave «Ге совиг а 5е5 гаізоп5»)',
       "typeof __ocrFr === 'string' && ['cœur', 'connaît', 'Êtes', 'déjà', 'française'].every(w => __ocrFr.includes(w)) || __ocrFr", timeout=180)
 
+# ---- Straight lines (owner 2026-12-02 screenshot: lines photographed at ~2.5°, the sentence highlight level — off the line)
+c.js("""window.__skew = null; (async () => { try {
+    const mk = async deg => { const cv = document.createElement('canvas'); cv.width = 1500; cv.height = 2000; const x = cv.getContext('2d');
+      x.fillStyle = '#ebe6dc'; x.fillRect(0, 0, 1500, 2000); x.translate(750, 1000); x.rotate(deg * Math.PI / 180); x.translate(-750, -1000);
+      x.fillStyle = '#222'; x.font = '38px serif';
+      for (let i = 0; i < 22; i++) x.fillText("Qu'est-ce qu'une heure de pointe ? Une heure idéale " + i, 120, 200 + i * 75);
+      return new File([await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9))], 'tilt' + deg + '.jpg', { type: 'image/jpeg' }); };
+    const keep = scanState.pages; scanState.pages = [];
+    await scanAddFiles([await mk(3), await mk(-2), await mk(0)], false);
+    const [a, b, z] = scanState.pages, flat = async p => scanEstimateSkew(await scanLoad(p.out, 2600));
+    window.__skew = { a: a.skew, b: b.skew, z: z.skew, aOut: await flat(a), bOut: await flat(b), keep };
+  } catch (e) { window.__skew = { error: String(e) }; } })(); 1""")
+check('22 a photo with text lines at 3° / −2° is straightened on its own (lines parallel to the screen); a straight one is left alone',
+      "!!__skew && !__skew.error && Math.abs(__skew.a - 3) <= 0.3 && Math.abs(__skew.b + 2) <= 0.3 && __skew.z === 0 && __skew.aOut === 0 && __skew.bOut === 0 || JSON.stringify(__skew)", timeout=90)
+c.js("scanOpenEditor(scanState.pages[0]); 1")
+check('22a the editor shows «Tilt» with that angle', "!!scanState.edit && Math.abs(+document.getElementById('scan-skew').value - scanState.pages[0].skew) < 0.05 && document.getElementById('scan-skew-value').textContent.endsWith('°')", timeout=10)
+c.js("(s => { s.value = '5'; s.dispatchEvent(new Event('input')); })(document.getElementById('scan-skew')); 1")
+check('22b moving the slider changes the tilt of the preview', "scanState.edit.skew === 5 && document.getElementById('scan-skew-value').textContent.includes('5')")
+c.js("document.getElementById('scan-skew-auto').click(); 1")
+check('22c «Auto» finds the lines again', "Math.abs(scanState.edit.skew - 3) <= 0.3")
+c.js("(s => { s.value = '2'; s.dispatchEvent(new Event('input')); })(document.getElementById('scan-skew')); document.getElementById('scan-edit-done').click(); 1")
+check('22d «Done» keeps the hand-set tilt and re-renders the page with it', "!scanState.edit && !scanState.busy && scanState.pages[0].skew === 2", timeout=30)
+c.js("scanState.pages = __skew.keep; scanState.view = null; scanRenderList(); 1")
+
 # ---- Word boxes on a page photographed at an angle (owner 2026-11-28 screenshot: boxes two lines tall, off the words)
 c.js("""window.__tilt = null; (async () => { try {
     const cv = document.createElement('canvas'); cv.width = 1800; cv.height = 700; const x = cv.getContext('2d');

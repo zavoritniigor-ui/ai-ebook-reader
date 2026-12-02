@@ -735,6 +735,8 @@ const I18N_AR = {
     "scanDone": "تم",
     "scanCancel": "إلغاء",
     "scanSkipOcr": "تخطي التعرف على النص",
+    "scanSkew": "الميل",
+    "scanSkewAuto": "تلقائي",
     "scanTextReady": "النص {n} من {total}",
     "scanFilterOrig": "الأصل",
     "scanFilterDoc": "ألوان",

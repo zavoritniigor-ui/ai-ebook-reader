@@ -64,6 +64,8 @@ Object.assign(I18N, {
     scanDone: { uk: 'Готово', en: 'Done', fr: 'Terminé', ru: 'Готово' },
     scanCancel: { uk: 'Скасувати', en: 'Cancel', fr: 'Annuler', ru: 'Отмена' },
     scanTextReady: { uk: 'текст {n} з {total}', en: 'text {n} of {total}', fr: 'texte {n} sur {total}', ru: 'текст {n} из {total}', es: 'texto {n} de {total}' },
+    scanSkew: { uk: 'Нахил', en: 'Tilt', fr: 'Inclinaison', ru: 'Наклон', es: 'Inclinación' },
+    scanSkewAuto: { uk: 'Авто', en: 'Auto', fr: 'Auto', ru: 'Авто', es: 'Auto' },
     scanSkipOcr: { uk: 'Пропустити розпізнавання тексту', en: 'Skip text recognition', fr: 'Ignorer la reconnaissance du texte', ru: 'Пропустить распознавание текста', es: 'Omitir el reconocimiento de texto' },
     scanFilterOrig: { uk: 'Оригінал', en: 'Original', fr: 'Original', ru: 'Оригинал' },
     scanFilterDoc: { uk: 'Кольоровий', en: 'Colour', fr: 'Couleur', ru: 'Цветной' },
@@ -204,7 +206,10 @@ const scanDist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 // Вирівнювання: чотирикутник аркуша → прямокутник (білінійна вибірка), розмір — за довжинами сторін аркуша на фото.
 // Читаються лише пікселі прямокутника навколо аркуша (не все фото), а з release полотно фото звільняється одразу після
 // цього: раніше фото, його повна копія в пам'яті JS і вирівняна сторінка жили водночас — найвищий пік пам'яті сканера.
-function scanWarp(canvas, corners, release = false) {
+// skew (градуси) — нахил рядків тексту на вирівняній сторінці: сторінка ще й повертається на −skew навколо центру, тож
+// рядки стають паралельні краям екрана (власник, 2026-12-02, скриншот: рядки похилі, підсвітка речення рівна — не на
+// рядку). Кути, що виходять за аркуш, — білі.
+function scanWarp(canvas, corners, release = false, skew = 0) {
     const quad = corners.map(([x, y]) => [x * canvas.width, y * canvas.height]);
     let ow = Math.max(scanDist(quad[0], quad[1]), scanDist(quad[3], quad[2]));
     let oh = Math.max(scanDist(quad[0], quad[3]), scanDist(quad[1], quad[2]));
@@ -216,8 +221,15 @@ function scanWarp(canvas, corners, release = false) {
     const src = canvas.getContext('2d', { willReadFrequently: true }).getImageData(bx, by, Math.max(1, sw), Math.max(1, sh)).data;
     if (release) canvas.width = canvas.height = 0;
     const out = new ImageData(ow, oh), d = out.data;
-    for (let v = 0, o = 0; v < oh; v++) {
-        for (let u = 0; u < ow; u++, o += 4) {
+    const a = (skew || 0) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), cx = ow / 2, cy = oh / 2;
+    for (let v0 = 0, o = 0; v0 < oh; v0++) {
+        for (let u0 = 0; u0 < ow; u0++, o += 4) {
+            let u = u0, v = v0;
+            if (a) {
+                const du = u0 - cx, dv = v0 - cy;
+                u = cx + du * ca - dv * sa; v = cy + du * sa + dv * ca;
+                if (u < 0 || v < 0 || u > ow || v > oh) { d[o] = d[o + 1] = d[o + 2] = d[o + 3] = 255; continue; }
+            }
             const z = H[6] * u + H[7] * v + 1;
             let x = (H[0] * u + H[1] * v + H[2]) / z - .5 - bx, y = (H[3] * u + H[4] * v + H[5]) / z - .5 - by;   // у вирізаному прямокутнику
             x = x < 0 ? 0 : x > sw - 1.001 ? sw - 1.001 : x; y = y < 0 ? 0 : y > sh - 1.001 ? sh - 1.001 : y;
@@ -231,6 +243,34 @@ function scanWarp(canvas, corners, release = false) {
         }
     }
     return out;
+}
+// Нахил рядків тексту на фото, у градусах (додатний — рядки йдуть униз праворуч), або 0, якщо впевненості немає.
+// Темні точки зменшеної копії проєктуються на вертикаль під різними кутами: під кутом рядків вони збираються у вузькі
+// смуги (сума квадратів гістограми найбільша). Спершу крок 0.5° у межах ±SCAN_SKEW_MAX, потім 0.1° біля найкращого.
+// Фото збоку (текст вертикальний), сторінка без тексту чи з малюнком на пів аркуша не дають явного виграшу — тоді 0.
+const SCAN_SKEW_MAX = 12;
+function scanEstimateSkew(canvas) {
+    const k = Math.min(1, 900 / Math.max(canvas.width, canvas.height));
+    const w = Math.max(1, Math.round(canvas.width * k)), h = Math.max(1, Math.round(canvas.height * k));
+    const small = document.createElement('canvas'); small.width = w; small.height = h;
+    const ctx = small.getContext('2d', { willReadFrequently: true }); ctx.drawImage(canvas, 0, 0, w, h);
+    const lum = scanLuma(ctx.getImageData(0, 0, w, h).data, w * h); small.width = small.height = 0;
+    const bg = scanBackground(lum, w, h), xs = [], ys = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (lum[y * w + x] < scanBgAt(bg, x, y) * 0.62) { xs.push(x); ys.push(y); }
+    if (xs.length < 200) return 0;
+    const step = Math.max(1, Math.floor(xs.length / 60000)), span = Math.ceil(h + w * Math.tan(SCAN_SKEW_MAX * Math.PI / 180)) + 2;
+    const hist = new Float64Array(span * 2 + 2);
+    const score = deg => {
+        const t = Math.tan(deg * Math.PI / 180); hist.fill(0);
+        for (let i = 0; i < xs.length; i += step) hist[Math.round(ys[i] - xs[i] * t) + span]++;
+        let s = 0; for (let i = 0; i < hist.length; i++) s += hist[i] * hist[i]; return s;
+    };
+    let best = 0, bestScore = score(0);
+    const flat = bestScore;
+    for (let d = -SCAN_SKEW_MAX; d <= SCAN_SKEW_MAX + 1e-9; d += 0.5) { const sc = score(d); if (sc > bestScore) { bestScore = sc; best = d; } }
+    for (let d = best - 0.4; d <= best + 0.4 + 1e-9; d += 0.1) { const sc = score(d); if (sc > bestScore) { bestScore = sc; best = d; } }
+    best = Math.round(best * 10) / 10;
+    return Math.abs(best) >= 0.3 && Math.abs(best) < SCAN_SKEW_MAX && bestScore > flat * 1.08 ? best : 0;
 }
 const SCAN_TABLE_LO = 0.35, SCAN_TABLE_HI = 0.5;
 // Яскравість «паперу» навколо кожної точки: максимум у клітинках сітки (текст темніший — він не потрапляє), згладжений.
@@ -314,7 +354,7 @@ async function scanRender(page, source = null, release = false) {
     const previewOnly = scanUsesServer();
     const canvas = source || await scanLoad(page.file, scanWorkSide());
     try {
-        const out = scanRotate(scanFilter(scanWarp(canvas, page.corners, release || !source), page.filter), page.rotation);
+        const out = scanRotate(scanFilter(scanWarp(canvas, page.corners, release || !source, page.skew || 0), page.filter), page.rotation);
         page.out = await scanBlob(out, 'image/jpeg', page.filter === 'bw' ? 0.82 : 0.88);
         page.w = out.width; page.h = out.height;
         page.previewOnly = previewOnly;
@@ -1057,6 +1097,21 @@ function buildScanner() {
         editTool('full', 'scanFull', () => { const e = scanState.edit; if (e) { e.corners = SCAN_FULL.map(c => c.slice()); scanDrawEditor(); scanEditPreview(); } }),
         editTool('rotl', 'scanLeft', () => { const e = scanState.edit; if (e) { e.rotation = (e.rotation + 270) % 360; scanEditPreview(); } }, 'scanRotL'),
         editTool('rotr', 'scanRight', () => { const e = scanState.edit; if (e) { e.rotation = (e.rotation + 90) % 360; scanEditPreview(); } }, 'scanRotR'));
+    // «Нахил»: рядки тексту паралельно краям екрана. Сканер ставить його сам (scanEstimateSkew); тут — доточити рукою
+    // або «Авто» ще раз, коли рамку змінено.
+    const skew = scanNode('input', { type: 'range', id: 'scan-skew', min: String(-SCAN_SKEW_MAX), max: String(SCAN_SKEW_MAX), step: '0.1', 'data-i18n-aria': 'scanSkew', 'aria-label': t('scanSkew') });
+    skew.addEventListener('input', () => { const e = scanState.edit; if (!e) return; e.skew = +skew.value; scanSyncSkew(); scanEditPreview(); });
+    const skewAuto = scanButton('scanSkewAuto', () => {
+        const e = scanState.edit; if (!e) return;
+        const k = 1200 / Math.max(e.source.width, e.source.height), small = document.createElement('canvas');
+        small.width = Math.max(1, Math.round(e.source.width * Math.min(1, k))); small.height = Math.max(1, Math.round(e.source.height * Math.min(1, k)));
+        small.getContext('2d').drawImage(e.source, 0, 0, small.width, small.height);
+        const flat = scanRotate(scanWarp(small, e.corners), 0); small.width = 0;
+        e.skew = scanEstimateSkew(flat); flat.width = 0;
+        scanSyncSkew(); scanEditPreview();
+    }, 'scan-skew-auto'); skewAuto.id = 'scan-skew-auto';
+    const skewRow = scanNode('div', { class: 'scan-skew-row' },
+        scanNode('span', { class: 'scan-skew-label', i18n: 'scanSkew' }), skew, scanNode('output', { id: 'scan-skew-value', class: 'scan-skew-value' }), skewAuto);
     const editFilters = scanNode('div', { class: 'scan-efilters', role: 'radiogroup' });
     for (const value of SCAN_FILTER_ORDER) {
         const key = SCAN_FILTERS.find(f => f[0] === value)[1];
@@ -1067,7 +1122,7 @@ function buildScanner() {
     const cancel = scanButton('scanCancel', () => scanCloseEditor(false), 'scan-text-btn'); cancel.id = 'scan-edit-cancel';
     const ok = scanButton('scanDone', () => scanCloseEditor(true), 'scan-done-btn'); ok.id = 'scan-edit-done';
     const editView = scanNode('div', { id: 'scan-edit-view', class: 'scan-view scan-edit', hidden: true },
-        scanNode('header', { class: 'scan-edit-top' }, cancel, scanNode('h3', { i18n: 'scanEdit' }), ok), editStage, etools, editFilters);
+        scanNode('header', { class: 'scan-edit-top' }, cancel, scanNode('h3', { i18n: 'scanEdit' }), ok), editStage, etools, skewRow, editFilters);
 
     box.append(listView, editView); modal.append(box); document.body.append(modal);
 
@@ -1271,7 +1326,11 @@ async function scanAddFiles(files, fromCamera, replace = null) {
                 let source;
                 try { source = await scanLoad(files[i], side); loaded = true; } catch (e) { source = null; }
                 if (source) {
-                    try { page.corners = SCAN_FULL.map(c => c.slice()); await scanRender(page, source, true); ok = true; }
+                    try {
+                        page.corners = SCAN_FULL.map(c => c.slice());
+                        try { page.skew = scanEstimateSkew(source); } catch (e) { page.skew = 0; }   // рядки — паралельно краям екрана
+                        await scanRender(page, source, true); ok = true;
+                    }
                     catch (e) { ok = false; }
                     finally { source.width = source.height = 0; }
                 }
@@ -1482,17 +1541,22 @@ async function scanOpenEditor(page) {
     if (scanState.busy) return;
     let source;
     try { source = await scanLoad(page.file, scanWorkSide()); } catch (e) { scanStatus(t('scanBadImage').replace('{name}', page.file.name || '?')); return; }
-    scanState.edit = { page, source, corners: page.corners.map(c => c.slice()), rotation: page.rotation, filter: page.filter, token: 0 };
+    scanState.edit = { page, source, corners: page.corners.map(c => c.slice()), rotation: page.rotation, filter: page.filter, skew: page.skew || 0, token: 0 };
+    scanSyncSkew();
     scanShowView('edit');
     scanSyncFilters(); scanDrawEditor(); scanEditPreview();
     scanEl('scan-edit-done').focus({ preventScroll: true });
+}
+function scanSyncSkew() {
+    const e = scanState.edit, input = scanEl('scan-skew'), out = scanEl('scan-skew-value'); if (!e || !input) return;
+    input.value = String(e.skew); out.textContent = (e.skew > 0 ? '+' : '') + (Math.round(e.skew * 10) / 10).toLocaleString(undefined, { minimumFractionDigits: 1 }) + '°';
 }
 async function scanCloseEditor(apply) {
     const e = scanState.edit; if (!e) return;
     scanState.edit = null;
     scanShowView('list');
     if (apply) {
-        Object.assign(e.page, { corners: e.corners, rotation: e.rotation, filter: e.filter });
+        Object.assign(e.page, { corners: e.corners, rotation: e.rotation, filter: e.filter, skew: e.skew });
         scanState.busy = true; scanStatus(t('scanProcessing').replace('{n}', 1).replace('{total}', 1));
         try { await scanRender(e.page, e.source); } finally { scanState.busy = false; scanStatus(''); }
     }
@@ -1569,7 +1633,7 @@ async function scanEditPreview() {
     const k = 700 / Math.max(e.source.width, e.source.height), small = document.createElement('canvas');
     small.width = Math.max(1, Math.round(e.source.width * Math.min(1, k))); small.height = Math.max(1, Math.round(e.source.height * Math.min(1, k)));
     small.getContext('2d', { willReadFrequently: true }).drawImage(e.source, 0, 0, small.width, small.height);
-    const out = scanRotate(scanFilter(scanWarp(small, e.corners), e.filter), e.rotation);
+    const out = scanRotate(scanFilter(scanWarp(small, e.corners, false, e.skew), e.filter), e.rotation);
     const blob = await scanBlob(out, 'image/jpeg', 0.8); out.width = 0; small.width = 0;
     if (scanState.edit !== e || token !== e.token) return;
     const img = scanEl('scan-preview'); if (img.src) URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(blob);
