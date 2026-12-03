@@ -286,6 +286,31 @@ check('12c A book narration chosen as tracks is not saved as a track («textbook
 
 # ---------------------------------------------------------------- 5. Rotated PDF page (page 2 has /Rotate 90)
 c.js("navigateToPdfPage(2, { instant: true }); 1")
+# Owner 2026-12-03: «другим разом при тапові на піст він просто підсвічується синім, але немає відтворення … іноді потрібно
+# кілька разів тапати, щоб пішло відтворення».
+# Owner 2026-12-03: «другим разом при тапові на піст він просто підсвічується синім, але немає відтворення … іноді потрібно
+# кілька разів тапати, щоб пішло відтворення». Real clicks (a user gesture, as on the phone), not element.click().
+def real_click_piste(track):
+    xy = c.js(f"(b => {{ b.scrollIntoView({{block: 'center'}}); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }})(document.querySelector('.pdf-page-wrapper[data-page=\"1\"] .pdf-audio-marker[data-track=\"{track}\"]'))")
+    c.call('Input.dispatchMouseEvent', type='mousePressed', x=xy[0], y=xy[1], button='left', buttons=1, clickCount=1)
+    c.call('Input.dispatchMouseEvent', type='mouseReleased', x=xy[0], y=xy[1], button='left', buttons=0, clickCount=1)
+c.js("stopBookAudio(); window.__ev = []; for (const t of ['play', 'playing', 'pause', 'ended']) baAudio.addEventListener(t, () => __ev.push(t)); 1")
+real_click_piste(3)
+check('12d a real tap on a piste plays it to its end', "__ev.includes('playing') && __ev.includes('ended') || JSON.stringify([__ev, baAudio.paused, baAudio.currentTime])", timeout=5)
+c.js("__ev.length = 0; 1")
+real_click_piste(3)
+check('12e tapping the same piste again after it played to the end plays it again', "__ev.includes('playing') && __ev.includes('ended') || JSON.stringify([__ev, baAudio.paused, baAudio.currentTime])", timeout=5)
+c.js("stopBookAudio(); __ev.length = 0; 1")
+real_click_piste(3); time.sleep(0.05); real_click_piste(3)
+check('12f a second tap while the piste is still starting does not stop it (the learner heard nothing yet)', "__ev.includes('ended') || JSON.stringify([__ev, baAudio.paused, baAudio.currentTime])", timeout=5)
+c.js("stopBookAudio(); baAudio.loop = true; 1")   # a piste that keeps playing
+real_click_piste(3); time.sleep(0.4)
+c.js("bookAudio.playing.startedAt -= 2000; 1")   # as if it had played for 2 s
+real_click_piste(3); time.sleep(0.2)
+check('12g once the piste is playing, a tap pauses it as before; the next tap resumes it', "baAudio.paused === true", timeout=3)
+real_click_piste(3)
+check('12h ... resumed', "baAudio.paused === false", timeout=3)
+c.js("baAudio.loop = false; stopBookAudio(); 1")
 check('13 Rotated page 2 builds its .pdf-audio-marker for CD1 - piste 3', """(() => {
     const btn = document.querySelector('.pdf-page-wrapper[data-page="2"] .pdf-audio-marker[data-track="3"]');
     if (!btn) return false;
