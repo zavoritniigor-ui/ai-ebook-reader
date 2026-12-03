@@ -401,8 +401,13 @@ async function receiveSharedContent() {
 window.addEventListener('load', () => { setTimeout(receiveSharedContent, 0); }, { once: true });
 
 // Classic files expose callbacks before later files/module PDF.js finish.
-// Enable input only after the entire application has initialized.
-window.addEventListener('load', () => { document.body.inert = false; }, { once: true });
+// Enable input only after the entire application has initialized: DOMContentLoaded comes after every classic script and
+// every module script (PDF.js included). Waiting for window «load» also waited for every image and icon of the page: on a
+// slow or broken network the page stayed inert, its buttons visible but dead (owner 2026-12-02: «відкрив папку з сканами
+// і на протискання не було нічого ні відкрити, ні удалити»). «load» stays as a fallback.
+const enablePageInput = () => { document.body.inert = false; };
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', enablePageInput, { once: true }); else enablePageInput();
+window.addEventListener('load', enablePageInput, { once: true });
 
 // The menu's «Оновити» and «Вийти» (moved from js/main.js, 2026-11-14: the actions live here).
 document.getElementById('btn-update-app').addEventListener('click', () => updateApp());

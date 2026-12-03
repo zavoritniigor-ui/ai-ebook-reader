@@ -304,6 +304,9 @@ function uiSnapshot() {
     return {
         body: document.body.className, size: innerWidth + 'x' + innerHeight, fullscreen: !!document.fullscreenElement,
         format: state.format || null, homeScreen: !!document.getElementById('home-screen'),
+        // Дотики не діють: уся сторінка неактивна (inert до кінця запуску) чи щось лежить поверх посередині екрана.
+        inert: !!document.body.inert, ready: document.readyState, sinceStart: Math.round(performance.now()),
+        center: (el => el ? (el.id ? '#' + el.id : el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/)[0] : '')) : null)(document.elementFromPoint(innerWidth / 2, innerHeight / 2)),
         // Відкриті шари — прямо з розмітки (не через js/pwa-lifecycle.js: той сам користується цим файлом).
         layers: [['scanner', '#scanner.open'], ['library', '#library-modal.open'], ['settings', '#settings-modal[style*="flex"]'], ['quickMenu', '#quick-menu:not([hidden])'],
             ['demo', '#demo-tour:not([hidden])'], ['ink', 'body.ink-mode'], ['region', 'body.region-mode'], ['footer', 'body.footer-open']].filter(([, sel]) => document.querySelector(sel)).map(([n]) => n),
@@ -313,7 +316,7 @@ function uiSnapshot() {
 let uiTraceLast = '';
 function uiTraceRecord(why) {
     let snap; try { snap = uiSnapshot(); } catch (e) { return; }
-    const key = JSON.stringify([snap.body, snap.controls, snap.size, snap.fullscreen]);
+    const key = JSON.stringify([snap.body, snap.controls, snap.size, snap.fullscreen, snap.inert, snap.ready, snap.center]);
     if (key === uiTraceLast) return;
     uiTraceLast = key;
     let trace; try { trace = JSON.parse(localStorage.getItem(UI_TRACE_KEY) || '[]'); } catch (e) { trace = []; }
@@ -325,7 +328,8 @@ function uiTraceReport() { try { return JSON.parse(localStorage.getItem(UI_TRACE
 {
     let timer = 0;
     const later = why => { clearTimeout(timer); timer = setTimeout(() => uiTraceRecord(why), 400); };   // після переходів CSS
-    try { new MutationObserver(() => later('mode')).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    try { new MutationObserver(() => later('mode')).observe(document.body, { attributes: true, attributeFilter: ['class', 'inert'] }); } catch (e) {}
+    document.addEventListener('DOMContentLoaded', () => later('ready'));
     try {
         const watched = UI_WATCH.map(id => document.getElementById(id)).filter(Boolean);
         const mo = new MutationObserver(() => later('panel'));
