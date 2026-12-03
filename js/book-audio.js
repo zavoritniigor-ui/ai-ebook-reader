@@ -1056,9 +1056,28 @@ async function tapBookAudioMark(btn) {
     if (!rec) { openBookAudioDialog(t('baMissing').replace('{label}', baLabel(target.cd, target.track, target.kind, target.entry))); return; }   // the dialog adds the missing files
     playBookTrack(rec, target.name ? label + ' · ' + target.name : label);
 }
+// Within this long of starting, a second tap on the same piste keeps it playing instead of pausing it: on a phone the
+// track takes a moment to start, the learner hears nothing yet and taps again — which used to pause it at 0:00, so it
+// took several taps to hear anything (owner 2026-12-03: «іноді потрібно кілька разів тапати, щоб пішло відтворення»).
+const BA_START_GRACE_MS = 1500;
+function baPlayNow(why) {
+    if (bookAudio.playing) bookAudio.playing.startedAt = performance.now();
+    const p = baAudio.play();
+    if (p && p.catch) p.catch(e => {
+        if (typeof bsNote === 'function') bsNote('mark-play-failed', { why, error: String(e && e.name || e) });
+        if (e && e.name !== 'AbortError') { showToast(t('baError')); syncAudioPlayer(); }
+    });
+    return p;
+}
 async function playBookTrack(rec, label) {
-    // The same track again: the tap pauses / resumes it.
-    if (bookAudio.playing && bookAudio.playing.id === rec.id && baUrl && baAudio.src === baUrl) { baAudio.paused ? baAudio.play().catch(() => {}) : baAudio.pause(); return; }
+    // The same track again: the tap pauses / resumes it (a finished track starts again) — but not in its first moments.
+    if (bookAudio.playing && bookAudio.playing.id === rec.id && baUrl && baAudio.src === baUrl) {
+        const starting = performance.now() - (bookAudio.playing.startedAt || 0) < BA_START_GRACE_MS;
+        if (baAudio.paused) baPlayNow('resume');
+        else if (!starting) baAudio.pause();
+        if (typeof bsNote === 'function') bsNote('mark-again', { paused: baAudio.paused, starting, at: Math.round(baAudio.currentTime * 10) / 10 });
+        return;
+    }
     let blob = null;
     try { blob = await baGetBlob(rec.id); } catch (e) { /* unreadable */ }
     if (!blob) { showToast(t('baError')); return; }
@@ -1067,11 +1086,11 @@ async function playBookTrack(rec, label) {
     if (typeof cancelSpeech === 'function') cancelSpeech(true);
     if (baUrl) URL.revokeObjectURL(baUrl);
     baUrl = URL.createObjectURL(blob.type ? blob : new Blob([blob], { type: rec.type || 'audio/mpeg' }));
-    bookAudio.playing = { id: rec.id, label };
+    bookAudio.playing = { id: rec.id, label, startedAt: performance.now() };
     baAudio.src = baUrl;
     baAudio.playbackRate = bookAudioRate();
     showAudioPlayer(label);
-    try { await baAudio.play(); } catch (e) { if (e && e.name !== 'AbortError') { showToast(t('baError')); syncAudioPlayer(); } }
+    try { await baPlayNow('start'); } catch (e) { /* said by baPlayNow */ }
     syncAudioMarkers();
 }
 function pauseBookAudio() { if (!baAudio.paused) baAudio.pause(); }
