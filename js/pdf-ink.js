@@ -587,12 +587,17 @@ function updateInkTools() {
     document.getElementById('ink-marker').classList.toggle('active', !state.inkErase && !!state.inkMarker);
     const eraser = document.getElementById('ink-erase');
     eraser.classList.toggle('active', !!state.inkErase);
-    eraser.classList.toggle('whole', !!state.inkEraseWhole);
-    eraser.title = t(state.inkEraseWhole ? 'inkEraseWhole' : 'inkErasePart');
+    eraser.title = t('inkErasePart');
+    // Що зараз у роботі — видно й на дотик: aria-pressed у вибраного інструмента.
+    for (const id of ['ink-pen', 'ink-marker', 'ink-erase']) { const b = document.getElementById(id); b.setAttribute('aria-pressed', String(b.classList.contains('active'))); }
     const finger = document.getElementById('ink-finger');
     finger.hidden = !inkPenSeen;
     finger.classList.toggle('active', inkFingerWrites);
     finger.setAttribute('aria-pressed', String(inkFingerWrites));
+    // З підписом, бо сама ☝️ нічого не пояснювала (власник, 2026-12-03: «не розумію, який смисл з кнопки палець»): коли
+    // планшет побачив стилус, пише лише він, а палець гортає сторінку; кнопка вмикає письмо пальцем і назад.
+    finger.querySelector('.ink-finger-label').textContent = t(inkFingerWrites ? 'inkFingerWrites' : 'inkFingerScrolls');
+    finger.title = t('inkFingerHint');
     document.getElementById('ink-prev').hidden = document.getElementById('ink-next').hidden = !inkOnText();
     const colour = state.inkMarker && !state.inkErase ? state.inkMarkerColor : state.inkColor;
     document.querySelectorAll('.ink-color').forEach(b => b.classList.toggle('active', b.dataset.c === colour));
@@ -628,25 +633,16 @@ inkToolTap(document.getElementById('ink-marker'), () => { state.inkErase = false
 // 2026-12-01: «немає перемикання між губкою та олівцем» — the second tap used to change the eraser kind instead).
 // Holding 🧽 switches what it removes: only the part under it, or whole strokes.
 const inkEraseBtn = document.getElementById('ink-erase');
-let inkEraseHold = null;
-function toggleInkEraseWhole() {
-    state.inkEraseWhole = !state.inkEraseWhole;
-    writeStored('reader_ink_erase_whole', state.inkEraseWhole ? '1' : '0');
-    state.inkErase = true; updateInkTools();
-    showToast(t(state.inkEraseWhole ? 'inkEraseWhole' : 'inkErasePart'));
-}
-// Утримання — 0.8 с: повільний дотик (0.55–0.8 с) раніше перемикав вид гумки замість повернення до олівця.
-const INK_ERASE_HOLD_MS = 800;
+// Гумка — як справжня: стирає лише там, де пройшла, на радіус із повзунка (власник, 2026-12-03: «одним дотиком стирає весь
+// безперервний штрих … вона повинна стирати як справжня гумка: десь стерла, десь не стерла, залежно від радіуса»). Режим
+// «увесь штрих», що вмикався утриманням 🧽 (раніше — другим дотиком) і запам'ятовувався, прибрано разом із запам'ятованим
+// вибором; білий ободок, яким він позначався, плутав, що зараз у роботі.
 let inkEraseHintShown = false;
-inkEraseBtn.addEventListener('pointerdown', () => { clearTimeout(inkEraseHold); inkEraseHold = setTimeout(() => { inkEraseHold = 'done'; toggleInkEraseWhole(); }, INK_ERASE_HOLD_MS); });
-inkEraseBtn.addEventListener('pointercancel', () => { if (inkEraseHold !== 'done') { clearTimeout(inkEraseHold); inkEraseHold = null; } });
 inkEraseBtn.addEventListener('contextmenu', e => e.preventDefault());
 inkToolTap(inkEraseBtn, () => {
-    if (inkEraseHold === 'done') { inkEraseHold = null; return; }   // the hold already switched the kind
-    clearTimeout(inkEraseHold); inkEraseHold = null;
     state.inkErase = !state.inkErase;
     // Підказка — лише вперше за сеанс: при кожному перемиканні вона на 3.5 с закривала повзунок розміру гумки.
-    if (state.inkErase && !inkEraseHintShown) { inkEraseHintShown = true; showToast(t(state.inkEraseWhole ? 'inkEraseWhole' : 'inkErasePart')); }
+    if (state.inkErase && !inkEraseHintShown) { inkEraseHintShown = true; showToast(t('inkErasePart')); }
     updateInkTools();
 });
 const inkEraserSize = document.getElementById('ink-eraser-size');
@@ -658,12 +654,12 @@ function updateInkEraserSize() {
     dot.style.width = dot.style.height = d + 'px';
 }
 inkEraserSize.oninput = updateInkEraserSize; updateInkEraserSize();
-state.inkEraseWhole = readStored('reader_ink_erase_whole') === '1';
-document.getElementById('ink-finger').onclick = () => {
+state.inkEraseWhole = false; writeStored('reader_ink_erase_whole', '0');   // «увесь штрих» більше не вибирається (див. вище)
+inkToolTap(document.getElementById('ink-finger'), () => {
     inkFingerWrites = !inkFingerWrites; inkTouchPan = null;
     writeStored('reader_ink_finger', inkFingerWrites ? '1' : '0');
     updateInkTools();
-};
+});
 document.querySelectorAll('.ink-color').forEach(b => {
     inkToolTap(b, () => {
         if (state.inkMarker) { state.inkMarkerColor = b.dataset.c; writeStored('reader_ink_marker_color', b.dataset.c); }

@@ -178,14 +178,19 @@ check("4a' ... and the next tap is the eraser again", "state.inkErase && documen
 hold = lambda el: (c.js(f"document.getElementById('{el}').dispatchEvent(new PointerEvent('pointerdown', {{bubbles: true}})); 1"), time.sleep(1.0),
                    c.js(f"(b => {{ b.dispatchEvent(new PointerEvent('pointerup', {{bubbles: true}})); b.click(); }})(document.getElementById('{el}')); 1"))
 hold('ink-erase')
-check("4 holding 🧽 switches to whole strokes (marked, remembered), the eraser stays on", "state.inkErase && state.inkEraseWhole && document.getElementById('ink-erase').classList.contains('whole') && localStorage.getItem('reader_ink_erase_whole')==='1'")
+check("4 holding 🧽 is just a tap (back to the pen), never a whole-stroke eraser (owner 2026-12-03: it must erase like a real eraser); no white ring",
+      "!state.inkErase && !state.inkEraseWhole && !document.getElementById('ink-erase').classList.contains('whole') && localStorage.getItem('reader_ink_erase_whole')==='0'")
+click('ink-erase')
 r = rect(1)
+before = c.js("inkStrokes(1).length")
 c.call('Input.dispatchMouseEvent', type='mousePressed', x=r['l'] + r['w'] * 0.30, y=r['t'] + r['h'] * 0.30, button='left', buttons=1, clickCount=1)
 c.call('Input.dispatchMouseEvent', type='mouseMoved', x=r['l'] + r['w'] * 0.30, y=r['t'] + r['h'] * 0.30, button='left', buttons=1)
 c.call('Input.dispatchMouseEvent', type='mouseReleased', x=r['l'] + r['w'] * 0.30, y=r['t'] + r['h'] * 0.30, button='left', buttons=0, clickCount=1)
-check("4b a tap of the whole-stroke eraser removes the topmost stroke there entirely (the pen line), not the marker under it", "inkStrokes(1).length===1 && inkStrokes(1)[0].m===1 || JSON.stringify(inkStrokes(1).map(s => s.m||0))")
-hold('ink-erase')
-check("4c holding it again: back to erasing only what is under it", "!state.inkEraseWhole && localStorage.getItem('reader_ink_erase_whole')==='0'")
+check("4b one touch of the eraser on a line removes only the bit under it: the line is cut, the rest of it stays",
+      f"inkStrokes(1).length > {before} || JSON.stringify(inkStrokes(1).map(s => s.p.length))")
+check("4c the selected tool is marked (green, white ring, aria-pressed); the others are not",
+      "(on => on.length === 1 && on[0].id === 'ink-erase' && getComputedStyle(on[0]).boxShadow !== 'none' && on[0].getAttribute('aria-pressed') === 'true' && document.getElementById('ink-pen').getAttribute('aria-pressed') === 'false')([...document.querySelectorAll('#ink-pen, #ink-marker, #ink-erase')].filter(b => b.classList.contains('active')))")
+c.js("localStorage.setItem('reader_ink_erase_whole', '1'); 1")
 
 # ---- 5 stored with the marker flag, back identical after closing the app
 click('ink-pen')
@@ -196,6 +201,7 @@ boot()
 upload()
 check("5 after closing the app and reopening the book: the marker stroke is still a marker, everything identical",
       f"JSON.stringify(state.ink)==={json.dumps(expected)} && state.ink['1'].some(s => s.m===1)", timeout=5)
+check("5b a «whole strokes» eraser remembered from before is dropped at start (the eraser always erases like a real one)", "state.inkEraseWhole === false && localStorage.getItem('reader_ink_erase_whole') === '0'")
 
 # ---- 6 owner 2026-12-03: «перемикання між гумкою та олівцем іноді не спрацьовує і гумка не має регулювання радіусу»
 show_page(1)
