@@ -33,6 +33,7 @@ const I18N_ES = {
     emptyDoc: 'No se encontró texto en el archivo.', imageUnavailable: 'No se pudo cargar la imagen de este documento y no contiene otro texto.',
     pickVerb: 'Primero elige un verbo en el análisis.', btnInk: '✏️ Escribir', done: 'Hecho', clearPageAsk: '¿Borrar todo lo escrito en esta página?',
     inkNeedsBook: 'Abre primero un libro (PDF o de texto).',
+    inkEraserSize: 'Tamaño del borrador',
     inkErasePart: 'Borrador: borra solo lo que está debajo. Mantén 🧽: el trazo entero; otra vez 🧽: vuelve al lápiz.',
     inkEraseWhole: 'Borrador: borra el trazo entero. Mantén 🧽: solo lo que está debajo; otra vez 🧽: vuelve al lápiz.',
     inkPenFound: 'Lápiz detectado: ahora solo escribe el lápiz, el dedo desplaza la página. ☝️ para escribir también con el dedo.',
