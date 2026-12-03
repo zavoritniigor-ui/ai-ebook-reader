@@ -809,7 +809,9 @@
                      background: rgba(33,37,41,0.94); padding: 8px 12px; border-radius: 26px;
                      box-shadow: 0 6px 20px rgba(0,0,0,0.35); }
         body.ink-mode #ink-tools { display: flex; }
-        #ink-tools [hidden] { display: none !important; }   /* the global button rule must not show ☝️ ‹ › on a PDF */
+        #ink-tools [hidden] { display: none !important; }
+        #ink-tools { touch-action: none; }   /* a tap that slides a little is still a tap on the tool (js/pdf-ink.js inkToolTap) */
+        #ink-eraser-dot { display: inline-block; flex: none; box-sizing: border-box; border: 2px solid #fff; border-radius: 50%; background: rgba(255,255,255,.15); }   /* the global button rule must not show ☝️ ‹ › on a PDF */
         .ink-btn { background: rgba(255,255,255,0.14); color: #fff; border: none;
                    width: 40px; height: 40px; border-radius: 50%; font-size: 17px; cursor: pointer;
                    transition: background-color .15s, transform .1s; }
@@ -2665,7 +2667,8 @@
         <button class="ink-btn" id="ink-marker" title="Маркер">🖍️</button>
         <button class="ink-btn" id="ink-erase" title="Гумка">🧽</button>
         <button class="ink-btn" id="ink-finger" title="Писати й пальцем" aria-pressed="false" hidden>☝️</button>
-        <label title="Товщина нового штриха в екранних пікселях">✏ <input id="ink-width" aria-label="Товщина пера" type="range" min="0.5" max="6" step="0.5" value="1.5"><output id="ink-width-value">1.5</output></label>
+        <label id="ink-width-label" title="Товщина нового штриха в екранних пікселях">✏ <input id="ink-width" aria-label="Товщина пера" type="range" min="0.5" max="6" step="0.5" value="1.5"><output id="ink-width-value">1.5</output></label>
+        <label id="ink-eraser-label" data-i18n-title="inkEraserSize" title="Розмір гумки" hidden>🧽 <input id="ink-eraser-size" data-i18n-aria="inkEraserSize" aria-label="Розмір гумки" type="range" min="4" max="40" step="2" value="10"><span id="ink-eraser-dot" aria-hidden="true"></span></label>
         <span class="ink-colors">
             <button class="ink-color" data-c="#1a56db" style="background:#1a56db"></button>
             <button class="ink-color" data-c="#d1242f" style="background:#d1242f"></button>
@@ -2788,7 +2791,7 @@
     <script src="js/core-languages.js?v=ee26f24ad521"></script>
     <script src="js/core-state.js?v=61e7c85cf78a"></script>
     <script src="js/core-voices.js?v=858460eaa8fb"></script>
-    <script src="js/core-i18n.js?v=e8ddbf6b8e47"></script>
+    <script src="js/core-i18n.js?v=cda84d79c562"></script>
     <script src="js/core-text.js?v=17197c408d62"></script>
     <script src="js/reader-workspace.js?v=33bf4da760d5"></script>
     <script src="js/lang-detect.js?v=1b92f7bf3d2e"></script>
@@ -2833,7 +2836,7 @@
     <script src="js/offline-dict.js?v=3988dc67d6ed"></script>
     <script src="js/device-llm-catalog.js?v=c63f891a1ce2"></script>
     <script src="js/device-llm.js?v=326f0c80fa13"></script>
-    <script src="js/pdf-ink.js?v=53cbab3fbc72"></script>
+    <script src="js/pdf-ink.js?v=47d61b86bc23"></script>
     <script src="js/text-ink.js?v=33e254f9c673"></script>
     <script src="js/pdf-crop.js?v=d92355ccc286"></script>
     <script src="js/pdf-qr.js?v=823bcde68481"></script>
@@ -2860,7 +2863,7 @@
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=e0126685cec3"></script>
     <script src="js/pwa-lifecycle.js?v=012100b47f5c"></script>
-    <script src="js/i18n-ar.js?v=5033326d365c"></script>
-    <script src="js/i18n-es.js?v=882ab3617126"></script>
+    <script src="js/i18n-ar.js?v=4bbd378b0db6"></script>
+    <script src="js/i18n-es.js?v=001c0150677e"></script>
 </body>
 </html>

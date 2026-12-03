@@ -491,7 +491,8 @@ function inkPushHistory(pageNum, op) {
 // filled in with points (a stroke drawn fast has points far apart), then the points under the circle are dropped and
 // what is left falls apart into separate strokes of the same colour, width and pressure. A gesture is one Undo step
 // ('replace': the page's strokes before and after). The whole-stroke eraser (inkEraseAt) is the second eraser mode.
-const INK_ERASER_PX = 10;
+// Розмір гумки — повзунок 🧽 на панелі (власник, 2026-12-03: «гумка не має регулювання радіусу стирання»), пам'ятається.
+let INK_ERASER_PX = readStoredNumber('reader_ink_eraser_px', 10, 4, 40);
 let inkEraseBefore = null, inkEraseChanged = false, inkEraseLast = null;
 // The eraser works along its whole path: a fast rub reports points far apart and would jump over a line between them.
 function inkEraseAlong(pt, cv, pageNum) {
@@ -550,7 +551,7 @@ function inkEraseHit(pt, cv, pageNum) {
 // Гумка стирає штрих цілком — перевіряє відстань як до точок, так і до сегментів лінії
 function inkEraseAt(pt, cv, pageNum) {
     const list = inkStrokes(pageNum);
-    const R = 0.02;
+    const R = INK_ERASER_PX / ((inkStrokeRect || cv.getBoundingClientRect()).width || 500);   // розмір гумки, у частках ширини сторінки
     for (let i = list.length - 1; i >= 0; i--) {
         const stroke = list[i];
         let erased = false;
@@ -595,14 +596,34 @@ function updateInkTools() {
     document.getElementById('ink-prev').hidden = document.getElementById('ink-next').hidden = !inkOnText();
     const colour = state.inkMarker && !state.inkErase ? state.inkMarkerColor : state.inkColor;
     document.querySelectorAll('.ink-color').forEach(b => b.classList.toggle('active', b.dataset.c === colour));
+    // Повзунок на панелі — товщина пера, а з гумкою — розмір гумки (кружок показує його).
+    document.getElementById('ink-width-label').hidden = !!state.inkErase;
+    document.getElementById('ink-eraser-label').hidden = !state.inkErase;
     document.getElementById('ink-undo').disabled = !getInkHistory(activeInkPage()).length;
     document.getElementById('ink-redo').disabled = !getInkRedoStack(activeInkPage()).length;
 }
 // Pen and marker each remember their own colour on this device.
 state.inkColor = readStored('reader_ink_color') || state.inkColor;
 state.inkMarkerColor = readStored('reader_ink_marker_color') || state.inkMarkerColor;
-document.getElementById('ink-pen').onclick = () => { state.inkErase = false; state.inkMarker = false; updateInkTools(); };
-document.getElementById('ink-marker').onclick = () => { state.inkErase = false; state.inkMarker = true; updateInkTools(); };
+// Дотик до кнопки панелі діє, коли палець піднявся на ній, навіть якщо трохи ковзнув: Chrome сприймав ковзання як
+// прокрутку й губив click — «перемикання між гумкою та олівцем іноді не спрацьовує» (власник, 2026-12-03; відтворено:
+// палець зсунувся на 25 px — нічого). Панель має touch-action: none, тож дотик не стає прокруткою; click лишається для
+// клавіатури, а після дотику не повторює дію.
+function inkToolTap(el, fn) {
+    let down = null, justTapped = false;
+    let timer = 0;
+    el.addEventListener('pointerdown', e => { down = e.pointerId; justTapped = false; clearTimeout(timer); });
+    el.addEventListener('pointerup', e => {
+        if (down !== e.pointerId) return;
+        // click, що йде слідом за цим дотиком, не повторює дію; дотик, що ковзнув, click не дає — тоді лише 0.4 с
+        down = null; justTapped = true; clearTimeout(timer); timer = setTimeout(() => { justTapped = false; }, 400);
+        fn(e);
+    });
+    el.addEventListener('pointercancel', () => { down = null; });
+    el.addEventListener('click', e => { if (justTapped) { justTapped = false; return; } fn(e); });
+}
+inkToolTap(document.getElementById('ink-pen'), () => { state.inkErase = false; state.inkMarker = false; updateInkTools(); });
+inkToolTap(document.getElementById('ink-marker'), () => { state.inkErase = false; state.inkMarker = true; updateInkTools(); });
 // 🧽 switches between the eraser and the pen (or marker) it replaced: a second tap goes back to writing (owner
 // 2026-12-01: «немає перемикання між губкою та олівцем» — the second tap used to change the eraser kind instead).
 // Holding 🧽 switches what it removes: only the part under it, or whole strokes.
@@ -614,15 +635,29 @@ function toggleInkEraseWhole() {
     state.inkErase = true; updateInkTools();
     showToast(t(state.inkEraseWhole ? 'inkEraseWhole' : 'inkErasePart'));
 }
-inkEraseBtn.addEventListener('pointerdown', () => { clearTimeout(inkEraseHold); inkEraseHold = setTimeout(() => { inkEraseHold = 'done'; toggleInkEraseWhole(); }, 550); });
-for (const type of ['pointerup', 'pointerleave', 'pointercancel']) inkEraseBtn.addEventListener(type, () => { if (inkEraseHold !== 'done') { clearTimeout(inkEraseHold); inkEraseHold = null; } });
+// Утримання — 0.8 с: повільний дотик (0.55–0.8 с) раніше перемикав вид гумки замість повернення до олівця.
+const INK_ERASE_HOLD_MS = 800;
+let inkEraseHintShown = false;
+inkEraseBtn.addEventListener('pointerdown', () => { clearTimeout(inkEraseHold); inkEraseHold = setTimeout(() => { inkEraseHold = 'done'; toggleInkEraseWhole(); }, INK_ERASE_HOLD_MS); });
+inkEraseBtn.addEventListener('pointercancel', () => { if (inkEraseHold !== 'done') { clearTimeout(inkEraseHold); inkEraseHold = null; } });
 inkEraseBtn.addEventListener('contextmenu', e => e.preventDefault());
-inkEraseBtn.onclick = () => {
+inkToolTap(inkEraseBtn, () => {
     if (inkEraseHold === 'done') { inkEraseHold = null; return; }   // the hold already switched the kind
+    clearTimeout(inkEraseHold); inkEraseHold = null;
     state.inkErase = !state.inkErase;
-    if (state.inkErase) showToast(t(state.inkEraseWhole ? 'inkEraseWhole' : 'inkErasePart'));
+    // Підказка — лише вперше за сеанс: при кожному перемиканні вона на 3.5 с закривала повзунок розміру гумки.
+    if (state.inkErase && !inkEraseHintShown) { inkEraseHintShown = true; showToast(t(state.inkEraseWhole ? 'inkEraseWhole' : 'inkErasePart')); }
     updateInkTools();
-};
+});
+const inkEraserSize = document.getElementById('ink-eraser-size');
+inkEraserSize.value = String(INK_ERASER_PX);
+function updateInkEraserSize() {
+    INK_ERASER_PX = Math.max(4, Math.min(40, Number(inkEraserSize.value) || 10));
+    writeStored('reader_ink_eraser_px', String(INK_ERASER_PX));
+    const dot = document.getElementById('ink-eraser-dot'), d = Math.min(36, INK_ERASER_PX * 2);   // кружок розміром із гумку
+    dot.style.width = dot.style.height = d + 'px';
+}
+inkEraserSize.oninput = updateInkEraserSize; updateInkEraserSize();
 state.inkEraseWhole = readStored('reader_ink_erase_whole') === '1';
 document.getElementById('ink-finger').onclick = () => {
     inkFingerWrites = !inkFingerWrites; inkTouchPan = null;
@@ -630,13 +665,13 @@ document.getElementById('ink-finger').onclick = () => {
     updateInkTools();
 };
 document.querySelectorAll('.ink-color').forEach(b => {
-    b.onclick = () => {
+    inkToolTap(b, () => {
         if (state.inkMarker) { state.inkMarkerColor = b.dataset.c; writeStored('reader_ink_marker_color', b.dataset.c); }
         else { state.inkColor = b.dataset.c; writeStored('reader_ink_color', b.dataset.c); }
         state.inkErase = false; updateInkTools();
-    };
+    });
 });
-document.getElementById('ink-undo').onclick = () => {
+inkToolTap(document.getElementById('ink-undo'), () => {
     const pageNum = activeInkPage();
     const hist = getInkHistory(pageNum);
     if (hist.length === 0) return;
@@ -666,9 +701,9 @@ document.getElementById('ink-undo').onclick = () => {
     if (redo.length > 50) redo.shift();
 
     redrawInk(activeInkCanvas(), pageNum); saveInk(pageNum); updateInkTools();
-};
+});
 // Redo (↷): the step Undo took back, done again; a new stroke or erase empties it.
-document.getElementById('ink-redo').onclick = () => {
+inkToolTap(document.getElementById('ink-redo'), () => {
     const pageNum = activeInkPage();
     const redo = getInkRedoStack(pageNum);
     if (!redo.length) return;
@@ -691,7 +726,7 @@ document.getElementById('ink-redo').onclick = () => {
         inkPushHistory(pageNum, { type: 'replace', before: op.before, after: op.after, owner: inkOwner });
     }
     redrawInk(activeInkCanvas(), pageNum); saveInk(pageNum); updateInkTools();
-};
+});
 document.getElementById('ink-clear').onclick = () => {
     if (!confirm(t('clearPageAsk'))) return;
     const pageNum = activeInkPage();
