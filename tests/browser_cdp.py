@@ -22,6 +22,12 @@ class CDP:
                 # The welcome video (js/welcome.js) covers the screen for 4.5 s: a suite's first tap would land on it.
                 # tests/welcome_browser.py removes this script to check the video itself.
                 self.no_welcome = self.call('Page.addScriptToEvaluateOnNewDocument', source='window.__readerNoWelcome = true')['identifier']
+                # The app's defaults changed on 2026-12-03 (study mode, full screen and the local voice start on). The suites
+                # were written for the old ones, so a fresh profile gets them as stored choices; a suite that checks the real
+                # defaults (tests/menu_variant_c_browser.py) removes this script by its identifier.
+                self.old_defaults = self.call('Page.addScriptToEvaluateOnNewDocument', source=(
+                    "try { for (const [k, v] of [['reader_defaults_v2', '1'], ['reader_translate_mode', '0'], ['reader_fullscreen', '0'], ['reader_local_speech', '0']])"
+                    " if (localStorage.getItem(k) === null) localStorage.setItem(k, v); } catch (e) {}"))['identifier']
                 self._forget_stored_translations()
                 return
             except (ConnectionError, OSError) as e:

@@ -56,8 +56,110 @@ document.getElementById('menu-backdrop').addEventListener('click', closeFullMenu
 document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || !isFullMenuOpen() || e.defaultPrevented) return;
     if (document.querySelector('#settings-modal[style*="flex"], #library-modal.open, #book-audio-dialog[open]')) return;   // Escape closes the dialog on top first
+    if (!document.getElementById('menu-settings').hidden) { showMenuView('main'); return; }   // the sub-page steps back first
     closeFullMenu();
 });
+
+// ---------- Menu, variant C (owner, 2026-12-03) ----------
+// Two views in the same drawer: the main one (tiles, the book being read, a short list) and «Налаштування» (a sub-page).
+// Every opening of the menu starts on the main view; «‹ Меню» and Escape step back from the sub-page.
+I18N.mNowReading = { uk: 'Зараз читаєте', en: 'Now reading', fr: 'En cours de lecture', ru: 'Сейчас читаете', zh: '正在阅读', ko: '지금 읽는 책', hi: 'अभी पढ़ रहे हैं', ga: 'Á léamh anois' };
+I18N.mSecApp = { uk: 'Застосунок', en: 'App', fr: 'Application', ru: 'Приложение', zh: '应用', ko: '앱', hi: 'ऐप', ga: 'Aip' };
+I18N.mSettingsDesc = { uk: 'Мова, голос, AI, оновлення', en: 'Language, voice, AI, updates', fr: 'Langue, voix, IA, mises à jour', ru: 'Язык, голос, AI, обновления', zh: '语言、语音、AI、更新', ko: '언어, 음성, AI, 업데이트', hi: 'भाषा, आवाज़, AI, अपडेट', ga: 'Teanga, guth, AI, nuashonruithe' };
+I18N.mBackMenu = { uk: 'Меню', en: 'Menu', fr: 'Menu', ru: 'Меню', zh: '菜单', ko: '메뉴', hi: 'मेनू', ga: 'Roghchlár' };
+I18N.mSecLang = { uk: 'Мова і переклад', en: 'Language and translation', fr: 'Langue et traduction', ru: 'Язык и перевод', zh: '语言与翻译', ko: '언어 및 번역', hi: 'भाषा और अनुवाद', ga: 'Teanga agus aistriúchán' };
+I18N.mSecVoice = { uk: 'Голос', en: 'Voice', fr: 'Voix', ru: 'Голос', zh: '语音', ko: '음성', hi: 'आवाज़', ga: 'Guth' };
+I18N.mSecText = { uk: 'Текст книги', en: 'Book text', fr: 'Texte du livre', ru: 'Текст книги', zh: '书籍文本', ko: '책 텍스트', hi: 'पुस्तक का पाठ', ga: 'Téacs an leabhair' };
+I18N.mViewTitle = { uk: 'Вигляд сторінки', en: 'Page look', fr: 'Apparence de la page', ru: 'Вид страницы', zh: '页面外观', ko: '페이지 보기', hi: 'पृष्ठ का रूप', ga: 'Cuma an leathanaigh' };
+I18N.mView = { uk: 'Вигляд', en: 'Look', fr: 'Apparence', ru: 'Вид', zh: '外观', ko: '보기', hi: 'रूप', ga: 'Cuma' };
+I18N.mDone = { uk: 'Готово', en: 'Done', fr: 'OK', ru: 'Готово', zh: '完成', ko: '완료', hi: 'हो गया', ga: 'Déanta' };
+I18N.mViewMore = { uk: 'Шрифт, інтервали, поля', en: 'Font, spacing, margins', fr: 'Police, interligne, marges', ru: 'Шрифт, интервалы, поля', zh: '字体、行距、边距', ko: '글꼴, 간격, 여백', hi: 'फ़ॉन्ट, अंतराल, हाशिये', ga: 'Cló, spásáil, imill' };
+I18N.mViewMorePdf = { uk: 'Контраст і масштаб PDF', en: 'PDF contrast and fit', fr: 'Contraste et zoom du PDF', ru: 'Контраст и масштаб PDF', zh: 'PDF 对比度与缩放', ko: 'PDF 대비 및 맞춤', hi: 'PDF कंट्रास्ट और फ़िट', ga: 'Codarsnacht agus méid PDF' };
+
+const menuViews = { main: document.getElementById('menu-main'), settings: document.getElementById('menu-settings') };
+function showMenuView(name) {
+    const settings = name === 'settings';
+    menuWasOpen = isFullMenuOpen();   // called right after openFullMenu(): the opening observer must not reset this view
+    syncMenuCurrentBook();
+    menuViews.main.hidden = settings;
+    menuViews.settings.hidden = !settings;
+    document.getElementById('app-header').scrollTop = 0;
+    if (settings) {
+        document.getElementById('menu-settings-title').focus({ preventScroll: true, focusVisible: false });
+        if (typeof refreshLocalSpeechStatus === 'function') refreshLocalSpeechStatus();
+    } else document.getElementById('btn-menu-settings').focus({ preventScroll: true, focusVisible: false });
+}
+document.getElementById('btn-menu-settings').addEventListener('click', () => showMenuView('settings'));
+document.getElementById('menu-settings-back').addEventListener('click', () => showMenuView('main'));
+
+// «Зараз читаєте»: the open book's title and where the reader is; a tap returns to the page.
+function syncMenuCurrentBook() {
+    const card = document.getElementById('menu-current-book');
+    const title = (document.getElementById('book-title-bar')?.textContent || '').trim();
+    card.hidden = !state.format || !title;
+    if (card.hidden) return;
+    document.getElementById('menu-current-title').textContent = title;
+    document.getElementById('menu-current-progress').textContent = (els.progress.textContent || '').trim();
+    const total = Number(state.totalPages) || 0, index = Number(state.currentIndex) || 0;
+    // PDF: page N of total. Text: the chapter plus the share of it already read (pages inside a chapter).
+    const inChapter = Number(state.totalPagesInChapter) > 0 ? (Number(state.pageInChapter) + 1) / Number(state.totalPagesInChapter) : 1;
+    const done = total ? (state.format === 'pdf' ? index : index + inChapter) / total : 0;
+    document.getElementById('menu-current-bar').style.width = Math.max(0, Math.min(100, Math.round(done * 100))) + '%';
+}
+document.getElementById('menu-current-book').addEventListener('click', closeFullMenu);
+// Opening the menu starts on the main view, unless openMenuAt() asked for the sub-page (the «Aa» sheet's «more» row).
+let menuWasOpen = isFullMenuOpen(), menuOpenAt = null;
+function applyMenuOpenView() {
+    const at = menuOpenAt; menuOpenAt = null;
+    menuViews.main.hidden = !!at; menuViews.settings.hidden = !at;
+    syncMenuCurrentBook();
+    if (at) { document.getElementById('menu-settings-title').focus({ preventScroll: true, focusVisible: false }); document.getElementById(at)?.scrollIntoView({ block: 'start' }); }
+}
+function openMenuAt(sectionId) {
+    menuOpenAt = sectionId;
+    if (isFullMenuOpen()) applyMenuOpenView(); else openFullMenu();
+}
+new MutationObserver(() => {
+    const open = isFullMenuOpen();
+    if (open && !menuWasOpen) applyMenuOpenView();
+    menuWasOpen = open;
+}).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+new MutationObserver(() => { if (isFullMenuOpen()) syncMenuCurrentBook(); })
+    .observe(els.progress, { childList: true, characterData: true, subtree: true });
+
+// ---------- «Aa»: the page's look in a short sheet at the bottom ----------
+// Text size, theme and full screen sit next to the page, which stays visible above the sheet, so a change shows at once
+// (as in Kindle / Apple Books). Opened from the ✦ wheel («Вигляд»); Готово, Escape or a tap beside it close it.
+const viewSheet = document.getElementById('view-sheet');
+function syncViewSheetThemes() {
+    const theme = document.body.getAttribute('data-theme') || 'light';
+    viewSheet.querySelectorAll('[data-theme-pick]').forEach(b => b.classList.toggle('on', b.dataset.themePick === theme));
+}
+function openViewSheet() {
+    closeFullMenu();
+    syncViewSheetThemes();
+    viewSheet.hidden = false;
+    document.getElementById('view-sheet-done').focus({ preventScroll: true, focusVisible: false });
+}
+function closeViewSheet() { viewSheet.hidden = true; }
+document.getElementById('view-sheet-done').addEventListener('click', closeViewSheet);
+viewSheet.querySelectorAll('[data-theme-pick]').forEach(b => b.addEventListener('click', () => {
+    const select = document.getElementById('theme-select');
+    select.value = b.dataset.themePick;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    syncViewSheetThemes();
+}));
+document.getElementById('view-sheet-more').addEventListener('click', () => {
+    closeViewSheet();
+    openMenuAt('menu-text-settings');
+});
+document.addEventListener('pointerdown', e => {
+    if (!viewSheet.hidden && !viewSheet.contains(e.target) && !e.target.closest?.('#quick-menu, #qm-launcher')) closeViewSheet();
+}, true);
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !viewSheet.hidden) { e.preventDefault(); closeViewSheet(); }
+}, true);
+new MutationObserver(syncViewSheetThemes).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
 const MENU_CLOSING_ACTIONS = ['toggle-toc-desktop', 'btn-book-audio', 'btn-rules', 'btn-ink', 'btn-region', 'btn-print-page', 'btn-tts'];
 document.getElementById('header-controls').addEventListener('click', e => {
     const row = e.target.closest('button');
@@ -106,7 +208,7 @@ const quickMenu = (() => {
         ['read', 'btn-tts', '🔊'],
         ['wheelStudy', 'btn-translate-mode', '🎓'],
         ['wheelStats', 'reading-stats-button', '📈'],
-        ['tTheme', 'theme-select', '🎨'],
+        ['mView', 'view-sheet', '🎨'],   // the «Aa» sheet: text size, theme, full screen (2026-12-03)
         ['tToc', 'toggle-toc-desktop', '📑'],
         ['printPage', 'btn-print', '🖨️'],
         ['wheelInk', 'btn-ink', '✏️'],
@@ -188,9 +290,10 @@ const quickMenu = (() => {
             if (id === 'btn-print') { printCurrentReaderPage(); quickWheelContext = null; return; }
             if (id === 'btn-library') { openLibrary(); quickWheelContext = null; return; }
             if (id === 'wheelFull') { toggleFullMenu(); quickWheelContext = null; return; }
+            if (id === 'view-sheet') { openViewSheet(); quickWheelContext = null; return; }
             const target = document.getElementById(id);
-            if (id === 'theme-select' || id === 'reading-stats-button') { openFullMenu(); target.focus(); }
-            if (id !== 'theme-select' && target) target.click();
+            if (id === 'reading-stats-button') { openFullMenu(); target.focus(); }
+            if (target) target.click();
             quickWheelContext = null;
         });
         return b;

@@ -63,8 +63,8 @@ check('0b ... Free library opens from there', "(() => { document.getElementById(
 
 # ---------------------------------------------------------------- phone
 load(390, 844, book=BOOK)
-check('1 five titled sections in order: Book, Reading, Learning, Tools, Settings',
-      "JSON.stringify([...document.querySelectorAll('.menu-section-title')].map(h => h.textContent)) === JSON.stringify(['Книга','Читання','Навчання','Інструменти','Налаштування']) || JSON.stringify([...document.querySelectorAll('.menu-section-title')].map(h => h.textContent))")
+check('1 variant C (2026-12-03): the main view has two short sections, Book and App; the settings sub-page has four',
+      "JSON.stringify([...document.querySelectorAll('#menu-main .menu-section-title')].map(h => h.textContent).concat(['|'], [...document.querySelectorAll('#menu-settings .menu-section-title')].map(h => h.textContent))) === JSON.stringify(['Книга','Застосунок','|','Мова і переклад','Голос','Текст книги','Застосунок']) || JSON.stringify([...document.querySelectorAll('.menu-section-title')].map(h => h.textContent))")
 check('2 every visible row has a title and a one-line description (only «Exit» has no description)',
       ROWS + ".every(r => { const t = r.querySelector('.mr-title'), d = r.querySelector('.mr-desc'); return t && t.textContent.trim().length >= 3 && (d && d.textContent.trim().length >= 8 || r.id === 'btn-exit-app'); }) || " + ROWS + ".filter(r => !r.querySelector('.mr-desc')).map(r => r.id).join()")
 check('3 no emoji in section and row titles (consistent line icons instead)',
@@ -83,7 +83,8 @@ check('6 the read-aloud row is titled «Read aloud» (no emoji, no ON/OFF)', "el
 check('7 the voice list is gone; the best voice of each language is picked by itself (neural over basic)',
       "!document.getElementById('voice-select') && !document.querySelector('label[for=\"voice-select\"]') && state.selectedVoiceURIByLang.fr === 'fr-neural' && state.selectedVoiceURIByLang.uk === 'uk-1'")
 check('7b voices saved by the old list are forgotten (they could no longer be changed)', "localStorage.getItem('reader_voices') === null && localStorage.getItem('reader_voices_manual') === null")
-for sel in ('theme-select', 'target-lang', 'ui-lang'):
+c.js("showMenuView('settings'); 1")
+for sel in ('target-lang', 'ui-lang'):
     check(f'8 the «{sel}» row: a tap anywhere on it lands on the list, which shows the current value',
           f"""(() => {{ const s = document.getElementById('{sel}'), row = s.closest('.menu-row'); s.scrollIntoView({{block: 'center'}}); const r = row.getBoundingClientRect(), t = row.querySelector('.mr-title').getBoundingClientRect();
              const hit = document.elementFromPoint(t.left + 4, t.top + t.height / 2); const sr = s.getBoundingClientRect();
@@ -91,8 +92,9 @@ for sel in ('theme-select', 'target-lang', 'ui-lang'):
 check('9 the PDF page-fit row only exists for PDFs, with localized choices',
       """(() => { const row = document.getElementById('pdf-fit').closest('.menu-row'); const text = row.offsetParent === null; document.body.classList.add('pdf-mode'); const pdf = row.offsetParent !== null;
          document.body.classList.remove('pdf-mode'); return text && pdf && [...document.getElementById('pdf-fit').options].map(o => o.textContent).join('|') === [t('mFitWidth'), t('mFitPage'), t('mFitFree')].join('|'); })()""")
-check('10 phone: the menu covers the whole width, scrolls inside itself, and the book does not move',
+check('10 phone: the menu covers the whole width, scrolls inside itself when taller (the settings page is), and the book does not move',
       "(() => { const h = document.getElementById('app-header').getBoundingClientRect(); return h.left === 0 && Math.abs(h.width - innerWidth) < 1 && h.height <= innerHeight + 1 && document.getElementById('app-header').scrollHeight > h.height && document.querySelector('.workspace').getBoundingClientRect().top === 0 || JSON.stringify(h); })()")
+c.js("showMenuView('main'); 1")
 check('11 nothing overflows horizontally', "document.documentElement.scrollWidth <= innerWidth + 1 && " + ROWS + ".every(r => { const b = r.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth + 1; })")
 check('12 the reading-comprehension row opens its details right under it, inside the menu',
       """(() => { const b = document.getElementById('reading-stats-button'); if (b.disabled) return 'disabled'; b.click(); const p = document.getElementById('reading-stats-popover');
