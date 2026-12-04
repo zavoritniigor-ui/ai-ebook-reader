@@ -48,7 +48,8 @@ def check(name, expression, timeout=0):
 
 c.call('Page.navigate', url=URL)
 c.wait("document.readyState==='complete' && !document.body.inert && typeof aiProviderForTask==='function'", timeout=30)
-c.js("localStorage.clear(); showUpdateBanner=()=>{}; document.getElementById('sw-update-banner')?.remove(); 1")
+# Full screen (on by default since 2026-12-03) would spend the first tap's user activation, which check 12 measures.
+c.js("localStorage.clear(); localStorage.setItem('reader_fullscreen', '0'); showUpdateBanner=()=>{}; document.getElementById('sw-update-banner')?.remove(); 1")
 
 # ---- 1. routing matrix ----
 def route(task, active='gemini', routing='auto', keys=('openai', 'groq', 'gemini')):
