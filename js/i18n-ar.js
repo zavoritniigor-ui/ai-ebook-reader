@@ -912,6 +912,20 @@ const I18N_AR = {
     "shareReceiveFailed": "تعذر استلام ما شاركته.",
     "mFullscreen": "ملء الشاشة",
     "mFullscreenDesc": "من دون شريط الحالة أو أزرار النظام؛ اسحب من الحافة لإظهارها",
+    "mNowReading": "تقرأ الآن",
+    "mSecApp": "التطبيق",
+    "mSettingsDesc": "اللغة، الصوت، الذكاء الاصطناعي، التحديثات",
+    "mBackMenu": "القائمة",
+    "mSecLang": "اللغة والترجمة",
+    "mSecVoice": "الصوت",
+    "mSecText": "نص الكتاب",
+    "mViewTitle": "مظهر الصفحة",
+    "mView": "المظهر",
+    "mDone": "تم",
+    "mViewMore": "الخط، التباعد، الهوامش",
+    "mViewMorePdf": "تباين PDF وحجمه",
+    "mLocalOk": "الخادم يستجيب",
+    "mLocalOff": "الخادم لا يستجيب: يتحدث صوت المتصفح",
 };
 for (const [key, value] of Object.entries(I18N_AR)) if (I18N[key]) I18N[key].ar = value;
 // The menu was painted in main.js (before this file): with Arabic chosen it is painted again.

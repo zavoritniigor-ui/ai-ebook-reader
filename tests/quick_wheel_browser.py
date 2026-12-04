@@ -146,10 +146,10 @@ for action in ['file-upload','btn-tts','btn-translate-mode','reading-stats-butto
     check('visible tap invokes '+action, f"__hits['{action}']===1")
     # Statistics/Contents open the main menu or the sidebar over the page (the menu is a drawer since 2026-10-18): back to the page.
     c.js("closeFullMenu(); els.sidebar.classList.add('collapsed'); 1"); time.sleep(0.35)
-# Theme focuses the actual selector.
-open_wheel(); seek('theme-select'); tap('.qm-item[data-action="theme-select"]'); closed()
-check('Theme focuses existing selector', "document.activeElement.id==='theme-select'")
-c.js("closeFullMenu(); 1"); time.sleep(0.35)   # the selector is in the main menu (a drawer): back to the page
+# «Вигляд» (variant C, 2026-12-03) opens the «Aa» sheet with the theme, text size and full screen.
+open_wheel(); seek('view-sheet'); tap('.qm-item[data-action="view-sheet"]'); closed()
+check('Look opens the «Aa» sheet with the theme cards', "!document.getElementById('view-sheet').hidden && document.querySelectorAll('#view-sheet [data-theme-pick]').length === 3")
+c.js("closeViewSheet(); closeFullMenu(); 1"); time.sleep(0.35)
 
 # Print remains a real system-print call (intercept the browser API, not the handler).
 c.js("printCurrentReaderPage=__realPrint; window.__systemPrint=0; window.__append=document.body.append; document.body.append=function(...nodes){__append.apply(this,nodes);for(const n of nodes)if(n.tagName==='IFRAME')n.contentWindow.print=()=>__systemPrint++}; els.pages.textContent='Printable reader page';")

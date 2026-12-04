@@ -415,7 +415,7 @@ document.getElementById('btn-exit-app').addEventListener('click', () => exitApp(
 
 // ---------- Full screen on phones and tablets (owner, 2026-11-15: «відкривався на весь екран … при цьому легко переходив
 // в режим з доступними системними кнопками») ----------
-// The menu switch «На весь екран» is the reader's wish, remembered; on a touch device it is on by default. A browser
+// The switch «На весь екран» (the «Aa» sheet) is the reader's wish, remembered; on by default on every device (2026-12-03). A browser
 // enters full screen only from a gesture, so a wished-for full screen starts at the first tap (and again at the first tap
 // after the system took it away — the Back gesture, a file picker). The system bars stay one swipe away: Android shows
 // them over the page for a moment on a swipe from the edge. The switch off keeps them for good. iPhone Safari cannot
@@ -427,7 +427,7 @@ const fullscreenSupported = !!(fullscreenRoot.requestFullscreen || fullscreenRoo
 function fullscreenActive() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
 function fullscreenWanted() {
     const stored = readStored(FULLSCREEN_KEY);
-    return stored === null ? matchMedia('(pointer: coarse)').matches : stored === '1';
+    return stored !== '0';   // on unless switched off, on every device (owner, 2026-12-03)
 }
 function enterFullscreen() {
     const request = fullscreenRoot.requestFullscreen || fullscreenRoot.webkitRequestFullscreen;

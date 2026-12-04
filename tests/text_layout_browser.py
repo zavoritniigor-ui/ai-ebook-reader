@@ -112,8 +112,8 @@ check('1 a fresh profile keeps exactly the old hardcoded look: Georgia, 1.7, 56p
       "__tl.font().includes('Georgia') && __tl.ratio() === 1.7 && __tl.pad() === 56 && __tl.align() === 'justify' && __tl.hyphens() === 'auto'")
 check('1b ... and nothing is stored until the reader chooses something',
       "%s.every(k => localStorage.getItem(k) === null)" % list(KEYS))
-check('1c the five rows are in the Reading section, each with its own control',
-      "['text-font','text-line','text-margin','text-align'].every(id => !!document.getElementById(id).closest('#app-header')) && document.getElementById('btn-hyphens').closest('.menu-section').querySelector('.menu-section-title').textContent === t('mSecReading')")
+check('1c the five rows are in the «Текст книги» section of the settings sub-page, each with its own control',
+      "['text-font','text-line','text-margin','text-align'].every(id => !!document.getElementById(id).closest('#menu-settings')) && document.getElementById('btn-hyphens').closest('.menu-section').querySelector('.menu-section-title').textContent === t('mSecText')")
 
 open_file(TXT.encode(), 'layout.txt', 'text/plain', "state.format === 'txt'")
 pages = c.js('state.totalPagesInChapter')
@@ -174,7 +174,7 @@ check('10b ... and a refused value is not silently kept as applied in the menu',
 # The settings here are the ones a PDF must ignore: a sans typeface, justified text and hyphens on.
 load({'reader_text_font': 'sans', 'reader_line_height': 'loose', 'reader_margin': 'narrow', 'reader_align': 'justify', 'reader_hyphens': 'auto'})
 open_file(pdf_bytes(), 'layout.pdf', 'application/pdf', "state.format === 'pdf' && pdfContinuousReady")
-c.js("openFullMenu(); 1"); c.js('new Promise(r => setTimeout(r, 450))')
+c.js("openFullMenu(); showMenuView('settings'); 1"); c.js('new Promise(r => setTimeout(r, 450))')   # the rows live on the settings sub-page
 check('11 for a PDF the five rows are hidden (the page has its own layout), the PDF fit row is shown',
       "['text-font','text-line','text-margin','text-align','btn-hyphens'].every(id => !__tl.row(id)) && __tl.row('pdf-fit')")
 check('11b the chosen typeface never reaches the PDF text layer: it keeps the application\'s own font',

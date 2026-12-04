@@ -6,7 +6,7 @@
 tests/quick_wheel_browser.py checks that a tap reaches the control behind each action (it stops the event there); this suite
 lets the action run on a real open book and checks its RESULT, each on a freshly loaded page:
 open a file → the file picker; read aloud → speech starts; study mode → toggles; page understanding → the menu opens with the
-statistics popover; theme → the menu opens on the theme selector; contents → the sidebar opens; print → the browser's print
+statistics popover; look → the «Aa» sheet (text size, theme, full screen); contents → the sidebar opens; print → the browser's print
 dialog; pen → ink mode with its tools; region → region mode; language level → with a fragment it asks the AI (the Ask panel
 opens), without one it says to select text first; library → the library opens; scanner → the scanner opens; rules → the
 rules panel opens; full menu → the menu opens. Nothing throws.
@@ -64,8 +64,8 @@ CASES = [
     ('btn-tts', "🔊 Read aloud → speech starts", "__spy.speak >= 1 && isSpeakingGlobal === true", ''),
     ('btn-translate-mode', "🎓 Study mode → toggles", "state.translateMode !== __tm0", "window.__tm0 = state.translateMode"),
     ('reading-stats-button', "📈 Page understanding → the menu opens with the statistics", "isFullMenuOpen() && !document.getElementById('reading-stats-popover').hidden && getComputedStyle(document.getElementById('reading-stats-popover')).display !== 'none'", ''),
-    ('theme-select', "🎨 Theme → the menu opens on the theme selector", "isFullMenuOpen() && document.activeElement.id === 'theme-select'", ''),
-    ('toggle-toc-desktop', "📑 Contents → the sidebar opens", "!els.sidebar.classList.contains('collapsed')", "els.sidebar.classList.add('collapsed')"),
+    ('view-sheet', "Aa Look → the sheet with text size, theme and full screen", "!document.getElementById('view-sheet').hidden && !isFullMenuOpen()", ''),
+    ('toggle-toc-desktop', "📑 Contents → the sidebar opens", "!els.sidebar.classList.contains('collapsed')", "closeViewSheet(); els.sidebar.classList.add('collapsed')"),
     ('btn-print', "🖨️ Print → the print dialog", "__spy.print >= 1", ''),
     ('btn-ink', "✏️ Pen → ink mode with its tools", "document.body.classList.contains('ink-mode')", ''),
     ('btn-region', "✂️ Region → region mode", "document.body.classList.contains('region-mode')", ''),
