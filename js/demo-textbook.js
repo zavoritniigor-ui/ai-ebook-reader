@@ -50,7 +50,8 @@ Object.assign(I18N, {
     demoStepSidebarTitle: { uk: 'Бічне меню', en: 'Side menu', fr: 'Menu latéral', ru: 'Боковое меню', es: 'Menú lateral' },
     demoStepSidebarCopy: { uk: 'Бічне меню містить вибір мови книги, зміст і ескізи сторінок для швидкого переходу.', en: 'The side menu holds book language, table of contents and page thumbnails for quick navigation.', fr: 'Le menu latéral contient la langue du livre, le sommaire et les vignettes.', ru: 'Боковое меню содержит язык книги, оглавление и эскизы страниц.', es: 'El menú lateral incluye el idioma del libro, índice y miniaturas.' },
     demoStepScannerTitle: { uk: 'Сканер (дод.)', en: 'Scanner (extra)', fr: 'Scanner (extra)', ru: 'Сканер (доп.)', es: 'Escáner (extra)' },
-    demoStepScannerCopy: { uk: 'Додатково: Сканер приймає звичайні фото й фотодокументи, перемикає фільтри (Документ / Ч/Б / Оригінал), розпізнає текст (OCR) і зберігає чи друкує PDF.', en: 'Extra: Scanner accepts regular photos and document shots, switches filters (Doc / B&W / Original), runs OCR and prints or saves PDF.', fr: 'Extra : le scanner traite photos et documents, change les filtres, lance l’OCR et exporte en PDF.', ru: 'Дополнительно: Сканер принимает обычные фото и фотодокументы, переключает фильтры, распознаёт текст (OCR) и печатает PDF.', es: 'Extra: el escáner procesa fotos y documentos, cambia filtros, aplica OCR e imprime PDF.' },
+    demoStepScannerCopy: { uk: 'Додатково: Сканер (✦ → Сканер) приймає фото сторінок, перемикає вигляд (Документ / Ч/Б / Оригінал), розпізнає текст і зберігає чи друкує PDF. Кнопка «У читалку» вгорі відкриє скан тут же, а «Далі» поверне до підручника.', en: 'Extra: the Scanner (✦ → Scanner) takes page photos, switches the look (Doc / B&W / Original), recognises the text and saves or prints a PDF. The “To reader” button at the top opens the scan right here; “Next” brings the textbook back.', fr: 'Extra : le scanner (✦ → Scanner) prend des photos de pages, change l’apparence, reconnaît le texte et enregistre ou imprime un PDF. Le bouton « Dans la liseuse » en haut ouvre le scan ici ; « Suivant » ramène le manuel.', ru: 'Дополнительно: Сканер (✦ → Сканер) принимает фото страниц, переключает вид (Документ / Ч/Б / Оригинал), распознаёт текст и сохраняет или печатает PDF. Кнопка «В читалку» вверху откроет скан здесь же, а «Далее» вернёт учебник.', es: 'Extra: el escáner (✦ → Escáner) toma fotos de páginas, cambia el aspecto, reconoce el texto y guarda o imprime un PDF. El botón «Al lector» de arriba abre el escaneo aquí; «Siguiente» vuelve al libro.' },
+    demoScanOpened: { uk: 'Скан відкрито в читалці — торкніться слова, переклад працює й тут. «Далі» поверне до підручника.', en: 'The scan is open in the reader — tap a word, translation works here too. “Next” brings the textbook back.', fr: 'Le scan est ouvert dans le lecteur — touchez un mot, la traduction marche aussi. « Suivant » ramène le manuel.', ru: 'Скан открыт в читалке — нажмите слово, перевод работает и здесь. «Далее» вернёт учебник.', es: 'El escaneo está abierto en el lector: toca una palabra, la traducción funciona aquí también. «Siguiente» vuelve al libro.' },
     demoStepRegionTitle: { uk: 'Фрагмент (дод.)', en: 'Fragment (extra)', fr: 'Extrait (extra)', ru: 'Фрагмент (доп.)', es: 'Fragmento (extra)' },
     demoStepRegionCopy: { uk: 'Додатково: «Фрагмент сторінки» дозволяє обвести частину сторінки — зберегти зображення, скопіювати або надіслати AI. Натисніть «Спробувати», щоб обвести область.', en: 'Extra: “Page fragment” lets you circle any part of the page to save, copy or send to AI. Press “Try it” to select an area.', fr: 'Extra : « Extrait de page » permet d’entourer une zone pour l’enregistrer ou l’envoyer à l’IA.', ru: 'Дополнительно: «Фрагмент страницы» позволяет обвести часть страницы и сохранить или отправить AI.', es: 'Extra: «Fragmento» permite rodear un área para guardarla o enviarla a la IA.' },
     demoStepPrintTitle: { uk: 'Друк (дод.)', en: 'Print (extra)', fr: 'Imprimer (extra)', ru: 'Печать (доп.)', es: 'Imprimir (extra)' },
@@ -75,8 +76,6 @@ const demoTour = {
     next: document.getElementById('demo-tour-next'),
     replay: document.getElementById('demo-tour-replay'),
     tryBtn: document.getElementById('demo-tour-try'),
-    pause: document.getElementById('demo-tour-pause'),
-    voice: document.getElementById('demo-tour-voice'),
     audio: document.getElementById('demo-tour-audio'),
     exit: document.getElementById('demo-tour-exit'),
     player: document.getElementById('demo-tour-player'),
@@ -86,10 +85,50 @@ const demoTour = {
     previousBook: null,
     step: 0,
     busy: false,
-    voiceEnabled: false,
     tryAction: null,
-    generation: 0
+    generation: 0,
+    detour: false,        // the scanner's «У читалку» opened the scan inside the tour; the next step reopens the textbook
+    scanPages: []         // pages the tour put into the scanner, taken out again when the tour ends
 };
+
+// A button's text set by the tour must survive applyI18n (it rewrites every [data-i18n] element on a language change),
+// so the key goes into data-i18n together with the text («Далі» turned back into «Почати огляд», found 2026-12-06).
+function demoSetLabel(btn, key) {
+    if (!btn) return;
+    btn.dataset.i18n = key;
+    btn.textContent = t(key);
+}
+
+// Since the menu redesign (2026-12-03) rules, pen, fragment, print and scanner live in the ✦ wheel, their menu buttons
+// are hidden. The tour opens the wheel turned to the action, so the reader sees where it lives, and then uses it.
+// The wheel closes itself when the page moves under it (its navigation watch in js/quick-wheel.js): right after the side
+// menu or a panel closes, the page is still being laid out, and the wheel opened then shut again before the tour's tap
+// (the scanner step failed on a phone, 2026-12-06). So the tour waits for the page to settle, tries once more if the wheel
+// closed anyway, and in the end does the action itself (returns null: the caller presses the source button).
+async function demoShowWheelAction(actionId, { press = true } = {}) {
+    if (typeof quickMenu === 'undefined' || typeof quickMenu.turnTo !== 'function') return null;
+    const panel = document.getElementById('quick-menu'), launcher = document.getElementById('qm-launcher');
+    const wheelOpen = () => !!panel && !panel.hidden && panel.classList.contains('qm-open');
+    for (let attempt = 0; attempt < 2; attempt++) {
+        await demoScrollSettled();
+        if (launcher && !wheelOpen()) demoShowTapAt(launcher);
+        const btn = quickMenu.turnTo(actionId);
+        if (!btn) return null;
+        await demoWaitFor(() => {
+            const r = btn.getBoundingClientRect();
+            return !wheelOpen() || (r.width > 0 && Number(getComputedStyle(btn).opacity) > .9) ? btn : null;
+        }, 2500);
+        if (!wheelOpen()) continue;
+        demoSetTarget(btn);
+        demoPlaceCard(btn);
+        await demoSleep(press ? 1100 : 300);
+        if (!wheelOpen()) continue;
+        if (press) demoRealTap(btn);
+        return btn;
+    }
+    demoClearTarget();
+    return null;
+}
 
 function demoSetCopy(text, { status = '' } = {}) {
     if (demoTour.copy) demoTour.copy.textContent = text;
@@ -166,7 +205,7 @@ function demoRealTap(target) {
 
 function demoPlaceCard(avoidEl = null) {
     demoTour.root.classList.remove('demo-pos-tl', 'demo-pos-tr', 'demo-pos-bl', 'demo-pos-br');
-    const blockers = [avoidEl, document.getElementById('word-tooltip'), document.getElementById('audio-player')]
+    const blockers = [...[].concat(avoidEl), document.getElementById('word-tooltip'), document.getElementById('audio-player')]
         .filter(el => el && el.offsetParent !== null && !el.hidden && getComputedStyle(el).display !== 'none')
         .map(el => el.getBoundingClientRect());
     if (!blockers.length) { demoTour.root.classList.add('demo-pos-tr'); return; }
@@ -307,9 +346,10 @@ function demoCleanupTransientTools({ keep = [] } = {}) {
         demoTour.player.currentTime = 0;
         if (typeof bookAudio !== 'undefined' && bookAudio.playing && typeof stopBookAudio === 'function') stopBookAudio();
     }
-    if (!keep.includes('wheel') && typeof quickWheel !== 'undefined' && quickWheel?.close) quickWheel.close();
+    if (!keep.includes('wheel') && typeof quickMenu !== 'undefined' && !document.getElementById('quick-menu')?.hidden) quickMenu.close(false);
+    if (state.format && typeof isFullMenuOpen === 'function' && isFullMenuOpen()) closeFullMenu();
     if (!keep.includes('sidebar')) document.getElementById('sidebar')?.classList.add('collapsed');
-    if (!keep.includes('scanner') && document.getElementById('scanner')?.classList.contains('open') && typeof closeScanner === 'function') closeScanner();
+    if (!keep.includes('scanner') && document.getElementById('scanner')?.classList.contains('open') && typeof closeScanner === 'function') closeScanner(true);   // true: the whole scanner, not just its open panel
     if (!keep.includes('region') && document.body.classList.contains('region-mode') && typeof exitRegionMode === 'function') exitRegionMode();
     if (!keep.includes('tooltip')) dismissReaderPopup?.();
 }
@@ -478,8 +518,7 @@ const DEMO_STEPS = [
         async run() {
             demoCleanupTransientTools();
             if (!await demoEnsurePageReady(3)) return { error: t('demoNoTarget') };
-            const btnRules = document.getElementById('btn-rules');
-            if (btnRules) demoRealTap(btnRules);
+            if (!await demoShowWheelAction('btn-rules')) document.getElementById('btn-rules')?.click();
             const panel = await demoWaitFor(() => {
                 const p = document.getElementById('rules-panel');
                 return p && p.classList.contains('expanded') ? p : null;
@@ -545,8 +584,7 @@ const DEMO_STEPS = [
             if (!await demoEnsurePageReady(3)) return { error: t('demoNoTarget') };
             const practicePanel = document.getElementById('practice-panel');
             if (practicePanel && !practicePanel.hidden && typeof closePractice === 'function') closePractice();
-            const inkBtn = document.getElementById('btn-ink');
-            if (inkBtn) demoRealTap(inkBtn);
+            if (!await demoShowWheelAction('btn-ink')) document.getElementById('btn-ink')?.click();
             const ready = await demoWaitFor(() => state.inkMode && inkOwner === state.bookKey && demoVisibleInkCanvas(3), 5000);
             if (!ready) return { error: t('demoNoTarget') };
             if (ready.getBoundingClientRect().top < 0) {
@@ -574,9 +612,16 @@ const DEMO_STEPS = [
         async run() {
             demoCleanupTransientTools();
             if (!await demoEnsurePageReady(3)) return { error: t('demoNoTarget') };
-            if (typeof quickWheel !== 'undefined' && quickWheel?.open) quickWheel.open();
-            const dock = await demoWaitFor(() => document.getElementById('quick-menu-dock'), 3000);
-            if (dock) { demoSetTarget(dock); demoPlaceCard(dock); }
+            await demoScrollSettled();   // the wheel shuts itself when the page still moves (see demoShowWheelAction)
+            const launcher = document.getElementById('qm-launcher');
+            if (launcher) { demoSetTarget(launcher); demoPlaceCard(launcher); await demoSleep(500); demoRealTap(launcher); }
+            const active = await demoWaitFor(() => {
+                const panel = document.getElementById('quick-menu');
+                return panel && !panel.hidden ? panel.querySelector('.qm-item.qm-active') : null;
+            }, 3000);
+            if (!active) return { error: t('demoNoTarget') };
+            demoSetTarget(active);
+            demoPlaceCard(active);
             return { ok: true };
         }
     },
@@ -597,18 +642,25 @@ const DEMO_STEPS = [
         id: 'scanner', titleKey: 'demoStepScannerTitle', copyKey: 'demoStepScannerCopy', isExtra: true,
         async run() {
             demoCleanupTransientTools();
-            if (typeof openScanner === 'function') openScanner();
+            if (!await demoEnsurePageReady(3)) return { error: t('demoNoTarget') };
+            // The page photo is taken before the wheel opens (the wheel and the scanner cover the page).
+            const cv = document.querySelector('.pdf-page-wrapper[data-page="3"] canvas');
+            const blob = cv && cv.width > 0 ? await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.85)) : null;
+            if (!await demoShowWheelAction('btn-scanner') && typeof openScanner === 'function') openScanner();
             const modal = await demoWaitFor(() => document.getElementById('scanner')?.classList.contains('open') ? document.getElementById('scanner') : null, 4000);
-            if (modal && typeof scanState !== 'undefined' && scanState.pages.length === 0 && typeof scanAddFiles === 'function') {
-                const cv = document.querySelector('.pdf-page-wrapper[data-page="3"] canvas');
-                if (cv && cv.width > 0) {
-                    const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.85));
-                    if (blob) await scanAddFiles([new File([blob], 'demo-page.jpg', { type: 'image/jpeg' })], false);
-                }
+            if (!modal) return { error: t('demoNoTarget') };
+            if (blob && typeof scanState !== 'undefined' && scanState.pages.length === 0 && typeof scanAddFiles === 'function') {
+                const before = new Set(scanState.pages);
+                await scanAddFiles([new File([blob], 'demo-page.jpg', { type: 'image/jpeg' })], false);
+                demoTour.scanPages.push(...scanState.pages.filter(p => !before.has(p)));
             }
-            const allFilters = document.getElementById('scan-all');
-            if (allFilters) demoSetTarget(allFilters);
-            demoPlaceCard(allFilters);
+            // The look panel (Document / B&W / Original) shows on the screen what «filters» means.
+            if (typeof scanShowPanel === 'function') scanShowPanel('look');
+            const look = document.getElementById('scan-all');
+            demoSetTarget(look && !look.hidden ? look : modal);
+            // The card keeps clear of the filters it talks about and of «Зберегти PDF»; it may cover the top bar, which a tap
+            // on a filter uncovers (the card folds).
+            demoPlaceCard([look && !look.hidden ? look : null, document.getElementById('scan-save')].filter(Boolean));
             return { ok: true };
         }
     },
@@ -617,10 +669,13 @@ const DEMO_STEPS = [
         async run() {
             demoCleanupTransientTools();
             if (!await demoEnsurePageReady(3)) return { error: t('demoNoTarget') };
-            const btn = document.getElementById('btn-region');
-            if (btn) demoSetTarget(btn);
-            demoTour.tryAction = () => { document.getElementById('btn-region')?.click(); };
-            demoPlaceCard();
+            // Shown in the ✦ wheel, not started: framing the page takes the reader's own finger («Спробувати»).
+            await demoShowWheelAction('btn-region', { press: false });
+            demoTour.tryAction = () => {
+                if (typeof quickMenu !== 'undefined') quickMenu.close(false);
+                demoClearTarget();
+                document.getElementById('btn-region')?.click();
+            };
             return { ok: true };
         }
     },
@@ -629,10 +684,12 @@ const DEMO_STEPS = [
         async run() {
             demoCleanupTransientTools();
             if (!await demoEnsurePageReady(3)) return { error: t('demoNoTarget') };
-            const btn = document.getElementById('btn-print-page');
-            if (btn) demoSetTarget(btn);
-            demoTour.tryAction = () => { if (typeof printCurrentReaderPage === 'function') printCurrentReaderPage(); };
-            demoPlaceCard();
+            await demoShowWheelAction('btn-print', { press: false });
+            demoTour.tryAction = () => {
+                if (typeof quickMenu !== 'undefined') quickMenu.close(false);
+                demoClearTarget();
+                if (typeof printCurrentReaderPage === 'function') printCurrentReaderPage();
+            };
             return { ok: true };
         }
     },
@@ -641,8 +698,9 @@ const DEMO_STEPS = [
         async run() {
             demoCleanupTransientTools();
             if (!await demoEnsureWordTooltip()) return { error: t('demoNoTarget') };
+            // The note button shows only in text books; on this PDF the popup itself is what the reader sees.
             const markBtn = document.getElementById('tt-mark-btn');
-            if (markBtn) demoSetTarget(markBtn);
+            demoSetTarget(markBtn && markBtn.getBoundingClientRect().width > 0 ? markBtn : els.tooltip);
             demoPlaceCard(els.tooltip);
             return { ok: true };
         }
@@ -675,21 +733,20 @@ function demoUpdateBadge(stepNum) {
     if (stepNum < 1) { demoTour.badge.hidden = true; return; }
     demoTour.badge.hidden = false;
     demoTour.badge.textContent = `${stepNum} / ${DEMO_STEPS.length}`;
+    demoTour.badge.dataset.title = t(DEMO_STEPS[stepNum - 1].titleKey);   // shown when the card is folded
 }
 
 function demoShowWelcome() {
     demoCleanupTransientTools();
     demoTour.step = 0;
-    demoTour.root.classList.remove('demo-active', 'demo-pos-tl', 'demo-pos-tr', 'demo-pos-bl', 'demo-pos-br');
+    demoTour.root.classList.remove('demo-active', 'demo-min', 'demo-pos-tl', 'demo-pos-tr', 'demo-pos-bl', 'demo-pos-br');
     demoTour.root.hidden = false;
     if (demoTour.nav) demoTour.nav.hidden = true;
     demoUpdateBadge(0);
     demoSetCopy(t('demoWelcome'));
-    demoTour.next.hidden = false; demoTour.next.textContent = t('demoStart');
+    demoTour.next.hidden = false; demoSetLabel(demoTour.next, 'demoStart');
     if (demoTour.replay) demoTour.replay.hidden = true;
     if (demoTour.tryBtn) demoTour.tryBtn.hidden = true;
-    if (demoTour.pause) demoTour.pause.hidden = true;
-    if (demoTour.voice) demoTour.voice.hidden = true;
     demoTour.audio.hidden = false;
     demoTour.exit.hidden = false;
 }
@@ -698,46 +755,53 @@ function demoShowDone() {
     demoCleanupTransientTools();
     demoTour.step = DEMO_STEPS.length + 1;
     demoTour.root.classList.add('demo-active');
+    demoTour.root.classList.remove('demo-min');
     demoTour.root.hidden = false;
     demoRenderChips(-1);
     demoUpdateBadge(DEMO_STEPS.length);
     demoSetCopy(t('demoDone'));
     demoTour.next.hidden = true;
-    if (demoTour.replay) demoTour.replay.hidden = false;
+    if (demoTour.replay) { demoTour.replay.hidden = false; demoSetLabel(demoTour.replay, 'demoReplay'); }
     if (demoTour.tryBtn) demoTour.tryBtn.hidden = true;
-    if (demoTour.pause) demoTour.pause.hidden = true;
     demoTour.audio.hidden = false;
     demoTour.exit.hidden = false;
 }
 
 async function demoExecuteStep(stepNumber) {
     if (demoTour.busy) return;
-    if (stepNumber > DEMO_STEPS.length) { demoShowDone(); return; }
-    const def = DEMO_STEPS[stepNumber - 1];
+    if (stepNumber > DEMO_STEPS.length && !demoTour.detour) { demoShowDone(); return; }
+    const def = DEMO_STEPS[Math.min(stepNumber, DEMO_STEPS.length) - 1];
     const generation = ++demoTour.generation;
     demoTour.busy = true;
     demoTour.step = stepNumber;
     demoTour.root.classList.add('demo-active');
+    demoTour.root.classList.remove('demo-min');
     demoTour.root.hidden = false;
     demoRenderChips(stepNumber);
-    demoUpdateBadge(stepNumber);
+    demoUpdateBadge(Math.min(stepNumber, DEMO_STEPS.length));
     demoSetCopy(t(def.copyKey), { status: t('demoShowing') });
-    demoTour.next.hidden = false; demoTour.next.textContent = t('demoNext');
+    demoTour.next.hidden = false; demoSetLabel(demoTour.next, 'demoNext');
     if (demoTour.replay) demoTour.replay.hidden = false;
-    if (demoTour.pause) demoTour.pause.hidden = true;
-    if (demoTour.voice) demoTour.voice.hidden = false;
+    if (demoTour.tryBtn) demoTour.tryBtn.hidden = true;
     demoTour.audio.hidden = true;
     demoTour.exit.hidden = false;
     try {
+        // The scan opened from the scanner step is on screen: the textbook comes back first.
+        if (demoTour.detour) {
+            demoSetCopy(t(def.copyKey), { status: t('demoLoading') });
+            await demoLoadTextbook(generation);
+            if (generation !== demoTour.generation) return;
+            if (stepNumber > DEMO_STEPS.length) { demoTour.busy = false; demoShowDone(); return; }
+        }
         const res = await def.run(generation);
         if (generation !== demoTour.generation) return;
         if (demoTour.tryBtn) demoTour.tryBtn.hidden = !demoTour.tryAction;
         if (res?.error) {
             demoSetCopy(t(def.copyKey), { status: res.error });
-            if (demoTour.replay) demoTour.replay.textContent = t('demoRetry');
+            demoSetLabel(demoTour.replay, 'demoRetry');
         } else {
             demoSetCopy(t(def.copyKey), { status: res?.status || t('demoTryState') });
-            if (demoTour.replay) demoTour.replay.textContent = t('demoReplay');
+            demoSetLabel(demoTour.replay, 'demoReplay');
         }
     } catch (error) {
         if (error.name !== 'AbortError') throw error;
@@ -750,6 +814,23 @@ function demoJumpToStep(stepNumber) {
     demoTour.generation++;
     demoTour.busy = false;
     demoExecuteStep(stepNumber);
+}
+
+// Fetches the bundled textbook and opens it as the tour's book (not shelved, its own zoom). Used when the tour starts
+// and when it comes back from the scan the scanner step opened.
+async function demoLoadTextbook(generation) {
+    const response = await fetch(DEMO_TEXTBOOK_PDF, { credentials: 'same-origin', cache: 'force-cache' });
+    if (generation !== demoTour.generation) throw new DOMException('Demo closed', 'AbortError');
+    if (!response.ok) throw new Error('demo PDF HTTP ' + response.status);
+    const file = new File([await response.blob()], 'Français interactif - Démo.pdf', { type: 'application/pdf', lastModified: 2019 });
+    if (generation !== demoTour.generation) throw new DOMException('Demo closed', 'AbortError');
+    Object.defineProperty(file, '__readerDemo', { value: true });
+    demoSetTargetLanguage();
+    demoFitTextbook();
+    await openBookFile(file);
+    if (generation !== demoTour.generation) throw new DOMException('Demo closed', 'AbortError');
+    await demoWaitFor(() => state.pdfDoc && state.format === 'pdf' && state.demoMode, 12000);
+    demoTour.detour = false;
 }
 
 async function openDemoTextbook() {
@@ -765,50 +846,58 @@ async function openDemoTextbook() {
     }
     const generation = ++demoTour.generation;
     demoTour.previousTranslate = state.translateMode;
+    demoTour.detour = false;
     try {
         closeFullMenu?.();
         demoTour.busy = true; demoTour.step = 0;
-        demoTour.root.classList.remove('demo-active'); demoTour.root.hidden = false;
+        demoTour.root.classList.remove('demo-active', 'demo-min'); demoTour.root.hidden = false;
         demoTour.next.hidden = true; demoTour.audio.hidden = true; demoTour.exit.hidden = false;
         if (demoTour.replay) demoTour.replay.hidden = true;
         if (demoTour.tryBtn) demoTour.tryBtn.hidden = true;
         if (demoTour.nav) demoTour.nav.hidden = true;
         demoSetCopy(t('demoWelcome'), { status: t('demoLoading') });
-        const response = await fetch(DEMO_TEXTBOOK_PDF, { credentials: 'same-origin', cache: 'force-cache' });
-        if (generation !== demoTour.generation) return;
-        if (!response.ok) throw new Error('demo PDF HTTP ' + response.status);
-        const file = new File([await response.blob()], 'Français interactif - Démo.pdf', { type: 'application/pdf', lastModified: 2019 });
-        if (generation !== demoTour.generation) return;
-        Object.defineProperty(file, '__readerDemo', { value: true });
-        demoSetTargetLanguage();
-        demoFitTextbook();
-        await openBookFile(file);
-        if (generation !== demoTour.generation) return;
-        await demoWaitFor(() => state.pdfDoc && state.format === 'pdf', 12000);
+        await demoLoadTextbook(generation);
         demoTour.busy = false;
         demoShowWelcome();
     } catch (error) {
-        if (generation !== demoTour.generation) return;
+        if (generation !== demoTour.generation || error.name === 'AbortError') return;
         demoTour.busy = false; demoTour.next.hidden = false; demoTour.audio.hidden = true;
         demoSetCopy(t('demoNoTarget'), { status: error.message || String(error) });
     }
 }
 
-function closeDemoTextbook() {
+// reopenPrevious = false when the reader opened another book themselves: the book they were reading before the tour
+// must not be put back over the one they just chose (it did, over the scanner's «У читалку», found 2026-12-06).
+function closeDemoTextbook({ reopenPrevious = true } = {}) {
     demoTour.generation++;
     demoTour.busy = false;
     demoTour.step = 0;
+    demoTour.detour = false;
     demoCleanupTransientTools();
-    demoTour.root.classList.remove('demo-active', 'demo-pos-tl', 'demo-pos-tr', 'demo-pos-bl', 'demo-pos-br');
+    demoTour.root.classList.remove('demo-active', 'demo-min', 'demo-pos-tl', 'demo-pos-tr', 'demo-pos-bl', 'demo-pos-br');
     demoTour.root.hidden = true;
     stopTooltipSpeech?.(); stopGlobalTTS?.();
     demoRestoreSettings();
+    // The textbook page the tour put into the scanner leaves with the tour; the reader's own photos stay.
+    if (demoTour.scanPages.length && typeof scanDelete === 'function' && !scanState.exporting) demoTour.scanPages.forEach(scanDelete);
+    demoTour.scanPages = [];
     const prev = demoTour.previousBook;
     demoTour.previousBook = null;
-    if (prev?.bookKey && typeof openShelfBook === 'function') {
+    if (reopenPrevious && prev?.bookKey && typeof openShelfBook === 'function') {
         openShelfBook(prev.bookKey).catch(() => {});
     }
 }
+
+// While the reader tries a function, the card shrinks to one line (step, «Завершити», «Далі»), so it covers nothing it
+// would otherwise hide (on a phone it takes 42% of the screen). A tap on the card opens it again; every step starts open.
+const demoBox = demoTour.root.querySelector('.demo-tour-box');
+document.addEventListener('pointerdown', e => {
+    if (demoTour.root.hidden || demoTour.busy || !demoTour.root.classList.contains('demo-active')) return;
+    if (!demoBox.contains(e.target)) demoTour.root.classList.add('demo-min');
+}, true);
+demoBox.addEventListener('click', e => {
+    if (demoTour.root.classList.contains('demo-min') && !e.target.closest('button')) demoTour.root.classList.remove('demo-min');
+});
 
 // Tour controls must not bubble into the reader's outside-popup dismissal.
 demoTour.root.addEventListener('click', e => e.stopPropagation());
@@ -816,19 +905,44 @@ demoTour.root.addEventListener('pointerdown', e => e.stopPropagation());
 demoTour.next.addEventListener('click', () => demoExecuteStep(demoTour.step + 1));
 demoTour.replay?.addEventListener('click', () => demoJumpToStep(Math.min(Math.max(1, demoTour.step), DEMO_STEPS.length)));
 demoTour.tryBtn?.addEventListener('click', () => { demoTour.tryAction?.(); });
-demoTour.voice?.addEventListener('click', () => {
-    demoTour.voiceEnabled = !demoTour.voiceEnabled;
-    demoTour.voice.setAttribute('aria-pressed', String(demoTour.voiceEnabled));
-    demoTour.voice.textContent = demoTour.voiceEnabled ? '🔊' : '🔇';
-});
-demoTour.exit.addEventListener('click', closeDemoTextbook);
+demoTour.exit.addEventListener('click', () => closeDemoTextbook());
 demoTour.audio.addEventListener('click', () => {
     demoTour.player.src = DEMO_TEXTBOOK_AUDIO;
     demoTour.player.play().catch(() => { demoTour.status.textContent = t('demoAudioError'); });
 });
 document.getElementById('btn-demo-textbook')?.addEventListener('click', openDemoTextbook);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !demoTour.root.hidden) closeDemoTextbook(); });
+// Escape ends the tour only when nothing else takes it: inside the scanner, the menu, the ✦ wheel, the «Aa» sheet, pen or
+// fragment mode it closes that first (the scanner builds its own Escape handler later than this one, so this one used
+// to run first and ended the whole tour). What is open is read before any handler closes it (capture phase).
+let demoEscapeTaken = false;
+document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    demoEscapeTaken = (typeof scanIsOpen === 'function' && scanIsOpen())
+        || (!!state.format && typeof isFullMenuOpen === 'function' && isFullMenuOpen())
+        || document.getElementById('quick-menu')?.hidden === false
+        || document.getElementById('view-sheet')?.hidden === false
+        || document.body.matches('.ink-mode, .region-mode');
+}, true);
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !demoTour.root.hidden && !demoEscapeTaken && !e.defaultPrevented) closeDemoTextbook();
+});
 applyI18n();
 
 // Opening any other book ends a running tour first, so the tour never acts on that book (js/main.js openBookFile).
-onBookOpening(file => { if (!file.__readerDemo && !demoTour.root.hidden) closeDemoTextbook(); });
+// One exception: the scanner step's «У читалку» shows the scan in the reader and the tour goes on; «Далі» (or any step)
+// brings the textbook back, «Завершити» returns to the reader's own book.
+onBookOpening(file => {
+    if (file.__readerDemo || demoTour.root.hidden) return;
+    const scanFromTour = DEMO_STEPS[demoTour.step - 1]?.id === 'scanner' && typeof shelfScanFiles !== 'undefined' && shelfScanFiles.has(file);
+    if (!scanFromTour) { closeDemoTextbook({ reopenPrevious: false }); return; }
+    demoTour.generation++;
+    demoTour.busy = false;
+    demoTour.detour = true;
+    demoTour.tryAction = null;
+    if (demoTour.tryBtn) demoTour.tryBtn.hidden = true;
+    demoClearTarget();
+    demoRestoreZoom();   // the scan opens at the reader's own zoom, and the tour's zoom is never stored as theirs
+    demoTour.root.classList.remove('demo-min');
+    demoSetCopy(t('demoScanOpened'), { status: t('demoTryState') });
+    demoPlaceCard();
+});
