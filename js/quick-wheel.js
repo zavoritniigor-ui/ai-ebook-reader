@@ -587,8 +587,20 @@ const quickMenu = (() => {
         panel.setAttribute('aria-label', t('wheelTitle'));
     });
 
+    // The guided tour (js/demo-textbook.js) shows where an action lives: the wheel opens already turned to it, silently
+    // (no tick per skipped action). Returns the action's button, or null when the wheel cannot open now.
+    function turnTo(actionId) {
+        const index = allActions.findIndex(a => a[1] === actionId);
+        if (index < 0) return null;
+        if (!revealTarget) open();
+        if (!revealTarget) return null;
+        velocity = 0; wheelPosition = index; frameTime = performance.now();
+        render(); schedule();
+        return buttons[index];
+    }
+
     place();
-    return { open, close };
+    return { open, close, turnTo };
 })();
 
 // The Range of the text page on screen: from the first character in the current column to the first character in the

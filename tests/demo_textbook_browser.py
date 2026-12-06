@@ -102,15 +102,36 @@ for step in range(1, 15):
         c.wait('!demoTour.busy', timeout=20)
         check('replay ink keeps ink active and replaces the tour stroke instead of adding a second one', 'state.inkMode&&inkStrokes(activeInkPage()).length===1')
     elif step == 9:
-        check('Quick wheel opens', "!!document.getElementById('quick-menu-dock')")
+        check('Quick wheel opens and the tour points at its active action', "!document.getElementById('quick-menu').hidden&&!!demoTour.target?.matches('.qm-item.qm-active')")
     elif step == 10:
         check('Sidebar opens', "!document.getElementById('sidebar').classList.contains('collapsed')")
     elif step == 11:
-        check('Scanner opens with sample page', "document.getElementById('scanner').classList.contains('open')&&scanState.pages.length>=1")
+        check('Scanner opens with sample page and shows its look filters', "document.getElementById('scanner').classList.contains('open')&&scanState.pages.length>=1&&demoTour.scanPages.length===1&&demoTour.target===document.getElementById('scan-all')&&!document.getElementById('scan-all').hidden")
+        # .btn-secondary's display: flex used to beat [hidden]: Pause and Try it showed on every step (2026-12-06).
+        check('hidden tour buttons stay hidden', "[...demoTour.root.querySelectorAll('button')].every(b=>!b.hidden||getComputedStyle(b).display==='none')&&demoTour.next.textContent===t('demoNext')")
+        # Escape inside the scanner steps back in the scanner, it does not end the tour (2026-12-06).
+        c.js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));true")
+        check('Escape in the scanner keeps the tour', "!demoTour.root.hidden&&state.demoMode&&document.getElementById('scanner').classList.contains('open')")
+        # «Далі» from here closes the whole scanner, not only the look panel it opened (the wheel of the next step hid under it).
+        c.js("scanShowPanel('look');demoCleanupTransientTools();true")
+        check('the next step closes the whole scanner', "!document.getElementById('scanner').classList.contains('open')")
+        # The scanner's «У читалку» opens the scan as a book: the tour goes on over it, and the book the reader had before
+        # the tour is not put back over the scan (it was, found 2026-12-06).
+        c.js("""(async()=>{const b=await (await fetch('tests/fixtures/pdf/flow-layout.pdf')).blob();closeScanner(true);
+            await openBookFile(markShelfScan(new File([b],'Скан 06.12.2026.pdf',{type:'application/pdf'})));})();true""")
+        c.wait("!state.bookOpening&&state.format==='pdf'&&!state.demoMode", timeout=30)
+        check('the scan opens inside the tour', "!demoTour.root.hidden&&demoTour.detour&&state.bookKey.includes('Скан')&&demoTour.copy.textContent===t('demoScanOpened')&&state.pdfFit==='free'")
+        c.js('__demoShelved=0;true')   # the scan is the reader's own book and was shelved; the counts below are about the demo
     elif step == 12:
-        check('Fragment step closes scanner and highlights region button', "!document.getElementById('scanner').classList.contains('open')&&demoTour.target===document.getElementById('btn-region')")
+        check('«Next» brings the textbook back after the scan', "state.demoMode&&!demoTour.detour&&state.bookKey.includes('Démo')&&state.pdfFit==='width'")
+        check('Fragment step closes scanner and shows the action in the ✦ wheel', "!document.getElementById('scanner').classList.contains('open')&&!document.getElementById('quick-menu').hidden&&demoTour.target===document.querySelector('.qm-item[data-action=\"btn-region\"]')")
     elif step == 13:
-        check('Print step highlights print button', "demoTour.target===document.getElementById('btn-print-page')")
+        check('Print step shows the action in the ✦ wheel', "demoTour.target===document.querySelector('.qm-item[data-action=\"btn-print\"]')")
+        # While the reader tries a function, a tap outside folds the card to one line; a tap on it unfolds it.
+        c.js("els.pages.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,isPrimary:true}));true")
+        check('tap outside folds the card', "demoTour.root.classList.contains('demo-min')&&demoTour.copy.getBoundingClientRect().height===0&&demoTour.next.getBoundingClientRect().width>0")
+        c.js("demoTour.badge.click();true")
+        check('tap on the card unfolds it', "!demoTour.root.classList.contains('demo-min')")
     elif step == 14:
         check('Text notes step shows tooltip', "els.tooltip.style.display==='flex'")
 
@@ -152,4 +173,6 @@ next_step(1)
 c.js("openBookFile(new File(['A different ordinary book.'],'another.txt'));true")
 c.wait('!state.bookOpening', timeout=15)
 check('opening another book ends the tour before it can act on that book', 'demoTour.root.hidden&&!state.demoMode&&__demoShelved===2&&__demoErrors.length===0')
+c.js('new Promise(resolve=>setTimeout(resolve,1500))')
+check('the book the reader chose stays open (the one before the tour is not put back over it)', "state.bookKey.includes('another.txt')")
 print('ALL DEMO TEXTBOOK CHECKS PASSED', flush=True)

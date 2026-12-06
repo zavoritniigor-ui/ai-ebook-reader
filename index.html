@@ -1745,6 +1745,16 @@
         .demo-tour-status { min-height: 1.4em; margin: 14px 0 0; line-height: 1.4; }
         .demo-tour-attribution { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: 12px; line-height: 1.45; }
         .demo-tour-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+        /* .btn-secondary sets display: flex, which beat the hidden attribute: Pause / Try it showed on every step (2026-12-06). */
+        #demo-tour [hidden] { display: none !important; }
+        /* Folded while the reader tries a function: one line — step and its name, «Завершити», «Далі»; a tap unfolds it. */
+        #demo-tour.demo-min .demo-tour-box { cursor: pointer; padding: 8px 10px; }
+        #demo-tour.demo-min :is(.demo-tour-nav, .demo-tour-copy, .demo-tour-status, #demo-tour-replay, #demo-tour-try, #demo-tour-audio) { display: none !important; }
+        #demo-tour.demo-min .demo-tour-box { display: flex; align-items: center; gap: 8px; }
+        #demo-tour.demo-min .demo-tour-head { margin: 0; flex: 1 1 auto; min-width: 0; }
+        #demo-tour.demo-min .demo-tour-badge { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #demo-tour.demo-min .demo-tour-badge::after { content: ' · ' attr(data-title); }
+        #demo-tour.demo-min .demo-tour-actions { margin: 0; flex: 0 0 auto; flex-wrap: nowrap; }
         .demo-tour-target { outline: 4px solid color-mix(in srgb, var(--accent-color) 70%, transparent) !important; outline-offset: 4px; border-radius: 4px; animation: demo-target-pulse 1.2s ease-in-out infinite alternate; }
         .demo-tap-ring { position: fixed; z-index: 32500; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px solid var(--accent-color); background: color-mix(in srgb, var(--accent-color) 22%, transparent); pointer-events: none; animation: demo-tap-ripple .65s ease-out forwards; }
         @keyframes demo-tap-ripple { 0% { transform: scale(.45); opacity: 1; } 100% { transform: scale(1.65); opacity: 0; } }
@@ -2831,11 +2841,9 @@
             <p class="demo-tour-attribution" data-i18n="demoAttribution">Відкритий матеріал COERLL, CC BY 4.0. Це демо показує роботу рідера на реальному підручнику.</p>
             <div class="demo-tour-actions">
                 <button type="button" class="btn-secondary" id="demo-tour-exit" data-i18n="demoExit">Завершити</button>
-                <button type="button" class="btn-secondary" id="demo-tour-voice" aria-pressed="false" hidden>🔇</button>
                 <button type="button" class="btn-secondary" id="demo-tour-audio" data-i18n="demoAudio">▶ Діалог</button>
                 <button type="button" class="btn-secondary" id="demo-tour-replay" data-i18n="demoReplay" hidden>Показати ще раз</button>
                 <button type="button" class="btn-secondary" id="demo-tour-try" data-i18n="demoTry" hidden>Спробувати</button>
-                <button type="button" class="btn-secondary" id="demo-tour-pause" data-i18n="demoPause" hidden>Пауза</button>
                 <button type="button" class="btn-primary" id="demo-tour-next" data-i18n="demoStart">Почати демо</button>
             </div>
             <audio id="demo-tour-player" preload="metadata"></audio>
@@ -2953,12 +2961,12 @@
     <script src="js/ocr-client.js?v=b8cdc8d5c22d"></script>
     <script src="js/scanner.js?v=1eb1fff902da"></script>
     <script src="js/sync.js?v=01fd5d86deb6"></script>
-    <script src="js/quick-wheel.js?v=6f2ea65db3ed"></script>
+    <script src="js/quick-wheel.js?v=d30b6c0d888b"></script>
     <script src="js/developer.js?v=713fea59c43d"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
-    <script src="js/demo-textbook.js?v=e0126685cec3"></script>
+    <script src="js/demo-textbook.js?v=1c7ed4239c48"></script>
     <script src="js/pwa-lifecycle.js?v=b79332ebde53"></script>
-    <script src="js/i18n-ar.js?v=47bbca6382a8"></script>
+    <script src="js/i18n-ar.js?v=48b269328645"></script>
     <script src="js/i18n-es.js?v=348b1cc255f6"></script>
 </body>
 </html>
