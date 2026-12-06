@@ -3,9 +3,10 @@
 /* local-speech.js — озвучення через ЛОКАЛЬНИЙ мовний сервер (Kokoro для
  * англійської/французької), сервер на 127.0.0.1:8880. Українська — системним голосом.
  *
- * Вимкнено за замовчуванням. Вмикається прапорцем localStorage `reader_local_speech`
- * = '1' (його ставить власник на своєму ПК). Без сервера або без прапорця кожна фраза
- * іде через браузерний speechSynthesis, як і раніше — жодна поведінка не змінюється.
+ * Увімкнено за замовчуванням (власник, 2026-12-03: «локальний голос, якщо в певний момент сервер працює»), але
+ * без явного вибору фраза йде на сервер лише тоді, коли той щойно відповів на /health; поки відповіді немає або
+ * сервер мовчить, звучить браузерний speechSynthesis. Перемикач у «Налаштуваннях» пише localStorage
+ * `reader_local_speech`: '0' — вимкнено зовсім, '1' — увімкнено явно (тоді перша фраза не чекає /health, як раніше).
  *
  * Що покриває: одна фраза за раз — динаміки у спливаючому вікні (оригінал/переклад),
  * озвучка перекладу мовою (speakInLang), читання сторінки й виділення (speakCurrentSentence).
@@ -30,10 +31,11 @@ let localSpeechPrefetch = null;   // AbortController фонового перед
 let localSpeechAudio = null;      // поточний <audio>, що програється
 let localSpeechAudioUrl = null;   // його blob: URL, звільняється при зупинці
 
-function localSpeechEnabled() {
-    try { return localStorage.getItem('reader_local_speech') === '1'; }
-    catch (err) { return false; }
+function localSpeechChoice() {
+    try { return localStorage.getItem('reader_local_speech'); }
+    catch (err) { return null; }
 }
+function localSpeechEnabled() { return localSpeechChoice() !== '0'; }
 
 // Оновлює кеш доступності сервера у фоні. Сам виклик speakText не чекає відповіді:
 // він бере стан з кеша, тож перша фраза після відкриття може піти браузерним голосом.
@@ -52,7 +54,9 @@ function localSpeechReady(langCode) {
     if (!localSpeechEnabled() || !LOCAL_SPEECH_LANGS.has(langCode)) return false;
     const recentlyFailed = localSpeechHealth.failed && Date.now() - localSpeechHealth.at < LOCAL_SPEECH_HEALTH_TTL_MS;
     refreshLocalSpeech();
-    return !recentlyFailed;
+    if (recentlyFailed) return false;
+    // On by default (no choice stored): only a server that has just answered gets the phrase; the browser voice meanwhile.
+    return localSpeechChoice() === '1' || localSpeechHealth.ok === true;
 }
 
 // Зупиняє все локальне: запит, що чекає, і поточне відтворення. Викликається з cancelSpeech(),
@@ -280,12 +284,33 @@ function playLocalBlob(blob, side, text, offset, onEnd, gen, fallback) {
 // Так його можна ввімкнути з телефона й планшета без консолі розробника.
 Object.assign(I18N, {
     mLocalSpeech: { uk: "Локальний голос", en: "Local voice", fr: "Voix locale", ru: "Локальный голос", zh: "本地语音", ko: "로컬 음성", hi: "लोकल आवाज़", ga: "Guth áitiúil", es: "Voz local" },
+    mLocalOk: { uk: "Сервер працює", en: "The server is answering", fr: "Le serveur répond", ru: "Сервер работает", zh: "服务器正常", ko: "서버가 응답합니다", hi: "सर्वर चल रहा है", ga: "Tá an freastalaí ag freagairt" },
+    mLocalOff: { uk: "Сервер не відповідає — звучить голос браузера", en: "No answer from the server: the browser voice speaks", fr: "Le serveur ne répond pas : la voix du navigateur parle", ru: "Сервер не отвечает — звучит голос браузера", zh: "服务器无响应：使用浏览器语音", ko: "서버 응답 없음: 브라우저 음성 사용", hi: "सर्वर जवाब नहीं दे रहा: ब्राउज़र की आवाज़", ga: "Níl an freastalaí ag freagairt: guth an bhrabhsálaí" },
     mLocalSpeechDesc: { uk: "Озвучка через ваш сервер; без нього — голос браузера", en: "Speech from your server; without it, the browser voice", fr: "Voix de votre serveur ; sinon la voix du navigateur", ru: "Озвучка через ваш сервер; без него — голос браузера", zh: "通过您的服务器朗读；否则使用浏览器语音", ko: "내 서버를 통한 음성; 없으면 브라우저 음성", hi: "आपके सर्वर से आवाज़; वरना ब्राउज़र की आवाज़", ga: "Guth ó do fhreastalaí; murach sin, guth an bhrabhsálaí", es: "Voz del servidor; sin él, la voz del navegador" }
 });
+// The line under the switch: does the server answer right now? Asked when «Налаштування» opens (js/quick-wheel.js).
+let localSpeechStatusAsk = 0;
+function refreshLocalSpeechStatus() {
+    const line = document.getElementById('mr-local-status');
+    if (!line) return;
+    if (!localSpeechEnabled()) { line.hidden = true; return; }
+    const paintLine = () => {
+        line.hidden = false;
+        line.classList.toggle('off', !localSpeechHealth.ok);
+        line.textContent = t(localSpeechHealth.ok ? 'mLocalOk' : 'mLocalOff');
+    };
+    if (Date.now() - localSpeechHealth.at < LOCAL_SPEECH_HEALTH_TTL_MS && localSpeechHealth.at) { paintLine(); return; }
+    const ask = ++localSpeechStatusAsk;
+    localSpeechHealth.at = Date.now();
+    fetch(LOCAL_SPEECH_URL + '/health', { signal: AbortSignal.timeout(LOCAL_SPEECH_HEALTH_TIMEOUT_MS) })
+        .then(r => { localSpeechHealth = { at: Date.now(), ok: r.ok }; })
+        .catch(() => { localSpeechHealth = { at: Date.now(), ok: false }; })
+        .finally(() => { if (ask === localSpeechStatusAsk) paintLine(); });
+}
 (function initLocalSpeechSwitch() {
     const btn = document.getElementById('btn-local-speech');
     if (!btn) return;
-    const paint = () => setMenuSwitch(btn, localSpeechEnabled());
+    const paint = () => { setMenuSwitch(btn, localSpeechEnabled()); refreshLocalSpeechStatus(); };
     btn.onclick = () => {
         const on = !localSpeechEnabled();
         writeStored('reader_local_speech', on ? '1' : '0');
@@ -300,5 +325,5 @@ Object.assign(I18N, {
         localSpeechHealth = { at: 0, ok: false };   // перевірити доступність заново при наступній фразі
         paint();
     };
-    paint();
+    setMenuSwitch(btn, localSpeechEnabled());   // no /health at start-up: the status line asks when «Налаштування» opens
 })();

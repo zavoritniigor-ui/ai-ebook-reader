@@ -2,6 +2,12 @@
 // Copying, modification, distribution or commercial use without written permission is prohibited.
 /* core-state.js — the shared `state` object, `els` (cached elements) and the contents sidebar toggling.
  * Split out of core.js on 2026-11-14 without changes. */
+// Once (2026-12-03): the old app stored study mode as '0' on every exit while it was off by default, so a stored '0' was
+// never a choice. Forget it once, so study mode starts on (its new default); from now on '0' means the reader turned it off.
+if (readStored('reader_defaults_v2') === null) {
+    try { localStorage.removeItem('reader_translate_mode'); } catch (e) {}
+    writeStored('reader_defaults_v2', '1');
+}
 const state = {
     format: null, currentIndex: 0, totalPages: 0,
     // Масштаб PDF, розмір шрифту й режим "Вивчення" переживають перезапуск застосунку —
@@ -11,7 +17,8 @@ const state = {
     pdfFit: ['width', 'page', 'free'].includes(readStored('reader_pdf_fit')) ? readStored('reader_pdf_fit') : 'width',
     fontSize: clampReaderFontSize(parseFloat(readStored('reader_font_size'))),
     epubZip: null, spine: [], txtLines: [],
-    translateMode: readStored('reader_translate_mode') === '1', extractedTextForTTS: "", currentLangCode: 'en-US',
+    // Study mode is on unless switched off (owner, 2026-12-03).
+    translateMode: readStored('reader_translate_mode') !== '0', extractedTextForTTS: "", currentLangCode: 'en-US',
     // The voice list was removed from the menu (owner, 2026-10-18: «it does not work»): loadVoices picks the best voice of each
     // language on every start. Voices saved by the old list (some chosen by hand) would stay with no way to change them: forgotten.
     selectedVoiceURIByLang: (() => {

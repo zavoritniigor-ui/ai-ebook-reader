@@ -83,18 +83,74 @@
         .menu-section { padding: 10px 10px 8px; border-bottom: 1px solid var(--border-color); }
         .menu-section:last-child { border-bottom: 0; }
         .menu-section-title { margin: 6px 10px 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--text-muted); }
-        /* Each section of the main menu has its own light rainbow colour (owner, 2026-10-26): a transparent tint, a coloured
-           stripe on the left and a coloured title, so a section is found again by its colour. Book red, Reading orange,
-           Learning green, Tools blue, Settings violet. A tint, not a dark fill: the text keeps its own colour and contrast. */
-        .menu-section { --sec: transparent; margin: 8px 10px; padding: 6px 6px 6px; border: 0; border-left: 4px solid var(--sec);
-            border-radius: var(--radius-md, 12px); background: color-mix(in srgb, var(--sec) 13%, transparent); }
-        .menu-section:last-child { border-bottom: 0; }
-        .menu-section .menu-section-title { color: color-mix(in srgb, var(--sec) 72%, var(--text-color)); }
-        .menu-section[aria-labelledby="ms-book"] { --sec: #ff5d73; }
-        .menu-section[aria-labelledby="ms-reading"] { --sec: #ff9f1c; }
-        .menu-section[aria-labelledby="ms-learning"] { --sec: #4cc94c; }
-        .menu-section[aria-labelledby="ms-tools"] { --sec: #33a9ff; }
-        .menu-section[aria-labelledby="ms-settings"] { --sec: #a46bff; }
+        /* Menu, variant C (owner, 2026-12-03): four colour tiles on top (open, scanner, my books, library), the book being read,
+           a short list with colour icon chips, settings on a sub-page (#menu-settings), the page's look in the «Aa» sheet. */
+        .menu-section { margin: 4px 6px 2px; padding: 0; border: 0; background: transparent; }
+        .menu-section .menu-section-title { margin: 10px 10px 4px; font-size: 12.5px; font-weight: 650; letter-spacing: 0; text-transform: none; color: var(--text-muted); }
+        .menu-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px 16px 4px; }
+        .menu-tile { --tile: var(--accent-color); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 104px; height: auto;
+            padding: 14px 12px 12px 14px; margin: 0; border: 0; border-radius: 18px; background: color-mix(in srgb, var(--tile) 12%, var(--panel-bg));
+            color: var(--text-color); text-align: left; white-space: normal; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
+        .menu-tile:hover { background: color-mix(in srgb, var(--tile) 18%, var(--panel-bg)); }
+        .menu-tile:active { transform: none; background: color-mix(in srgb, var(--tile) 22%, var(--panel-bg)); }
+        .mt-icon { width: 36px; height: 36px; border-radius: 11px; background: var(--tile); color: #fff; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+        .mt-icon svg.mi { width: 20px; height: 20px; flex-basis: 20px; color: #fff; stroke-width: 1.9; }
+        .menu-tile .mr-title.mt-title { font-size: 14.5px; color: color-mix(in srgb, var(--tile) 52%, var(--text-color)); }
+        .menu-tile .mr-desc.mt-desc { font-size: 11.5px; color: color-mix(in srgb, var(--tile) 30%, var(--text-muted)); }
+        .menu-current { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 12px 16px 2px; padding: 12px 14px 12px 12px; height: auto;
+            border: 1px solid var(--border-color); border-radius: 18px; background: var(--surface-2); color: var(--text-color); text-align: left; cursor: pointer; font: inherit; }
+        .menu-current[hidden] { display: none; }
+        .mc-cover { width: 44px; height: 58px; border-radius: 7px; background: var(--accent-color); color: #fff; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+        .mc-cover svg.mi { color: #fff; }
+        .mc-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+        .mc-kicker { font-size: 11.5px; font-weight: 650; color: var(--text-muted); }
+        .mc-title { font-size: 14.5px; font-weight: 650; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+        .mc-progress { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-muted); white-space: nowrap; min-width: 0; }
+        .mc-progress > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+        .mc-bar { flex: 1 1 40px; min-width: 40px; height: 4px; border-radius: 4px; background: var(--border-color); overflow: hidden; }
+        .mc-bar > span { display: block; height: 100%; width: 0; background: var(--accent-color); border-radius: 4px; }
+        .mi-chip { --chip: var(--accent-color); width: 34px; height: 34px; border-radius: 10px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
+            color: var(--chip); background: color-mix(in srgb, var(--chip) 14%, transparent); }
+        .menu-row > .mi-chip > svg.mi { width: 19px; height: 19px; flex-basis: 19px; color: var(--chip); }
+        .menu-view[hidden] { display: none; }
+        .menu-sub-head { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 16px 0; }
+        button.menu-back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; height: auto; padding: 0 10px 0 2px; margin: 0; border: 0; background: transparent;
+            color: var(--accent-color); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+        button.menu-back svg.mi { transform: scaleX(-1); width: 20px; height: 20px; flex-basis: 20px; stroke-width: 2.2; }
+        .menu-sub-title { margin: 0 2px; font-size: 26px; font-weight: 700; letter-spacing: -.02em; outline: none; }
+        .mr-status { color: #1e7a44; }
+        .mr-status.off { color: var(--text-muted); }
+        /* The «Aa» sheet: a short panel at the bottom; the page above it stays visible, so a change shows at once. */
+        #view-sheet { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 26020; width: min(560px, 100vw); box-sizing: border-box;
+            display: flex; flex-direction: column; gap: 14px; padding: 8px 18px calc(16px + env(safe-area-inset-bottom, 0px));
+            background: var(--panel-bg); color: var(--text-color); border-radius: 26px 26px 0 0;
+            box-shadow: 0 -14px 40px -16px rgba(0,0,0,.35), 0 -1px 0 var(--border-color); }
+        #view-sheet[hidden] { display: none; }
+        .vs-grabber { width: 40px; height: 5px; border-radius: 3px; background: var(--border-color); align-self: center; }
+        .vs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .vs-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+        button.vs-done { min-height: 40px; height: auto; padding: 0 18px; border: 0; border-radius: 999px; font: inherit; font-size: 14.5px; font-weight: 650; cursor: pointer;
+            background: color-mix(in srgb, var(--accent-color) 14%, transparent); color: var(--accent-color); }
+        .vs-block { display: flex; flex-direction: column; gap: 8px; }
+        .vs-label { font-size: 13px; font-weight: 650; color: var(--text-muted); }
+        .vs-size { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        button.vs-step { min-height: 50px; height: auto; border: 0; border-radius: 14px; background: var(--hover-color); color: var(--text-color);
+            font-family: Georgia, 'Times New Roman', serif; font-size: 17px; font-weight: 700; cursor: pointer; }
+        button.vs-step-big { font-size: 23px; }
+        button.vs-step:disabled { opacity: .45; cursor: default; }
+        select.vs-theme-select { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+        .vs-themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+        button.vs-theme { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 70px; height: auto; padding: 8px; border-radius: 16px; cursor: pointer;
+            font: inherit; font-size: 12.5px; font-weight: 600; border: 1px solid #e3e3df; background: #ffffff; color: #1f2328; }
+        button.vs-theme[data-theme-pick="sepia"] { background: #f4e9d2; border-color: #e0cea8; color: #4a3626; }
+        button.vs-theme[data-theme-pick="dark"] { background: #1e1f23; border-color: #313236; color: #e7e7ea; }
+        button.vs-theme.on { box-shadow: 0 0 0 2px var(--accent-color); border-color: transparent; }
+        .vs-aa { font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-weight: 700; line-height: 1.2; }
+        .vs-group { display: flex; flex-direction: column; border-radius: 16px; background: var(--surface-2); padding: 2px 0; }
+        .vs-group .menu-row { min-height: 54px; }
+        #view-sheet .vs-group .mr-desc { display: none; }
+        .vs-more-pdf, body.pdf-mode .vs-more-text { display: none; }
+        body.pdf-mode .vs-more-pdf { display: inline; }
         svg.mi, svg.mi-chev { width: 22px; height: 22px; flex: 0 0 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
         svg.mi-chev { width: 18px; height: 18px; flex-basis: 18px; color: var(--text-muted); margin-left: auto; }
         .menu-row, .menu-cta, button.menu-row-main {
@@ -2326,6 +2382,7 @@
         <symbol id="i-exit" viewBox="0 0 24 24"><path d="M9.5 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20h4M15 16l4-4-4-4M19 12H9"/></symbol>
         <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
         <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+        <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
         <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor" stroke="none"/></symbol>
         <symbol id="i-ask" viewBox="0 0 24 24"><path d="M4 6a2.5 2.5 0 0 1 2.5-2.5h11A2.5 2.5 0 0 1 20 6v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 0 1 4 14z"/><path d="m12 7.2.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z"/></symbol>
         <symbol id="i-grammar" viewBox="0 0 24 24"><path d="M3.5 18.5 8.5 6l5 12.5M5.4 14h6.2"/><path d="M16 8h4.5M16 12h4.5M16 16h4.5"/></symbol>
@@ -2359,142 +2416,180 @@
             <button type="button" class="menu-close" id="menu-close" data-i18n-title="tClose" data-i18n-aria="tClose"><svg class="mi" aria-hidden="true"><use href="#i-close"/></svg></button>
         </div>
         <div class="header-controls" id="header-controls">
-            <!-- КНИГА -->
-            <section class="menu-section" aria-labelledby="ms-book">
-                <h3 class="menu-section-title" id="ms-book" data-i18n="mSecBook">Книга</h3>
-                <label class="menu-cta" for="file-upload" id="menu-open-file"><svg class="mi" aria-hidden="true"><use href="#i-open"/></svg><span class="mr-text"><span class="mr-title" data-i18n="mOpen">Відкрити файл</span><span class="mr-desc" data-i18n="mOpenDesc">EPUB, PDF, FB2, DOCX, TXT з пристрою</span></span></label>
-                <input type="file" id="file-upload" accept=".epub,.pdf,.txt,.docx,.zip,.fb2,.fb2.zip,.html,.htm,.rtf,.md,.markdown,.cbz">
-                <button type="button" class="menu-row my-books-btn" id="btn-my-books" aria-labelledby="mr-shelf-t" aria-describedby="mr-shelf-d"><svg class="mi" aria-hidden="true"><use href="#i-shelf"/></svg><span class="mr-text"><span class="mr-title" id="mr-shelf-t" data-i18n="mShelf">Мої книги</span><span class="mr-desc" id="mr-shelf-d" data-i18n="mShelfDesc">Нещодавні й збережені на пристрої</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-                <button type="button" class="menu-row" id="btn-free-library" aria-labelledby="mr-lib-t" aria-describedby="mr-lib-d"><svg class="mi" aria-hidden="true"><use href="#i-library"/></svg><span class="mr-text"><span class="mr-title" id="mr-lib-t" data-i18n="mLibrary">Безкоштовна бібліотека</span><span class="mr-desc" id="mr-lib-d" data-i18n="mLibraryDesc">Gutenberg, Вікіджерела, Internet Archive</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-                <button type="button" class="menu-row" id="btn-demo-textbook" aria-labelledby="mr-demo-t" aria-describedby="mr-demo-d"><svg class="mi" aria-hidden="true"><use href="#i-library"/></svg><span class="mr-text"><span class="mr-title" id="mr-demo-t" data-i18n="mDemoTextbook">Демо-підручник</span><span class="mr-desc" id="mr-demo-d" data-i18n="mDemoTextbookDesc">Справжній PDF: переклад, озвучка, граматика, практика</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-                <button type="button" class="menu-row" id="btn-share-app" aria-labelledby="mr-share-t" aria-describedby="mr-share-d"><svg class="mi" aria-hidden="true"><use href="#i-share"/></svg><span class="mr-text"><span class="mr-title" id="mr-share-t" data-i18n="mShareApp">Поділитися застосунком</span><span class="mr-desc" id="mr-share-d" data-i18n="mShareAppDesc">QR-код і адреса застосунку</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-                <button type="button" class="menu-row" id="toggle-toc-desktop" aria-labelledby="mr-toc-t" aria-describedby="mr-toc-d"><svg class="mi book-nav-icon" aria-hidden="true"><use href="#i-toc"/></svg><span class="mr-text"><span class="mr-title" id="mr-toc-t" data-i18n="mToc">Зміст</span><span class="mr-desc" id="mr-toc-d" data-i18n="mTocDesc">Розділи та мініатюри сторінок</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-                <button type="button" class="menu-row" id="btn-book-audio" data-only="pdf" aria-labelledby="mr-audio-t" aria-describedby="mr-audio-d"><svg class="mi" aria-hidden="true"><use href="#i-audio"/></svg><span class="mr-text"><span class="mr-title" id="mr-audio-t" data-i18n="mAudio">Аудіо до книги</span><span class="mr-desc" id="mr-audio-d" data-i18n="mAudioDesc">Діалоги й записи до підручника: тап на позначку в книзі вмикає запис</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-            </section>
-            <!-- ЧИТАННЯ -->
-            <section class="menu-section" aria-labelledby="ms-reading">
-                <h3 class="menu-section-title" id="ms-reading" data-i18n="mSecReading">Читання</h3>
-                <div class="menu-row menu-row-split">
-                    <button type="button" class="menu-row-main" id="btn-tts" aria-labelledby="mr-tts-t" aria-describedby="mr-tts-d"><svg class="mi" aria-hidden="true"><use href="#i-speak"/></svg><span class="mr-text"><span class="mr-title" id="mr-tts-t">Читати вголос</span><span class="mr-desc" id="mr-tts-d" data-i18n="mReadDesc">Озвучує сторінку й підсвічує речення</span></span></button>
-                    <button type="button" class="mr-icon-btn" id="btn-tts-stop" style="display:none;" data-i18n-title="tStop" data-i18n-aria="tStop"><svg class="mi" aria-hidden="true"><use href="#i-stop"/></svg></button>
+            <!-- Головний вигляд меню (власник, 2026-12-03, варіант C): чотири плитки нагорі, книга, що читається, і короткий список.
+                 Вигляд сторінки — у шторці «Aa» (#view-sheet), решта налаштувань — на підсторінці #menu-settings. -->
+            <div class="menu-view" id="menu-main">
+                <div class="menu-tiles">
+                    <label class="menu-tile" for="file-upload" id="menu-open-file" style="--tile:#2f6fed"><span class="mt-icon"><svg class="mi" aria-hidden="true"><use href="#i-open"/></svg></span><span class="mr-text"><span class="mr-title mt-title" data-i18n="mOpen">Відкрити файл</span><span class="mr-desc mt-desc" data-i18n="mOpenDesc">EPUB, PDF, FB2, DOCX, TXT з пристрою</span></span></label>
+                    <input type="file" id="file-upload" accept=".epub,.pdf,.txt,.docx,.zip,.fb2,.fb2.zip,.html,.htm,.rtf,.md,.markdown,.cbz">
+                    <button type="button" class="menu-tile" id="btn-scanner" style="--tile:#0e9488" aria-labelledby="mr-scan-t" aria-describedby="mr-scan-d"><span class="mt-icon"><svg class="mi" aria-hidden="true"><use href="#i-scan"/></svg></span><span class="mr-text"><span class="mr-title mt-title" id="mr-scan-t" data-i18n="mScan">Сканер документів</span><span class="mr-desc mt-desc" id="mr-scan-d" data-i18n="mScanDesc">Фото сторінок → PDF для друку, JPG чи PNG</span></span></button>
+                    <button type="button" class="menu-tile my-books-btn" id="btn-my-books" style="--tile:#db3f76" aria-labelledby="mr-shelf-t" aria-describedby="mr-shelf-d"><span class="mt-icon"><svg class="mi" aria-hidden="true"><use href="#i-shelf"/></svg></span><span class="mr-text"><span class="mr-title mt-title" id="mr-shelf-t" data-i18n="mShelf">Мої книги</span><span class="mr-desc mt-desc" id="mr-shelf-d" data-i18n="mShelfDesc">Нещодавні й збережені на пристрої</span></span></button>
+                    <button type="button" class="menu-tile" id="btn-free-library" style="--tile:#d97f00" aria-labelledby="mr-lib-t" aria-describedby="mr-lib-d"><span class="mt-icon"><svg class="mi" aria-hidden="true"><use href="#i-library"/></svg></span><span class="mr-text"><span class="mr-title mt-title" id="mr-lib-t" data-i18n="mLibrary">Безкоштовна бібліотека</span><span class="mr-desc mt-desc" id="mr-lib-d" data-i18n="mLibraryDesc">Gutenberg, Вікіджерела, Internet Archive</span></span></button>
                 </div>
-                <button type="button" class="menu-row" id="btn-alt-voices" role="switch" aria-checked="false" aria-labelledby="mr-voices-t" aria-describedby="mr-voices-d"><svg class="mi" aria-hidden="true"><use href="#i-voices"/></svg><span class="mr-text"><span class="mr-title" id="mr-voices-t" data-i18n="mTwoVoices">Два голоси</span><span class="mr-desc" id="mr-voices-d" data-i18n="mTwoVoicesDesc">Різні голоси для реплік під час читання вголос</span></span><span class="mr-switch" aria-hidden="true"></span></button>
-                <div class="menu-row">
-                    <svg class="mi" aria-hidden="true"><use href="#i-textsize"/></svg><span class="mr-text"><span class="mr-title" data-i18n="mFontSize">Розмір тексту</span><span class="mr-desc" data-i18n="mFontSizeDesc">Менше чи більше — текст і сторінки PDF</span></span>
-                    <span class="mr-stepper"><button type="button" class="mr-step" id="zoom-out" data-i18n-title="tZoomOut" data-i18n-aria="tZoomOut">A−</button><button type="button" class="mr-step" id="zoom-in" data-i18n-title="tZoomIn" data-i18n-aria="tZoomIn">A+</button></span>
-                </div>
-                <div class="menu-row menu-row-select" data-only="text">
-                    <svg class="mi" aria-hidden="true"><use href="#i-font"/></svg><span class="mr-text"><label class="mr-title" for="text-font" data-i18n="mTextFont">Шрифт тексту</label><span class="mr-desc" id="mr-font-d" data-i18n="mTextFontDesc">Гарнітура книжкового тексту</span></span>
-                    <select id="text-font" class="mr-select" aria-describedby="mr-font-d"><option value="serif" data-i18n="mFontSerif">Із засічками</option><option value="book" data-i18n="mFontBook">Книжковий</option><option value="sans" data-i18n="mFontSans">Без засічок</option></select>
-                </div>
-                <div class="menu-row menu-row-select" data-only="text">
-                    <svg class="mi" aria-hidden="true"><use href="#i-linespace"/></svg><span class="mr-text"><label class="mr-title" for="text-line" data-i18n="mLineHeight">Міжрядковий інтервал</label><span class="mr-desc" id="mr-line-d" data-i18n="mLineHeightDesc">Відстань між рядками тексту</span></span>
-                    <select id="text-line" class="mr-select" aria-describedby="mr-line-d"><option value="tight" data-i18n="mLineTight">Щільний</option><option value="normal" data-i18n="mLineNormal">Звичайний</option><option value="loose" data-i18n="mLineLoose">Просторий</option></select>
-                </div>
-                <div class="menu-row menu-row-select" data-only="text">
-                    <svg class="mi" aria-hidden="true"><use href="#i-margins"/></svg><span class="mr-text"><label class="mr-title" for="text-margin" data-i18n="mMargins">Поля сторінки</label><span class="mr-desc" id="mr-margin-d" data-i18n="mMarginsDesc">Відступи тексту від краю сторінки</span></span>
-                    <select id="text-margin" class="mr-select" aria-describedby="mr-margin-d"><option value="narrow" data-i18n="mMarginNarrow">Вузькі</option><option value="normal" data-i18n="mMarginNormal">Звичайні</option><option value="wide" data-i18n="mMarginWide">Широкі</option></select>
-                </div>
-                <div class="menu-row menu-row-select" data-only="text">
-                    <svg class="mi" aria-hidden="true"><use href="#i-align"/></svg><span class="mr-text"><label class="mr-title" for="text-align" data-i18n="mAlign">Вирівнювання</label><span class="mr-desc" id="mr-align-d" data-i18n="mAlignDesc">Рівний правий край або природний</span></span>
-                    <select id="text-align" class="mr-select" aria-describedby="mr-align-d"><option value="justify" data-i18n="mAlignJustify">По краях</option><option value="left" data-i18n="mAlignLeft">По лівому краю</option></select>
-                </div>
-                <button type="button" class="menu-row" id="btn-hyphens" role="switch" aria-checked="true" data-only="text" aria-labelledby="mr-hyph-t" aria-describedby="mr-hyph-d"><svg class="mi" aria-hidden="true"><use href="#i-hyphen"/></svg><span class="mr-text"><span class="mr-title" id="mr-hyph-t" data-i18n="mHyphens">Переноси слів</span><span class="mr-desc" id="mr-hyph-d" data-i18n="mHyphensDesc">Розриває довгі слова, щоб у рядках не було прогалин</span></span><span class="mr-switch" aria-hidden="true"></span></button>
-                <div class="menu-row menu-row-select" data-only="pdf">
-                    <svg class="mi" aria-hidden="true"><use href="#i-contrast"/></svg><span class="mr-text"><label class="mr-title" for="pdf-contrast" data-i18n="mPdfContrast">Контраст сторінки</label><span class="mr-desc" id="mr-contrast-d" data-i18n="mPdfContrastDesc">Бліді скани старих книг читаються темніше</span></span>
-                    <select id="pdf-contrast" class="mr-select" aria-describedby="mr-contrast-d"><option value="auto" data-i18n="mContrastAuto">Автоматично</option><option value="off" data-i18n="mContrastOff">Як у файлі</option><option value="strong" data-i18n="mContrastStrong">Сильніше</option><option value="dark" data-i18n="mContrastDark">Темна сторінка</option></select>
-                </div>
-                <div class="menu-row menu-row-select" data-only="pdf">
-                    <svg class="mi" aria-hidden="true"><use href="#i-fit"/></svg><span class="mr-text"><label class="mr-title" for="pdf-fit" data-i18n="mPdfFit">Масштаб сторінки PDF</label><span class="mr-desc" id="mr-fit-d" data-i18n="mPdfFitDesc">Як сторінка вписується в екран</span></span>
-                    <select id="pdf-fit" class="mr-select" aria-describedby="mr-fit-d"><option value="width" data-i18n="mFitWidth">По ширині</option><option value="page" data-i18n="mFitPage">Сторінка цілком</option><option value="free" data-i18n="mFitFree">Вільний</option></select>
-                </div>
-                <div class="menu-row menu-row-select">
-                    <svg class="mi" aria-hidden="true"><use href="#i-theme"/></svg><span class="mr-text"><label class="mr-title" for="theme-select" data-i18n="mTheme">Тема</label><span class="mr-desc" id="mr-theme-d" data-i18n="mThemeDesc">Кольори сторінки й меню</span></span>
-                    <select id="theme-select" class="mr-select" aria-describedby="mr-theme-d">
-                        <option value="light" data-i18n="themeLight">Світла</option>
-                        <option value="sepia" data-i18n="themeSepia">Сепія</option>
-                        <option value="dark" data-i18n="themeDark">Темна</option>
-                    </select>
-                </div>
-                <button type="button" class="menu-row" id="btn-fullscreen" role="switch" aria-checked="false" aria-labelledby="mr-fs-t" aria-describedby="mr-fs-d"><svg class="mi" aria-hidden="true"><use href="#i-fullscreen"/></svg><span class="mr-text"><span class="mr-title" id="mr-fs-t" data-i18n="mFullscreen">На весь екран</span><span class="mr-desc" id="mr-fs-d" data-i18n="mFullscreenDesc">Без рядка стану й системних кнопок; вони з’являються, якщо провести пальцем від краю</span></span><span class="mr-switch" aria-hidden="true"></span></button>
-            </section>
-            <!-- НАВЧАННЯ -->
-            <section class="menu-section" aria-labelledby="ms-learning">
-                <h3 class="menu-section-title" id="ms-learning" data-i18n="mSecLearning">Навчання</h3>
-                <button type="button" class="menu-row" id="btn-translate-mode" role="switch" aria-checked="false" aria-labelledby="mr-study-t" aria-describedby="mr-study-d"><svg class="mi" aria-hidden="true"><use href="#i-study"/></svg><span class="mr-text"><span class="mr-title" id="mr-study-t" data-i18n="mStudy">Режим вивчення</span><span class="mr-desc" id="mr-study-d" data-i18n="mStudyDesc">Торкніться слова — переклад, граматика, озвучення</span></span><span class="mr-switch" aria-hidden="true"></span></button>
-                <div class="menu-row menu-row-select">
-                    <svg class="mi" aria-hidden="true"><use href="#i-translate"/></svg><span class="mr-text"><label class="mr-title" for="target-lang" data-i18n="mTargetLang">Мова перекладу</label><span class="mr-desc" id="mr-tl-d" data-i18n="mTargetLangDesc">Слова й речення перекладаються на неї</span></span>
-                    <select id="target-lang" class="mr-select" aria-describedby="mr-tl-d">
-                        <option value="uk">🇺🇦 Українська</option>
-                        <option value="en">🇬🇧 English</option>
-                        <option value="fr">🇫🇷 Français</option>
-                        <option value="ru">🇷🇺 Русский</option>
-                        <option value="zh">🇨🇳 中文 / 简体中文</option>
-                        <option value="ko">🇰🇷 한국어</option>
-                        <option value="hi">🇮🇳 हिन्दी</option>
-                        <option value="ga">🇮🇪 Gaeilge</option>
-                        <option value="de">🇩🇪 Deutsch</option>
-                        <option value="es">🇪🇸 Español</option>
-                        <option value="fa">🇮🇷 فارسی</option>
-                        <option value="ar">🇸🇦 العربية</option>
-                    </select>
-                </div>
-                <button type="button" class="menu-row" id="btn-rules" aria-controls="rules-panel" aria-labelledby="mr-rules-t" aria-describedby="mr-rules-d"><svg class="mi" aria-hidden="true"><use href="#i-rules"/></svg><span class="mr-text"><span class="mr-title" id="mr-rules-t" data-i18n="mRules">Граматичні правила</span><span class="mr-desc" id="mr-rules-d" data-i18n="mRulesDesc">Правила з прикладами з цієї сторінки</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-                <div class="reading-stats-control">
-                    <button type="button" class="menu-row" id="reading-stats-button" data-i18n-title="statsTitle" aria-expanded="false" aria-controls="reading-stats-popover" aria-describedby="mr-stats-d"><svg class="mi" aria-hidden="true"><use href="#i-stats"/></svg><span class="mr-text"><span class="mr-title" data-i18n="mStats">Розуміння сторінки</span><span class="mr-desc" id="mr-stats-d" data-i18n="mStatsDesc">Скільки слів ви знали без перекладу</span></span><span class="mr-value"><span class="stats-mini-ring" aria-hidden="true"></span><span id="reading-stats-value">0%</span></span></button>
-                    <section id="reading-stats-popover" role="dialog" aria-labelledby="reading-stats-heading" hidden>
-                        <h3 class="stats-heading" id="reading-stats-heading" data-i18n="statsTitle">Розуміння прочитаного</h3>
-                        <div class="stats-overview">
-                            <div class="stats-ring" id="reading-stats-ring"><strong id="stats-reading-pct">0%</strong></div>
-                            <div class="stats-summary">
-                                <div><span data-i18n="statsKnownSelf">Знали самі</span><b id="stats-known-of">0</b></div>
-                                <div><span data-i18n="statsTranslated">Перекладали</span><b id="stats-helped">0</b></div>
+                <button type="button" class="menu-current" id="menu-current-book" hidden aria-labelledby="menu-current-kicker menu-current-title" aria-describedby="menu-current-progress">
+                    <span class="mc-cover" aria-hidden="true"><svg class="mi"><use href="#i-shelf"/></svg></span>
+                    <span class="mc-text">
+                        <span class="mc-kicker" id="menu-current-kicker" data-i18n="mNowReading">Зараз читаєте</span>
+                        <span class="mc-title" id="menu-current-title"></span>
+                        <span class="mc-progress"><span class="mc-bar" aria-hidden="true"><span id="menu-current-bar"></span></span><span id="menu-current-progress"></span></span>
+                    </span>
+                </button>
+                <section class="menu-section" aria-labelledby="ms-book">
+                    <h3 class="menu-section-title" id="ms-book" data-i18n="mSecBook">Книга</h3>
+                    <button type="button" class="menu-row" id="toggle-toc-desktop" aria-labelledby="mr-toc-t" aria-describedby="mr-toc-d"><span class="mi-chip" style="--chip:#6d4ae6"><svg class="mi book-nav-icon" aria-hidden="true"><use href="#i-toc"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-toc-t" data-i18n="mToc">Зміст</span><span class="mr-desc" id="mr-toc-d" data-i18n="mTocDesc">Розділи та мініатюри сторінок</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+                    <button type="button" class="menu-row" id="btn-book-audio" data-only="pdf" aria-labelledby="mr-audio-t" aria-describedby="mr-audio-d"><span class="mi-chip" style="--chip:#e2640f"><svg class="mi" aria-hidden="true"><use href="#i-audio"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-audio-t" data-i18n="mAudio">Аудіо до книги</span><span class="mr-desc" id="mr-audio-d" data-i18n="mAudioDesc">Діалоги й записи до підручника: тап на позначку в книзі вмикає запис</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+                    <div class="reading-stats-control">
+                        <button type="button" class="menu-row" id="reading-stats-button" data-i18n-title="statsTitle" aria-expanded="false" aria-controls="reading-stats-popover" aria-describedby="mr-stats-d"><span class="mi-chip" style="--chip:#1e9450"><svg class="mi" aria-hidden="true"><use href="#i-stats"/></svg></span><span class="mr-text"><span class="mr-title" data-i18n="mStats">Розуміння сторінки</span><span class="mr-desc" id="mr-stats-d" data-i18n="mStatsDesc">Скільки слів ви знали без перекладу</span></span><span class="mr-value"><span class="stats-mini-ring" aria-hidden="true"></span><span id="reading-stats-value">0%</span></span></button>
+                        <section id="reading-stats-popover" role="dialog" aria-labelledby="reading-stats-heading" hidden>
+                            <h3 class="stats-heading" id="reading-stats-heading" data-i18n="statsTitle">Розуміння прочитаного</h3>
+                            <div class="stats-overview">
+                                <div class="stats-ring" id="reading-stats-ring"><strong id="stats-reading-pct">0%</strong></div>
+                                <div class="stats-summary">
+                                    <div><span data-i18n="statsKnownSelf">Знали самі</span><b id="stats-known-of">0</b></div>
+                                    <div><span data-i18n="statsTranslated">Перекладали</span><b id="stats-helped">0</b></div>
+                                </div>
                             </div>
-                        </div>
-                        <div class="stats-tapped" id="stats-tapped-box" hidden>
-                            <div class="stats-cefr-title" data-i18n="statsTranslatedWords">Перекладені слова</div>
-                            <div class="stats-tapped-list" id="stats-tapped-list"></div>
-                        </div>
-                        <div class="stats-cefr-title stats-levels-title" data-i18n="statsByLevel">За рівнями — скільки слів знали самі</div>
-                        <div class="stats-cefr-bar empty" id="reading-stats-cefr-bar"></div>
-                        <div class="stats-cefr-list" id="reading-stats-cefr-list"></div>
-                    </section>
+                            <div class="stats-tapped" id="stats-tapped-box" hidden>
+                                <div class="stats-cefr-title" data-i18n="statsTranslatedWords">Перекладені слова</div>
+                                <div class="stats-tapped-list" id="stats-tapped-list"></div>
+                            </div>
+                            <div class="stats-cefr-title stats-levels-title" data-i18n="statsByLevel">За рівнями — скільки слів знали самі</div>
+                            <div class="stats-cefr-bar empty" id="reading-stats-cefr-bar"></div>
+                            <div class="stats-cefr-list" id="reading-stats-cefr-list"></div>
+                        </section>
+                    </div>
+                </section>
+                <section class="menu-section" aria-labelledby="ms-app">
+                    <h3 class="menu-section-title" id="ms-app" data-i18n="mSecApp">Застосунок</h3>
+                    <button type="button" class="menu-row" id="btn-demo-textbook" aria-labelledby="mr-demo-t" aria-describedby="mr-demo-d"><span class="mi-chip" style="--chip:#1e9450"><svg class="mi" aria-hidden="true"><use href="#i-study"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-demo-t" data-i18n="mDemoTextbook">Демо-підручник</span><span class="mr-desc" id="mr-demo-d" data-i18n="mDemoTextbookDesc">Справжній PDF: переклад, озвучка, граматика, практика</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+                    <button type="button" class="menu-row" id="btn-share-app" aria-labelledby="mr-share-t" aria-describedby="mr-share-d"><span class="mi-chip" style="--chip:#0b86c4"><svg class="mi" aria-hidden="true"><use href="#i-share"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-share-t" data-i18n="mShareApp">Поділитися застосунком</span><span class="mr-desc" id="mr-share-d" data-i18n="mShareAppDesc">QR-код і адреса застосунку</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+                    <button type="button" class="menu-row" id="btn-menu-settings" aria-controls="menu-settings" aria-labelledby="mr-set-t" aria-describedby="mr-set-d"><span class="mi-chip" style="--chip:#5b6472"><svg class="mi" aria-hidden="true"><use href="#i-gear"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-set-t" data-i18n="mSecSettings">Налаштування</span><span class="mr-desc" id="mr-set-d" data-i18n="mSettingsDesc">Мова, голос, AI, оновлення</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+                </section>
+                <!-- Дії, що живуть у колесі ✦ і в нижньому ряду читання: кнопки лишаються тут як джерело дії (колесо натискає їх),
+                     але в меню їх не видно. -->
+                <div id="menu-actions" hidden>
+                    <div class="menu-row menu-row-split">
+                        <button type="button" class="menu-row-main" id="btn-tts" aria-labelledby="mr-tts-t" aria-describedby="mr-tts-d"><svg class="mi" aria-hidden="true"><use href="#i-speak"/></svg><span class="mr-text"><span class="mr-title" id="mr-tts-t">Читати вголос</span><span class="mr-desc" id="mr-tts-d" data-i18n="mReadDesc">Озвучує сторінку й підсвічує речення</span></span></button>
+                        <button type="button" class="mr-icon-btn" id="btn-tts-stop" style="display:none;" data-i18n-title="tStop" data-i18n-aria="tStop"><svg class="mi" aria-hidden="true"><use href="#i-stop"/></svg></button>
+                    </div>
+                    <button type="button" class="menu-row" id="btn-translate-mode" role="switch" aria-checked="false" aria-labelledby="mr-study-t" aria-describedby="mr-study-d"><svg class="mi" aria-hidden="true"><use href="#i-study"/></svg><span class="mr-text"><span class="mr-title" id="mr-study-t" data-i18n="mStudy">Режим вивчення</span><span class="mr-desc" id="mr-study-d" data-i18n="mStudyDesc">Торкніться слова — переклад, граматика, озвучення</span></span><span class="mr-switch" aria-hidden="true"></span></button>
+                    <button type="button" class="menu-row" id="btn-rules" aria-controls="rules-panel" aria-labelledby="mr-rules-t" aria-describedby="mr-rules-d"><svg class="mi" aria-hidden="true"><use href="#i-rules"/></svg><span class="mr-text"><span class="mr-title" id="mr-rules-t" data-i18n="mRules">Граматичні правила</span><span class="mr-desc" id="mr-rules-d" data-i18n="mRulesDesc">Правила з прикладами з цієї сторінки</span></span></button>
+                    <button type="button" class="menu-row" id="btn-ink" aria-labelledby="mr-ink-t" aria-describedby="mr-ink-d"><svg class="mi" aria-hidden="true"><use href="#i-pen"/></svg><span class="mr-text"><span class="mr-title" id="mr-ink-t" data-i18n="mInk">Писати від руки</span><span class="mr-desc" id="mr-ink-d" data-i18n="mInkDesc">Нотатки пальцем або стилусом поверх сторінки</span></span></button>
+                    <button type="button" class="menu-row" id="btn-region" aria-labelledby="mr-region-t" aria-describedby="mr-region-d"><svg class="mi" aria-hidden="true"><use href="#i-crop"/></svg><span class="mr-text"><span class="mr-title" id="mr-region-t" data-i18n="mRegion">Фрагмент сторінки</span><span class="mr-desc" id="mr-region-d" data-i18n="mRegionDesc">Обведіть частину сторінки — AI її пояснить</span></span></button>
+                    <button type="button" class="menu-row" id="btn-print-page" aria-labelledby="mr-print-t" aria-describedby="mr-print-d"><svg class="mi" aria-hidden="true"><use href="#i-print"/></svg><span class="mr-text"><span class="mr-title" id="mr-print-t" data-i18n="mPrint">Друк сторінки</span><span class="mr-desc" id="mr-print-d" data-i18n="mPrintDesc">Надрукувати або зберегти як PDF</span></span></button>
                 </div>
-            </section>
-            <!-- ІНСТРУМЕНТИ -->
-            <section class="menu-section" aria-labelledby="ms-tools">
-                <h3 class="menu-section-title" id="ms-tools" data-i18n="mSecTools">Інструменти</h3>
-                <button type="button" class="menu-row" id="btn-ink" aria-labelledby="mr-ink-t" aria-describedby="mr-ink-d"><svg class="mi" aria-hidden="true"><use href="#i-pen"/></svg><span class="mr-text"><span class="mr-title" id="mr-ink-t" data-i18n="mInk">Писати від руки</span><span class="mr-desc" id="mr-ink-d" data-i18n="mInkDesc">Нотатки пальцем або стилусом поверх сторінки</span></span></button>
-                <button type="button" class="menu-row" id="btn-region" aria-labelledby="mr-region-t" aria-describedby="mr-region-d"><svg class="mi" aria-hidden="true"><use href="#i-crop"/></svg><span class="mr-text"><span class="mr-title" id="mr-region-t" data-i18n="mRegion">Фрагмент сторінки</span><span class="mr-desc" id="mr-region-d" data-i18n="mRegionDesc">Обведіть частину сторінки — AI її пояснить</span></span></button>
-                <button type="button" class="menu-row" id="btn-scanner" aria-labelledby="mr-scan-t" aria-describedby="mr-scan-d"><svg class="mi" aria-hidden="true"><use href="#i-scan"/></svg><span class="mr-text"><span class="mr-title" id="mr-scan-t" data-i18n="mScan">Сканер документів</span><span class="mr-desc" id="mr-scan-d" data-i18n="mScanDesc">Фото сторінок → PDF для друку, JPG чи PNG</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-                <button type="button" class="menu-row" id="btn-print-page" aria-labelledby="mr-print-t" aria-describedby="mr-print-d"><svg class="mi" aria-hidden="true"><use href="#i-print"/></svg><span class="mr-text"><span class="mr-title" id="mr-print-t" data-i18n="mPrint">Друк сторінки</span><span class="mr-desc" id="mr-print-d" data-i18n="mPrintDesc">Надрукувати або зберегти як PDF</span></span></button>
-            </section>
-            <!-- НАЛАШТУВАННЯ -->
-            <section class="menu-section" aria-labelledby="ms-settings">
-                <h3 class="menu-section-title" id="ms-settings" data-i18n="mSecSettings">Налаштування</h3>
-                <div class="menu-row menu-row-select">
-                    <svg class="mi" aria-hidden="true"><use href="#i-globe"/></svg><span class="mr-text"><label class="mr-title" for="ui-lang" data-i18n="mUiLang">Мова меню</label><span class="mr-desc" id="mr-ui-d" data-i18n="mUiLangDesc">Мова кнопок і пояснень AI</span></span>
-                    <select id="ui-lang" class="mr-select" aria-describedby="mr-ui-d">
-                        <option value="uk">🇺🇦 Українська</option>
-                        <option value="en">🇬🇧 English</option>
-                        <option value="fr">🇫🇷 Français</option>
-                        <option value="ru">🇷🇺 Русский</option>
-                        <option value="zh">🇨🇳 中文</option>
-                        <option value="ko">🇰🇷 한국어</option>
-                        <option value="hi">🇮🇳 हिन्दी</option>
-                        <option value="ga">🇮🇪 Gaeilge</option>
-                        <option value="es">🇪🇸 Español</option>
-                        <option value="ar">🇸🇦 العربية</option>
-                    </select>
+            </div>
+            <!-- Налаштування: підсторінка того самого меню («‹ Меню» повертає). -->
+            <div class="menu-view" id="menu-settings" hidden>
+                <div class="menu-sub-head">
+                    <button type="button" class="menu-back" id="menu-settings-back" aria-labelledby="menu-back-t"><svg class="mi" aria-hidden="true"><use href="#i-chev"/></svg><span id="menu-back-t" data-i18n="mBackMenu">Меню</span></button>
+                    <h3 class="menu-sub-title" id="menu-settings-title" data-i18n="mSecSettings" tabindex="-1">Налаштування</h3>
                 </div>
-                <button type="button" class="menu-row" id="btn-local-speech" role="switch" aria-checked="false" aria-labelledby="mr-local-t" aria-describedby="mr-local-d"><svg class="mi" aria-hidden="true"><use href="#i-voices"/></svg><span class="mr-text"><span class="mr-title" id="mr-local-t" data-i18n="mLocalSpeech">Локальний голос</span><span class="mr-desc" id="mr-local-d" data-i18n="mLocalSpeechDesc">Озвучка через ваш сервер; без нього — голос браузера</span></span><span class="mr-switch" aria-hidden="true"></span></button>
-                <button type="button" class="menu-row" id="btn-ai-key" aria-labelledby="mr-ai-t" aria-describedby="mr-ai-d"><svg class="mi" aria-hidden="true"><use href="#i-key"/></svg><span class="mr-text"><span class="mr-title" id="mr-ai-t" data-i18n="mAi">AI та офлайн-переклад</span><span class="mr-desc" id="mr-ai-d" data-i18n="mAiDesc">Ключі AI, пакети без інтернету, діагностика</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-                <button type="button" class="menu-row" id="btn-developer" aria-labelledby="mr-dev-t" aria-describedby="mr-dev-d"><svg class="mi" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="mr-text"><span class="mr-title" id="mr-dev-t" data-i18n="mDev">Від розробника</span><span class="mr-desc" id="mr-dev-d" data-i18n="mDevDesc">Безкоштовно, ключі AI, ваші тексти, написати листа</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
-                <button type="button" class="menu-row" id="btn-update-app" aria-labelledby="mr-upd-t" aria-describedby="mr-upd-d" data-i18n-title="tUpdateApp"><svg class="mi" aria-hidden="true"><use href="#i-update"/></svg><span class="mr-text"><span class="mr-title" id="mr-upd-t" data-i18n="mUpdate">Оновити застосунок</span><span class="mr-desc" id="mr-upd-d" data-i18n="mUpdateDesc">Перевірити й встановити нову версію</span></span></button>
-                <button type="button" class="menu-row" id="btn-exit-app" style="display:none;" aria-labelledby="mr-exit-t" data-i18n-title="tExitApp"><svg class="mi" aria-hidden="true"><use href="#i-exit"/></svg><span class="mr-text"><span class="mr-title" id="mr-exit-t" data-i18n="mExit">Вийти із застосунку</span></span></button>
-            </section>
+                <section class="menu-section" aria-labelledby="ms-lang">
+                    <h3 class="menu-section-title" id="ms-lang" data-i18n="mSecLang">Мова і переклад</h3>
+                    <div class="menu-row menu-row-select">
+                        <span class="mi-chip" style="--chip:#2f6fed"><svg class="mi" aria-hidden="true"><use href="#i-globe"/></svg></span><span class="mr-text"><label class="mr-title" for="ui-lang" data-i18n="mUiLang">Мова меню</label><span class="mr-desc" id="mr-ui-d" data-i18n="mUiLangDesc">Мова кнопок і пояснень AI</span></span>
+                        <select id="ui-lang" class="mr-select" aria-describedby="mr-ui-d">
+                            <option value="uk">🇺🇦 Українська</option>
+                            <option value="en">🇬🇧 English</option>
+                            <option value="fr">🇫🇷 Français</option>
+                            <option value="ru">🇷🇺 Русский</option>
+                            <option value="zh">🇨🇳 中文</option>
+                            <option value="ko">🇰🇷 한국어</option>
+                            <option value="hi">🇮🇳 हिन्दी</option>
+                            <option value="ga">🇮🇪 Gaeilge</option>
+                            <option value="es">🇪🇸 Español</option>
+                            <option value="ar">🇸🇦 العربية</option>
+                        </select>
+                    </div>
+                    <div class="menu-row menu-row-select">
+                        <span class="mi-chip" style="--chip:#1e9450"><svg class="mi" aria-hidden="true"><use href="#i-translate"/></svg></span><span class="mr-text"><label class="mr-title" for="target-lang" data-i18n="mTargetLang">Мова перекладу</label><span class="mr-desc" id="mr-tl-d" data-i18n="mTargetLangDesc">Слова й речення перекладаються на неї</span></span>
+                        <select id="target-lang" class="mr-select" aria-describedby="mr-tl-d">
+                            <option value="uk">🇺🇦 Українська</option>
+                            <option value="en">🇬🇧 English</option>
+                            <option value="fr">🇫🇷 Français</option>
+                            <option value="ru">🇷🇺 Русский</option>
+                            <option value="zh">🇨🇳 中文 / 简体中文</option>
+                            <option value="ko">🇰🇷 한국어</option>
+                            <option value="hi">🇮🇳 हिन्दी</option>
+                            <option value="ga">🇮🇪 Gaeilge</option>
+                            <option value="de">🇩🇪 Deutsch</option>
+                            <option value="es">🇪🇸 Español</option>
+                            <option value="fa">🇮🇷 فارسی</option>
+                            <option value="ar">🇸🇦 العربية</option>
+                        </select>
+                    </div>
+                    <button type="button" class="menu-row" id="btn-ai-key" aria-labelledby="mr-ai-t" aria-describedby="mr-ai-d"><span class="mi-chip" style="--chip:#7c5cfa"><svg class="mi" aria-hidden="true"><use href="#i-key"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-ai-t" data-i18n="mAi">AI та офлайн-переклад</span><span class="mr-desc" id="mr-ai-d" data-i18n="mAiDesc">Ключі AI, пакети без інтернету, діагностика</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+                </section>
+                <section class="menu-section" aria-labelledby="ms-voice">
+                    <h3 class="menu-section-title" id="ms-voice" data-i18n="mSecVoice">Голос</h3>
+                    <button type="button" class="menu-row" id="btn-local-speech" role="switch" aria-checked="false" aria-labelledby="mr-local-t" aria-describedby="mr-local-d"><span class="mi-chip" style="--chip:#e2640f"><svg class="mi" aria-hidden="true"><use href="#i-speak"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-local-t" data-i18n="mLocalSpeech">Локальний голос</span><span class="mr-desc" id="mr-local-d" data-i18n="mLocalSpeechDesc">Озвучка через ваш сервер; без нього — голос браузера</span><span class="mr-desc mr-status" id="mr-local-status" hidden></span></span><span class="mr-switch" aria-hidden="true"></span></button>
+                    <button type="button" class="menu-row" id="btn-alt-voices" role="switch" aria-checked="false" aria-labelledby="mr-voices-t" aria-describedby="mr-voices-d"><span class="mi-chip" style="--chip:#db3f76"><svg class="mi" aria-hidden="true"><use href="#i-voices"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-voices-t" data-i18n="mTwoVoices">Два голоси</span><span class="mr-desc" id="mr-voices-d" data-i18n="mTwoVoicesDesc">Різні голоси для реплік під час читання вголос</span></span><span class="mr-switch" aria-hidden="true"></span></button>
+                </section>
+                <section class="menu-section" aria-labelledby="ms-text" id="menu-text-settings">
+                    <h3 class="menu-section-title" id="ms-text" data-i18n="mSecText">Текст книги</h3>
+                    <div class="menu-row menu-row-select" data-only="text">
+                        <span class="mi-chip" style="--chip:#5b6472"><svg class="mi" aria-hidden="true"><use href="#i-font"/></svg></span><span class="mr-text"><label class="mr-title" for="text-font" data-i18n="mTextFont">Шрифт тексту</label><span class="mr-desc" id="mr-font-d" data-i18n="mTextFontDesc">Гарнітура книжкового тексту</span></span>
+                        <select id="text-font" class="mr-select" aria-describedby="mr-font-d"><option value="serif" data-i18n="mFontSerif">Із засічками</option><option value="book" data-i18n="mFontBook">Книжковий</option><option value="sans" data-i18n="mFontSans">Без засічок</option></select>
+                    </div>
+                    <div class="menu-row menu-row-select" data-only="text">
+                        <span class="mi-chip" style="--chip:#5b6472"><svg class="mi" aria-hidden="true"><use href="#i-linespace"/></svg></span><span class="mr-text"><label class="mr-title" for="text-line" data-i18n="mLineHeight">Міжрядковий інтервал</label><span class="mr-desc" id="mr-line-d" data-i18n="mLineHeightDesc">Відстань між рядками тексту</span></span>
+                        <select id="text-line" class="mr-select" aria-describedby="mr-line-d"><option value="tight" data-i18n="mLineTight">Щільний</option><option value="normal" data-i18n="mLineNormal">Звичайний</option><option value="loose" data-i18n="mLineLoose">Просторий</option></select>
+                    </div>
+                    <div class="menu-row menu-row-select" data-only="text">
+                        <span class="mi-chip" style="--chip:#5b6472"><svg class="mi" aria-hidden="true"><use href="#i-margins"/></svg></span><span class="mr-text"><label class="mr-title" for="text-margin" data-i18n="mMargins">Поля сторінки</label><span class="mr-desc" id="mr-margin-d" data-i18n="mMarginsDesc">Відступи тексту від краю сторінки</span></span>
+                        <select id="text-margin" class="mr-select" aria-describedby="mr-margin-d"><option value="narrow" data-i18n="mMarginNarrow">Вузькі</option><option value="normal" data-i18n="mMarginNormal">Звичайні</option><option value="wide" data-i18n="mMarginWide">Широкі</option></select>
+                    </div>
+                    <div class="menu-row menu-row-select" data-only="text">
+                        <span class="mi-chip" style="--chip:#5b6472"><svg class="mi" aria-hidden="true"><use href="#i-align"/></svg></span><span class="mr-text"><label class="mr-title" for="text-align" data-i18n="mAlign">Вирівнювання</label><span class="mr-desc" id="mr-align-d" data-i18n="mAlignDesc">Рівний правий край або природний</span></span>
+                        <select id="text-align" class="mr-select" aria-describedby="mr-align-d"><option value="justify" data-i18n="mAlignJustify">По краях</option><option value="left" data-i18n="mAlignLeft">По лівому краю</option></select>
+                    </div>
+                    <button type="button" class="menu-row" id="btn-hyphens" role="switch" aria-checked="true" data-only="text" aria-labelledby="mr-hyph-t" aria-describedby="mr-hyph-d"><span class="mi-chip" style="--chip:#5b6472"><svg class="mi" aria-hidden="true"><use href="#i-hyphen"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-hyph-t" data-i18n="mHyphens">Переноси слів</span><span class="mr-desc" id="mr-hyph-d" data-i18n="mHyphensDesc">Розриває довгі слова, щоб у рядках не було прогалин</span></span><span class="mr-switch" aria-hidden="true"></span></button>
+                    <div class="menu-row menu-row-select" data-only="pdf">
+                        <span class="mi-chip" style="--chip:#5b6472"><svg class="mi" aria-hidden="true"><use href="#i-contrast"/></svg></span><span class="mr-text"><label class="mr-title" for="pdf-contrast" data-i18n="mPdfContrast">Контраст сторінки</label><span class="mr-desc" id="mr-contrast-d" data-i18n="mPdfContrastDesc">Бліді скани старих книг читаються темніше</span></span>
+                        <select id="pdf-contrast" class="mr-select" aria-describedby="mr-contrast-d"><option value="auto" data-i18n="mContrastAuto">Автоматично</option><option value="off" data-i18n="mContrastOff">Як у файлі</option><option value="strong" data-i18n="mContrastStrong">Сильніше</option><option value="dark" data-i18n="mContrastDark">Темна сторінка</option></select>
+                    </div>
+                    <div class="menu-row menu-row-select" data-only="pdf">
+                        <span class="mi-chip" style="--chip:#5b6472"><svg class="mi" aria-hidden="true"><use href="#i-fit"/></svg></span><span class="mr-text"><label class="mr-title" for="pdf-fit" data-i18n="mPdfFit">Масштаб сторінки PDF</label><span class="mr-desc" id="mr-fit-d" data-i18n="mPdfFitDesc">Як сторінка вписується в екран</span></span>
+                        <select id="pdf-fit" class="mr-select" aria-describedby="mr-fit-d"><option value="width" data-i18n="mFitWidth">По ширині</option><option value="page" data-i18n="mFitPage">Сторінка цілком</option><option value="free" data-i18n="mFitFree">Вільний</option></select>
+                    </div>
+                </section>
+                <section class="menu-section" aria-labelledby="ms-settings">
+                    <h3 class="menu-section-title" id="ms-settings" data-i18n="mSecApp">Застосунок</h3>
+                    <button type="button" class="menu-row" id="btn-update-app" aria-labelledby="mr-upd-t" aria-describedby="mr-upd-d" data-i18n-title="tUpdateApp"><span class="mi-chip" style="--chip:#0e9488"><svg class="mi" aria-hidden="true"><use href="#i-update"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-upd-t" data-i18n="mUpdate">Оновити застосунок</span><span class="mr-desc" id="mr-upd-d" data-i18n="mUpdateDesc">Перевірити й встановити нову версію</span></span></button>
+                    <button type="button" class="menu-row" id="btn-developer" aria-labelledby="mr-dev-t" aria-describedby="mr-dev-d"><span class="mi-chip" style="--chip:#d97f00"><svg class="mi" aria-hidden="true"><use href="#i-sparkle"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-dev-t" data-i18n="mDev">Від розробника</span><span class="mr-desc" id="mr-dev-d" data-i18n="mDevDesc">Безкоштовно, ключі AI, ваші тексти, написати листа</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+                    <button type="button" class="menu-row" id="btn-exit-app" style="display:none;" aria-labelledby="mr-exit-t" data-i18n-title="tExitApp"><span class="mi-chip" style="--chip:#5b6472"><svg class="mi" aria-hidden="true"><use href="#i-exit"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-exit-t" data-i18n="mExit">Вийти із застосунку</span></span></button>
+                </section>
+            </div>
         </div>
     </header>
+    <!-- Шторка «Aa» — вигляд сторінки (власник, 2026-12-03, варіант C): розмір тексту, тема й весь екран біля самої сторінки.
+         Відкривається з колеса ✦ (дія «Вигляд»); сторінку над нею видно, тож зміну видно одразу. -->
+    <section id="view-sheet" role="dialog" aria-labelledby="view-sheet-title" hidden>
+        <div class="vs-grabber" aria-hidden="true"></div>
+        <div class="vs-head"><h2 id="view-sheet-title" data-i18n="mViewTitle">Вигляд сторінки</h2><button type="button" class="vs-done" id="view-sheet-done" data-i18n="mDone">Готово</button></div>
+        <div class="vs-block">
+            <span class="vs-label" data-i18n="mFontSize">Розмір тексту</span>
+            <div class="vs-size"><button type="button" class="vs-step" id="zoom-out" data-i18n-title="tZoomOut" data-i18n-aria="tZoomOut"><span aria-hidden="true">A−</span></button><button type="button" class="vs-step vs-step-big" id="zoom-in" data-i18n-title="tZoomIn" data-i18n-aria="tZoomIn"><span aria-hidden="true">A+</span></button></div>
+        </div>
+        <div class="vs-block">
+            <label class="vs-label" for="theme-select" data-i18n="mTheme">Тема</label>
+            <select id="theme-select" class="vs-theme-select">
+                <option value="light" data-i18n="themeLight">Світла</option>
+                <option value="sepia" data-i18n="themeSepia">Сепія</option>
+                <option value="dark" data-i18n="themeDark">Темна</option>
+            </select>
+            <div class="vs-themes" aria-hidden="true">
+                <button type="button" class="vs-theme" data-theme-pick="light" tabindex="-1"><span class="vs-aa">Aa</span><span data-i18n="themeLight">Світла</span></button>
+                <button type="button" class="vs-theme" data-theme-pick="sepia" tabindex="-1"><span class="vs-aa">Aa</span><span data-i18n="themeSepia">Сепія</span></button>
+                <button type="button" class="vs-theme" data-theme-pick="dark" tabindex="-1"><span class="vs-aa">Aa</span><span data-i18n="themeDark">Темна</span></button>
+            </div>
+        </div>
+        <div class="vs-group">
+            <button type="button" class="menu-row" id="btn-fullscreen" role="switch" aria-checked="false" aria-labelledby="mr-fs-t" aria-describedby="mr-fs-d"><span class="mi-chip" style="--chip:#0e9488"><svg class="mi" aria-hidden="true"><use href="#i-fullscreen"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-fs-t" data-i18n="mFullscreen">На весь екран</span><span class="mr-desc" id="mr-fs-d" data-i18n="mFullscreenDesc">Без рядка стану й системних кнопок; вони з’являються, якщо провести пальцем від краю</span></span><span class="mr-switch" aria-hidden="true"></span></button>
+            <button type="button" class="menu-row" id="view-sheet-more" aria-labelledby="mr-more-t"><span class="mi-chip" style="--chip:#5b6472"><svg class="mi" aria-hidden="true"><use href="#i-font"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-more-t"><span class="vs-more-text" data-i18n="mViewMore">Шрифт, інтервали, поля</span><span class="vs-more-pdf" data-i18n="mViewMorePdf">Контраст і масштаб PDF</span></span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        </div>
+    </section>
 
     <div class="workspace">
         <nav id="sidebar" class="collapsed">
@@ -2789,13 +2884,13 @@
     <script src="js/core.js?v=ca171848ff38"></script>
     <script src="js/core-text-layout.js?v=2adccaf900db"></script>
     <script src="js/core-languages.js?v=ee26f24ad521"></script>
-    <script src="js/core-state.js?v=61e7c85cf78a"></script>
+    <script src="js/core-state.js?v=9ff3ddd3c61d"></script>
     <script src="js/core-voices.js?v=858460eaa8fb"></script>
     <script src="js/core-i18n.js?v=cda84d79c562"></script>
     <script src="js/core-text.js?v=17197c408d62"></script>
     <script src="js/reader-workspace.js?v=33bf4da760d5"></script>
     <script src="js/lang-detect.js?v=1b92f7bf3d2e"></script>
-    <script src="js/local-speech.js?v=67c7e8d31b92"></script>
+    <script src="js/local-speech.js?v=b86ac14c8e5e"></script>
     <script src="js/tts.js?v=e8ce2e152f98"></script>
     <script src="js/selection.js?v=23315aa4782c"></script>
     <script src="js/selection-pdf-order.js?v=7bc9850a760d"></script>
@@ -2858,12 +2953,12 @@
     <script src="js/ocr-client.js?v=b8cdc8d5c22d"></script>
     <script src="js/scanner.js?v=1eb1fff902da"></script>
     <script src="js/sync.js?v=01fd5d86deb6"></script>
-    <script src="js/quick-wheel.js?v=8dbec94c3e2e"></script>
+    <script src="js/quick-wheel.js?v=6f2ea65db3ed"></script>
     <script src="js/developer.js?v=713fea59c43d"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=e0126685cec3"></script>
-    <script src="js/pwa-lifecycle.js?v=012100b47f5c"></script>
-    <script src="js/i18n-ar.js?v=4bbd378b0db6"></script>
-    <script src="js/i18n-es.js?v=001c0150677e"></script>
+    <script src="js/pwa-lifecycle.js?v=b79332ebde53"></script>
+    <script src="js/i18n-ar.js?v=47bbca6382a8"></script>
+    <script src="js/i18n-es.js?v=348b1cc255f6"></script>
 </body>
 </html>

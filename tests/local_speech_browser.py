@@ -317,7 +317,15 @@ c.wait('__ended.includes("pageDone")', timeout=10)
 check('long page selection (>1200 chars) split into chunks <= 260 chars and played locally without system voice',
       '__localCalls.length >= 5 && __localCalls.every(b => b.lang === "fr" && b.text.length <= 260) && __played.length === __localCalls.length && __speakCalls.length === 0 && state.speakingSide === null')
 
-# Suites share browser storage: leave the opt-in server feature disabled for subsequent suites.
+# On by default since 2026-12-03, but with nothing stored a phrase goes to the server only after /health answered.
+c.js('stopGlobalTTS(); localStorage.removeItem("reader_local_speech"); localSpeechHealth = {at: Date.now(), ok: false}; true')
+check('nothing stored: the local voice is on by default, yet a phrase waits for the server to answer first', 'localSpeechEnabled() && localSpeechReady("fr") === false')
+c.js('localSpeechHealth = {at: Date.now(), ok: true}; true')
+check('... once /health has answered, the phrase goes to the server', 'localSpeechReady("fr") === true')
+c.js('localStorage.setItem("reader_local_speech", "0"); true')
+check('switched off ("0"): never the server, even when it answers', 'localSpeechEnabled() === false && localSpeechReady("fr") === false')
+
+# Suites share browser storage: leave no stored choice behind for subsequent suites.
 c.js('stopGlobalTTS(); localStorage.removeItem("reader_local_speech"); true')
 
 print('FAILURES: %d' % len(failures))

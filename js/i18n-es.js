@@ -264,7 +264,11 @@ const I18N_ES = {
     dlNoGpu: 'El chip gráfico de este dispositivo no puede ejecutar el modelo ({why}).', dlNoGpuShort: 'El chip gráfico de este dispositivo no puede ejecutar el modelo.',
     dlErrQuota: 'No hay espacio suficiente: hacen falta ~2,1 GB libres. Libera espacio y vuelve a intentarlo; lo descargado se conserva.',
     dlMark: '📱 en el dispositivo', dlTooLong: 'El fragmento es demasiado largo para la IA del dispositivo. Selecciona uno más corto.',
-    libChipsPrev: 'Bibliotecas anteriores', libChipsNext: 'Siguientes bibliotecas'
+    libChipsPrev: 'Bibliotecas anteriores', libChipsNext: 'Siguientes bibliotecas',
+    mNowReading: 'Leyendo ahora', mSecApp: 'Aplicación', mSettingsDesc: 'Idioma, voz, IA, actualizaciones', mBackMenu: 'Menú',
+    mSecLang: 'Idioma y traducción', mSecVoice: 'Voz', mSecText: 'Texto del libro', mViewTitle: 'Aspecto de la página', mView: 'Aspecto',
+    mDone: 'Listo', mViewMore: 'Fuente, interlineado, márgenes', mViewMorePdf: 'Contraste y zoom del PDF',
+    mLocalOk: 'El servidor responde', mLocalOff: 'El servidor no responde: habla la voz del navegador'
 };
 for (const [key, value] of Object.entries(I18N_ES)) if (I18N[key]) I18N[key].es = value;
 // El menú ya se pintó en main.js (antes de este archivo): con el español elegido se vuelve a pintar.
