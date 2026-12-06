@@ -194,3 +194,5 @@ tests/tts_google_fallback_browser.py
 tests/grammar_local_tables_browser.py
 tests/grammar_local_tables_en_browser.py
 tests/ui_lang_ar_browser.py
+tests/book_contents_links_browser.py
+tests/pdf_contents_jump_browser.py

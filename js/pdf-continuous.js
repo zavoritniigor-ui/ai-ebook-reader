@@ -371,7 +371,9 @@ function navigateToPdfPage(pageIndex, options = {}) {
     let top = w.offsetTop;
     if (Number.isFinite(options.yFraction)) {
         top += options.yFraction * w.offsetHeight;
-        top -= els.container.clientHeight * 0.15; // keep a little context above the destination, like Chrome
+        // The destination sits in the middle of the view: the page counter (viewport centre, handlePdfIntersection)
+        // then names the page the destination is on, not the next page that fills the lower half of the screen.
+        top -= els.container.clientHeight * 0.5;
     }
     top = Math.max(0, top);
     // An INSTANT jump (thumbnail/outline/link/scrubber/initial-open — every

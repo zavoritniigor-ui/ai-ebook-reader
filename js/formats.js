@@ -510,11 +510,12 @@ function showEpubNote(html, anchorEl, goTo) {
 }
 // Перехоплення раніше за обробник тапу (selection.js): фаза перехоплення на mainArea спрацьовує до його звичайного click.
 els.mainArea.addEventListener('click', (e) => {
-    if (state.format !== 'epub') return;
+    if (state.format !== 'epub' && !state.docChapters) return;   // EPUB і Word/FB2/HTML/RTF (розділи в state.docChapters)
     const a = e.target.closest && e.target.closest('#reader-pages a[href^="#book-"]');
     if (!a) return;
     e.preventDefault(); e.stopImmediatePropagation();   // звичайний перехід за «#» прокрутив би колонки й зламав сторінки
     const href = a.getAttribute('href');
+    if (state.format !== 'epub') { goToDocAnchor(href.slice(1)); return; }
     const ref = epubDecodeRef(href);
     if (ref) { openEpubRef(ref, a); return; }
     const target = document.getElementById(href.slice(1));
@@ -834,7 +835,9 @@ function splitIntoChapters(holder) {
     let cur = [], curLen = 0;
     const flush = () => { if (cur.length) { chapters.push(cur.map(n => n.nodeType === Node.TEXT_NODE ? escapeHtml(n.textContent) : (n.outerHTML || '')).join('')); cur = []; curLen = 0; } };
     for (const n of nodes) {
-        const isHeading = n.nodeType === Node.ELEMENT_NODE && /^H[1-3]$/.test(n.tagName);
+        // FB2 обгортає кожну секцію в <div>, що починається з <h2>-заголовка: така секція теж починає розділ.
+        const isHeading = n.nodeType === Node.ELEMENT_NODE && (/^H[1-3]$/.test(n.tagName) ||
+            (n.tagName === 'DIV' && /^H[1-3]$/.test(n.firstElementChild?.tagName || '')));
         // A heading only starts a NEW chapter if something more than insignificant
         // whitespace came before it — otherwise a source file's own indentation
         // (a lone text node like "\n" between <body> and its first <h1>, common in
@@ -860,6 +863,34 @@ async function renderDocChapter(idx, toEnd = false, startPage = null, textOffset
     state.extractedTextForTTS = els.pages.innerText;
     updateSourceLang();
     await settleBookLayout(() => render === readerEpoch.render, toEnd ? -1 : (startPage ?? 0), textOffset);
+}
+
+// Внутрішнє посилання «#book-<id>» у Word/FB2/HTML/RTF: ціль може бути в іншому розділі — тоді розділ відкривається,
+// а сторінка береться з самої цілі (тим самим шляхом, що й для EPUB-приміток), а не з початку розділу.
+function docChapterWithId(elId) {
+    const probe = document.createElement('template');
+    for (let i = 0; i < state.docChapters.length; i++) {
+        probe.innerHTML = state.docChapters[i];
+        if (probe.content.querySelector('#' + CSS.escape(elId))) return i;
+    }
+    return -1;
+}
+
+async function goToDocAnchor(elId) {
+    if (!state.docChapters || !elId) return;
+    const epoch = readerEpoch.book;
+    let target = els.pages.querySelector('#' + CSS.escape(elId));
+    if (!target) {
+        const idx = docChapterWithId(elId);
+        if (idx < 0) return;
+        await renderDocChapter(idx);
+        if (epoch !== readerEpoch.book) return;
+        target = els.pages.querySelector('#' + CSS.escape(elId));
+        if (!target) return;
+    }
+    hideEpubNote();
+    const range = document.createRange(); range.selectNodeContents(target);
+    goToPageInChapter(pageIndexForRange(range), false);
 }
 
 // FB2 → HTML: у FictionBook свої назви тегів, зіставляємо їх зі звичайними.
