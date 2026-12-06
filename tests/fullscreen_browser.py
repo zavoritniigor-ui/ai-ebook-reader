@@ -3,7 +3,7 @@
 """Full screen on phones and tablets (owner, 2026-11-15: «щоб застосунок відкривався на весь екран на телефоні і планшеті
 при цьому легко переходив в режим з доступними системними кнопками»; js/pwa-lifecycle.js, the «На весь екран» switch).
 
-A wished-for full screen (default on a touch device, else what the switch stored) starts at the first tap — a browser enters
+A wished-for full screen (on by default on every device since 2026-12-03, else what the switch stored) starts at the first tap — a browser enters
 it only from a gesture — and again at the first tap after the system left it; the switch off leaves it at once and keeps the
 system bars; the switch on enters at once; the choice is remembered. No network.
 """
@@ -43,7 +43,7 @@ def boot(stored):
 
 
 boot('1')
-check('1 the switch is in the menu and shown on (the reader wants full screen); not yet full screen before any gesture',
+check('1 the switch is in the «Aa» sheet and shown on (the reader wants full screen); not yet full screen before any gesture',
       "!document.getElementById('btn-fullscreen').hidden && document.getElementById('btn-fullscreen').getAttribute('aria-checked') === 'true' && !document.fullscreenElement")
 tap()
 check('2 the first tap enters full screen', "!!document.fullscreenElement", timeout=3)
@@ -55,9 +55,9 @@ gesture("document.getElementById('btn-fullscreen').click()")
 check('5 the switch off leaves full screen at once and is remembered', "!document.fullscreenElement && localStorage.getItem('reader_fullscreen') === '0' && document.getElementById('btn-fullscreen').getAttribute('aria-checked') === 'false'", timeout=3)
 tap()
 check('6 ... and a later tap no longer enters it: the system bars stay', "!document.fullscreenElement")
+c.call('Page.removeScriptToEvaluateOnNewDocument', identifier=c.old_defaults)   # the app's real defaults from here on
 boot(None)
-c.js("Object.defineProperty(window, 'matchMedia', { value: q => ({ matches: q === '(pointer: coarse)', addEventListener() {}, removeEventListener() {} }) }); 1")
-check('7 nothing stored: a touch device wants full screen by default', "fullscreenWanted() === true")
+check('7 nothing stored: full screen is wanted by default on every device (owner, 2026-12-03), a mouse one too', "fullscreenWanted() === true && !matchMedia('(pointer: coarse)').matches")
 gesture("document.getElementById('btn-fullscreen').click()")
 check('8 the switch then turns it off (stores 0)', "localStorage.getItem('reader_fullscreen') === '0' && !document.fullscreenElement", timeout=3)
 gesture("document.getElementById('btn-fullscreen').click()")

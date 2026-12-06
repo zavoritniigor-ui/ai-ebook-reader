@@ -41,8 +41,8 @@ c.js("localStorage.clear(); localStorage.setItem('reader_onboarding_done','1'); 
 c.js("""showUpdateBanner=()=>{}; window.showSaveFilePicker = undefined; window.__net = []; const realFetch = window.fetch; window.fetch = (u, o) => { window.__net.push(String(u) + (o && o.body != null ? ' +body' : '') + (o && o.method && o.method !== 'GET' ? ' ' + o.method : '')); return realFetch(u, o); }; 1""")
 
 # ---- the three ways in
-check('1 the scanner row is in the menu Tools section and opens it',
-      "(() => { const row = document.getElementById('btn-scanner'); const ok = row.closest('section').querySelector('#ms-tools') !== null; row.click(); const open = scanIsOpen(); closeScanner(); return ok && open; })()")
+check('1 the scanner is a tile on top of the menu, always in view (variant C, 2026-12-03), and opens it',
+      "(() => { const row = document.getElementById('btn-scanner'); const ok = row.closest('#menu-main .menu-tiles') !== null; row.click(); const open = scanIsOpen(); closeScanner(); return ok && open; })()")
 check('1b ... and the start-screen button', "(() => { document.getElementById('home-scanner').click(); const open = scanIsOpen(); closeScanner(); return open; })()")
 check('1c ... and the ✦ wheel has a Scanner action', "!!document.querySelector('.qm-item[data-action=\"btn-scanner\"]')")
 c.js("openScanner(); 1"); time.sleep(0.3)

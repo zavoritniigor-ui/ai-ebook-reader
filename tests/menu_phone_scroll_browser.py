@@ -38,9 +38,12 @@ REACH = """(id => { const h = document.getElementById('app-header'), e = documen
 
 for w, h in ((412, 780), (360, 640)):
     load(w, h)
+    for el in ('btn-scanner', 'btn-share-app', 'btn-menu-settings'):
+        check(f'2a {w}x{h}: «{el}» on the main view can be scrolled to and tapped', f"({REACH})('{el}')")
+    c.js("showMenuView('settings'); 1")   # variant C (2026-12-03): the long part is the settings sub-page
     check(f'1 {w}x{h}: the open menu is taller than the screen and scrolls inside itself (the header stays fixed)',
           "(() => { const h = document.getElementById('app-header'); return getComputedStyle(h).position === 'fixed' && h.getBoundingClientRect().bottom <= innerHeight + 1 && h.scrollHeight > h.clientHeight + 40 || JSON.stringify({b: h.getBoundingClientRect().bottom, sh: h.scrollHeight, ch: h.clientHeight}); })()")
-    for el in ('btn-ai-key', 'ui-lang', 'theme-select', 'btn-tts'):
+    for el in ('btn-ai-key', 'ui-lang', 'btn-local-speech', 'btn-update-app'):
         check(f'2 {w}x{h}: «{el}» can be scrolled to and tapped (not under the screen edge or a corner dock)', f"({REACH})('{el}')")
     check(f'3 {w}x{h}: tapping 🔑 opens the key dialog', "(() => { document.getElementById('btn-ai-key').click(); return getComputedStyle(document.getElementById('settings-modal')).display !== 'none'; })()")
 
@@ -51,5 +54,6 @@ check('4 scrolling the menu counts as activity: the auto-hide timer is restarted
 load(820, 1180)
 check('5 tablet portrait: the menu is a side panel as tall as the screen that scrolls inside itself too, and 🔑 is reachable',
       "(() => { const h = document.getElementById('app-header'), r = h.getBoundingClientRect(); return Math.round(r.width) === 392 && Math.abs(r.height - innerHeight) <= 1 || JSON.stringify({w: r.width, ht: r.height}); })()")
+c.js("showMenuView('settings'); 1")
 check('5b ...', f"({REACH})('btn-ai-key')")
 print('ALL PASS')

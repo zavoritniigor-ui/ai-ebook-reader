@@ -34,7 +34,7 @@ check('2 interaction at 6s postponed the close (still open at 12s)', c.js(is_ope
 time.sleep(5)
 check('3 closes ~10s after the last interaction', c.js("!isFullMenuOpen()"))
 
-opened(); c.js("document.getElementById('ui-lang').focus(); 1"); time.sleep(11)
+opened(); c.js("showMenuView('settings'); document.getElementById('ui-lang').focus(); 1"); time.sleep(11)   # the select is on the settings sub-page
 check('4 a focused menu select keeps the menu open', c.js(is_open))
 c.js("document.activeElement.blur(); 1"); time.sleep(11)
 check('5 closes after the select loses focus', c.js("!isFullMenuOpen()"))
