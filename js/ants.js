@@ -21,7 +21,13 @@
     const EDGE = 14;                        // ants keep this far inside the screen while they wander
     // nibbleAfterMs: when the nibbler sets off for its letter or picture; chewMs: how long it chews
     const cfg = { idleMs: ANTS_IDLE_MS, lifetimeMs: ANTS_LIFETIME_MS, nibbleAfterMs: [3000, 9000], chewMs: 2200, nibbleFrom: 0,
-        nibbleBites: 3, nextBiteMs: [900, 2400], thiefAfterMs: [5000, 14000], tugMs: 1300 };
+        nibbleBites: 3, nextBiteMs: [900, 2400], thiefAfterMs: [5000, 14000], tugMs: 1300,
+        chaseSpeed: 110, chaseMs: 15000, tussleMs: 1700, grabChance: 0.6, maxFights: 6 };
+    // The fight for the letter (owner 2026-12-07: «мурахи мають боротися за букву, бігали за нею, але не всі»): some of the
+    // others (never all) chase the carrier at chaseSpeed; caught, the two tussle for tussleMs, and with grabChance the chaser
+    // runs off with the letter and the robbed one gives chase; at most maxFights tussles per visit, a chase gives up after chaseMs.
+    // «Це має бути видовище»: a tug of war that drags both ants to and fro, the letter swinging between them, the loser
+    // knocked spinning, the carrier dodging with sharp turns away from the toolbar at the bottom.
     // nibbleBites: how many bites the nibbler takes per visit (owner 2026-12-07: «більше шкідливої поведінки»), a short run
     // between them (nextBiteMs); thiefAfterMs: when the thief sets off to pull a letter out of the page; tugMs: its tugging.
     // nibbleFrom (tests only, 0 = off): the nibbler starts its walk this many px from its target, so a wide test window
@@ -87,7 +93,7 @@
 
     // ---- state ----
     let layer = null, ants = [], raf = 0, rafWatch = 0, lastFrame = 0, hiddenAt = null, startedAt = 0, leaving = false;
-    let startPage = '', frameNo = 0, stopCount = 0;
+    let startPage = '', frameNo = 0, stopCount = 0, fights = 0;
     const rand = (a, b) => a + Math.random() * (b - a);
     const view = () => ({ w: document.documentElement.clientWidth || innerWidth, h: document.documentElement.clientHeight || innerHeight });
 
@@ -147,7 +153,7 @@
         clearAnts();
         ensureLayer();
         for (let i = 0; i < n; i++) { const a = makeAnt(i); ants.push(a); layer.appendChild(a.el); place(a); }
-        startedAt = performance.now(); leaving = false; startPage = pageSignature(); frameNo = 0;
+        startedAt = performance.now(); leaving = false; startPage = pageSignature(); frameNo = 0; fights = 0;
         for (const a of ants) {
             if (a.nibbler) { a.nibbleAt = startedAt + rand(cfg.nibbleAfterMs[0], cfg.nibbleAfterMs[1]); a.bitesLeft = cfg.nibbleBites; }
             if (a.thief) a.nibbleAt = startedAt + rand(cfg.thiefAfterMs[0], cfg.thiefAfterMs[1]);
@@ -166,6 +172,7 @@
             a.target = d[1]; a.leaveSpeed = quick ? rand(260, 340) : rand(80, 110); a.pauseLeft = 0;
             if (quick && a.held) { a.held = false; a.el.classList.remove('held'); try { a.el.releasePointerCapture(a.pointerId); } catch (e) {} }
         }
+        for (const a of ants) { a.chase = false; a.tussle = null; a.tussling = false; }   // no fights on the way out
         leaving = true;
         schedule();
     }
@@ -202,6 +209,9 @@
         const { w, h } = view();
         for (const a of ants) {
             if (a.held) { place(a); continue; }
+            if (a.tussling && now - a.tusslingSince < cfg.tussleMs * 2) { place(a); continue; }   // held fast by its attacker
+            a.tussling = false;
+            if (a.chase && chaseStep(a, now, dt)) { place(a); continue; }
             if (a.leaveSpeed) {
                 a.heading += angleTo(a.heading, a.target) * Math.min(1, dt * 6);
                 a.x += Math.cos(a.heading) * a.leaveSpeed * dt; a.y += Math.sin(a.heading) * a.leaveSpeed * dt;
@@ -211,16 +221,21 @@
             }
             if ((a.nibbler || a.thief) && nibbleStep(a, now)) { place(a); continue; }
             if (a.nibbler || a.thief) a.lastStep = 0;
-            if (a.pauseLeft > 0) { a.pauseLeft -= dt; place(a); continue; }
+            if (a.pauseLeft > 0) { a.pauseLeft -= dt; if (a.dizzy) a.heading += dt * a.dizzy; place(a); continue; }   // knocked over: it spins
+            a.dizzy = 0;
+            const hunted = !!a.loot && ants.some(x => x.chase);
             a.nextChange -= dt;
             if (a.nextChange <= 0) {
-                if (Math.random() < 0.22) a.pauseLeft = rand(0.25, 0.9);   // a short stop, as if sniffing
-                a.turn = rand(-2.4, 2.4); a.speed = rand(34, 68); a.nextChange = rand(0.25, 1.1);
+                if (hunted) { a.turn = rand(-5.5, 5.5); a.speed = rand(58, 72); a.nextChange = rand(0.12, 0.35); }   // dodging: sharp turns
+                else {
+                    if (Math.random() < 0.22) a.pauseLeft = rand(0.25, 0.9);   // a short stop, as if sniffing
+                    a.turn = rand(-2.4, 2.4); a.speed = rand(34, 68); a.nextChange = rand(0.25, 1.1);
+                }
             }
             a.heading += (a.turn + rand(-1.5, 1.5)) * dt;
             // keep inside the screen: near an edge, steer towards the middle
-            const m = EDGE + 18;
-            if (a.x < m || a.x > w - m || a.y < m || a.y > h - m) a.heading += angleTo(a.heading, Math.atan2(h / 2 - a.y, w / 2 - a.x)) * Math.min(1, dt * 4);
+            const m = EDGE + 18, mb = hunted ? 150 : m;   // a fight stays above the toolbar, where it can be seen
+            if (a.x < m || a.x > w - m || a.y < m || a.y > h - mb) a.heading += angleTo(a.heading, Math.atan2(h / 2 - a.y, w / 2 - a.x)) * Math.min(1, dt * 4);
             const v = a.speed * a.hurry;   // a thief with its letter scurries
             a.x = Math.max(EDGE, Math.min(w - EDGE, a.x + Math.cos(a.heading) * v * dt));
             a.y = Math.max(EDGE, Math.min(h - EDGE, a.y + Math.sin(a.heading) * v * dt));
@@ -403,6 +418,55 @@
         const crumb = a.el.querySelector('.ant-crumb'); if (crumb) crumb.remove();
         a.carry = false; a.el.classList.remove('carrying'); a.el.classList.add('looting');
         a.el.appendChild(loot); a.loot = ch;
+        // the others notice: some of them (never all) run after it
+        const free = ants.filter(x => x !== a && !x.leaveSpeed && !x.held && !(x.nibbler && x.task && x.task !== 'done'));
+        const n = Math.min(free.length, Math.max(1, ants.length - 2));
+        for (const x of free.sort(() => Math.random() - 0.5).slice(0, n)) startChase(x, performance.now());
+    }
+    // ---- the fight for the letter ----
+    function startChase(a, now) { if (fights >= cfg.maxFights) return; a.chase = true; a.chaseStart = now; a.pauseLeft = 0; }
+    function giveLoot(from, to) {
+        const loot = from.el.querySelector('.ant-loot');
+        if (!loot) return;
+        const crumb = to.el.querySelector('.ant-crumb'); if (crumb) crumb.remove();
+        to.carry = false; to.el.classList.remove('carrying'); to.el.classList.add('looting'); to.el.appendChild(loot); to.loot = from.loot;
+        from.loot = ''; from.el.classList.remove('looting'); from.hurry = 1;
+    }
+    // One chaser's frame; true = it moved itself.
+    function chaseStep(a, now, dt) {
+        const c = ants.find(x => x.loot && !x.leaveSpeed);
+        if (!c || c === a || fights >= cfg.maxFights || now - a.chaseStart > cfg.chaseMs) { a.chase = false; a.tussle = null; return false; }
+        if (a.pauseLeft > 0) return false;   // knocked over in the last tussle: a moment to get up
+        const dir = Math.atan2(c.y - a.y, c.x - a.x), dist = Math.hypot(c.x - a.x, c.y - a.y);
+        if (a.tussle) {
+            // both pull, heads locked over the letter, shaking it between them
+            // a tug of war: the pair is dragged to and fro along their line, the letter swings, both jerk at it
+            const el = now - a.tussle, done = el / cfg.tussleMs, jerk = Math.sin(now / 38), drag = Math.sin(el / 230) * 14 + Math.sin(el / 97) * 4;
+            const ax = Math.cos(a.tussleDir), ay = Math.sin(a.tussleDir);
+            c.x = a.tussleX + ax * drag; c.y = a.tussleY + ay * drag;
+            a.x = c.x - ax * (15 + 3 * jerk); a.y = c.y - ay * (15 + 3 * jerk);
+            a.heading = a.tussleDir + jerk * 0.35; c.heading = c.tussleHeading + Math.sin(now / 31) * 0.45; c.tusslingSince = now;
+            a.phase += dt * 45; c.phase += dt * 45;
+            const loot = c.el.querySelector('.ant-loot'); if (loot) loot.style.rotate = `${(Math.sin(now / 70) * 30 + Math.sin(now / 23) * 8).toFixed(1)}deg`;
+            if (done >= 1) {
+                fights++; a.tussle = null; c.tussling = false; if (loot) loot.style.rotate = '';
+                if (Math.random() < cfg.grabChance) {
+                    giveLoot(c, a); a.chase = false; a.hurry = 1.5; a.heading = dir + Math.PI + rand(-0.5, 0.5); a.nextChange = rand(0.3, 0.6);
+                    c.pauseLeft = 0.6; c.dizzy = rand(10, 16) * (Math.random() < 0.5 ? -1 : 1); startChase(c, now);   // robbed: it spins, gets up, gives chase
+                } else { a.pauseLeft = rand(0.6, 1); a.dizzy = rand(10, 16) * (Math.random() < 0.5 ? -1 : 1); c.hurry = 1.6; c.heading = dir + rand(-0.4, 0.4); c.nextChange = rand(0.3, 0.6); }
+            }
+            return true;
+        }
+        if (dist < 17 && !c.tussling && !c.held) {
+            a.tussle = now; a.tussleDir = dir; a.tussleX = c.x; a.tussleY = c.y; c.tussling = true; c.tusslingSince = now; c.tussleHeading = dir + Math.PI; c.pauseLeft = 0;
+            return true;
+        }
+        a.heading += angleTo(a.heading, dir) * Math.min(1, dt * 7);
+        const { w, h } = view();
+        a.x = Math.max(EDGE, Math.min(w - EDGE, a.x + Math.cos(a.heading) * cfg.chaseSpeed * dt));
+        a.y = Math.max(EDGE, Math.min(h - EDGE, a.y + Math.sin(a.heading) * cfg.chaseSpeed * dt));
+        a.phase += dt * cfg.chaseSpeed * 0.45;
+        return true;
     }
     function watchBites() {
         if (!biteWatch) biteWatch = setInterval(() => { const why = bitesStale(); if (why) clearBites(why); }, 400);
@@ -528,6 +592,7 @@
         constants: { ANTS_IDLE_MS, ANTS_LIFETIME_MS, ANTS_MAX, ANTS_MIN, ANTS_KEY, HIT },
         spawn: (n) => blockedBy() ? 0 : spawn(n),
         nibbleNow: (kind) => { const a = ants.find(x => x.nibbler); if (!a) return false; cfg.nibbleKind = kind || null; a.task = null; a.nibbleAt = 0; a.bitesLeft = cfg.nibbleBites; return true; },
+        fights: () => fights,
         stealNow: () => { const a = ants.find(x => x.thief); if (!a || a.loot) return false; a.task = null; a.looks = 0; a.nibbleAt = 0; return true; },
         bites: () => bites.map(b => ({ kind: b.target.kind, x: b.target.x, y: b.target.y, r: b.target.r, stages: b.stages, color: b.target.paper.color,
             filter: b.target.paper.filter, box: b.box, crumbs: b.crumbs.style.display !== 'none', stolen: !!b.stolen })),
@@ -536,7 +601,7 @@
         blockedBy,
         state: () => ({
             count: ants.length, looping: !!raf, leaving, stops: stopCount, frames: frameNo, lastFrame, perfNow: performance.now(),
-            ants: ants.map(a => ({ x: a.x, y: a.y, held: a.held, carry: a.carry, leaving: !!a.leaveSpeed, nibbler: a.nibbler, thief: a.thief, loot: a.loot, hurry: a.hurry, bitesLeft: a.bitesLeft, task: a.task, chewLeft: a.chewLeft, chewStart: a.chewStart, seekStart: a.seekStart, lastStep: a.lastStep, goal: a.goal ? { x: a.goal.x, y: a.goal.y } : null, looks: a.looks || 0,
+            ants: ants.map(a => ({ x: a.x, y: a.y, held: a.held, carry: a.carry, leaving: !!a.leaveSpeed, nibbler: a.nibbler, thief: a.thief, loot: a.loot, chase: !!a.chase, tussling: !!a.tussling || !!a.tussle, hurry: a.hurry, bitesLeft: a.bitesLeft, task: a.task, chewLeft: a.chewLeft, chewStart: a.chewStart, seekStart: a.seekStart, lastStep: a.lastStep, goal: a.goal ? { x: a.goal.x, y: a.goal.y } : null, looks: a.looks || 0,
                 rect: (r => ({ x: r.x, y: r.y, w: r.width, h: r.height }))(a.el.getBoundingClientRect()) }))
         })
     };

@@ -291,7 +291,7 @@ assert c.js("window.__ants.spawn(3)") == 3
 assert c.js("window.__ants.nibbleNow('letter')") is True
 check('M1 the nibbler bites three letters one after another, then runs about', """(b => b.length === 3 && b.every(x => x.stages === 3 && !x.stolen)
     && window.__ants.state().ants.some(a => a.nibbler && a.task === 'done') || JSON.stringify({ b, n: window.__ants.state().ants.find(a => a.nibbler) }))(window.__ants.bites())""", timeout=40)
-c.js("window.__ants.thresholds.nibbleBites = 1; window.__ants.clearBites(); 1")
+c.js("window.__ants.thresholds.nibbleBites = 1; window.__ants.thresholds.maxFights = 0; window.__ants.clearBites(); 1")   # the fight: section F
 check('T1 the thief carries a crumb before it steals', "window.__ants.state().ants.some(a => a.thief && a.carry && !a.loot)")
 assert c.js("window.__ants.stealNow()") is True
 check('T2 the thief pulls a letter out: it holds it, the crumb is dropped, the letter\'s place is left empty', """(b => {
@@ -314,6 +314,24 @@ check('T5 the place stays empty after the ants are gone', "window.__ants.bites()
 c.js("goNext(); 1")
 check('T6 a page turn: the page is whole again', "window.__ants.bites().length === 0 && !document.querySelector('#ants-layer .ant-hole')", timeout=2)
 check('T7 no console errors', "window.__antErrors.length === 0 || JSON.stringify(window.__antErrors)")
+
+# ---- the fight for the letter (owner 2026-12-07): some of the others, never all, chase the thief and pull the letter away ----
+c.js("Object.assign(window.__ants.thresholds, { maxFights: 2, grabChance: 1, tussleMs: 700 }); window.__ants.clearBites(); 1")
+assert c.js("window.__ants.spawn(4)") == 4
+assert c.js("window.__ants.stealNow()") is True
+check('F1 the letter is stolen and some of the others, not all, run after the thief', """(s => {
+    const others = s.ants.filter(a => !a.thief), chasers = others.filter(a => a.chase);
+    return s.ants.some(a => a.thief && a.loot) && chasers.length >= 1 && chasers.length < others.length || JSON.stringify(s.ants);
+})(window.__ants.state())""", timeout=20)
+check('F2 a chaser catches it, they tussle, and the letter changes hands', """(s => window.__ants.fights() >= 1
+    && s.ants.filter(a => a.loot).length === 1 && document.querySelectorAll('#ants-layer .ant-loot').length === 1
+    && (s.ants.find(a => a.loot) && !s.ants.find(a => a.loot).thief) || JSON.stringify({ f: window.__ants.fights(), a: s.ants }))(window.__ants.state())""", timeout=20)
+check('F3 the fights stop after the limit; one letter, carried by one ant', """(s => window.__ants.fights() === 2 && s.ants.every(a => !a.chase && !a.tussling)
+    && s.ants.filter(a => a.loot).length === 1 && document.querySelectorAll('#ants-layer .ant-loot').length === 1 || JSON.stringify({ f: window.__ants.fights(), a: s.ants }))(window.__ants.state())""", timeout=25)
+c.js("window.__ants.leave(true); 1")
+gone('F4 they all leave, the letter with them')
+check('F5 no console errors', "window.__antErrors.length === 0 || JSON.stringify(window.__antErrors)")
+c.js("goNext(); 1"); time.sleep(0.5)
 
 
 def png(w, h):
