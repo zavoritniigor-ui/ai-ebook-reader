@@ -8,7 +8,7 @@ selection, no page turn, no AI/translation request); let go and it runs on. A pa
 menu sends them away at once; the lifetime sends them away too; afterwards the animation loop is stopped. The switch
 «🐜 Мурашки» off, «reduce motion», an AI request in progress or no open book: no ants. No console errors.
 
-Real waits are short: the test hook (window.__ants.thresholds) lowers the 2-minute threshold and the 45 s lifetime.
+Real waits are short: the test hook (window.__ants.thresholds) lowers the 1-minute threshold and the 45 s lifetime.
 """
 import json, os, time
 from browser_cdp import CDP
@@ -80,8 +80,8 @@ def gone(name):
 
 
 boot(clear=True)
-check('0 the threshold is one named constant of 2 minutes, the lifetime ~45 s, at most 4 ants, each 48 px to touch',
-      "(k => k.ANTS_IDLE_MS === 120000 && k.ANTS_LIFETIME_MS === 45000 && k.ANTS_MAX === 4 && k.HIT >= 44)(window.__ants.constants)")
+check('0 the threshold is one named constant of 1 minute, the lifetime ~45 s, at most 4 ants, each 48 px to touch',
+      "(k => k.ANTS_IDLE_MS === 60000 && k.ANTS_LIFETIME_MS === 45000 && k.ANTS_MAX === 4 && k.HIT >= 44)(window.__ants.constants)")
 fast()
 away(0.6)
 time.sleep(0.4)
@@ -114,18 +114,20 @@ time.sleep(0.5)
 # A press on an ant: nothing underneath reacts. Study mode is on (a tap on a word would translate it) and every request is counted.
 c.js("""state.translateMode = true; window.__fetches = 0; { const f = window.fetch; window.fetch = function (...a) { window.__fetches++; return f.apply(this, a); }; }
     window.__page = [state.currentIndex, state.pageInChapter].join('|'); 1""")
-for i, kind in enumerate(('mouse', 'touch')):
+for n, kind in enumerate(('mouse', 'touch')):
+    # the ant pressed is the one with no other ant within reach (two ants crossing: the press may land on the other one)
+    i = c.js("(s => { const k = s.findIndex((a, j) => s.every((b, m) => m === j || Math.hypot(a.x - b.x, a.y - b.y) > 70)); return k < 0 ? 0 : k; })(window.__ants.state().ants)")
     a = ants()[i]
     x, y = round(a['x']), round(a['y'])
     press(kind, x, y, 'down')
-    check(f'5{"ab"[i]} {kind}: pressing an ant holds it', f"window.__ants.state().ants[{i}].held === true")
+    check(f'5{"ab"[n]} {kind}: pressing an ant holds it (only that one)', f"window.__ants.state().ants[{i}].held === true && window.__ants.state().ants.filter(a => a.held).length === 1")
     held = ants()[i]; time.sleep(0.6); still = ants()[i]
     assert abs(held['x'] - still['x']) < 0.01 and abs(held['y'] - still['y']) < 0.01, (held, still)
-    print(f'PASS 6{"ab"[i]} {kind}: while held it does not move', flush=True)
+    print(f'PASS 6{"ab"[n]} {kind}: while held it does not move', flush=True)
     press(kind, x, y, 'up')
-    check(f'7{"ab"[i]} {kind}: let go, it runs on', f"window.__ants.state().ants[{i}].held === false")
-    check(f'7{"ab"[i]}2 {kind}: it moves again', f"Math.hypot(window.__ants.state().ants[{i}].x - {still['x']}, window.__ants.state().ants[{i}].y - {still['y']}) > 5", timeout=3)
-    check(f'8{"ab"[i]} {kind}: no translation, no selection, no page turn, no request, the ants stay', """(() => {
+    check(f'7{"ab"[n]} {kind}: let go, it runs on', f"window.__ants.state().ants[{i}].held === false")
+    check(f'7{"ab"[n]}2 {kind}: it moves again', f"Math.hypot(window.__ants.state().ants[{i}].x - {still['x']}, window.__ants.state().ants[{i}].y - {still['y']}) > 5", timeout=3)
+    check(f'8{"ab"[n]} {kind}: no translation, no selection, no page turn, no request, the ants stay', """(() => {
         const s = window.__ants.state();
         return window.__fetches === 0 && els.tooltip.style.display !== 'flex' && String(getSelection()).trim() === ''
             && [state.currentIndex, state.pageInChapter].join('|') === window.__page && s.count >= 2 && !s.leaving && topOpenOverlay() === null;

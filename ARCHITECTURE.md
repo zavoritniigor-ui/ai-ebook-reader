@@ -59,7 +59,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `pwa-lifecycle.js` | background activity switch-off, overlay/back-button stack, update banner, toasts, install button |
 | `i18n-es.js` | Spanish UI strings |
 | `welcome.js`, `onboarding.js`, `developer.js`, `demo-textbook.js` | welcome video, first-use hints, «from the developer» dialog, guided demo tour |
-| `ants.js` | easter egg: a few ants run over the page after the app was away ≥ 2 min; «🐜 Мурашки» switch, `window.__ants` test hook |
+| `ants.js` | easter egg: a few ants run over the page after the app was away ≥ 1 min; «🐜 Мурашки» switch, `window.__ants` test hook |
 
 **Reading and selection**
 | File | Responsibility |
