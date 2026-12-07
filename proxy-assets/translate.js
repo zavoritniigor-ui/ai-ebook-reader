@@ -14,6 +14,7 @@
  *    which shows the one panel; a frame too small for it never has to hold it.
  * Nothing here reads or sends anything but the selected text.
  *
+ * The bookmark (proxy-assets/bookmarklet.js) loads it with data-mode="bookmarklet": see EXT below.
  * The same file is the content script of the Mauril browser extension (extensions/mauril/, owner 2026-12-07): there it
  * has no <script> element (document.currentScript is null) and extensions/mauril/bridge.js sets __ppExtension, through
  * which Google Translate and the offline dictionary are asked by the extension's background (the site's own security
@@ -24,7 +25,11 @@
     const HOST = me?.dataset.host || '';
     const HOSTS = new Set(String(me?.dataset.hosts || '').split(' ').filter(Boolean));
     const ORIGIN = location.origin;
-    const EXT = (!me && globalThis.__ppExtension) || null;   // the browser extension, never a page shown through the proxy
+    // The browser extension (never a page shown through the proxy), or the bookmark for Chrome on Android
+    // (proxy-assets/bookmarklet.js, owner 2026-12-07: Mauril on the tablet, where Chrome has no extensions): there the
+    // page's own fetch asks Google, and there is no offline dictionary (its worker cannot start from another site).
+    const EXT = (!me && globalThis.__ppExtension)
+        || (me && me.dataset.mode === 'bookmarklet' ? { fetch: url => fetch(url, { credentials: 'omit' }), lookup: async () => [] } : null);
     if (!me && !EXT) return;   // the extension's copy on a page that has its panel already (bridge.js stood aside)
 
     // ---------- 1. run-time requests of the site ----------
