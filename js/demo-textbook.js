@@ -203,18 +203,23 @@ function demoRealTap(target) {
     target.dispatchEvent(new MouseEvent('click', init));
 }
 
+// The card goes to the corner (or, when every corner covers something it must not, the middle of the screen) that
+// covers the least of the elements it is told to keep clear. The middle is the last choice: it lies over the page.
 function demoPlaceCard(avoidEl = null) {
-    demoTour.root.classList.remove('demo-pos-tl', 'demo-pos-tr', 'demo-pos-bl', 'demo-pos-br');
+    demoTour.root.classList.remove('demo-pos-tl', 'demo-pos-tr', 'demo-pos-bl', 'demo-pos-br', 'demo-pos-c');
     const blockers = [...[].concat(avoidEl), document.getElementById('word-tooltip'), document.getElementById('audio-player')]
         .filter(el => el && el.offsetParent !== null && !el.hidden && getComputedStyle(el).display !== 'none')
         .map(el => el.getBoundingClientRect());
     if (!blockers.length) { demoTour.root.classList.add('demo-pos-tr'); return; }
-    const w = Math.min(440, innerWidth - 24), h = Math.min(260, innerHeight * 0.44);
+    const box = demoTour.root.querySelector('.demo-tour-box')?.getBoundingClientRect();
+    const w = Math.min(440, innerWidth - 24), h = Math.min(box && box.height > 0 ? box.height : 260, innerHeight * 0.44);
+    const midTop = Math.round((innerHeight - h) / 2), midLeft = Math.round((innerWidth - w) / 2);
     const candidates = [
         ['demo-pos-tr', { left: innerWidth - w - 18, top: 18, right: innerWidth - 18, bottom: 18 + h }],
         ['demo-pos-tl', { left: 18, top: 18, right: 18 + w, bottom: 18 + h }],
         ['demo-pos-br', { left: innerWidth - w - 18, top: innerHeight - h - 18, right: innerWidth - 18, bottom: innerHeight - 18 }],
-        ['demo-pos-bl', { left: 18, top: innerHeight - h - 18, right: 18 + w, bottom: innerHeight - 18 }]
+        ['demo-pos-bl', { left: 18, top: innerHeight - h - 18, right: 18 + w, bottom: innerHeight - 18 }],
+        ['demo-pos-c', { left: midLeft, top: midTop, right: midLeft + w, bottom: midTop + h }]
     ];
     let best = candidates[0][0], bestOverlap = Infinity;
     for (const [cls, box] of candidates) {
@@ -658,9 +663,11 @@ const DEMO_STEPS = [
             if (typeof scanShowPanel === 'function') scanShowPanel('look');
             const look = document.getElementById('scan-all');
             demoSetTarget(look && !look.hidden ? look : modal);
-            // The card keeps clear of the filters it talks about and of «Зберегти PDF»; it may cover the top bar, which a tap
-            // on a filter uncovers (the card folds).
-            demoPlaceCard([look && !look.hidden ? look : null, document.getElementById('scan-save')].filter(Boolean));
+            // The card keeps clear of the filters it talks about, of «Зберегти PDF» and of the top bar with «У читалку» — the
+            // card names that button, and over it the reader could not press it (owner, 2026-12-07: «пояснення функції
+            // перекриває кнопку перейти в читалку»). With the corners taken, the card sits over the middle of the photo.
+            const topBar = document.getElementById('scan-open-top')?.closest('header') || document.getElementById('scan-open-top');
+            demoPlaceCard([look && !look.hidden ? look : null, document.getElementById('scan-save'), topBar].filter(Boolean));
             return { ok: true };
         }
     },
