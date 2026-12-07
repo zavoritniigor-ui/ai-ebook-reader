@@ -88,6 +88,15 @@ export async function onRequest({ request, env, params }) {
     }
     const body = request.method === 'POST' ? await request.arrayBuffer() : undefined;
     if (body && body.byteLength > MAX_BODY_BYTES) return new Response('too large', { status: 413 });
+    // «Вимова» (js/game-say.js) asks for Microsoft's voice first (owner, 2026-12-07: «озвучення з Azure, і коли кінчаться
+    // години, далі своє»): {engine: 'azure'}, honoured for the owner only so nobody else spends the free characters.
+    // Azure refusing (the month's characters used up, 429) falls through to the computer as usual.
+    let parsed = null;
+    try { parsed = body ? JSON.parse(new TextDecoder().decode(body)) : null; } catch (e) {}
+    if (path === 'speak' && azure && parsed && parsed.engine === 'azure' && await isOwner(request, env)) {
+        const first = await azureSpeak(azure, parsed.text, parsed.lang);
+        if (first) return finish(first, { 'x-speech-engine': 'azure', 'x-speech-voice': first.headers.get('x-speech-voice') || '' });
+    }
     // The owner's computer first (Kokoro / Piper).
     if (base && token) {
         try {
@@ -110,9 +119,7 @@ export async function onRequest({ request, env, params }) {
         const languages = Object.fromEntries(Object.keys(azure.voices).map(l => [l, 'azure']));
         return new Response(JSON.stringify({ ok: true, languages, device: 'azure' }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
-    let text = '', lang = '';
-    try { const j = JSON.parse(new TextDecoder().decode(body || new ArrayBuffer(0))); text = j.text; lang = j.lang; } catch (e) {}
-    const spoken = await azureSpeak(azure, text, lang);
+    const spoken = await azureSpeak(azure, parsed && parsed.text, parsed && parsed.lang);
     if (!spoken) return new Response('microsoft voice unavailable', { status: 502 });
     return finish(spoken, { 'x-speech-engine': 'azure', 'x-speech-voice': spoken.headers.get('x-speech-voice') || '' });
 }

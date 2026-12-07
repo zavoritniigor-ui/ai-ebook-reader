@@ -3,7 +3,7 @@
 // ========== ІГРИ (owner, 2026-12-07: «окремий розділ в головному меню, де ми будемо додавати поступово цікаві ігри») ==========
 // The «Ігри» section of the main menu lists every game registered with registerReaderGame(); a tap opens the game in one
 // modal <dialog id="games-dialog"> (Escape / ✕ / Android Back close it). A new game is one registerReaderGame({ id, icon,
-// chip, title, desc, start(body) }) call plus its I18N keys: the menu row, the dialog head and closing come from here.
+// chip, title, desc, start(body), visible?() }) call plus its I18N keys: the menu row, the dialog head and closing come from here.
 //
 // First game, «Пари» (memory): the cards lie face down; two taps turn two cards; a word and its translation stay open,
 // anything else turns back. Two language modes, French and English (owner, 2026-12-07); at least 8 pairs (8 / 10 / 12).
@@ -19,6 +19,7 @@ function renderGamesMenu() {
     if (!section) return;
     section.querySelectorAll('.menu-row[data-game]').forEach(r => r.remove());
     for (const g of READER_GAMES) {
+        if (typeof g.visible === 'function' && !g.visible()) continue;   // a game only some may play (js/game-say.js)
         const row = document.createElement('button');
         row.type = 'button'; row.className = 'menu-row'; row.id = 'btn-game-' + g.id; row.dataset.game = g.id;
         row.setAttribute('aria-labelledby', `mr-game-${g.id}-t`); row.setAttribute('aria-describedby', `mr-game-${g.id}-d`);
@@ -381,7 +382,7 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
 
     window.__games = {
         cfg, constants: { GP_SIZES, GP_LANGS, GP_POOL },
-        list: () => READER_GAMES.map(g => g.id),
+        list: () => READER_GAMES.filter(g => typeof g.visible !== 'function' || g.visible()).map(g => g.id),
         pairs: () => game && { size: game.size, lang: game.lang, own: game.own, moves: game.moves, matched: game.matched.size,
             open: game.open.slice(), ended: !!game.endedAt,
             cards: game.cards.map(c => ({ pair: c.pair, kind: c.kind, text: c.text, up: c.el.classList.contains('is-up'), done: c.el.classList.contains('is-done') })) },

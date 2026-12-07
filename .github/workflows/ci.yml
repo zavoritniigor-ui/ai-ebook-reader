@@ -46,6 +46,7 @@ jobs:
           node tests/book_speech_test.mjs
           node tests/library_proxy_test.mjs
           node tests/ocr_proxy_test.mjs
+          node tests/pronounce_proxy_test.mjs
           
           echo "Checking index.html has no inline JS (CSP forbids it)..."
           python3 -c '

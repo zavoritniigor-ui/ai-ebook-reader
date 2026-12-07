@@ -61,6 +61,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `welcome.js`, `onboarding.js`, `developer.js`, `demo-textbook.js` | welcome video, first-use hints, «from the developer» dialog, guided demo tour |
 | `ants.js` | easter egg: a few ants run over the page after the app was away ≥ 1 min, one bites a few letters or pictures, one steals a letter and carries it off while some of the others fight it for the letter (the damage stays until the page is redrawn); «🐜 Мурашки» switch, `window.__ants` test hook |
 | `games.js` | «Ігри» menu section: game registry (`registerReaderGame`), one `#games-dialog`; «Пари» memory game (French or English mode, 8–12 pairs, words said aloud) from the reader's saved word translations, `window.__games` test hook |
+| `game-say.js` | «Вимова» game (owner-only, optional trial): sentence → listen → record WAV → Azure pronunciation assessment via `functions/api/pronounce.js`, words coloured by score, sounds per word; `window.__gameSay` test hook |
 
 **Reading and selection**
 | File | Responsibility |
@@ -132,6 +133,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `library.js` | proxy to fixed library hosts only (Gutenberg, Wikisource, Internet Archive, BNR, SE); ids/paths validated; same-origin requests only |
 | `offline-model.js`, `device-llm.js` | model file downloads from allow-listed sources, size/SHA-256 checked |
 | `speech/[[path]].js` | proxy to the owner's local speech server (tunnel and token in Cloudflare secrets) |
+| `pronounce.js` | «Вимова»: the recording → Azure pronunciation assessment (`AZURE_SPEECH_KEY`); the owner always, others only within the optional KV-counted trial (`PRONOUNCE_TRIAL_PER_DAY`) |
 | `ocr/[[path]].js` | fixed-route proxy to the owner's GPU OCR server (`OCR_TUNNEL_URL`, `OCR_TOKEN` in Cloudflare secrets) |
 | `sync.js` | device sync storage (KV; the server sees only the encrypted blob) |
 | `../share-target.js` | «Share → AI Reader» before the service worker controls the page |
