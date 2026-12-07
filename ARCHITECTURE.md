@@ -60,7 +60,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `i18n-es.js` | Spanish UI strings |
 | `welcome.js`, `onboarding.js`, `developer.js`, `demo-textbook.js` | welcome video, first-use hints, «from the developer» dialog, guided demo tour |
 | `ants.js` | easter egg: a few ants run over the page after the app was away ≥ 1 min, one bites a letter or picture (until the page is redrawn); «🐜 Мурашки» switch, `window.__ants` test hook |
-| `games.js` | «Ігри» menu section: game registry (`registerReaderGame`), one `#games-dialog`; «Пари» memory game from the reader's saved word translations, `window.__games` test hook |
+| `games.js` | «Ігри» menu section: game registry (`registerReaderGame`), one `#games-dialog`; «Пари» memory game (French or English mode, 8–12 pairs, words said aloud) from the reader's saved word translations, `window.__games` test hook |
 
 **Reading and selection**
 | File | Responsibility |

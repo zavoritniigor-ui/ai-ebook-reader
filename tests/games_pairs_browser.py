@@ -4,11 +4,12 @@
 будемо додавати поступово цікаві ігри»).
 
 The main menu has a «Ігри» section between «Книга» and «Застосунок»; its row «Пари» opens the game dialog above the menu.
-Without saved translations the game uses the starter words and says so. With the reader's own saved word translations
+Two modes, French and English words (owner, 2026-12-07), at least 8 pairs (8/10/12); a French / English card says its
+word aloud when it turns up (🔊 switch). Without saved translations the game uses the starter words and says so. With the reader's own saved word translations
 (IndexedDB «reader-translations», the same records js/translation.js writes) the pairs are those words in the current
 translation language; phrases, other target languages and long answers are left out. Cards start face down; a word and its
 own translation stay open, a wrong pair turns back; all pairs found: the result with moves and time, «Play again» deals
-again; the pair count (4/6/8) is kept. Escape and Android Back close only the game. No network request, no console error.
+again; the pair count and the language are kept. Escape and Android Back close only the game. No network request, no console error.
 """
 import json, os, time
 from browser_cdp import CDP
@@ -63,7 +64,7 @@ c.js("localStorage.clear(); localStorage.setItem('reader_onboarding_done','1'); 
 time.sleep(0.5)
 boot()
 
-c.js("window.__fetches = 0; 1")
+c.js("window.__fetches = 0; window.__said = []; window.speakInLang = (text, lang) => { window.__said.push([text, lang]); }; 1")
 # ---------------------------------------------------------------- the menu section
 c.js("openFullMenu(); 1"); time.sleep(0.3)
 check('1 the main menu has a «Ігри» section between «Книга» and «Застосунок»',
@@ -73,7 +74,7 @@ check('1b ... with one row per registered game: «Пари», a title and a desc
          return r.length === window.__games.list().length && b.querySelector('.mr-title').textContent === 'Пари' && b.querySelector('.mr-desc').textContent.length > 10
            && !/\\p{Extended_Pictographic}/u.test(b.textContent) && !!b.querySelector('svg.mi use[href="#i-cards"]') && !!b.querySelector('.mi-chev'); })()""")
 check('1c the row follows the menu language', "(() => { state.uiLang = 'en'; applyI18n(); const ok = document.querySelector('#btn-game-pairs .mr-title').textContent === 'Pairs' && document.getElementById('ms-games').textContent === 'Games'; state.uiLang = 'uk'; applyI18n(); return ok && document.querySelector('#btn-game-pairs .mr-title').textContent === 'Пари'; })()")
-check('1d every games text exists in the 10 menu languages', """(() => { const bad = []; for (const k of ['mSecGames','gPairs','gPairsDesc','gpMoves','gpTime','gpPairs','gpOwn','gpStarter','gpWin','gpBest','gpAgain','gpMatch','gpCard'])
+check('1d every games text exists in the 10 menu languages', """(() => { const bad = []; for (const k of ['mSecGames','gPairs','gPairsDesc','gpMoves','gpTime','gpPairs','gpOwn','gpStarter','gpWin','gpBest','gpAgain','gpMatch','gpCard','gpLang','gpFrench','gpEnglish','gpSound','gpTopUp'])
          for (const l of ['uk','en','fr','ru','zh','ko','hi','ga','es','ar']) if (!I18N[k] || !I18N[k][l]) bad.push(k + ':' + l); return bad.length === 0 || bad.join(); })()""")
 
 # ---------------------------------------------------------------- starter words
@@ -81,13 +82,27 @@ c.js("document.getElementById('btn-game-pairs').click(); 1")
 c.wait("!!window.__games.pairs() && window.__games.pairs().cards.length > 0", timeout=10)
 check('2 the game opens in a dialog above the menu, titled «Пари»', """(() => { const d = document.getElementById('games-dialog'); const r = d.getBoundingClientRect();
      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + 20); return d.open && d.contains(hit) && d.querySelector('.gm-title').textContent === 'Пари' && isFullMenuOpen(); })()""")
-check('2b no saved translations: the starter words, and the game says so', f"(p => p.starter && p.size === 6 && p.cards.length === 12)({P}) && document.querySelector('.gp-source').textContent === t('gpStarter')")
+check('2b no saved translations: the starter words, and the game says so; at least 8 pairs (only 8, 10, 12 offered), French by default',
+      f"(p => p.own === 0 && p.size === 8 && p.cards.length === 16 && p.lang === 'fr')({P}) && document.querySelector('.gp-source').textContent === t('gpStarter') && [...document.querySelectorAll('.gp-size')].map(b => b.dataset.n).join() === '8,10,12'")
+check('2b2 two language modes: French and English', "[...document.querySelectorAll('.gp-lang')].map(b => b.textContent + ':' + b.getAttribute('aria-checked')).join() === 'Французька:true,Англійська:false'")
 check('2c all cards face down, each word once with its translation', f"""(p => p.cards.every(x => !x.up && !x.done) && [...Array(p.size).keys()].every(i => p.cards.filter(x => x.pair === i).map(x => x.kind).sort().join() === 'tr,word'))({P})""")
 check('2d the cards fit the phone screen width in 4 columns, each at least 64 px tall',
       "(() => { const cs = [...document.querySelectorAll('.gp-card')].map(e => e.getBoundingClientRect()); return cs.every(r => r.left >= 0 && r.right <= innerWidth && r.height >= 64) && new Set(cs.map(r => Math.round(r.left))).size === 4; })()")
 
 # ---------------------------------------------------------------- play
 c.js("window.__games.cfg.mismatchMs = 300; 1")
+cards = c.js(P)['cards']
+w = next(i for i, x in enumerate(cards) if x['kind'] == 'word'); tr = next(i for i, x in enumerate(cards) if x['kind'] == 'tr' and x['pair'] != cards[w]['pair'])
+c.js(f"window.__said = []; document.querySelectorAll('.gp-card')[{w}].click(); 1")
+check('2e a French card says its word aloud in French when it turns up', f"JSON.stringify(window.__said) === JSON.stringify([[{P}.cards[{w}].text, 'fr']])")
+c.js(f"document.querySelectorAll('.gp-card')[{tr}].click(); 1")
+check('2f a translation card says nothing', "window.__said.length === 1")
+c.js("document.querySelector('.gp-sound').click(); 1")
+check('2g the 🔊 switch turns the voice off, kept on this device', "document.querySelector('.gp-sound').getAttribute('aria-pressed') === 'false' && localStorage.getItem('reader_game_pairs_sound') === '0'")
+c.js(f"document.querySelectorAll('.gp-card')[{w}].click(); 1")
+check('2h ... then no word is said', "window.__said.length === 1")
+c.js("document.querySelector('.gp-sound').click(); document.querySelector('.gp-again').click(); 1")
+time.sleep(0.2)
 cards = c.js(P)['cards']
 b = next(i for i, x in enumerate(cards) if x['pair'] != cards[0]['pair'])
 c.js(f"document.querySelectorAll('.gp-card')[0].click(); document.querySelectorAll('.gp-card')[{b}].click(); 1")
@@ -106,12 +121,18 @@ check('4b ... and stay open (a found pair does not turn back)', f"(p => p.cards[
 check('4c a tap on a found card does nothing', f"(() => {{ document.querySelectorAll('.gp-card')[0].click(); const p = {P}; return p.open.length === 0 && p.moves === 3; }})()")
 solve()
 check('5 all pairs found: the result shows moves and time, and «Play again»', f"(p => p.ended && p.matched === p.size)({P}) && !document.querySelector('.gp-win').hidden && /\\d+:\\d\\d/.test(document.querySelector('.gp-win-line').textContent)", timeout=3)
-check('5b starter games keep no best result', "localStorage.getItem('reader_game_pairs_best') === null")
+check('5b the best result is kept per language and pair count', "(b => b && b['fr:8'] && b['fr:8'].moves >= 8)(JSON.parse(localStorage.getItem('reader_game_pairs_best')))")
 c.js("document.querySelector('.gp-again').click(); 1")
 check('6 «Play again» deals a new face-down table', f"(p => !p.ended && p.moves === 0 && p.cards.every(x => !x.up))({P}) && document.querySelector('.gp-win').hidden")
-c.js("document.querySelector('.gp-size[data-n=\"8\"]').click(); 1")
-check('7 the pair count: 8 pairs = 16 cards, kept on this device', f"(p => p.size === 8 && p.cards.length === 16)({P}) && localStorage.getItem('reader_game_pairs_size') === '8' && document.querySelector('.gp-size[data-n=\"8\"]').getAttribute('aria-checked') === 'true'")
-check('7b 16 cards still fit the phone screen', "[...document.querySelectorAll('.gp-card')].every(e => { const r = e.getBoundingClientRect(); return r.right <= innerWidth && r.height >= 56; })")
+c.js("document.querySelector('.gp-size[data-n=\"12\"]').click(); 1")
+check('7 the pair count: 12 pairs = 24 cards, kept on this device', f"(p => p.size === 12 && p.cards.length === 24)({P}) && localStorage.getItem('reader_game_pairs_size') === '12' && document.querySelector('.gp-size[data-n=\"12\"]').getAttribute('aria-checked') === 'true'")
+check('7b 24 cards still fit the phone screen: inside the width, at least 52 px tall', "[...document.querySelectorAll('.gp-card')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.height >= 52; })")
+c.js("document.querySelector('.gp-lang[data-lang=\"en\"]').click(); 1")
+check('7c English mode: English words with their translations, kept on this device', f"(p => p && p.lang === 'en' && p.size === 12 && p.cards.filter(x => x.kind === 'word').every(x => /^[a-z]+$/.test(x.text)))({P}) && localStorage.getItem('reader_game_pairs_lang') === 'en'", timeout=5)
+c.js("window.__said = []; (i => document.querySelectorAll('.gp-card')[i].click())(window.__games.pairs().cards.findIndex(x => x.kind === 'word')); 1")
+check('7d ... and an English card is said in English', "window.__said.length === 1 && window.__said[0][1] === 'en'")
+c.js("document.querySelector('.gp-lang[data-lang=\"fr\"]').click(); 1")
+check('7e back to French', f"(p => p && p.lang === 'fr')({P})", timeout=5)
 
 # ---------------------------------------------------------------- closing
 c.call('Input.dispatchKeyEvent', type='keyDown', key='Escape', code='Escape', windowsVirtualKeyCode=27)
@@ -138,12 +159,14 @@ c.js("""window.__seeded = 0; (() => { const req = indexedDB.open('reader-transla
 c.wait("window.__seeded === 1", timeout=10)
 c.js("state.targetLang = 'uk'; 1")
 open_game()
-check('9 own words: the pairs are the saved single-word translations into the current language, short and clean',
-      f"""(p => !p.starter && JSON.stringify(p.cards.filter(x => x.kind === 'word').map(x => x.text + '=' + p.cards.find(y => y.pair === x.pair && y.kind === 'tr').text).sort())
-          === JSON.stringify(['chien=собака','lune=місяць','maison=будинок','pomme=яблуко','voiture=автомобіль']))({P}) || JSON.stringify({P}.cards.map(x => x.text))""")
-check('9b the game says the words are yours; 6 and 8 pairs are not offered for 5 words', "document.querySelector('.gp-source').textContent === t('gpOwn') + ': 5' && document.querySelector('.gp-size[data-n=\"8\"]').disabled && document.querySelector('.gp-size[data-n=\"6\"]').disabled")
+check('9 own words: all 5 saved single-word translations into the current language are on the table, short and clean',
+      f"""(p => {{ const pairs = p.cards.filter(x => x.kind === 'word').map(x => x.text + '=' + p.cards.find(y => y.pair === x.pair && y.kind === 'tr').text);
+          return p.own === 5 && ['chien=собака','lune=місяць','maison=будинок','pomme=яблуко','voiture=автомобіль'].every(x => pairs.includes(x)) || JSON.stringify(pairs); }})({P})""")
+check('9a other target languages, phrases and long answers are left out; the 7 missing pairs come from the starter words without repeating a word or a translation',
+      f"(p => p.size === 12 && !p.cards.some(x => ['tree', 'il fait beau', 'гарна погода', 'long'].includes(x.text)) && new Set(p.cards.map(x => x.text.toLowerCase())).size === 24)({P})")
+check('9b the game says how many words are yours and that the rest are starter words', "document.querySelector('.gp-source').textContent === t('gpOwn') + ': 5 · ' + t('gpTopUp')")
 solve(wrong_first=True)
-check('10 an own-words game keeps its best result', f"(p => p.ended)({P}) && (b => b && b['5'] && b['5'].moves === 6)(JSON.parse(localStorage.getItem('reader_game_pairs_best')))", timeout=3)
+check('10 an own-words game keeps its best result', f"(p => p.ended)({P}) && (b => b && b['fr:12'] && b['fr:12'].moves === 13)(JSON.parse(localStorage.getItem('reader_game_pairs_best')))", timeout=3)
 c.js("closeReaderGame(); 1")
 check('11 no network request and no console error', "window.__fetches === 0 && window.__gErrors.length === 0 || JSON.stringify({f: window.__fetches, e: window.__gErrors})")
 print('ALL PASS')
