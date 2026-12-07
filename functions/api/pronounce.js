@@ -2,9 +2,12 @@
 // Copying, modification, distribution or commercial use without written permission is prohibited.
 // Cloudflare Pages Function: /api/pronounce — pronunciation check for the «Вимова» game (js/game-say.js).
 // Owner, 2026-12-07: «ця гра буде тільки для розробника … для інших щось пробне, щоб їх заінтересувати».
-//   GET                         -> { visible, available, owner, configured, trial: { perDay, left } | null, month: { usedSec, freeSec } | null }
-//   POST ?lang=fr-FR&ref=<text>   body: WAV, PCM 16 kHz mono 16-bit, at most 30 s
-//                               -> { ok, scores, words: [{ word, accuracy, error, phonemes: [{ p, score, said }] }], seconds, trial }
+//   GET                         -> { visible, available, live, owner, configured, trial: { perDay, left } | null, month: { usedSec, freeSec } | null }
+//   POST ?lang=fr-FR&ref=<text>[&partial=1]   body: WAV, PCM 16 kHz mono 16-bit, at most 30 s
+//                               -> { ok, scores, words: [{ word, accuracy, error, offset, duration, phonemes: [{ p, score, said }] }], seconds, trial }
+// partial=1: the audio so far, sent by the game at each pause while the reader is still speaking, so the words light up
+// during the reading (live). Owner only (each one is billed by Azure, and it is not a trial «check»); offset/duration are
+// milliseconds from the start of the recording (Azure's 100-ns ticks), for the replay that lights each word as it is heard.
 // Microsoft's official Azure AI Speech service, pronunciation assessment over the REST API for short audio. The key stays
 // in Cloudflare secrets (AZURE_SPEECH_KEY / AZURE_SPEECH_REGION, the same resource as the voice fallback of
 // functions/api/speech). The recording goes through this function instead of a browser token, so the server alone decides
@@ -68,8 +71,10 @@ export function shapeResult(data) {
     const num = v => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : null);
     const words = (best.Words || []).map(w => {
         const wa = w.PronunciationAssessment || w;
+        const ms = v => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v / 10000) : null);   // 100 ns → ms
         return {
             word: String(w.Word || ''),
+            offset: ms(w.Offset), duration: ms(w.Duration),
             accuracy: num(wa.AccuracyScore),
             error: String(wa.ErrorType || 'None'),
             phonemes: (w.Phonemes || []).map(p => {
@@ -92,6 +97,7 @@ export async function onRequestGet({ request, env }) {
     return json({
         visible: !!azure && (owner || !!trial),       // the game shows in the menu (a trial visitor sees it even with 0 left)
         available: !!azure && (owner || left > 0),
+        live: !!azure && owner,
         owner, configured: !!azure,
         trial: !owner && trial ? { perDay: trial.perDay, left } : null,
         month: owner && env.SYNC ? { usedSec: Math.round(await kvNum(env, MONTH_ALL())), freeSec: FREE_MONTH_SECONDS } : null
@@ -108,6 +114,7 @@ export async function onRequestPost({ request, env }) {
     if (!lang || !ref || ref.length > MAX_REF_CHARS) return json({ error: 'bad_request' }, 400);
     if (Number(request.headers.get('content-length') || 0) > MAX_BODY) return json({ error: 'too_long' }, 413);
     const owner = await isOwner(request, env), trial = owner ? null : trialConfig(env);
+    if (url.searchParams.get('partial') === '1' && !owner) return json({ error: 'owner_only' }, 403);
     if (!owner && (await trialLeft(env, request, trial)) <= 0) return json({ error: trial ? 'trial_over' : 'owner_only' }, 403);
     const audio = await request.arrayBuffer();
     if (audio.byteLength > MAX_BODY) return json({ error: 'too_long' }, 413);
@@ -119,14 +126,17 @@ export async function onRequestPost({ request, env }) {
     const params = { ReferenceText: ref, GradingSystem: 'HundredMark', Granularity: 'Phoneme', Dimension: 'Comprehensive', EnableMiscue: 'True' };
     // Names of sounds (IPA) and what was said instead: Azure gives them for en-US; for fr-FR each sound has a score only.
     if (lang === 'en-US') Object.assign(params, { PhonemeAlphabet: 'IPA', NBestPhonemeCount: 3, EnableProsodyAssessment: 'True' });
+    const ask = () => fetch(`https://${azure.region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=${lang}&format=detailed`, {
+        method: 'POST',
+        headers: { 'Ocp-Apim-Subscription-Key': azure.key, 'Content-Type': 'audio/wav; codecs=audio/pcm; samplerate=16000',
+            Accept: 'application/json', 'Pronunciation-Assessment': b64(JSON.stringify(params)), 'User-Agent': 'ai-ebook-reader' },
+        body: audio, signal: AbortSignal.timeout(25000)
+    });
     let res;
     try {
-        res = await fetch(`https://${azure.region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=${lang}&format=detailed`, {
-            method: 'POST',
-            headers: { 'Ocp-Apim-Subscription-Key': azure.key, 'Content-Type': 'audio/wav; codecs=audio/pcm; samplerate=16000',
-                Accept: 'application/json', 'Pronunciation-Assessment': b64(JSON.stringify(params)), 'User-Agent': 'ai-ebook-reader' },
-            body: audio, signal: AbortSignal.timeout(25000)
-        });
+        res = await ask();
+        // The free tier answers one request at a time: a live check still running there gets 429 for a moment. One retry.
+        if (res.status === 429) { await new Promise(r => setTimeout(r, 700)); res = await ask(); }
     } catch (e) { return json({ error: 'azure_unreachable' }, 502); }
     if (res.status === 429 || res.status === 403) return json({ error: 'quota' }, 429);
     if (!res.ok) return json({ error: 'azure_error', status: res.status }, 502);
