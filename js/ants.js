@@ -20,7 +20,10 @@
     const HIT = 48;                         // the touch area of one ant (≥ 44 px), the ant itself is drawn ~18 px
     const EDGE = 14;                        // ants keep this far inside the screen while they wander
     // nibbleAfterMs: when the nibbler sets off for its letter or picture; chewMs: how long it chews
-    const cfg = { idleMs: ANTS_IDLE_MS, lifetimeMs: ANTS_LIFETIME_MS, nibbleAfterMs: [3000, 9000], chewMs: 2200, nibbleFrom: 0 };
+    const cfg = { idleMs: ANTS_IDLE_MS, lifetimeMs: ANTS_LIFETIME_MS, nibbleAfterMs: [3000, 9000], chewMs: 2200, nibbleFrom: 0,
+        nibbleBites: 3, nextBiteMs: [900, 2400], thiefAfterMs: [5000, 14000], tugMs: 1300 };
+    // nibbleBites: how many bites the nibbler takes per visit (owner 2026-12-07: «більше шкідливої поведінки»), a short run
+    // between them (nextBiteMs); thiefAfterMs: when the thief sets off to pull a letter out of the page; tugMs: its tugging.
     // nibbleFrom (tests only, 0 = off): the nibbler starts its walk this many px from its target, so a wide test window
     // does not turn the walk into a 15 s trip across the screen.
 
@@ -101,13 +104,14 @@
     const swallow = (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
     function makeAnt(i) {
         const { w, h } = view();
-        const carry = i === 0 || (i !== 1 && Math.random() < 0.5);   // at least one carries a crumb, the second one nibbles
+        // at least one carries a crumb, the second one nibbles. The first is also the thief: it drops its crumb for a letter.
+        const carry = i === 0 || (i !== 1 && Math.random() < 0.5);
         const el = document.createElement('div');
         el.className = 'reader-ant' + (carry ? ' carrying' : '');
         el.appendChild(antSvg(carry));
         const ant = { el, carry, x: rand(EDGE + 20, w - EDGE - 20), y: rand(EDGE + 60, h - EDGE - 60), heading: rand(-Math.PI, Math.PI),
             turn: 0, speed: rand(38, 62), pauseLeft: 0, nextChange: rand(0.3, 1.2), held: false, pointerId: null, phase: rand(0, 6), gone: false,
-            nibbler: i === 1, task: null, nibbleAt: 0, bite: null, chewLeft: 0 };
+            nibbler: i === 1, thief: i === 0, task: null, nibbleAt: 0, bite: null, chewLeft: 0, bitesLeft: 0, loot: '', hurry: 1 };
         el.addEventListener('pointerdown', (e) => {
             swallow(e);
             if (ant.gone) return;
@@ -144,7 +148,10 @@
         ensureLayer();
         for (let i = 0; i < n; i++) { const a = makeAnt(i); ants.push(a); layer.appendChild(a.el); place(a); }
         startedAt = performance.now(); leaving = false; startPage = pageSignature(); frameNo = 0;
-        for (const a of ants) if (a.nibbler) a.nibbleAt = startedAt + rand(cfg.nibbleAfterMs[0], cfg.nibbleAfterMs[1]);
+        for (const a of ants) {
+            if (a.nibbler) { a.nibbleAt = startedAt + rand(cfg.nibbleAfterMs[0], cfg.nibbleAfterMs[1]); a.bitesLeft = cfg.nibbleBites; }
+            if (a.thief) a.nibbleAt = startedAt + rand(cfg.thiefAfterMs[0], cfg.thiefAfterMs[1]);
+        }
         lastFrame = 0; schedule();
         return n;
     }
@@ -202,8 +209,8 @@
                 if (a.x < -HIT || a.x > w + HIT || a.y < -HIT || a.y > h + HIT) a.gone = true;
                 place(a); continue;
             }
-            if (a.nibbler && nibbleStep(a, now)) { place(a); continue; }
-            if (a.nibbler) a.lastStep = 0;
+            if ((a.nibbler || a.thief) && nibbleStep(a, now)) { place(a); continue; }
+            if (a.nibbler || a.thief) a.lastStep = 0;
             if (a.pauseLeft > 0) { a.pauseLeft -= dt; place(a); continue; }
             a.nextChange -= dt;
             if (a.nextChange <= 0) {
@@ -214,9 +221,10 @@
             // keep inside the screen: near an edge, steer towards the middle
             const m = EDGE + 18;
             if (a.x < m || a.x > w - m || a.y < m || a.y > h - m) a.heading += angleTo(a.heading, Math.atan2(h / 2 - a.y, w / 2 - a.x)) * Math.min(1, dt * 4);
-            a.x = Math.max(EDGE, Math.min(w - EDGE, a.x + Math.cos(a.heading) * a.speed * dt));
-            a.y = Math.max(EDGE, Math.min(h - EDGE, a.y + Math.sin(a.heading) * a.speed * dt));
-            a.phase += dt * a.speed * 0.45;
+            const v = a.speed * a.hurry;   // a thief with its letter scurries
+            a.x = Math.max(EDGE, Math.min(w - EDGE, a.x + Math.cos(a.heading) * v * dt));
+            a.y = Math.max(EDGE, Math.min(h - EDGE, a.y + Math.sin(a.heading) * v * dt));
+            a.phase += dt * v * 0.45;
             place(a);
         }
         for (const a of ants) if (a.gone) a.el.remove();
@@ -373,6 +381,27 @@
         }
         return null;
     }
+    // The thief's prize: the letter goes out of the page (the paper's colour over its place, kept like a bite until the
+    // page is drawn again) and into its mandibles, in the book's own font and ink; the crumb is dropped for it.
+    function steal(a, t) {
+        const b = t.box, el = document.createElement('div');
+        el.className = 'ant-bite ant-hole'; el.setAttribute('aria-hidden', 'true');
+        Object.assign(el.style, { width: `${(b.width + 1).toFixed(1)}px`, height: `${b.height.toFixed(1)}px`, background: t.paper.color,
+            transform: `translate(${(b.left - 0.5).toFixed(1)}px, ${b.top.toFixed(1)}px)` });
+        if (t.paper.filter && t.paper.filter !== 'none') el.style.filter = t.paper.filter;
+        ensureLayer().insertBefore(el, layer.firstChild);
+        bites.push({ el, marks: [], crumbs: { style: { display: '' } }, stages: 3, stolen: true, target: t,
+            box: { x: b.left, y: b.top, w: b.width, h: b.height }, anchor: { x: t.anchor.left, y: t.anchor.top, w: t.anchor.width, h: t.anchor.height },
+            sig: pageSignature(), theme: document.body.getAttribute('data-theme') });
+        watchBites();
+        const ch = t.node.nodeValue[t.index], cs = getComputedStyle(t.node.parentElement), loot = document.createElement('span');
+        loot.className = 'ant-loot'; loot.textContent = ch;
+        Object.assign(loot.style, { fontFamily: cs.fontFamily, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle, color: t.ink,
+            fontSize: `${Math.max(11, Math.min(22, b.height * 0.8)).toFixed(1)}px` });
+        const crumb = a.el.querySelector('.ant-crumb'); if (crumb) crumb.remove();
+        a.carry = false; a.el.classList.remove('carrying'); a.el.classList.add('looting');
+        a.el.appendChild(loot); a.loot = ch;
+    }
     function watchBites() {
         if (!biteWatch) biteWatch = setInterval(() => { const why = bitesStale(); if (why) clearBites(why); }, 400);
     }
@@ -386,7 +415,9 @@
             if (now < a.nibbleAt) return false;
             // the page still sliding in (a page turn's animation): look again a moment later; nothing to bite: give up after a few looks
             const sliding = !!document.querySelector('#reader-pages.anim');
-            const t = sliding ? null : findTarget(cfg.nibbleKind);
+            let t = sliding ? null : a.thief ? findLetter() : findTarget(cfg.nibbleKind);
+            // the thief grabs the letter by its middle
+            if (t && a.thief) t = Object.assign({}, t, { x: t.box.left + t.box.width / 2, y: t.box.top + t.box.height / 2 });
             if (!t) { a.looks = (a.looks || 0) + 1; if (a.looks >= 6) a.task = 'done'; else a.nibbleAt = now + 700; return false; }
             a.task = 'seek'; a.goal = t; a.pauseLeft = 0; a.seekStart = now;
             if (cfg.nibbleFrom > 0 && Math.hypot(t.x - a.x, t.y - a.y) > cfg.nibbleFrom) {
@@ -398,6 +429,7 @@
             const head = 5, hx = a.x + Math.cos(a.heading) * head, hy = a.y + Math.sin(a.heading) * head;
             const dist = Math.hypot(t.x - hx, t.y - hy);
             if (dist < 2.5 || Math.hypot(t.x - a.x, t.y - a.y) < head) {
+                if (a.thief) { a.task = 'tug'; a.chewStart = now; a.chewHeading = dir; return true; }
                 a.task = 'chew'; a.chewStart = now; a.chewLeft = cfg.chewMs / 1000; a.chewHeading = dir; a.bite = makeBite(t);
                 return true;
             }
@@ -413,8 +445,21 @@
             const done = (now - a.chewStart) / cfg.chewMs;
             a.chewLeft = Math.max(0, (cfg.chewMs - (now - a.chewStart)) / 1000);
             growBite(a.bite, done >= 0.85 ? 3 : done >= 0.55 ? 2 : done >= 0.2 ? 1 : 0);
-            a.heading = a.chewHeading + Math.sin(now / 70) * 0.12;   // the head works side to side
-            if (done >= 1) { growBite(a.bite, 3); a.task = 'done'; a.heading = a.chewHeading + Math.PI + rand(-0.8, 0.8); a.nextChange = rand(0.3, 0.8); }
+            a.heading = a.chewHeading + Math.sin(now / 55) * 0.22;   // the head works side to side, greedily
+            if (done >= 1) {
+                growBite(a.bite, 3); a.heading = a.chewHeading + Math.PI + rand(-0.8, 0.8); a.nextChange = rand(0.3, 0.8);
+                // more to spoil: a short run, then the next letter or picture
+                if (--a.bitesLeft > 0) { a.task = null; a.looks = 0; a.nibbleAt = now + rand(cfg.nextBiteMs[0], cfg.nextBiteMs[1]); a.hurry = 1.35; }
+                else { a.task = 'done'; a.hurry = 1; }
+            }
+            return true;
+        }
+        if (a.task === 'tug') {
+            // the thief pulls at its letter: backwards and forwards, the head jerking, then the letter comes out
+            const done = (now - a.chewStart) / cfg.tugMs, pull = Math.sin(now / 45);
+            a.heading = a.chewHeading + pull * 0.3;
+            a.x = t.x - Math.cos(a.chewHeading) * (5 + 2.5 * Math.max(0, pull)); a.y = t.y - Math.sin(a.chewHeading) * (5 + 2.5 * Math.max(0, pull));
+            if (done >= 1) { steal(a, t); a.task = 'done'; a.heading = a.chewHeading + Math.PI + rand(-0.6, 0.6); a.nextChange = rand(0.2, 0.5); a.hurry = 1.5; }
             return true;
         }
         return false;
@@ -480,15 +525,16 @@
         thresholds: cfg,
         constants: { ANTS_IDLE_MS, ANTS_LIFETIME_MS, ANTS_MAX, ANTS_MIN, ANTS_KEY, HIT },
         spawn: (n) => blockedBy() ? 0 : spawn(n),
-        nibbleNow: (kind) => { const a = ants.find(x => x.nibbler); if (!a) return false; cfg.nibbleKind = kind || null; a.task = null; a.nibbleAt = 0; return true; },
+        nibbleNow: (kind) => { const a = ants.find(x => x.nibbler); if (!a) return false; cfg.nibbleKind = kind || null; a.task = null; a.nibbleAt = 0; a.bitesLeft = cfg.nibbleBites; return true; },
+        stealNow: () => { const a = ants.find(x => x.thief); if (!a || a.loot) return false; a.task = null; a.looks = 0; a.nibbleAt = 0; return true; },
         bites: () => bites.map(b => ({ kind: b.target.kind, x: b.target.x, y: b.target.y, r: b.target.r, stages: b.stages, color: b.target.paper.color,
-            filter: b.target.paper.filter, box: b.box, crumbs: b.crumbs.style.display !== 'none' })),
+            filter: b.target.paper.filter, box: b.box, crumbs: b.crumbs.style.display !== 'none', stolen: !!b.stolen })),
         clearBites: () => clearBites('test'), biteGoneWhy: () => biteGoneWhy,
         leave: (quick) => leave(!!quick),
         blockedBy,
         state: () => ({
             count: ants.length, looping: !!raf, leaving, stops: stopCount, frames: frameNo, lastFrame, perfNow: performance.now(),
-            ants: ants.map(a => ({ x: a.x, y: a.y, held: a.held, carry: a.carry, leaving: !!a.leaveSpeed, nibbler: a.nibbler, task: a.task, chewLeft: a.chewLeft, chewStart: a.chewStart, seekStart: a.seekStart, lastStep: a.lastStep, goal: a.goal ? { x: a.goal.x, y: a.goal.y } : null, looks: a.looks || 0,
+            ants: ants.map(a => ({ x: a.x, y: a.y, held: a.held, carry: a.carry, leaving: !!a.leaveSpeed, nibbler: a.nibbler, thief: a.thief, loot: a.loot, hurry: a.hurry, bitesLeft: a.bitesLeft, task: a.task, chewLeft: a.chewLeft, chewStart: a.chewStart, seekStart: a.seekStart, lastStep: a.lastStep, goal: a.goal ? { x: a.goal.x, y: a.goal.y } : null, looks: a.looks || 0,
                 rect: (r => ({ x: r.x, y: r.y, w: r.width, h: r.height }))(a.el.getBoundingClientRect()) }))
         })
     };
