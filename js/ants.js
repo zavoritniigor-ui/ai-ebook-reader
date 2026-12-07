@@ -20,7 +20,7 @@
     const HIT = 48;                         // the touch area of one ant (≥ 44 px), the ant itself is drawn ~18 px
     const EDGE = 14;                        // ants keep this far inside the screen while they wander
     // nibbleAfterMs: when the nibbler sets off for its letter or picture; chewMs: how long it chews
-    const cfg = { idleMs: ANTS_IDLE_MS, lifetimeMs: ANTS_LIFETIME_MS, spawnDelayMs: 450, nibbleAfterMs: [3000, 9000], chewMs: 2200 };
+    const cfg = { idleMs: ANTS_IDLE_MS, lifetimeMs: ANTS_LIFETIME_MS, nibbleAfterMs: [3000, 9000], chewMs: 2200 };
 
     Object.assign(I18N, {
         // the 🐜 is the row's icon (index.html): menu titles carry no emoji (tests/menu_labels_browser.py)
@@ -81,7 +81,7 @@
     }
 
     // ---- state ----
-    let layer = null, ants = [], raf = 0, lastFrame = 0, hiddenAt = null, spawnTimer = 0, startedAt = 0, leaving = false;
+    let layer = null, ants = [], raf = 0, lastFrame = 0, hiddenAt = null, startedAt = 0, leaving = false;
     let startPage = '', frameNo = 0, stopCount = 0;
     const rand = (a, b) => a + Math.random() * (b - a);
     const view = () => ({ w: document.documentElement.clientWidth || innerWidth, h: document.documentElement.clientHeight || innerHeight });
@@ -421,19 +421,26 @@
         if (bites.some(hit)) clearBites('scroll');
     }, { capture: true, passive: true });
 
+    // Back on screen: the ants are put on the page in the same moment, before the first new frame is painted, already
+    // spread over the page with their legs mid-step, so the screen lights up with ants that are already running (owner
+    // 2026-12-07: «мурахи мають бути ще на чорному екрані»). Android may report the return as «resume» (a frozen page)
+    // before «visibilitychange»: whichever comes first places them, once.
+    function back() {
+        if (hiddenAt === null || document.visibilityState === 'hidden') return;
+        const away = Date.now() - hiddenAt;
+        hiddenAt = null;
+        if (away >= cfg.idleMs && !blockedBy()) spawn();
+    }
     document.addEventListener('visibilitychange', () => {
-        clearTimeout(spawnTimer); spawnTimer = 0;
         if (document.visibilityState === 'hidden') {
             hiddenAt = Date.now();
             clearAnts();   // nobody sees them: no frames in the background
             return;
         }
-        const away = hiddenAt === null ? 0 : Date.now() - hiddenAt;
-        hiddenAt = null;
-        if (away < cfg.idleMs || blockedBy()) return;
-        // after the screen is painted again; checked once more, the reader may already be doing something
-        spawnTimer = setTimeout(() => { spawnTimer = 0; if (!blockedBy()) spawn(); }, cfg.spawnDelayMs);
+        back();
     });
+    document.addEventListener('resume', back);
+    window.addEventListener('pageshow', (e) => { if (e.persisted) back(); });
 
     // ---- the switch in the menu (Settings → App) ----
     function syncSwitch() {
@@ -443,7 +450,7 @@
     const btn = document.getElementById('btn-ants');
     if (btn) btn.addEventListener('click', () => {
         writeStored(ANTS_KEY, enabled() ? '0' : '1');
-        if (!enabled()) { clearTimeout(spawnTimer); spawnTimer = 0; clearAnts(); clearBites('off'); }
+        if (!enabled()) { clearAnts(); clearBites('off'); }
         syncSwitch();
     });
     syncSwitch();
@@ -461,7 +468,7 @@
         leave: (quick) => leave(!!quick),
         blockedBy,
         state: () => ({
-            count: ants.length, looping: !!raf, leaving, stops: stopCount, pendingSpawn: !!spawnTimer,
+            count: ants.length, looping: !!raf, leaving, stops: stopCount,
             ants: ants.map(a => ({ x: a.x, y: a.y, held: a.held, carry: a.carry, leaving: !!a.leaveSpeed, nibbler: a.nibbler, task: a.task, chewLeft: a.chewLeft,
                 rect: (r => ({ x: r.x, y: r.y, w: r.width, h: r.height }))(a.el.getBoundingClientRect()) }))
         })
