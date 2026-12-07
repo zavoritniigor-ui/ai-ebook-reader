@@ -231,6 +231,125 @@ if (document.getElementById('btn-exit-app')) {
     });
 }
 
+// ===== «Встановити на телефон» (owner, 2026-12-07: «на iPhone не можна встановити її … як аплікацію») =====
+// iPhone/iPad never offer «Install»: the only way is Share → «На Початковий екран» (Safari; since iOS 16.4 also Chrome,
+// Firefox, Edge). Inside other apps' browsers (Google app, Telegram, Instagram, Facebook…) that item does not exist at all,
+// so there the dialog says to open the page in Safari first. Safari also wipes a site's data (books, translations) after
+// 7 days without a visit, unless the site is on the Home Screen: on iPhone the dialog says so, and comes up by itself once
+// every few days until the reader is installed or the reader says «Не нагадувати». Android/desktop Chrome: the menu row
+// calls the browser's own install prompt when it has one, otherwise shows where the browser keeps «Install».
+// window.__installHelp is the test hook (tests/install_help_browser.py).
+const INSTALL_NEVER_KEY = 'reader_install_hint_never', INSTALL_LAST_KEY = 'reader_install_hint_last';
+const INSTALL_REMIND_MS = 3 * 24 * 60 * 60 * 1000;
+Object.assign(I18N, {
+    mInstall: { uk: 'Встановити на телефон', en: 'Install on your phone', fr: 'Installer sur le téléphone', ru: 'Установить на телефон', es: 'Instalar en el teléfono', zh: "安装到手机", ko: "휴대폰에 설치", hi: "फ़ोन पर इंस्टॉल करें", ga: "Suiteáil ar an bhfón" },
+    mInstallDesc: { uk: 'Значок на екрані, як у звичайної аплікації', en: 'An icon on your screen, like any app', fr: "Une icône sur l'écran, comme une vraie appli", ru: 'Значок на экране, как у обычного приложения', es: 'Un icono en la pantalla, como cualquier app', zh: "像普通应用一样在屏幕上显示图标", ko: "일반 앱처럼 화면에 아이콘", hi: "किसी भी ऐप की तरह स्क्रीन पर आइकन", ga: "Deilbhín ar an scáileán, cosúil le haip ar bith" },
+    instTitle: { uk: 'Встановити читалку на iPhone', en: 'Install the reader on your iPhone', fr: "Installer la liseuse sur l'iPhone", ru: 'Установить читалку на iPhone', es: 'Instalar el lector en el iPhone', zh: "在 iPhone 上安装阅读器", ko: "iPhone에 리더 설치", hi: "iPhone पर रीडर इंस्टॉल करें", ga: "Suiteáil an léitheoir ar an iPhone" },
+    instStep1: { uk: 'Натисніть «Поділитися» {share} внизу або вгорі екрана. Якщо його не видно, спершу натисніть «•••».', en: 'Tap Share {share} at the bottom or top of the screen. If you cannot see it, tap «•••» first.', fr: "Touchez Partager {share} en bas ou en haut de l'écran. S'il n'apparaît pas, touchez d'abord «•••».", ru: 'Нажмите «Поделиться» {share} внизу или вверху экрана. Если его не видно, сначала нажмите «•••».', es: 'Toca Compartir {share} abajo o arriba de la pantalla. Si no lo ves, toca primero «•••».', zh: "点按屏幕底部或顶部的“共享”{share}。如果看不到，先点按“•••”。", ko: "화면 아래나 위의 ‘공유’ {share}를 탭하세요. 보이지 않으면 먼저 ‘•••’를 탭하세요.", hi: "स्क्रीन के नीचे या ऊपर «शेयर» {share} पर टैप करें। न दिखे तो पहले «•••» पर टैप करें।", ga: "Tapáil Comhroinn {share} ag bun nó ag barr an scáileáin. Mura bhfeiceann tú é, tapáil «•••» ar dtús." },
+    instStep2: { uk: 'Прогорніть список і виберіть «На Початковий екран» (англійською «Add to Home Screen»).', en: 'Scroll the list and choose «Add to Home Screen».', fr: "Faites défiler et choisissez « Sur l'écran d'accueil ».", ru: 'Пролистайте список и выберите «На экран «Домой»».', es: 'Desplázate y elige «Añadir a pantalla de inicio».', zh: "向下滚动并选择“添加到主屏幕”。", ko: "목록을 스크롤해 ‘홈 화면에 추가’를 선택하세요.", hi: "सूची स्क्रॉल करें और «होम स्क्रीन में जोड़ें» चुनें।", ga: "Scrollaigh an liosta agus roghnaigh «Add to Home Screen»." },
+    instStep3: { uk: 'Натисніть «Додати». Читалка з\'явиться серед ваших аплікацій — відкривайте її звідти.', en: 'Tap «Add». The reader appears among your apps: open it from there.', fr: "Touchez « Ajouter ». La liseuse apparaît parmi vos applis : ouvrez-la depuis là.", ru: 'Нажмите «Добавить». Читалка появится среди ваших приложений — открывайте её оттуда.', es: 'Toca «Añadir». El lector aparece entre tus apps: ábrelo desde ahí.', zh: "点按“添加”。阅读器会出现在你的应用中，从那里打开它。", ko: "‘추가’를 탭하세요. 리더가 앱 사이에 나타나며 거기서 열면 됩니다.", hi: "«जोड़ें» पर टैप करें। रीडर आपके ऐप्स में दिखेगा — वहीं से खोलें।", ga: "Tapáil «Add». Beidh an léitheoir i measc d'aipeanna: oscail as sin é." },
+    instInAppTitle: { uk: 'Спершу відкрийте читалку в Safari', en: 'First open the reader in Safari', fr: "Ouvrez d'abord la liseuse dans Safari", ru: 'Сначала откройте читалку в Safari', es: 'Primero abre el lector en Safari', zh: "请先在 Safari 中打开阅读器", ko: "먼저 Safari에서 리더를 여세요", hi: "पहले रीडर को Safari में खोलें", ga: "Oscail an léitheoir in Safari ar dtús" },
+    instInApp1: { uk: 'Цей браузер усередині іншої аплікації не вміє ставити сайти на екран телефона.', en: 'This browser inside another app cannot put sites on your Home Screen.', fr: "Ce navigateur intégré à une autre appli ne peut pas ajouter de sites à l'écran d'accueil.", ru: 'Этот браузер внутри другого приложения не умеет ставить сайты на экран телефона.', es: 'Este navegador dentro de otra app no puede poner sitios en la pantalla de inicio.', zh: "其他应用内置的浏览器无法把网站添加到主屏幕。", ko: "다른 앱 안의 브라우저는 사이트를 홈 화면에 추가할 수 없습니다.", hi: "किसी दूसरे ऐप के अंदर का यह ब्राउज़र साइटों को होम स्क्रीन पर नहीं रख सकता।", ga: "Ní féidir leis an mbrabhsálaí seo, taobh istigh d'aip eile, suíomhanna a chur ar an scáileán baile." },
+    instInApp2: { uk: 'Натисніть «Скопіювати адресу», відкрийте Safari, вставте адресу в рядок угорі й перейдіть.', en: 'Tap «Copy address», open Safari, paste it into the address bar and go.', fr: "Touchez « Copier l'adresse », ouvrez Safari, collez-la dans la barre d'adresse et validez.", ru: 'Нажмите «Скопировать адрес», откройте Safari, вставьте адрес в строку вверху и перейдите.', es: 'Toca «Copiar dirección», abre Safari, pégala en la barra de direcciones y entra.', zh: "点按“复制地址”，打开 Safari，粘贴到地址栏并前往。", ko: "‘주소 복사’를 탭하고 Safari를 열어 주소창에 붙여넣고 이동하세요.", hi: "«पता कॉपी करें» पर टैप करें, Safari खोलें, पता बार में चिपकाएँ और जाएँ।", ga: "Tapáil «Cóipeáil an seoladh», oscail Safari, greamaigh sa bharra seoltaí é agus téigh ann." },
+    instInApp3: { uk: 'У Safari знову відкрийте меню → «Встановити на телефон».', en: 'In Safari open the menu again → «Install on your phone».', fr: "Dans Safari, rouvrez le menu → « Installer sur le téléphone ».", ru: 'В Safari снова откройте меню → «Установить на телефон».', es: 'En Safari abre el menú otra vez → «Instalar en el teléfono».', zh: "在 Safari 中再次打开菜单 → “安装到手机”。", ko: "Safari에서 메뉴를 다시 열고 → ‘휴대폰에 설치’.", hi: "Safari में फिर से मेनू खोलें → «फ़ोन पर इंस्टॉल करें»।", ga: "In Safari oscail an roghchlár arís → «Suiteáil ar an bhfón»." },
+    instCopy: { uk: 'Скопіювати адресу', en: 'Copy address', fr: "Copier l'adresse", ru: 'Скопировать адрес', es: 'Copiar dirección', zh: "复制地址", ko: "주소 복사", hi: "पता कॉपी करें", ga: "Cóipeáil an seoladh" },
+    instCopied: { uk: 'Адресу скопійовано', en: 'Address copied', fr: 'Adresse copiée', ru: 'Адрес скопирован', es: 'Dirección copiada', zh: "地址已复制", ko: "주소를 복사했습니다", hi: "पता कॉपी हो गया", ga: "Cóipeáladh an seoladh" },
+    instWarn: { uk: 'Поки читалку не встановлено, iPhone може сам стерти ваші книжки й переклади, якщо не відкривати її 7 днів. Встановлену — не стирає.', en: 'Until the reader is installed, your iPhone may erase your books and translations if you do not open it for 7 days. Once installed, it does not.', fr: "Tant que la liseuse n'est pas installée, l'iPhone peut effacer vos livres et traductions après 7 jours sans l'ouvrir. Installée, elle est protégée.", ru: 'Пока читалка не установлена, iPhone может сам стереть ваши книги и переводы, если не открывать её 7 дней. Установленную — не стирает.', es: 'Mientras el lector no esté instalado, el iPhone puede borrar tus libros y traducciones si no lo abres en 7 días. Instalado, no.', zh: "在安装阅读器之前，如果 7 天未打开，iPhone 可能会自行删除你的书和翻译。安装后不会。", ko: "리더를 설치하기 전에는 7일 동안 열지 않으면 iPhone이 책과 번역을 지울 수 있습니다. 설치하면 지워지지 않습니다.", hi: "जब तक रीडर इंस्टॉल नहीं है, 7 दिन न खोलने पर iPhone आपकी किताबें और अनुवाद मिटा सकता है। इंस्टॉल होने पर नहीं।", ga: "Go dtí go mbeidh an léitheoir suiteáilte, féadfaidh an iPhone do leabhair agus d'aistriúcháin a scriosadh mura n-osclaíonn tú é ar feadh 7 lá. Nuair atá sé suiteáilte, ní dhéanfaidh." },
+    instOtherTitle: { uk: 'Встановити читалку', en: 'Install the reader', fr: 'Installer la liseuse', ru: 'Установить читалку', es: 'Instalar el lector', zh: "安装阅读器", ko: "리더 설치", hi: "रीडर इंस्टॉल करें", ga: "Suiteáil an léitheoir" },
+    instOther1: { uk: 'Відкрийте меню браузера (⋮ або ⋯).', en: 'Open the browser menu (⋮ or ⋯).', fr: 'Ouvrez le menu du navigateur (⋮ ou ⋯).', ru: 'Откройте меню браузера (⋮ или ⋯).', es: 'Abre el menú del navegador (⋮ o ⋯).', zh: "打开浏览器菜单（⋮ 或 ⋯）。", ko: "브라우저 메뉴(⋮ 또는 ⋯)를 여세요.", hi: "ब्राउज़र मेनू खोलें (⋮ या ⋯)।", ga: "Oscail roghchlár an bhrabhsálaí (⋮ nó ⋯)." },
+    instOther2: { uk: 'Виберіть «Встановити застосунок» або «Додати на головний екран».', en: 'Choose «Install app» or «Add to Home screen».', fr: "Choisissez « Installer l'application » ou « Ajouter à l'écran d'accueil ».", ru: 'Выберите «Установить приложение» или «Добавить на главный экран».', es: 'Elige «Instalar aplicación» o «Añadir a pantalla de inicio».', zh: "选择“安装应用”或“添加到主屏幕”。", ko: "‘앱 설치’ 또는 ‘홈 화면에 추가’를 선택하세요.", hi: "«ऐप इंस्टॉल करें» या «होम स्क्रीन में जोड़ें» चुनें।", ga: "Roghnaigh «Install app» nó «Add to Home screen»." },
+    instOk: { uk: 'Зрозуміло', en: 'Got it', fr: 'Compris', ru: 'Понятно', es: 'Entendido', zh: "知道了", ko: "확인", hi: "समझ गया", ga: "Tuigim" },
+    instNever: { uk: 'Не нагадувати', en: 'Do not remind me', fr: 'Ne plus rappeler', ru: 'Не напоминать', es: 'No recordar', zh: "不再提醒", ko: "다시 알리지 않기", hi: "याद न दिलाएँ", ga: "Ná meabhraigh dom" },
+});
+function installPlatform() {
+    const ua = navigator.userAgent || '';
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if (!ios) return 'other';
+    // Other apps' built-in browsers: no «Add to Home Screen» in their menus (Google app, Facebook, Instagram, Telegram, LINE…).
+    if (/GSA\/|FBAN|FBAV|Instagram|Telegram|Line\/|Snapchat|LinkedInApp|Twitter|MicroMessenger/i.test(ua) || !/Safari\//.test(ua)) return 'ios-inapp';
+    return 'ios';
+}
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstallPrompt = e; updateInstallRow(); });
+window.addEventListener('appinstalled', () => { deferredInstallPrompt = null; updateInstallRow(); });
+function updateInstallRow() {
+    const row = document.getElementById('btn-install-app');
+    if (!row) return;
+    // Shown wherever installing makes sense: on any iPhone/iPad, and wherever the browser offers its install prompt.
+    const show = !isStandalonePwa() && (installPlatform() !== 'other' || !!deferredInstallPrompt);
+    row.style.display = show ? '' : 'none';
+}
+function installHelpDialog(auto) {
+    const d = document.getElementById('install-dialog');
+    if (!d) return null;
+    const platform = installPlatform();
+    const body = document.createElement('div'); body.className = 'in-body';
+    const h = document.createElement('h2'); h.id = 'install-title';
+    const ol = document.createElement('ol');
+    const step = (key) => {
+        const li = document.createElement('li');
+        const parts = t(key).split('{share}');
+        li.append(parts[0]);
+        if (parts.length > 1) {
+            li.insertAdjacentHTML('beforeend', '<svg class="in-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>');
+            li.append(parts[1]);
+        }
+        ol.appendChild(li);
+    };
+    const actions = document.createElement('div'); actions.className = 'in-actions';
+    const button = (key, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = t(key); b.addEventListener('click', fn); actions.appendChild(b); return b; };
+    if (platform === 'ios-inapp') {
+        h.textContent = t('instInAppTitle');
+        ['instInApp1', 'instInApp2', 'instInApp3'].forEach(step);
+        button('instCopy', 'in-copy', async () => {
+            const url = new URL('./', location.href).href;
+            try { await navigator.clipboard.writeText(url); showToast(t('instCopied')); } catch (e) { showToast(url); }
+        });
+    } else if (platform === 'ios') {
+        h.textContent = t('instTitle');
+        ['instStep1', 'instStep2', 'instStep3'].forEach(step);
+    } else {
+        h.textContent = t('instOtherTitle');
+        ['instOther1', 'instOther2'].forEach(step);
+    }
+    body.append(h, ol);
+    if (platform !== 'other') { const w = document.createElement('p'); w.className = 'in-warn'; w.textContent = t('instWarn'); body.appendChild(w); }
+    if (auto) button('instNever', 'in-never', () => { writeStored(INSTALL_NEVER_KEY, '1'); d.close(); });
+    button('instOk', 'in-ok', () => d.close());
+    body.appendChild(actions);
+    d.replaceChildren(body);
+    return d;
+}
+function openInstallHelp(auto) {
+    if (!auto && deferredInstallPrompt && installPlatform() === 'other') {
+        const p = deferredInstallPrompt; deferredInstallPrompt = null;
+        try { p.prompt(); p.userChoice?.finally?.(updateInstallRow); } catch (e) {}
+        return;
+    }
+    const d = installHelpDialog(auto);
+    if (!d) return;
+    writeStored(INSTALL_LAST_KEY, String(Date.now()));
+    if (!d.open) d.showModal();
+}
+// The reminder on iPhone/iPad: a few seconds after start, only when nothing else is on screen (welcome video, demo, a dialog).
+function maybeRemindInstall() {
+    if (window.__readerNoInstallHint || isStandalonePwa() || installPlatform() === 'other' || readStored(INSTALL_NEVER_KEY) === '1') return;
+    if (Date.now() - (Number(readStored(INSTALL_LAST_KEY)) || 0) < INSTALL_REMIND_MS) return;
+    let tries = 0;
+    const attempt = () => {
+        const welcome = document.getElementById('app-welcome');
+        const busy = (welcome && !welcome.hidden) || topOpenOverlay() || document.querySelector('dialog[open]') || document.body.inert;
+        if (!busy) { openInstallHelp(true); return; }
+        if (++tries < 30) setTimeout(attempt, 2000);
+    };
+    setTimeout(attempt, 4000);
+}
+document.getElementById('btn-install-app')?.addEventListener('click', () => { if (typeof closeFullMenu === 'function' && state.format) closeFullMenu(); openInstallHelp(false); });
+updateInstallRow();
+['standalone', 'fullscreen', 'minimal-ui'].forEach(mode => window.matchMedia(`(display-mode: ${mode})`).addEventListener('change', updateInstallRow));
+window.addEventListener('load', maybeRemindInstall, { once: true });
+window.__installHelp = { platform: installPlatform, open: openInstallHelp, remind: maybeRemindInstall, row: updateInstallRow };
+
 // ===== Кнопка/жест "Назад" Android: закриваємо верхній відкритий шар, а не весь
 // застосунок =====
 // Без цього системний Back під час відкритої панелі/спливайки одразу виходив би із
@@ -243,6 +362,7 @@ const OVERLAY_LAYERS = [
     { name: 'quickMenu', test: () => !document.getElementById('quick-menu').hidden },
     { name: 'bookAudio', test: () => !!document.getElementById('book-audio-dialog')?.open },
     { name: 'games', test: () => !!document.getElementById('games-dialog')?.open },
+    { name: 'install', test: () => !!document.getElementById('install-dialog')?.open },
     { name: 'crop', test: () => cropDialog.open },
     { name: 'modal', test: () => document.getElementById('settings-modal').style.display === 'flex' },
     // The main menu is a drawer over the book: Back closes it (with no book open it is the start screen, not a layer).
@@ -265,6 +385,7 @@ function closeTopOverlay(name) {
         case 'quickMenu': quickMenu.close(); break;
         case 'bookAudio': document.getElementById('book-audio-dialog')?.close(); break;
         case 'games': closeReaderGame(); break;
+        case 'install': document.getElementById('install-dialog')?.close(); break;
         case 'crop': closeCropPreview(); break;
         case 'modal': closeKeySettings(); break;
         case 'menu': closeFullMenu(); break;
@@ -310,7 +431,7 @@ window.addEventListener('popstate', () => {
 });
 try {
     const overlayObserver = new MutationObserver(syncOverlayHistory);
-    [document.getElementById('quick-menu'), document.getElementById('book-audio-dialog'), document.getElementById('games-dialog'), cropDialog, document.body, els.tooltip, els.askPanel, els.grammarPanel, document.getElementById('rules-panel'), document.getElementById('demo-tour'), els.sidebar, document.getElementById('settings-modal'), document.getElementById('library-modal')]
+    [document.getElementById('quick-menu'), document.getElementById('book-audio-dialog'), document.getElementById('games-dialog'), document.getElementById('install-dialog'), cropDialog, document.body, els.tooltip, els.askPanel, els.grammarPanel, document.getElementById('rules-panel'), document.getElementById('demo-tour'), els.sidebar, document.getElementById('settings-modal'), document.getElementById('library-modal')]
         .forEach((el) => el && overlayObserver.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'open', 'hidden'] }));
 } catch (e) {}
 
