@@ -10,7 +10,12 @@
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
     <link rel="icon" href="icons/icon-512.png" sizes="512x512" type="image/png">
-    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <!-- iPhone/iPad (owner, 2026-12-07): Safari never offers «Install»; «Поділитися → На Початковий екран» uses these. -->
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="AI Reader">
 
     <script src="vendor/jszip-3.10.1.min.js"></script>
     <script src="vendor/mammoth-1.11.0.browser.min.js"></script>
@@ -52,7 +57,7 @@
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; touch-action: manipulation; }
-        body { background-color: var(--bg-color); color: var(--text-color); height: 100vh; overflow: hidden; display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        body { background-color: var(--bg-color); color: var(--text-color); height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
         button, select, input { font-family: inherit; }
         :focus-visible { outline: 2px solid var(--focus-color); outline-offset: 2px; }
 
@@ -372,7 +377,7 @@
             min-width: 0; text-overflow: ellipsis;
         }
 
-        .workspace { margin-top: 0; height: 100vh; display: flex; flex: 1; overflow: hidden; position: relative; transition: margin-top 0.3s, height 0.3s; }
+        .workspace { margin-top: 0; height: 100vh; height: 100dvh; display: flex; flex: 1; overflow: hidden; position: relative; transition: margin-top 0.3s, height 0.3s; }
 
         /* Закрите меню: за межами екрана й поза порядком Tab (visibility після анімації). */
         body.immersive-mode header#app-header { transform: translateX(calc(-100% - 24px)); visibility: hidden; box-shadow: none;
@@ -381,7 +386,7 @@
            прозора ручка внизу (js/ui-tooltip.js openFooterMenu). */
         footer#app-footer { transform: translateY(calc(100% + 24px)); } /* clears the 14px floating offset too */
         body.footer-open footer#app-footer { transform: none; }
-        body.immersive-mode .workspace { margin-top: 0; height: 100vh; }
+        body.immersive-mode .workspace { margin-top: 0; height: 100vh; height: 100dvh; }
 
         nav { position: absolute; top: 0; left: 0; height: 100%; width: min(280px, 82vw); background: var(--panel-bg); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; transition: transform 0.3s; z-index: 9999; box-shadow: 2px 0 15px rgba(0,0,0,0.15); }
         nav.collapsed { transform: translateX(-105%); box-shadow: none; }
@@ -650,6 +655,23 @@
             background: var(--panel-bg); color: var(--text-color); border: 1px solid var(--border-color);
             box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.5);
         }
+        /* «Встановити на телефон» (js/pwa-lifecycle.js): як поставити читалку на екран телефона; на iPhone — ще й чому це береже книжки. */
+        #install-dialog {
+            position: fixed; inset: 0; margin: auto; width: min(440px, calc(100vw - 24px));
+            max-height: calc(100dvh - 24px); overflow: auto; padding: 0; border-radius: 18px;
+            background: var(--panel-bg); color: var(--text-color); border: 1px solid var(--border-color);
+            box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.5);
+        }
+        #install-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+        #install-dialog .in-body { padding: 18px 18px calc(16px + env(safe-area-inset-bottom, 0px)); }
+        #install-dialog h2 { font-size: 19px; margin: 0 0 12px; line-height: 1.25; }
+        #install-dialog ol { margin: 0 0 14px; padding-left: 22px; display: grid; gap: 10px; font-size: 16px; line-height: 1.4; }
+        #install-dialog .in-share { display: inline-block; width: 20px; height: 20px; vertical-align: -4px; color: var(--accent-color); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        #install-dialog .in-warn { margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: #fff4d6; color: #5a4200; font-size: 15px; line-height: 1.4; }
+        [data-theme="dark"] #install-dialog .in-warn { background: #3a3018; color: #f3dc9a; }
+        #install-dialog .in-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+        #install-dialog .in-actions button { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--border-color); background: var(--surface-2); color: var(--text-color); font-size: 15px; cursor: pointer; }
+        #install-dialog .in-actions .in-ok { background: var(--accent-color); color: var(--accent-contrast); border-color: transparent; }
         #games-dialog::backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); }
         #games-dialog .gm-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 18px; border-bottom: 1px solid var(--border-color); }
         #games-dialog .gm-title { flex: 1; margin: 0; font-size: 18px; }
@@ -1756,7 +1778,7 @@
 
             /* На мобільному панелі відкриваються на весь екран; ховання — тим самим
                зсувом на 100% власної ширини, що й на десктопі. */
-            .side-panel { width: 100vw; height: 100vh; top: 0; border-radius: 0; z-index: 20000; }
+            .side-panel { width: 100vw; height: 100vh; height: 100dvh; top: 0; border-radius: 0; z-index: 20000; }
 
             /* Коли панель відкрита, ховаємо її язичок — і язичок сусідньої панелі: на весь екран він лежав би поверх кнопки «надіслати» чи кнопки закриття */
             .side-panel.expanded .panel-tab { display: none; }
@@ -2457,6 +2479,7 @@
         <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="1.5"/><path d="M7 14h10v6.5H7z"/></symbol>
         <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.3 3.5 5.2 3.5 8.5s-1.2 6.2-3.5 8.5c-2.3-2.3-3.5-5.2-3.5-8.5S9.7 5.8 12 3.5z"/></symbol>
         <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="3.8"/><path d="m10.3 12.8 9.2-9.3M15.5 7.5 18 10M18 5l2 2"/></symbol>
+        <symbol id="i-install" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7.5"/><path d="m8.8 11.5 3.2 3.2 3.2-3.2"/><path d="M10.5 18.5h3"/></symbol>
         <symbol id="i-update" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20.5 4v5h-5"/></symbol>
         <symbol id="i-exit" viewBox="0 0 24 24"><path d="M9.5 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20h4M15 16l4-4-4-4M19 12H9"/></symbol>
         <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
@@ -2544,6 +2567,7 @@
                 </section>
                 <section class="menu-section" aria-labelledby="ms-app">
                     <h3 class="menu-section-title" id="ms-app" data-i18n="mSecApp">Застосунок</h3>
+                    <button type="button" class="menu-row" id="btn-install-app" style="display:none;" aria-labelledby="mr-inst-t" aria-describedby="mr-inst-d"><span class="mi-chip" style="--chip:#2f6fed"><svg class="mi" aria-hidden="true"><use href="#i-install"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-inst-t" data-i18n="mInstall">Встановити на телефон</span><span class="mr-desc" id="mr-inst-d" data-i18n="mInstallDesc">Значок на екрані, як у звичайної аплікації</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
                     <button type="button" class="menu-row" id="btn-demo-textbook" aria-labelledby="mr-demo-t" aria-describedby="mr-demo-d"><span class="mi-chip" style="--chip:#1e9450"><svg class="mi" aria-hidden="true"><use href="#i-study"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-demo-t" data-i18n="mDemoTextbook">Демо-підручник</span><span class="mr-desc" id="mr-demo-d" data-i18n="mDemoTextbookDesc">Справжній PDF: переклад, озвучка, граматика, практика</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
                     <button type="button" class="menu-row" id="btn-share-app" aria-labelledby="mr-share-t" aria-describedby="mr-share-d"><span class="mi-chip" style="--chip:#0b86c4"><svg class="mi" aria-hidden="true"><use href="#i-share"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-share-t" data-i18n="mShareApp">Поділитися застосунком</span><span class="mr-desc" id="mr-share-d" data-i18n="mShareAppDesc">QR-код і адреса застосунку</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
                     <button type="button" class="menu-row" id="btn-menu-settings" aria-controls="menu-settings" aria-labelledby="mr-set-t" aria-describedby="mr-set-d"><span class="mi-chip" style="--chip:#5b6472"><svg class="mi" aria-hidden="true"><use href="#i-gear"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-set-t" data-i18n="mSecSettings">Налаштування</span><span class="mr-desc" id="mr-set-d" data-i18n="mSettingsDesc">Мова, голос, AI, оновлення</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
@@ -2842,6 +2866,7 @@
     </dialog>
     <dialog id="book-audio-dialog"></dialog>
     <dialog id="games-dialog"></dialog>
+    <dialog id="install-dialog" aria-labelledby="install-title"></dialog>
     <div id="ink-tools">
         <button class="ink-btn" id="ink-pen" title="Ручка">✏️</button>
         <button class="ink-btn" id="ink-marker" title="Маркер">🖍️</button>
@@ -3042,8 +3067,8 @@
     <script src="js/games.js?v=bdd5d103ef2f"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
-    <script src="js/pwa-lifecycle.js?v=6ecc836e189a"></script>
-    <script src="js/i18n-ar.js?v=48b269328645"></script>
+    <script src="js/pwa-lifecycle.js?v=ae76737e9ec3"></script>
+    <script src="js/i18n-ar.js?v=c37d15ad9358"></script>
     <script src="js/i18n-es.js?v=348b1cc255f6"></script>
 </body>
 </html>
