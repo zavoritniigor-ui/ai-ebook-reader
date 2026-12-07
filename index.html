@@ -697,6 +697,50 @@
         .gp-win[hidden] { display: none; }
         .gp-win-title { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
         .gp-win-line { margin: 0 0 12px; font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        /* «Вимова» (js/game-say.js): речення, слова в кольорах оцінки, звуки слова. */
+        .gs { --gs-good: #1e9e5a; --gs-fair: #c98a00; --gs-bad: #d6453a; }
+        [data-theme="dark"] .gs { --gs-good: #4fd08b; --gs-fair: #f0b429; --gs-bad: #ff7a6e; }
+        .gs .gp-bar-top { gap: 8px; }
+        .gs-srcs > button { padding: 0 10px; font-size: 14px; }
+        .gs-note { margin: 0 2px 10px; font-size: 13px; color: var(--text-muted); }
+        .gs-note.is-over { color: var(--gs-bad); font-weight: 600; }
+        .gs-note[hidden], .gs-empty[hidden], .gs-result[hidden], .gs-detail[hidden], .gs-extra[hidden], .gs-level[hidden] { display: none; }
+        .gs-card { padding: 12px 14px 16px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border-color); }
+        .gs-nav { display: flex; align-items: center; justify-content: space-between; color: var(--text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+        .gs-nav button { width: 40px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--text-color); font-size: 24px; line-height: 1; cursor: pointer; }
+        .gs-nav button:disabled { opacity: .3; cursor: default; }
+        .gs-sentence { margin: 6px 0 0; font-size: clamp(18px, 4.6vw, 22px); line-height: 1.6; }
+        .gs-word { padding: 0 1px; margin: 0; border: 0; border-bottom: 3px solid transparent; border-radius: 3px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+        .gs-word:disabled { cursor: default; color: inherit; }
+        .gs-word[data-band="good"] { color: var(--gs-good); border-bottom-color: var(--gs-good); }
+        .gs-word[data-band="fair"] { color: var(--gs-fair); border-bottom-color: var(--gs-fair); }
+        .gs-word[data-band="bad"] { color: var(--gs-bad); border-bottom-color: var(--gs-bad); }
+        .gs-word.is-omitted { text-decoration: line-through; text-decoration-thickness: 2px; }
+        .gs-word.is-sel { background: color-mix(in srgb, var(--accent-color) 18%, transparent); }
+        .gs-empty { margin: 8px 0 0; color: var(--text-muted); font-size: 14px; }
+        .gs-actions { display: flex; gap: 10px; margin-top: 12px; }
+        .gs-actions button { flex: 1; min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--surface-2); color: var(--text-color); font: inherit; font-weight: 650; cursor: pointer; }
+        .gs-actions .gs-mic { background: var(--accent-color); color: var(--accent-contrast); border-color: transparent; }
+        .gs-actions .gs-mic.is-rec { background: var(--gs-bad); animation: gs-pulse 1.2s ease-in-out infinite; }
+        .gs-actions button:disabled { opacity: .45; cursor: default; animation: none; }
+        @keyframes gs-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--gs-bad) 30%, transparent); } }
+        .gs-level { height: 6px; margin-top: 8px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+        .gs-level i { display: block; height: 100%; background: var(--gs-good); transform-origin: left; transform: scaleX(0); transition: transform .08s linear; }
+        .gs-status { min-height: 1.3em; margin: 10px 2px 0; font-size: 14px; color: var(--text-muted); }
+        .gs-scores { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .gs-sc { flex: 1 1 70px; padding: 8px 6px; border-radius: 12px; text-align: center; background: var(--surface-2); border: 2px solid var(--border-color); }
+        .gs-sc b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+        .gs-sc span { font-size: 12px; color: var(--text-muted); }
+        .gs-sc[data-band="good"] { border-color: var(--gs-good); } .gs-sc[data-band="fair"] { border-color: var(--gs-fair); } .gs-sc[data-band="bad"] { border-color: var(--gs-bad); }
+        .gs-sc-main b { font-size: 28px; }
+        .gs-extra { margin: 10px 2px 0; font-size: 14px; color: var(--gs-bad); }
+        .gs-hint { margin: 10px 2px 0; font-size: 13px; color: var(--text-muted); }
+        .gs-detail { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+        .gs-detail-head { margin: 0 0 8px; font-weight: 700; }
+        .gs-phones { display: flex; flex-wrap: wrap; gap: 6px; }
+        .gs-phone { padding: 4px 8px; border-radius: 8px; border: 2px solid var(--border-color); font-size: 14px; font-variant-numeric: tabular-nums; }
+        .gs-phone[data-band="good"] { border-color: var(--gs-good); } .gs-phone[data-band="fair"] { border-color: var(--gs-fair); } .gs-phone[data-band="bad"] { border-color: var(--gs-bad); }
+        .gs-detail-note { margin: 8px 0 0; font-size: 12px; color: var(--text-muted); }
         .gp-again { min-height: 44px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--accent-color); color: var(--accent-contrast); font: inherit; font-weight: 650; cursor: pointer; }
         @media (prefers-reduced-motion: reduce) { .gp-inner { transition: none; } }
         #book-audio-dialog::backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); }
@@ -3046,10 +3090,11 @@
     <script src="js/scanner.js?v=8ea96b1f4189"></script>
     <script src="js/sync.js?v=01fd5d86deb6"></script>
     <script src="js/quick-wheel.js?v=ae3ff34b7289"></script>
-    <script src="js/developer.js?v=713fea59c43d"></script>
+    <script src="js/developer.js?v=65fa7800eb18"></script>
     <script src="js/ants.js?v=3bc323f53004"></script>
     <script src="js/ants-acts.js?v=7dc84a91a77b"></script>
-    <script src="js/games.js?v=bdd5d103ef2f"></script>
+    <script src="js/games.js?v=3f21abfc7f3f"></script>
+    <script src="js/game-say.js?v=aaad31a1f30e"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
     <script src="js/pwa-lifecycle.js?v=6ecc836e189a"></script>

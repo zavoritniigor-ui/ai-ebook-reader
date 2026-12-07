@@ -136,6 +136,8 @@ function devOwnerShow(d, r, failKey) {
     d.querySelector('.dev-owner-state').textContent = t(failKey || (r.owner ? 'devOwnerYes' : r.configured ? 'devOwnerNo' : 'devOwnerNoKey'));
     d.querySelector('.dev-owner-form').hidden = r.owner;
     d.querySelector('.dev-owner-out').hidden = !r.owner;
+    // a game only the owner may play (js/game-say.js) asks the server again
+    window.dispatchEvent(new Event('reader-owner-changed'));
 }
 function devOwnerWire(d) {
     let taps = [];
