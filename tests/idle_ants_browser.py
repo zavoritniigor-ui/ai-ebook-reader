@@ -53,7 +53,7 @@ def boot(clear=False):
 
 
 def fast(lifetime=20000):
-    c.js("Object.assign(window.__ants.thresholds, { idleMs: 400, lifetimeMs: %d, spawnDelayMs: 50 }); 1" % lifetime)
+    c.js("Object.assign(window.__ants.thresholds, { idleMs: 400, lifetimeMs: %d}); 1" % lifetime)
 
 
 def open_book():
@@ -95,10 +95,16 @@ check('1b the switch «🐜 Мурашки» is on by default (the ant is its ic
 
 away(0.05)
 time.sleep(0.5)
-check('2 hidden for less than the threshold: no ants', "(s => s.count === 0 && !s.looping && !s.pendingSpawn)(window.__ants.state())")
+check('2 hidden for less than the threshold: no ants', "(s => s.count === 0 && !s.looping)(window.__ants.state())")
 c.js("window.__start = window.__ants.state().stops; 1")
-away(0.6)
-check('3 hidden for the threshold or longer: 2–4 ants appear and run', "(s => s.count >= 2 && s.count <= 4 && s.looping)(window.__ants.state())", timeout=3)
+c.js(SET_VIS % 'hidden'); time.sleep(0.6)
+# the same script step that lights the screen: no frame, no timer in between
+check('3 hidden for the threshold or longer: 2–4 ants are already on the page the moment the screen is back, mid-run', """(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange'));
+    const s = window.__ants.state(), els = [...document.querySelectorAll('#ants-layer .reader-ant')];
+    const midStep = els.some(e => /rotate\\((?!0\\.0deg)-?\\d/.test(e.querySelector('.ant-legs').style.transform));
+    return s.count >= 2 && s.count <= 4 && s.looping && els.length === s.count && els.every(e => /translate3d/.test(e.style.transform)) && midStep || JSON.stringify(s);
+})()""")
 check('3b each ant is small but takes a ≥ 44×44 touch area, the layer itself lets touches through', """(() => {
     const layer = document.getElementById('ants-layer'), all = [...layer.querySelectorAll('.reader-ant')];
     return getComputedStyle(layer).pointerEvents === 'none' && all.every(a => { const s = a.querySelector('svg');
@@ -119,7 +125,9 @@ c.js("""state.translateMode = true; window.__fetches = 0; { const f = window.fet
     window.__page = [state.currentIndex, state.pageInChapter].join('|'); 1""")
 for n, kind in enumerate(('mouse', 'touch')):
     # the ant pressed is the one with no other ant within reach (two ants crossing: the press may land on the other one)
-    i = c.js("(s => { const k = s.findIndex((a, j) => s.every((b, m) => m === j || Math.hypot(a.x - b.x, a.y - b.y) > 70)); return k < 0 ? 0 : k; })(window.__ants.state().ants)")
+    ISOLATED = "(s => s.findIndex((a, j) => s.every((b, m) => m === j || Math.hypot(a.x - b.x, a.y - b.y) > 70)))(window.__ants.state().ants)"
+    c.wait(ISOLATED + " >= 0", timeout=8)   # two ants side by side: wait until one is alone
+    i = c.js(ISOLATED)
     a = ants()[i]
     x, y = round(a['x']), round(a['y'])
     press(kind, x, y, 'down')
@@ -168,6 +176,17 @@ check('12b after their lifetime they walk off by themselves', "window.__ants.sta
 gone('12c and are gone; the loop stopped')
 check('12d the loop really stopped: no frames are requested any more', "(s => !s.looping && s.stops > window.__start)(window.__ants.state())")
 fast()
+
+# Android can report the return as «resume» (a frozen page) before «visibilitychange»: placed by the first, once.
+c.js(SET_VIS % 'hidden'); time.sleep(0.6)
+check('12e a frozen page coming back («resume» first): the ants are there at once, and the visibilitychange after it adds none', """(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('resume'));
+    const first = [...document.querySelectorAll('#ants-layer .reader-ant')];
+    document.dispatchEvent(new Event('visibilitychange'));
+    const after = [...document.querySelectorAll('#ants-layer .reader-ant')];
+    return first.length >= 2 && after.length === first.length && after.every((e, i) => e === first[i]) || JSON.stringify([first.length, after.length]);
+})()""")
+c.js("window.__ants.leave(true); 1"); gone('12f (ants gone)')
 
 # Hidden while they run: removed, no frames in the background.
 away(0.6)
@@ -225,7 +244,7 @@ def nibble(kind):
     assert c.js("window.__ants.spawn(3)") == 3
     assert c.js(f"window.__ants.nibbleNow('{kind}')") is True
     check(f'N {kind}: one ant walks to its target and bites a piece out of it (three tooth marks, crumbs)',
-          "(b => b.length === 1 && b[0].stages === 3 && b[0].crumbs || JSON.stringify({ bites: b, gone: window.__ants.biteGoneWhy(), nibbler: window.__ants.state().ants.find(a => a.nibbler) }))(window.__ants.bites())", timeout=15)
+          "(b => b.length === 1 && b[0].stages === 3 && b[0].crumbs || JSON.stringify({ bites: b, gone: window.__ants.biteGoneWhy(), frames: window.__ants.state().frames, lastFrame: window.__ants.state().lastFrame, perfNow: performance.now(), errors: window.__antErrors, vis: document.visibilityState, hidden: document.hidden, nibbler: window.__ants.state().ants.find(a => a.nibbler) }))(window.__ants.bites())", timeout=15)
     return c.js(BITES)[0]
 
 
