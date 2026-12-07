@@ -435,6 +435,29 @@ check('22c «Auto» finds the lines again', "Math.abs(scanState.edit.skew - 3) <
 c.js("(s => { s.value = '2'; s.dispatchEvent(new Event('input')); })(document.getElementById('scan-skew')); document.getElementById('scan-edit-done').click(); 1")
 check('22d «Done» keeps the hand-set tilt and re-renders the page with it', "!scanState.edit && !scanState.busy && scanState.pages[0].skew === 2", timeout=30)
 c.js("scanState.pages = __skew.keep; scanState.view = null; scanRenderList(); 1")
+# Owner 2026-12-07 screenshot: a workbook page photographed from an angle, lines straight at the top and ~2.5° at the
+# bottom; nothing was straightened (one angle for the whole page found no clear winner), the highlight cut across lines.
+c.js("""window.__lines = null; (async () => { try {
+    // each line turned about its middle; the angle of the line at height y is top + (bottom - top) * y / height
+    const mk = async (angleAt, name) => { const cv = document.createElement('canvas'); cv.width = 1500; cv.height = 2000; const x = cv.getContext('2d');
+      x.fillStyle = '#ebe6dc'; x.fillRect(0, 0, 1500, 2000); x.fillStyle = '#222'; x.font = '38px serif';
+      for (let i = 0; i < 24; i++) { const y = 140 + i * 75; x.save(); x.translate(750, y); x.rotate(angleAt(y) * Math.PI / 180);
+        x.fillText("Qu'est-ce qu'une heure de pointe ? Une heure idéale " + i, -630, 0); x.restore(); }
+      return new File([await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9))], name + '.jpg', { type: 'image/jpeg' }); };
+    const keep = scanState.pages; scanState.pages = [];
+    await scanAddFiles([await mk(y => -1 + 3.5 * y / 2000, 'keystone'), await mk(y => y < 700 ? 0 : 2.5, 'majority')], false);
+    const [k, m] = scanState.pages;
+    // angle of the lines in each sixth of the finished page (0 = parallel to the screen)
+    const bands = async p => { const pts = scanInkPoints(await scanLoad(p.out, 2600)), out = [];
+      for (let b = 0; b < 6; b++) { const idx = []; for (let i = 0; i < pts.ys.length; i++) if (pts.ys[i] >= pts.h * b / 6 && pts.ys[i] < pts.h * (b + 1) / 6) idx.push(i);
+        if (idx.length > 300) out.push(scanAngleFit(pts, idx).best); } return out; };
+    window.__lines = { kFull: k.corners.every((c, i) => c[0] === SCAN_FULL[i][0] && c[1] === SCAN_FULL[i][1]), kOut: await bands(k), mSkew: m.skew, mCorners: m.corners, mOut: await bands(m), keep };
+  } catch (e) { window.__lines = { error: String(e) }; } })(); 1""")
+check('22e lines tilted from −1° at the top to 2.5° at the bottom (photo taken from an angle): the frame follows the lines and every line of the page comes out straight',
+      "!!__lines && !__lines.error && !__lines.kFull && __lines.kOut.length >= 5 && __lines.kOut.every(a => Math.abs(a) <= 0.3) || JSON.stringify(__lines)", timeout=120)
+check('22f a page with a third of its lines straight and two thirds at 2.5° (no common point): turned for the larger part, which comes out straight',
+      "Math.abs(__lines.mSkew - 2.5) <= 0.3 && __lines.mCorners.every((c, i) => c[0] === SCAN_FULL[i][0] && c[1] === SCAN_FULL[i][1]) && __lines.mOut.slice(-3).every(a => Math.abs(a) <= 0.3) || JSON.stringify(__lines)")
+c.js("scanState.pages = __lines.keep; scanState.view = null; scanRenderList(); 1")
 
 # ---- Word boxes on a page photographed at an angle (owner 2026-11-28 screenshot: boxes two lines tall, off the words)
 c.js("""window.__tilt = null; (async () => { try {
