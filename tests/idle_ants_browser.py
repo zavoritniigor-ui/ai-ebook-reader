@@ -125,7 +125,9 @@ c.js("""state.translateMode = true; window.__fetches = 0; { const f = window.fet
     window.__page = [state.currentIndex, state.pageInChapter].join('|'); 1""")
 for n, kind in enumerate(('mouse', 'touch')):
     # the ant pressed is the one with no other ant within reach (two ants crossing: the press may land on the other one)
-    i = c.js("(s => { const k = s.findIndex((a, j) => s.every((b, m) => m === j || Math.hypot(a.x - b.x, a.y - b.y) > 70)); return k < 0 ? 0 : k; })(window.__ants.state().ants)")
+    ISOLATED = "(s => s.findIndex((a, j) => s.every((b, m) => m === j || Math.hypot(a.x - b.x, a.y - b.y) > 70)))(window.__ants.state().ants)"
+    c.wait(ISOLATED + " >= 0", timeout=8)   # two ants side by side: wait until one is alone
+    i = c.js(ISOLATED)
     a = ants()[i]
     x, y = round(a['x']), round(a['y'])
     press(kind, x, y, 'down')
@@ -242,7 +244,7 @@ def nibble(kind):
     assert c.js("window.__ants.spawn(3)") == 3
     assert c.js(f"window.__ants.nibbleNow('{kind}')") is True
     check(f'N {kind}: one ant walks to its target and bites a piece out of it (three tooth marks, crumbs)',
-          "(b => b.length === 1 && b[0].stages === 3 && b[0].crumbs || JSON.stringify({ bites: b, gone: window.__ants.biteGoneWhy(), nibbler: window.__ants.state().ants.find(a => a.nibbler) }))(window.__ants.bites())", timeout=15)
+          "(b => b.length === 1 && b[0].stages === 3 && b[0].crumbs || JSON.stringify({ bites: b, gone: window.__ants.biteGoneWhy(), frames: window.__ants.state().frames, vis: document.visibilityState, hidden: document.hidden, nibbler: window.__ants.state().ants.find(a => a.nibbler) }))(window.__ants.bites())", timeout=15)
     return c.js(BITES)[0]
 
 

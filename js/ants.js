@@ -81,7 +81,7 @@
     }
 
     // ---- state ----
-    let layer = null, ants = [], raf = 0, lastFrame = 0, hiddenAt = null, startedAt = 0, leaving = false;
+    let layer = null, ants = [], raf = 0, rafWatch = 0, lastFrame = 0, hiddenAt = null, startedAt = 0, leaving = false;
     let startPage = '', frameNo = 0, stopCount = 0;
     const rand = (a, b) => a + Math.random() * (b - a);
     const view = () => ({ w: document.documentElement.clientWidth || innerWidth, h: document.documentElement.clientHeight || innerHeight });
@@ -164,17 +164,24 @@
     function clearAnts() {
         for (const a of ants) a.el.remove();
         ants = []; leaving = false;
+        clearTimeout(rafWatch); rafWatch = 0;
         if (raf) { cancelAnimationFrame(raf); raf = 0; stopCount++; }
     }
 
+    // One requestAnimationFrame loop. A frame the browser holds back while the page is on screen (seen in headless Chrome
+    // after a translation popup) would freeze the ants mid-bite; a quarter of a second later the same frame runs from a
+    // timer instead. Cleared with every frame, so it never runs while frames come.
     function schedule() {
-        if (!raf && ants.length && document.visibilityState !== 'hidden') raf = requestAnimationFrame(frame);
+        if (raf || !ants.length || document.visibilityState === 'hidden') return;
+        raf = requestAnimationFrame(frame);
+        clearTimeout(rafWatch);
+        rafWatch = setTimeout(() => { if (raf && document.visibilityState !== 'hidden') { cancelAnimationFrame(raf); raf = 0; frame(performance.now()); } }, 250);
     }
 
     function angleTo(from, to) { let d = to - from; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
 
     function frame(now) {
-        raf = 0;
+        raf = 0; clearTimeout(rafWatch); rafWatch = 0;
         if (!ants.length || document.visibilityState === 'hidden') return;
         const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 0;
         lastFrame = now; frameNo++;
@@ -213,7 +220,7 @@
         for (const a of ants) if (a.gone) a.el.remove();
         ants = ants.filter(a => !a.gone);
         if (!ants.length) { leaving = false; stopCount++; return; }   // the loop stops here: nothing to move
-        raf = requestAnimationFrame(frame);
+        schedule();
     }
 
     // ---- the nibbler: one ant walks to a letter (or the edge of a picture) and bites a piece out of it ----
@@ -468,8 +475,8 @@
         leave: (quick) => leave(!!quick),
         blockedBy,
         state: () => ({
-            count: ants.length, looping: !!raf, leaving, stops: stopCount,
-            ants: ants.map(a => ({ x: a.x, y: a.y, held: a.held, carry: a.carry, leaving: !!a.leaveSpeed, nibbler: a.nibbler, task: a.task, chewLeft: a.chewLeft,
+            count: ants.length, looping: !!raf, leaving, stops: stopCount, frames: frameNo,
+            ants: ants.map(a => ({ x: a.x, y: a.y, held: a.held, carry: a.carry, leaving: !!a.leaveSpeed, nibbler: a.nibbler, task: a.task, chewLeft: a.chewLeft, goal: a.goal ? { x: a.goal.x, y: a.goal.y } : null, looks: a.looks || 0,
                 rect: (r => ({ x: r.x, y: r.y, w: r.width, h: r.height }))(a.el.getBoundingClientRect()) }))
         })
     };
