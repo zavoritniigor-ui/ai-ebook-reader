@@ -299,6 +299,9 @@ check('T2 the thief pulls a letter out: it holds it, the crumb is dropped, the l
     return b.length === 1 && b[0].stolen && !!t.loot && /\\p{L}/u.test(t.loot) && !t.carry && !!loot && loot.textContent === t.loot
         && !el.querySelector('.ant-crumb') && t.task === 'done' || JSON.stringify({ b, t });
 })(window.__ants.bites())""", timeout=20)
+check('T2b the letter it carries is 2–3 times the ant\'s size', """(() => { const el = document.querySelector('.reader-ant.looting'), l = el.querySelector('.ant-loot'), ant = +el.querySelector('.ant-svg').getAttribute('width');
+    const h = l.offsetHeight;
+    return h >= ant * 2 && h <= ant * 3.2 || JSON.stringify({ h, ant }); })()""")
 check('T3 the empty place is the paper\'s colour over the letter, touches still go through to the text', """(b => {
     const hole = document.querySelector('#ants-layer .ant-hole'), r = hole.getBoundingClientRect(), cs = getComputedStyle(hole);
     const under = document.elementsFromPoint(b.box.x + b.box.w / 2, b.box.y + b.box.h / 2).find(e => !e.closest('#ants-layer'));

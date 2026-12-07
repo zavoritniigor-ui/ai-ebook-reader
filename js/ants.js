@@ -383,6 +383,8 @@
     }
     // The thief's prize: the letter goes out of the page (the paper's colour over its place, kept like a bite until the
     // page is drawn again) and into its mandibles, in the book's own font and ink; the crumb is dropped for it.
+    // The stolen letter is 2–3 times the ant's own size (owner 2026-12-07: ants carry loads far bigger than themselves).
+    const LOOT_PX = 56;
     function steal(a, t) {
         const b = t.box, el = document.createElement('div');
         el.className = 'ant-bite ant-hole'; el.setAttribute('aria-hidden', 'true');
@@ -397,7 +399,7 @@
         const ch = t.node.nodeValue[t.index], cs = getComputedStyle(t.node.parentElement), loot = document.createElement('span');
         loot.className = 'ant-loot'; loot.textContent = ch;
         Object.assign(loot.style, { fontFamily: cs.fontFamily, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle, color: t.ink,
-            fontSize: `${Math.max(11, Math.min(22, b.height * 0.8)).toFixed(1)}px` });
+            fontSize: `${LOOT_PX}px` });
         const crumb = a.el.querySelector('.ant-crumb'); if (crumb) crumb.remove();
         a.carry = false; a.el.classList.remove('carrying'); a.el.classList.add('looting');
         a.el.appendChild(loot); a.loot = ch;
