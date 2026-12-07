@@ -49,20 +49,31 @@
         return null;
     }
 
-    // ---- the drawing: an original simple ant, head to the right (+x), 20×18 user units ----
+    // ---- the drawing: an original simple ant seen from above, head to the right (+x), 30×20 user units ----
+    // An ant, not a bug: a long teardrop gaster, a thin waist (petiole node), a narrow thorax that carries all six legs, a
+    // head with mandibles and elbowed antennae; each leg bends at its knee.
     const SVG_NS = 'http://www.w3.org/2000/svg';
     function antSvg(carry) {
         const svg = document.createElementNS(SVG_NS, 'svg');
-        svg.setAttribute('viewBox', '0 0 22 18'); svg.setAttribute('width', '20'); svg.setAttribute('height', '17');
+        svg.setAttribute('viewBox', '0 0 30 20'); svg.setAttribute('width', '22'); svg.setAttribute('height', '15');
         svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('class', 'ant-svg');
-        const legs = (d) => `<g class="ant-legs" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round">${d}</g>`;
-        // two tripods: front+back legs of one side with the middle leg of the other side move together
+        const legs = (d) => `<g class="ant-legs" fill="none" stroke="currentColor" stroke-width=".7" stroke-linecap="round" stroke-linejoin="round">${d}</g>`;
+        // two tripods: front + back leg of one side move with the middle leg of the other side
         svg.innerHTML =
-            legs('<path d="M11 8 L14 3.5"/><path d="M9.5 9 L9 15"/><path d="M8.5 8 L4.5 3.5"/>') +
-            legs('<path d="M11 10 L14 14.5"/><path d="M9.5 9 L9 3"/><path d="M8.5 10 L4.5 14.5"/>') +
-            '<g fill="currentColor"><ellipse cx="5" cy="9" rx="3.6" ry="2.7"/><ellipse cx="9.8" cy="9" rx="2.2" ry="1.6"/><circle cx="13.6" cy="9" r="2.1"/></g>' +
-            '<g fill="none" stroke="currentColor" stroke-width=".8" stroke-linecap="round"><path d="M15 7.8 Q16.6 5.4 18.4 5.2"/><path d="M15 10.2 Q16.6 12.6 18.4 12.8"/></g>' +
-            (carry ? '<path class="ant-crumb" d="M16.2 7.4 L19.4 7 L20.4 9.6 L18.6 11.2 L16.4 10.6 Z"/>' : '');
+            legs('<path d="M16.8 9.3 L18.8 6.2 L21.6 4.4"/><path d="M15.4 10.7 L14.9 14.4 L13.2 16.9"/><path d="M14.2 9.4 L11.6 6.3 L8.2 4.6"/>') +
+            legs('<path d="M16.8 10.7 L18.8 13.8 L21.6 15.6"/><path d="M15.4 9.3 L14.9 5.6 L13.2 3.1"/><path d="M14.2 10.6 L11.6 13.7 L8.2 15.4"/>') +
+            '<g fill="currentColor">' +
+                '<path d="M1.2 10 C1.2 7.4 4 6.6 6.6 6.8 C9.4 7 11.2 8.4 11.2 10 C11.2 11.6 9.4 13 6.6 13.2 C4 13.4 1.2 12.6 1.2 10 Z"/>' +   // gaster
+                '<ellipse cx="12.4" cy="10" rx="1" ry=".85"/><rect x="11" y="9.6" width="2.6" height=".8" rx=".4"/>' +                        // petiole
+                '<ellipse cx="15.6" cy="10" rx="2.6" ry="1.25"/>' +                                                                            // thorax
+                '<ellipse cx="20.4" cy="10" rx="2.3" ry="2"/><rect x="17.6" y="9.5" width="1.4" height="1" rx=".5"/>' +                       // head, neck
+            '</g>' +
+            '<ellipse cx="5.6" cy="8.9" rx="2.6" ry=".9" fill="#fff" opacity=".16"/>' +                                                      // sheen
+            '<g fill="none" stroke="currentColor" stroke-width=".55" stroke-linecap="round" stroke-linejoin="round">' +
+                '<path d="M21.6 8.6 L23.6 6.4 L26.8 6.9"/><path d="M21.6 11.4 L23.6 13.6 L26.8 13.1"/>' +                                  // elbowed antennae
+                '<path d="M22.4 9.2 Q23.6 9.3 23.9 9.9"/><path d="M22.4 10.8 Q23.6 10.7 23.9 10.1"/>' +                                    // mandibles
+            '</g>' +
+            (carry ? '<path class="ant-crumb" d="M23.6 8.4 L26.4 8 L27.4 10.2 L26 11.9 L23.8 11.4 Z"/>' : '');
         return svg;
     }
 
