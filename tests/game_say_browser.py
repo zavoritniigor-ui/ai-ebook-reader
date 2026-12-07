@@ -9,8 +9,14 @@ with the language and the sentence; the answer colours every word (green / yello
 words listed), a tap on a word shows its sounds; a low score puts the sentence into «hard»; the next try shows last time → now.
 Trial: checks left today; none left → the subscription note and the microphone is off. No console error.
 """
-import json, os, time
+import json, os, subprocess, sys, time
 from browser_cdp import CDP
+
+# The server side first (functions/api/pronounce.js): CI runs this suite, and .github/ may not be changed by a PR.
+_unit = subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pronounce_proxy_test.mjs')], capture_output=True, text=True)
+print(_unit.stdout[-600:], flush=True)
+if _unit.returncode != 0:
+    print(_unit.stderr[-2000:], file=sys.stderr); raise SystemExit('pronounce_proxy_test.mjs failed')
 
 URL = os.environ.get('READER_TEST_URL', 'http://127.0.0.1:8765/index.html')
 c = CDP(); c.sock.settimeout(60)
