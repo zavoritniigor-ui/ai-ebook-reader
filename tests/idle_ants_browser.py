@@ -10,6 +10,8 @@ menu sends them away at once; the lifetime sends them away too; afterwards the a
 One ant (owner 2026-12-07) walks to a letter or the edge of a picture and bites a piece out of it, drawn over the page in
 the page's own colour (also on a PDF page's canvas); the bite stays after the ants are chased off, until the page is drawn
 again (page turn, zoom, resize, scroll); the bitten letter still translates.
+More mischief (owner 2026-12-07): the nibbler takes several bites in a row; the thief (the first ant) drops its crumb,
+pulls a letter out of the page and carries it off in its mandibles; the letter's place stays empty until the page is drawn again.
 
 Real waits are short: the test hook (window.__ants.thresholds) lowers the 1-minute threshold and the 45 s lifetime.
 """
@@ -53,7 +55,8 @@ def boot(clear=False):
 
 
 def fast(lifetime=20000):
-    c.js("Object.assign(window.__ants.thresholds, { idleMs: 400, lifetimeMs: %d}); 1" % lifetime)
+    # the thief and its letter are checked on their own below (section T)
+    c.js("Object.assign(window.__ants.thresholds, { idleMs: 400, lifetimeMs: %d, thiefAfterMs: [60000, 60000] }); 1" % lifetime)
 
 
 def open_book():
@@ -234,7 +237,7 @@ press('mouse', word[0], word[1], 'down'); press('mouse', word[0], word[1], 'up')
 check('17b control: a tap on a word without an ant opens its translation', "els.tooltip.style.display === 'flex'", timeout=4)
 
 # ---- the nibbler: a bite out of a letter, left after the ants are gone, until the page is drawn again ----
-c.js("cancelTooltipHide?.(); els.tooltip.style.display = 'none'; getSelection().removeAllRanges(); Object.assign(window.__ants.thresholds, { chewMs: 900, nibbleAfterMs: [60000, 60000], nibbleFrom: 160 }); 1")
+c.js("cancelTooltipHide?.(); els.tooltip.style.display = 'none'; getSelection().removeAllRanges(); Object.assign(window.__ants.thresholds, { chewMs: 900, nibbleAfterMs: [60000, 60000], nibbleFrom: 160, nibbleBites: 1, thiefAfterMs: [60000, 60000] }); 1")
 time.sleep(0.3)
 BITES = "window.__ants.bites()"
 
@@ -282,6 +285,33 @@ check('25 a new size: the bite is gone', "window.__ants.bites().length === 0", t
 c.call('Emulation.setDeviceMetricsOverride', width=1100, height=850, deviceScaleFactor=1, mobile=False); time.sleep(0.6)
 check('25b no console errors so far', "window.__antErrors.length === 0 || JSON.stringify(window.__antErrors)")
 
+# ---- more mischief (owner 2026-12-07): the nibbler takes several bites, the thief pulls a letter out and carries it ----
+c.js("window.__ants.thresholds.nibbleBites = 3; window.__ants.thresholds.nextBiteMs = [200, 300]; window.__ants.clearBites(); 1")
+assert c.js("window.__ants.spawn(3)") == 3
+assert c.js("window.__ants.nibbleNow('letter')") is True
+check('M1 the nibbler bites three letters one after another, then runs about', """(b => b.length === 3 && b.every(x => x.stages === 3 && !x.stolen)
+    && window.__ants.state().ants.some(a => a.nibbler && a.task === 'done') || JSON.stringify({ b, n: window.__ants.state().ants.find(a => a.nibbler) }))(window.__ants.bites())""", timeout=40)
+c.js("window.__ants.thresholds.nibbleBites = 1; window.__ants.clearBites(); 1")
+check('T1 the thief carries a crumb before it steals', "window.__ants.state().ants.some(a => a.thief && a.carry && !a.loot)")
+assert c.js("window.__ants.stealNow()") is True
+check('T2 the thief pulls a letter out: it holds it, the crumb is dropped, the letter\'s place is left empty', """(b => {
+    const t = window.__ants.state().ants.find(a => a.thief), el = document.querySelector('.reader-ant.looting'), loot = el && el.querySelector('.ant-loot');
+    return b.length === 1 && b[0].stolen && !!t.loot && /\\p{L}/u.test(t.loot) && !t.carry && !!loot && loot.textContent === t.loot
+        && !el.querySelector('.ant-crumb') && t.task === 'done' || JSON.stringify({ b, t });
+})(window.__ants.bites())""", timeout=20)
+check('T3 the empty place is the paper\'s colour over the letter, touches still go through to the text', """(b => {
+    const hole = document.querySelector('#ants-layer .ant-hole'), r = hole.getBoundingClientRect(), cs = getComputedStyle(hole);
+    const under = document.elementsFromPoint(b.box.x + b.box.w / 2, b.box.y + b.box.h / 2).find(e => !e.closest('#ants-layer'));
+    return Math.abs(r.left - b.box.x) < 1.5 && Math.abs(r.top - b.box.y) < 1.5 && r.width >= b.box.w && cs.backgroundColor === b.color
+        && cs.pointerEvents === 'none' && !!under && !!under.closest('#reader-pages') || JSON.stringify({ b, r, bg: cs.backgroundColor });
+})(window.__ants.bites()[0])""")
+c.js("window.__ants.leave(true); 1")
+gone('T4 the thief runs off the screen with its letter')
+check('T5 the place stays empty after the ants are gone', "window.__ants.bites().length === 1 && window.__ants.bites()[0].stolen")
+c.js("goNext(); 1")
+check('T6 a page turn: the page is whole again', "window.__ants.bites().length === 0 && !document.querySelector('#ants-layer .ant-hole')", timeout=2)
+check('T7 no console errors', "window.__antErrors.length === 0 || JSON.stringify(window.__antErrors)")
+
 
 def png(w, h):
     raw = b''.join(b'\x00' + bytes((40 + x % 90, 120, 200 - y % 80)) * 1 for y in range(h) for x in range(1)) if False else \
@@ -294,12 +324,12 @@ def png(w, h):
 HTML = ('<html><body><h1>Pictures</h1><p>The river and the mill, drawn by a child.</p><p><img src="data:image/png;base64,%s" width="320" height="220" alt="river"></p>'
         '<p>More words follow the picture here.</p>' + ''.join('<p>Line %d of the story about the river, the mill and the bridge near the village.</p>' % i for i in range(120))
         + '</body></html>') % base64.b64encode(png(320, 220)).decode()
-boot(); c.js("Object.assign(window.__ants.thresholds, { chewMs: 900, nibbleAfterMs: [60000, 60000], nibbleFrom: 160 }); 1")
+boot(); c.js("Object.assign(window.__ants.thresholds, { chewMs: 900, nibbleAfterMs: [60000, 60000], nibbleFrom: 160, nibbleBites: 1, thiefAfterMs: [60000, 60000] }); 1")
 c.js("window.__ok = 0; openBookFile(new File([%s], 'pictures.html', {type: 'text/html', lastModified: 9})).then(() => { window.__ok = 1; }); 1" % json.dumps(HTML))
 c.wait("window.__ok === 1", timeout=30); time.sleep(1.2)
 c.wait("document.body.classList.contains('immersive-mode') && window.__ants.blockedBy() === null && !!document.querySelector('#reader-pages img')?.complete", timeout=10)
 check('26- the picture is on the first page, fully on screen', """(b => b.top > 70 && b.bottom < innerHeight - 120 && b.width >= 48 || JSON.stringify(b))(document.querySelector('#reader-pages img').getBoundingClientRect())""")
-c.js("Object.assign(window.__ants.thresholds, { chewMs: 900, nibbleAfterMs: [60000, 60000], nibbleFrom: 160 }); 1")
+c.js("Object.assign(window.__ants.thresholds, { chewMs: 900, nibbleAfterMs: [60000, 60000], nibbleFrom: 160, nibbleBites: 1, thiefAfterMs: [60000, 60000] }); 1")
 pic = nibble('image')
 check('26 the bite is on the picture\'s edge, in the colour of the page next to it', """(b => {
     const im = document.querySelector('#reader-pages img').getBoundingClientRect(), on = (v, a) => Math.abs(v - a) < 1.5;
@@ -318,7 +348,7 @@ c.js("window.__ok = 0; openBookFile(new File([Uint8Array.from(atob(%s), ch => ch
      % json.dumps(base64.b64encode(pdf_bytes()).decode()))
 c.wait("window.__ok === 1", timeout=40); time.sleep(2)
 c.wait("document.body.classList.contains('immersive-mode') && window.__ants.blockedBy() === null && !!document.querySelector('#reader-pages .pdf-text-layer span')", timeout=20)
-c.js("Object.assign(window.__ants.thresholds, { chewMs: 900, nibbleAfterMs: [60000, 60000], nibbleFrom: 160 }); 1")
+c.js("Object.assign(window.__ants.thresholds, { chewMs: 900, nibbleAfterMs: [60000, 60000], nibbleFrom: 160, nibbleBites: 1, thiefAfterMs: [60000, 60000] }); 1")
 nibble('letter')
 check('27 on a PDF page the bite has the canvas\'s own paper colour (light) and its filter', """(b => {
     const m = /rgb\\((\\d+), (\\d+), (\\d+)\\)/.exec(b.color); const cv = document.elementsFromPoint(b.x, b.y).find(e => e.tagName === 'CANVAS');
