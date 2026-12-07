@@ -69,8 +69,21 @@
             'Пробные проверки на сегодня закончились. Полная проверка произношения будет в подписке, а завтра можно снова',
             'Se acabaron las pruebas de hoy. La comprobación completa llegará con la suscripción; vuelve mañana'),
         gsMonth: L('Використано цього місяця', 'Used this month', 'Utilisé ce mois-ci', 'Использовано в этом месяце', 'Usado este mes'),
-        gsMin: L('хв', 'min', 'min', 'мин', 'min')
+        gsMin: L('хв', 'min', 'min', 'мин', 'min.')
     });
+
+    // Arabic (a full menu language, js/i18n-ar.js).
+    const AR = { gSay: 'النطق', gSayDesc: 'استمع إلى جملة واقرأها بصوت عالٍ وانظر أي الأصوات نطقتها جيدًا', gsListen: 'استمع', gsRecord: 'اقرأ بصوت عالٍ',
+        gsStop: 'تم', gsRecording: 'تحدّث… (يتوقف وحده بعد وقفة)', gsChecking: 'جارٍ التحقق…', gsPrev: 'الجملة السابقة', gsNext: 'الجملة التالية',
+        gsSrcBook: 'من الكتاب', gsSrcHard: 'الصعبة', gsSrcStarter: 'مجموعة البداية', gsNoBook: 'افتح كتابًا بهذه اللغة وستظهر هنا جمل صفحته',
+        gsNoHard: 'لا شيء بعد: تأتي إلى هنا الجمل التي حصلت على أقل من 70', gsScore: 'النطق', gsAccuracy: 'الدقة', gsFluency: 'الطلاقة',
+        gsCompleteness: 'الاكتمال', gsProsody: 'التنغيم', gsBefore: 'المرة الماضية', gsTapWord: 'المس كلمة لترى أصواتها', gsOmitted: 'كلمة متروكة',
+        gsExtra: 'كلمات زائدة', gsSaidAs: 'بدا مثل', gsNoNames: 'في الفرنسية تقيّم مايكروسوفت كل صوت لكنها لا تسمّيه', gsSound: 'صوت',
+        gsNoMatch: 'لم نتمكن من الفهم. تحدّث أقرب إلى الميكروفون وبصوت أعلى قليلًا', gsMicDenied: 'لا وصول إلى الميكروفون: اسمح به في إعدادات المتصفح',
+        gsQuota: 'انتهت ساعات التحقق المجانية لهذا الشهر', gsFail: 'فشل التحقق. حاول مرة أخرى', gsTrialLeft: 'نسخة تجريبية: المحاولات المتبقية اليوم',
+        gsTrialOver: 'انتهت المحاولات التجريبية لليوم. سيأتي التحقق الكامل من النطق مع الاشتراك، ويمكنك المحاولة غدًا',
+        gsMonth: 'المستخدم هذا الشهر', gsMin: 'دقيقة' };
+    for (const k of Object.keys(AR)) if (I18N[k]) I18N[k].ar = AR[k];
 
     const SAY_LANGS = ['fr', 'en'];
     const SAY_LANG_KEY = 'reader_game_say_lang', SAY_SRC_KEY = 'reader_game_say_src';
