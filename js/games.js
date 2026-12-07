@@ -6,10 +6,12 @@
 // chip, title, desc, start(body) }) call plus its I18N keys: the menu row, the dialog head and closing come from here.
 //
 // First game, «Пари» (memory): the cards lie face down; two taps turn two cards; a word and its translation stay open,
-// anything else turns back. The pairs are the reader's OWN translated words (the saved single-word translations of
+// anything else turns back. Two language modes, French and English (owner, 2026-12-07); at least 8 pairs (8 / 10 / 12).
+// The pairs are the reader's OWN translated words of that language (the saved single-word translations of
 // js/translation.js: IndexedDB «reader-translations», plus this session's memory cache) into the current translation
-// language; with fewer than GP_MIN_OWN of them a small built-in starter set is used and the game says so.
-// Nothing here makes a network or AI request. window.__games is the test hook.
+// language, topped up from a built-in starter set when there are too few; the game says how many are the reader's.
+// A French or English card says its word aloud when it turns up (speakInLang, js/tts.js; a 🔊 switch turns it off).
+// Nothing here makes a network or AI request (speech may use the reader's own voice server). window.__games is the test hook.
 const READER_GAMES = [];
 function registerReaderGame(game) { if (game && game.id && !READER_GAMES.some(g => g.id === game.id)) READER_GAMES.push(game); renderGamesMenu(); }
 function renderGamesMenu() {
@@ -80,18 +82,24 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             '모든 짝을 찾았어요!', 'सारी जोड़ियाँ मिल गईं!', 'Fuarthas na péirí go léir!', '¡Todas las parejas encontradas!', 'وجدت كل الأزواج!'),
         gpBest: L('Найкраще', 'Best', 'Record', 'Лучший', '最佳', '최고', 'सर्वश्रेष्ठ', 'Is fearr', 'Mejor', 'الأفضل'),
         gpAgain: L('Ще раз', 'Play again', 'Rejouer', 'Ещё раз', '再玩一次', '다시 하기', 'फिर से', 'Arís', 'Otra vez', 'مرة أخرى'),
+        gpLang: L('Мова слів', 'Word language', 'Langue des mots', 'Язык слов', '单词语言', '단어 언어', 'शब्दों की भाषा', 'Teanga na bhfocal', 'Idioma de las palabras', 'لغة الكلمات'),
+        gpFrench: L('Французька', 'French', 'Français', 'Французский', '法语', '프랑스어', 'फ़्रेंच', 'Fraincis', 'Francés', 'الفرنسية'),
+        gpEnglish: L('Англійська', 'English', 'Anglais', 'Английский', '英语', '영어', 'अंग्रेज़ी', 'Béarla', 'Inglés', 'الإنجليزية'),
+        gpSound: L('Озвучувати слова', 'Say the words aloud', 'Prononcer les mots', 'Озвучивать слова', '朗读单词', '단어 읽어 주기', 'शब्द बोलकर सुनाएँ', 'Abair na focail os ard', 'Pronunciar las palabras', 'نطق الكلمات'),
+        gpTopUp: L('решту додано зі стартових', 'the rest are starter words', 'le reste vient des mots de départ', 'остальное из стартовых', '其余为入门单词', '나머지는 기본 단어', 'बाकी शुरुआती शब्द हैं', 'focail tosaigh an chuid eile', 'el resto son palabras de inicio', 'الباقي من كلمات البداية'),
         gpMatch: L('Пара', 'Pair', 'Paire', 'Пара', '配对', '짝', 'जोड़ी', 'Péire', 'Pareja', 'زوج'),
         gpCard: L('Закрита картка', 'Face-down card', 'Carte retournée', 'Закрытая карточка', '背面朝上的卡片', '뒤집힌 카드',
             'उल्टा पत्ता', 'Cárta bunoscionn', 'Carta boca abajo', 'بطاقة مقلوبة')
     });
 
-    const GP_SIZES = [4, 6, 8];               // pairs on the table: 8, 12 or 16 cards (4 columns)
-    const GP_MIN_OWN = 4;                     // fewer own words than this: the starter set
+    const GP_SIZES = [8, 10, 12];             // pairs on the table: 16, 20 or 24 cards (4 columns); owner: «не менше 8 пар»
+    const GP_LANGS = ['fr', 'en'];            // the two modes: the language of the word cards
     const GP_POOL = 60;                       // the newest this many own words are the pool a game draws from
     const GP_SIZE_KEY = 'reader_game_pairs_size', GP_BEST_KEY = 'reader_game_pairs_best';
+    const GP_LANG_KEY = 'reader_game_pairs_lang', GP_SOUND_KEY = 'reader_game_pairs_sound';   // sound: '0' = off
     const cfg = { mismatchMs: 950 };
 
-    // Starter words: {lang: word} rows; a game uses the book's language (fr when unknown) → the translation language.
+    // Starter words: {lang: word} rows; the mode's language → the translation language (Ukrainian when that one is missing).
     const STARTER = [
         { fr: 'maison', en: 'house', uk: 'будинок', ru: 'дом', es: 'casa', de: 'Haus' },
         { fr: 'livre', en: 'book', uk: 'книга', ru: 'книга', es: 'libro', de: 'Buch' },
@@ -110,7 +118,25 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
         { fr: 'route', en: 'road', uk: 'дорога', ru: 'дорога', es: 'camino', de: 'Straße' },
         { fr: 'lune', en: 'moon', uk: 'місяць', ru: 'луна', es: 'luna', de: 'Mond' },
         { fr: 'fenêtre', en: 'window', uk: 'вікно', ru: 'окно', es: 'ventana', de: 'Fenster' },
-        { fr: 'oiseau', en: 'bird', uk: 'птах', ru: 'птица', es: 'pájaro', de: 'Vogel' }
+        { fr: 'oiseau', en: 'bird', uk: 'птах', ru: 'птица', es: 'pájaro', de: 'Vogel' },
+        { fr: 'porte', en: 'door', uk: 'двері', ru: 'дверь', es: 'puerta', de: 'Tür' },
+        { fr: 'table', en: 'table', uk: 'стіл', ru: 'стол', es: 'mesa', de: 'Tisch' },
+        { fr: 'main', en: 'hand', uk: 'рука', ru: 'рука', es: 'mano', de: 'Hand' },
+        { fr: 'cheval', en: 'horse', uk: 'кінь', ru: 'лошадь', es: 'caballo', de: 'Pferd' },
+        { fr: 'neige', en: 'snow', uk: 'сніг', ru: 'снег', es: 'nieve', de: 'Schnee' },
+        { fr: 'pluie', en: 'rain', uk: 'дощ', ru: 'дождь', es: 'lluvia', de: 'Regen' },
+        { fr: 'jardin', en: 'garden', uk: 'сад', ru: 'сад', es: 'jardín', de: 'Garten' },
+        { fr: 'lait', en: 'milk', uk: 'молоко', ru: 'молоко', es: 'leche', de: 'Milch' },
+        { fr: 'école', en: 'school', uk: 'школа', ru: 'школа', es: 'escuela', de: 'Schule' },
+        { fr: 'enfant', en: 'child', uk: 'дитина', ru: 'ребёнок', es: 'niño', de: 'Kind' },
+        { fr: 'voiture', en: 'car', uk: 'автомобіль', ru: 'машина', es: 'coche', de: 'Auto' },
+        { fr: 'montagne', en: 'mountain', uk: 'гора', ru: 'гора', es: 'montaña', de: 'Berg' },
+        { fr: 'étoile', en: 'star', uk: 'зірка', ru: 'звезда', es: 'estrella', de: 'Stern' },
+        { fr: 'poisson', en: 'fish', uk: 'риба', ru: 'рыба', es: 'pez', de: 'Fisch' },
+        { fr: 'forêt', en: 'forest', uk: 'ліс', ru: 'лес', es: 'bosque', de: 'Wald' },
+        { fr: 'cœur', en: 'heart', uk: 'серце', ru: 'сердце', es: 'corazón', de: 'Herz' },
+        { fr: 'feu', en: 'fire', uk: 'вогонь', ru: 'огонь', es: 'fuego', de: 'Feuer' },
+        { fr: 'clé', en: 'key', uk: 'ключ', ru: 'ключ', es: 'llave', de: 'Schlüssel' }
     ];
 
     const lc = s => String(s || '').toLocaleLowerCase();
@@ -161,7 +187,7 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
         });
     }
     // The reader's own pairs into the translation language, newest first, one per word and per translation.
-    async function ownPairs() {
+    async function ownPairs(src) {
         const tgt = state.targetLang;
         const entries = (await readSavedTranslations()).map(e => ({ k: e.k, v: e.v, at: e.at || 0 }));
         const mem = state.translationCache && typeof state.translationCache === 'object' ? state.translationCache : {};
@@ -170,26 +196,32 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
         const out = [], words = new Set(), trs = new Set();
         for (const e of entries) {
             const key = parseKey(e.k);
-            if (!key || key.tgt !== tgt || key.src === tgt || words.has(key.word)) continue;
+            if (!key || key.src !== src || key.tgt !== tgt || words.has(key.word)) continue;
             let tr = '';
             try { tr = shortTranslation(plainTranslation(e.v)); } catch (err) { tr = ''; }
             if (!tr || lc(tr) === lc(key.word) || trs.has(lc(tr))) continue;
             words.add(key.word); trs.add(lc(tr));
             out.push({ word: key.word, tr, src: key.src });
-            if (out.length >= GP_POOL * 3) break;
+            if (out.length >= GP_POOL) break;
         }
-        // Several book languages: the current book's first, then the most frequent one.
-        const count = {};
-        out.forEach(p => { count[p.src] = (count[p.src] || 0) + 1; });
-        const book = typeof pageLang === 'function' && state.format ? String(pageLang()).slice(0, 2) : '';
-        const src = (count[book] || 0) >= GP_MIN_OWN ? book : Object.keys(count).sort((a, b) => count[b] - count[a])[0];
-        return out.filter(p => p.src === src).slice(0, GP_POOL);
+        return out;
     }
-    function starterPairs() {
-        const tgt = STARTER[0][state.targetLang] ? state.targetLang : 'en';
-        const book = typeof pageLang === 'function' && state.format ? String(pageLang()).slice(0, 2) : 'fr';
-        const src = STARTER[0][book] && book !== tgt ? book : (tgt === 'fr' ? 'en' : 'fr');
-        return STARTER.map(r => ({ word: r[src], tr: r[tgt], src }));
+    // Starter pairs of the mode's language, without a word or a translation the reader's own pairs already hold.
+    function starterPairs(src, own) {
+        const tgt = STARTER[0][state.targetLang] && state.targetLang !== src ? state.targetLang : (src === 'uk' ? 'en' : 'uk');
+        const words = new Set(own.map(p => lc(p.word))), trs = new Set(own.map(p => lc(p.tr)));
+        return STARTER.map(r => ({ word: r[src], tr: r[tgt], src, tgt, starter: true })).filter(p => !words.has(lc(p.word)) && !trs.has(lc(p.tr)));
+    }
+    function defaultLang() {
+        const stored = readStored(GP_LANG_KEY);
+        if (GP_LANGS.includes(stored)) return stored;
+        const book = typeof pageLang === 'function' && state.format ? String(pageLang()).slice(0, 2) : '';
+        return GP_LANGS.includes(book) ? book : 'fr';
+    }
+    const soundOn = () => readStored(GP_SOUND_KEY) !== '0';
+    function sayWord(c) {
+        if (!soundOn() || c.kind !== 'word' || typeof speakInLang !== 'function') return;
+        try { speakInLang(c.text, c.lang); } catch (e) {}
     }
     function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
     function readBest() { try { const v = JSON.parse(readStored(GP_BEST_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
@@ -199,15 +231,28 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
     function startPairs(body) {
         const root = document.createElement('div');
         root.className = 'gp';
-        root.innerHTML = `<div class="gp-bar"><div class="gp-sizes" role="radiogroup"></div><div class="gp-stats"><span class="gp-stat"><span class="gp-k gp-k-moves"></span> <b class="gp-moves">0</b></span><span class="gp-stat"><span class="gp-k gp-k-time"></span> <b class="gp-time">0:00</b></span></div></div><p class="gp-source"></p><div class="gp-grid"></div><div class="gp-win" hidden><p class="gp-win-title"></p><p class="gp-win-line"></p><button type="button" class="gp-again"></button></div><p class="gm-sr gp-live" aria-live="polite"></p>`;
+        root.innerHTML = `<div class="gp-bar gp-bar-top"><div class="gp-langs gp-seg" role="radiogroup"></div><button type="button" class="gp-sound" aria-pressed="true"></button></div><div class="gp-bar"><div class="gp-sizes gp-seg" role="radiogroup"></div><div class="gp-stats"><span class="gp-stat"><span class="gp-k gp-k-moves"></span> <b class="gp-moves">0</b></span><span class="gp-stat"><span class="gp-k gp-k-time"></span> <b class="gp-time">0:00</b></span></div></div><p class="gp-source"></p><div class="gp-grid"></div><div class="gp-win" hidden><p class="gp-win-title"></p><p class="gp-win-line"></p><button type="button" class="gp-again"></button></div><p class="gm-sr gp-live" aria-live="polite"></p>`;
         body.appendChild(root);
         const $ = s => root.querySelector(s);
         $('.gp-sizes').setAttribute('aria-label', t('gpPairs'));
         $('.gp-k-moves').textContent = t('gpMoves');
         $('.gp-k-time').textContent = t('gpTime');
         $('.gp-again').textContent = t('gpAgain');
-        let size = Number(readStored(GP_SIZE_KEY)) || 6;
-        if (!GP_SIZES.includes(size)) size = 6;
+        let size = Number(readStored(GP_SIZE_KEY)) || GP_SIZES[0];
+        if (!GP_SIZES.includes(size)) size = GP_SIZES[0];
+        let lang = defaultLang();
+        $('.gp-langs').setAttribute('aria-label', t('gpLang'));
+        for (const l of GP_LANGS) {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'gp-lang'; b.setAttribute('role', 'radio'); b.dataset.lang = l;
+            b.textContent = t(l === 'fr' ? 'gpFrench' : 'gpEnglish');
+            b.addEventListener('click', () => { if (lang === l) return; lang = l; writeStored(GP_LANG_KEY, l); load(); });
+            $('.gp-langs').appendChild(b);
+        }
+        const sound = $('.gp-sound');
+        const syncSound = () => { sound.setAttribute('aria-pressed', String(soundOn())); sound.textContent = soundOn() ? '🔊' : '🔇'; sound.setAttribute('aria-label', t('gpSound')); sound.title = t('gpSound'); };
+        sound.addEventListener('click', () => { writeStored(GP_SOUND_KEY, soundOn() ? '0' : '1'); syncSound(); });
+        syncSound();
         for (const n of GP_SIZES) {
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'gp-size'; b.setAttribute('role', 'radio'); b.dataset.n = n;
@@ -217,7 +262,7 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             $('.gp-sizes').appendChild(b);
         }
         $('.gp-again').addEventListener('click', () => deal());
-        let pool = null, starter = false, tick = 0, alive = true;
+        let pool = null, ownCount = 0, tick = 0, alive = true, loads = 0;
 
         function stopClock() { clearInterval(tick); tick = 0; }
         function showTime() { if (game) $('.gp-time').textContent = fmtTime((game.endedAt || Date.now()) - (game.startedAt || Date.now())); }
@@ -226,10 +271,15 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             stopClock();
             clearTimeout(game?.flipBack);
             root.querySelectorAll('.gp-size').forEach(b => b.setAttribute('aria-checked', String(Number(b.dataset.n) === size)));
+            root.querySelectorAll('.gp-lang').forEach(b => b.setAttribute('aria-checked', String(b.dataset.lang === lang)));
             const n = Math.min(size, pool.length);
-            const chosen = shuffle(pool.slice()).slice(0, n);
-            const cards = shuffle(chosen.flatMap((p, i) => [{ pair: i, kind: 'word', text: p.word, lang: p.src }, { pair: i, kind: 'tr', text: p.tr, lang: state.targetLang }]));
-            game = { size: n, pairs: chosen, cards, open: [], matched: new Set(), moves: 0, startedAt: 0, endedAt: 0, flipBack: 0, starter };
+            // The reader's own words first (a random choice among them), the starter words only fill what is missing.
+            const own = shuffle(pool.filter(p => !p.starter)), extra = shuffle(pool.filter(p => p.starter));
+            const chosen = own.slice(0, n).concat(extra.slice(0, Math.max(0, n - own.length)));
+            $('.gp-source').textContent = ownCount ? `${t('gpOwn')}: ${ownCount}` + (ownCount < n ? ` · ${t('gpTopUp')}` : '') : t('gpStarter');
+            const cards = shuffle(chosen.flatMap((p, i) => [{ pair: i, kind: 'word', text: p.word, lang: p.src }, { pair: i, kind: 'tr', text: p.tr, lang: p.tgt || state.targetLang }]));
+            game = { size: n, lang, pairs: chosen, cards, open: [], matched: new Set(), moves: 0, startedAt: 0, endedAt: 0, flipBack: 0,
+                own: chosen.filter(p => !p.starter).length };
             const grid = $('.gp-grid');
             grid.replaceChildren();
             grid.dataset.count = String(cards.length);
@@ -259,6 +309,7 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             if (g.open.includes(i)) return;
             if (!g.startedAt) { g.startedAt = Date.now(); tick = setInterval(showTime, 1000); }
             setUp(c, true);
+            sayWord(c);
             g.open.push(i);
             if (g.open.length < 2) return;
             g.moves++;
@@ -277,22 +328,23 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
         function win() {
             const g = game;
             g.endedAt = Date.now(); stopClock(); showTime();
-            const ms = g.endedAt - g.startedAt, best = readBest(), prev = best[g.size];
-            const better = !g.starter && (!prev || g.moves < prev.moves || (g.moves === prev.moves && ms < prev.ms));
-            if (better) { best[g.size] = { moves: g.moves, ms }; writeStored(GP_BEST_KEY, JSON.stringify(best)); }
-            const b = best[g.size];
+            const key = g.lang + ':' + g.size, ms = g.endedAt - g.startedAt, best = readBest(), prev = best[key];
+            if (!prev || g.moves < prev.moves || (g.moves === prev.moves && ms < prev.ms)) { best[key] = { moves: g.moves, ms }; writeStored(GP_BEST_KEY, JSON.stringify(best)); }
+            const b = best[key];
             $('.gp-win-title').textContent = t('gpWin');
             $('.gp-win-line').textContent = `${t('gpMoves')}: ${g.moves} · ${t('gpTime')}: ${fmtTime(ms)}` + (b ? ` · ${t('gpBest')}: ${b.moves} / ${fmtTime(b.ms)}` : '');
             setTimeout(() => { if (game === g && alive) { $('.gp-win').hidden = false; $('.gp-again').focus({ preventScroll: true }); } }, 500);
         }
-        ownPairs().catch(() => []).then(own => {
-            if (!alive) return;
-            starter = own.length < GP_MIN_OWN;
-            pool = starter ? starterPairs() : own;
-            $('.gp-source').textContent = starter ? t('gpStarter') : `${t('gpOwn')}: ${own.length}`;
-            root.querySelectorAll('.gp-size').forEach(b => { b.disabled = Number(b.dataset.n) > pool.length && Number(b.dataset.n) !== GP_SIZES[0]; });
-            deal();
-        });
+        function load() {
+            const my = ++loads, src = lang;
+            ownPairs(src).catch(() => []).then(own => {
+                if (!alive || my !== loads) return;
+                pool = own.concat(starterPairs(src, own));
+                ownCount = own.length;
+                deal();
+            });
+        }
+        load();
         return { stop() { alive = false; stopClock(); clearTimeout(game?.flipBack); game = null; } };
     }
 
@@ -300,9 +352,9 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
     onI18nApplied(renderGamesMenu);
 
     window.__games = {
-        cfg, constants: { GP_SIZES, GP_MIN_OWN, GP_POOL },
+        cfg, constants: { GP_SIZES, GP_LANGS, GP_POOL },
         list: () => READER_GAMES.map(g => g.id),
-        pairs: () => game && { size: game.size, moves: game.moves, starter: game.starter, matched: game.matched.size,
+        pairs: () => game && { size: game.size, lang: game.lang, own: game.own, moves: game.moves, matched: game.matched.size,
             open: game.open.slice(), ended: !!game.endedAt,
             cards: game.cards.map(c => ({ pair: c.pair, kind: c.kind, text: c.text, up: c.el.classList.contains('is-up'), done: c.el.classList.contains('is-done') })) },
         shortTranslation, parseKey
