@@ -55,7 +55,7 @@ document.getElementById('menu-close').addEventListener('click', closeFullMenu);
 document.getElementById('menu-backdrop').addEventListener('click', closeFullMenu);
 document.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || !isFullMenuOpen() || e.defaultPrevented) return;
-    if (document.querySelector('#settings-modal[style*="flex"], #library-modal.open, #book-audio-dialog[open]')) return;   // Escape closes the dialog on top first
+    if (document.querySelector('#settings-modal[style*="flex"], #library-modal.open, #book-audio-dialog[open], #games-dialog[open]')) return;   // Escape closes the dialog on top first
     if (!document.getElementById('menu-settings').hidden) { showMenuView('main'); return; }   // the sub-page steps back first
     closeFullMenu();
 });
