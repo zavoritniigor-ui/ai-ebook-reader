@@ -136,6 +136,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `sync.js` | device sync storage (KV; the server sees only the encrypted blob) |
 | `../share-target.js` | «Share → AI Reader» before the service worker controls the page |
 | `../p/[[path]].js` + `proxy-assets/translate.js` | reading proxy `/p/<host>/…` for listed exercise sites (RFI, its H5P), with the selection-translation panel injected; only on `web.ai-ebook-reader.uk` and branch previews, never on the app's origins |
+| `../../extensions/mauril/` (built by `tools/build_mauril_extension.py`) | browser extension (Chrome, Firefox) that puts the same `translate.js` panel on app.mauril.ca, with tappable video subtitles; translations and the dictionary go through its background |
 
 ## Security model
 

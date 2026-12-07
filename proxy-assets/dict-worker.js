@@ -15,7 +15,8 @@ let dict = null;
 
 async function fetchDict() {
     let cache = null;
-    try { cache = await caches.open(CACHE); } catch (e) {}
+    // Not in the browser extension: its files are already on the device, and Cache Storage refuses extension addresses.
+    if (/^https?:$/.test(self.location.protocol)) try { cache = await caches.open(CACHE); } catch (e) {}
     const cached = cache && await cache.match(DICT_URL);
     const age = cached ? Date.now() - Number(cached.headers.get('x-pp-saved') || 0) : Infinity;
     if (cached && age < MAX_AGE_MS) return cached.json();
@@ -59,11 +60,16 @@ function lookup(word) {
     }
     return [];
 }
-self.onmessage = async e => {
-    const { id, word } = e.data || {};
+// Also called directly by the Mauril extension's background (extensions/mauril/background.js), which loads this file.
+async function entriesFor(word) {
     await ready;
     let entries = lookup(word);
     // «L'école», «qu'il»: the word after an elided article or pronoun.
     if (!entries.length && /^[a-z]{1,3}['’]/i.test(word)) entries = lookup(String(word).replace(/^[a-z]{1,3}['’]/i, ''));
-    self.postMessage({ id, entries: entries.slice(0, 3), loaded: !!dict });
+    return entries.slice(0, 3);
+}
+self.onmessage = async e => {
+    const { id, word } = e.data || {};
+    const entries = await entriesFor(word);
+    self.postMessage({ id, entries, loaded: !!dict });
 };
