@@ -59,7 +59,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `pwa-lifecycle.js` | background activity switch-off, overlay/back-button stack, update banner, toasts, install button |
 | `i18n-es.js` | Spanish UI strings |
 | `welcome.js`, `onboarding.js`, `developer.js`, `demo-textbook.js` | welcome video, first-use hints, «from the developer» dialog, guided demo tour |
-| `ants.js` | easter egg: a few ants run over the page after the app was away ≥ 1 min, one bites a few letters or pictures, one steals a letter and carries it off while some of the others fight it for the letter (the damage stays until the page is redrawn); «🐜 Мурашки» switch, `window.__ants` test hook |
+| `ants.js` | easter egg: a few ants run over the page after the app was away ≥ 1 min, one bites a few letters or pictures, one steals a letter and carries it off while some of the others fight it for the letter (the damage stays until the page is redrawn); each visit plays one scene of `ants-acts.js` (bridge, football, word, comma, queen, panic, sleeper, march, seesaw, repair) or this classic one, never the same twice in a row; «🐜 Мурашки» switch, `window.__ants` test hook |
 | `games.js` | «Ігри» menu section: game registry (`registerReaderGame`), one `#games-dialog`; «Пари» memory game (French or English mode, 8–12 pairs, words said aloud) from the reader's saved word translations, `window.__games` test hook |
 
 **Reading and selection**

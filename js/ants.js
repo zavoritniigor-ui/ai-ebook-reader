@@ -94,6 +94,19 @@
     // ---- state ----
     let layer = null, ants = [], raf = 0, rafWatch = 0, lastFrame = 0, hiddenAt = null, startedAt = 0, leaving = false;
     let startPage = '', frameNo = 0, stopCount = 0, fights = 0;
+    // ---- scenes (js/ants-acts.js, owner 2026-12-07: «щоб кожного разу щось нове»): each visit plays one, never the same twice
+    // in a row; «classic» is the nibbler, the thief and the fight above. A scene returns a controller from start(); its step()
+    // returns the ants it moves itself this frame (the rest run about as usual).
+    const ACTS = {}, ACT_LAST_KEY = 'reader_ants_act_last';
+    let act = null, actName = 'classic';
+    function pickAct() {
+        if (cfg.act) return cfg.act;
+        let last = ''; try { last = localStorage.getItem(ACT_LAST_KEY) || ''; } catch (e) {}
+        const pool = [['classic', 1], ...Object.entries(ACTS).map(([k, d]) => [k, d.weight == null ? 1 : d.weight])].filter(([k]) => k !== last);
+        let r = Math.random() * pool.reduce((s, p) => s + p[1], 0);
+        for (const [k, wgt] of pool) { r -= wgt; if (r <= 0) return k; }
+        return pool[pool.length - 1][0];
+    }
     const rand = (a, b) => a + Math.random() * (b - a);
     const view = () => ({ w: document.documentElement.clientWidth || innerWidth, h: document.documentElement.clientHeight || innerHeight });
 
@@ -149,6 +162,9 @@
     }
 
     function spawn(n) {
+        let name = pickAct();
+        if (name !== 'classic' && !ACTS[name]) name = 'classic';
+        if (name !== 'classic' && ACTS[name].ants) n = ACTS[name].ants;
         n = Math.max(ANTS_MIN, Math.min(ANTS_MAX, Math.round(n) || Math.floor(rand(ANTS_MIN, ANTS_MAX + 1))));
         clearAnts();
         ensureLayer();
@@ -158,13 +174,24 @@
             if (a.nibbler) { a.nibbleAt = startedAt + rand(cfg.nibbleAfterMs[0], cfg.nibbleAfterMs[1]); a.bitesLeft = cfg.nibbleBites; }
             if (a.thief) a.nibbleAt = startedAt + rand(cfg.thiefAfterMs[0], cfg.thiefAfterMs[1]);
         }
+        act = null; actName = 'classic';
+        if (name !== 'classic') {
+            const def = ACTS[name];
+            if (!def.classicRoles) for (const a of ants) { a.nibbler = false; a.thief = false; }
+            try { act = def.start(KIT); } catch (e) { act = null; console.warn('ants scene', name, e); }
+            if (act) actName = name;
+            else for (const a of ants) { a.nibbler = ants.indexOf(a) === 1; a.thief = ants.indexOf(a) === 0; }   // not on this page: the classic one
+        }
+        try { localStorage.setItem(ACT_LAST_KEY, actName); } catch (e) {}
         lastFrame = 0; schedule();
         return n;
     }
 
     // Walk off the screen: each ant heads for its nearest edge; quick = after a page turn / touch / menu.
-    function leave(quick) {
+    let leftWhy = '';
+    function leave(quick, why) {
         if (!ants.length) return;
+        if (!leaving) leftWhy = why || '';
         const { w, h } = view();
         for (const a of ants) {
             if (a.leaveSpeed && !quick) continue;
@@ -173,13 +200,15 @@
             if (quick && a.held) { a.held = false; a.el.classList.remove('held'); try { a.el.releasePointerCapture(a.pointerId); } catch (e) {} }
         }
         for (const a of ants) { a.chase = false; a.tussle = null; a.tussling = false; }   // no fights on the way out
+        if (act && act.stop) try { act.stop(); } catch (e) {}
         leaving = true;
         schedule();
     }
 
     function clearAnts() {
         for (const a of ants) a.el.remove();
-        ants = []; leaving = false;
+        if (act && act.stop) try { act.stop(); } catch (e) {}
+        ants = []; leaving = false; act = null;
         clearTimeout(rafWatch); rafWatch = 0;
         if (raf) { cancelAnimationFrame(raf); raf = 0; stopCount++; }
     }
@@ -202,13 +231,20 @@
         const dt = lastFrame ? Math.min(0.05, (now - lastFrame) / 1000) : 0;
         lastFrame = now; frameNo++;
         if (!leaving) {
-            if (now - startedAt >= cfg.lifetimeMs) leave(false);
-            else if (pageSignature() !== startPage) leave(true);
-            else if (frameNo % 6 === 0 && (panelOpen() || aiBusy())) leave(true);
+            if (now - startedAt >= cfg.lifetimeMs) leave(false, 'lifetime');
+            else if (pageSignature() !== startPage) leave(true, 'page');
+            else if (frameNo % 6 === 0 && (panelOpen() || aiBusy())) leave(true, panelOpen() ? 'panel' : 'ai');
         }
         const { w, h } = view();
+        let ctl = null;
+        if (act && !leaving && !act.done) {
+            const held = ants.filter(a => a.held).map(a => [a, a.x, a.y, a.heading]);   // a held ant stays where the finger keeps it
+            try { ctl = act.step(now, dt); } catch (e) { act.done = true; console.warn('ants scene', actName, e); }
+            for (const [a, x, y, hd] of held) { a.x = x; a.y = y; a.heading = hd; }
+        }
         for (const a of ants) {
             if (a.held) { place(a); continue; }
+            if (ctl && ctl.has(a) && !a.leaveSpeed) { place(a); continue; }
             if (a.tussling && now - a.tusslingSince < cfg.tussleMs * 2) { place(a); continue; }   // held fast by its attacker
             a.tussling = false;
             if (a.chase && chaseStep(a, now, dt)) { place(a); continue; }
@@ -282,22 +318,26 @@
         const top = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2).find(e => !(e.closest && e.closest('#ants-layer')));
         return !!top && is(top);
     }
-    // A visible letter of the page: its box, the text node and the colour of its ink.
-    function findLetter() {
+    // A visible character of the page that passes `test` (a letter by default): its box, the text node and its ink.
+    // minW: the narrowest box taken (a full stop or a comma is narrower than a letter).
+    function findGlyph(test, minW) {
         const root = document.getElementById('reader-pages');
         if (!root) return null;
-        const nodes = [], it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-        for (let n; (n = it.nextNode()) && nodes.length < 4000;) {
-            if (!/\p{L}/u.test(n.nodeValue)) continue;
+        test = test || ((c) => /\p{L}/u.test(c)); minW = minW || 4;
+        const spots = [], it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        for (let n, seenNodes = 0; (n = it.nextNode()) && seenNodes < 4000 && spots.length < 3000; seenNodes++) {
+            const v = n.nodeValue;
+            if (!v || !/\S/.test(v)) continue;
             const r = n.parentElement && n.parentElement.getBoundingClientRect();
-            if (r && r.width && r.bottom > SAFE.top && r.top < view().h - SAFE.bottom) nodes.push(n);
+            if (!r || !r.width || r.bottom <= SAFE.top || r.top >= view().h - SAFE.bottom) continue;
+            for (let i = 0; i < v.length && spots.length < 3000; i++) if (test(v[i], v, i)) spots.push([n, i]);
         }
-        for (let tries = 0; tries < 60 && nodes.length; tries++) {
-            const n = nodes[Math.floor(Math.random() * nodes.length)], i = Math.floor(Math.random() * n.nodeValue.length);
-            if (!/\p{L}/u.test(n.nodeValue[i])) continue;
+        for (let tries = 0; tries < 80 && spots.length; tries++) {
+            const k = Math.floor(Math.random() * spots.length), [n, i] = spots[k];
+            spots[k] = spots[spots.length - 1]; spots.pop();
             const range = document.createRange(); range.setStart(n, i); range.setEnd(n, i + 1);
             const b = range.getBoundingClientRect();
-            if (b.width < 4 || b.height < 8 || !insideSafe(b.left, b.top) || !insideSafe(b.right, b.bottom)) continue;
+            if (b.width < minW || b.height < 8 || !insideSafe(b.left, b.top) || !insideSafe(b.right, b.bottom)) continue;
             if (!seen(b, (e) => root.contains(e))) continue;   // a letter of the next page in the strip: laid out, not shown
             const r = Math.max(3, Math.min(11, b.height * 0.26));
             const x = b.right - r * 0.35, y = b.top + b.height * 0.32;   // the upper corner of the letter, partly over its ink
@@ -306,11 +346,12 @@
             // split, which is not a new picture of the page; the paragraph moving or changing size is.
             let el = n.parentElement;
             while (el && el.parentElement && el.id !== 'reader-pages' && getComputedStyle(el).display.startsWith('inline')) el = el.parentElement;
-            return { kind: 'letter', x, y, r, box: b, node: n, index: i, el, offset: textOffset(el, n, i), anchor: b, ink: opaque(ink) && getComputedStyle(n.parentElement).opacity !== '0' ? ink : '#444',
-                paper: paperAt(b.right + 1, b.top + 1) };
+            return { kind: 'letter', x, y, r, box: b, node: n, index: i, ch: n.nodeValue[i], el, offset: textOffset(el, n, i), anchor: b,
+                ink: opaque(ink) && getComputedStyle(n.parentElement).opacity !== '0' ? ink : '#444', paper: paperAt(b.right + 1, b.top + 1) };
         }
         return null;
     }
+    const findLetter = () => findGlyph();
     // A visible picture of the book: a bite out of one of its edges.
     function findImage() {
         const imgs = [...document.querySelectorAll('#reader-pages img')].filter(im => { const b = im.getBoundingClientRect();
@@ -400,7 +441,8 @@
     // page is drawn again) and into its mandibles, in the book's own font and ink; the crumb is dropped for it.
     // The stolen letter is 2–3 times the ant's own size (owner 2026-12-07: ants carry loads far bigger than themselves).
     const LOOT_PX = 56;
-    function steal(a, t) {
+    // The paper's colour over a character of the page, kept like a bite until the page is drawn again.
+    function makeHole(t) {
         const b = t.box, el = document.createElement('div');
         el.className = 'ant-bite ant-hole'; el.setAttribute('aria-hidden', 'true');
         Object.assign(el.style, { width: `${(b.width + 1).toFixed(1)}px`, height: `${b.height.toFixed(1)}px`, background: t.paper.color,
@@ -411,13 +453,44 @@
             box: { x: b.left, y: b.top, w: b.width, h: b.height }, anchor: { x: t.anchor.left, y: t.anchor.top, w: t.anchor.width, h: t.anchor.height },
             sig: pageSignature(), theme: document.body.getAttribute('data-theme') });
         watchBites();
-        const ch = t.node.nodeValue[t.index], cs = getComputedStyle(t.node.parentElement), loot = document.createElement('span');
-        loot.className = 'ant-loot'; loot.textContent = ch;
-        Object.assign(loot.style, { fontFamily: cs.fontFamily, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle, color: t.ink,
-            fontSize: `${LOOT_PX}px` });
+        return bites[bites.length - 1];
+    }
+    // Something drawn over the page (a moved comma, a rolled full stop, a word made of stolen letters), kept like a bite
+    // until the page is drawn again; `t` (a character found on the page) is the place it is watched by.
+    function addOverlay(el, t) {
+        el.classList.add('ant-bite'); el.setAttribute('aria-hidden', 'true');
+        ensureLayer().insertBefore(el, layer.firstChild);
+        const b = t.box;
+        bites.push({ el, marks: [], crumbs: { style: { display: '' } }, stages: 3, stolen: true, overlay: true, target: t,
+            box: { x: b.left, y: b.top, w: b.width, h: b.height }, anchor: { x: t.anchor.left, y: t.anchor.top, w: t.anchor.width, h: t.anchor.height },
+            sig: pageSignature(), theme: document.body.getAttribute('data-theme') });
+        watchBites();
+        return bites[bites.length - 1];
+    }
+    function removeBite(rec) { rec.el.remove(); bites = bites.filter(b => b !== rec); if (!bites.length && biteWatch) { clearInterval(biteWatch); biteWatch = 0; } }
+    // A character of the page drawn on its own, in the book's font and ink.
+    function glyph(t, px) {
+        const cs = getComputedStyle(t.node.parentElement), g = document.createElement('span');
+        g.textContent = t.ch || t.node.nodeValue[t.index];
+        Object.assign(g.style, { fontFamily: cs.fontFamily, fontWeight: cs.fontWeight, fontStyle: cs.fontStyle, color: t.ink,
+            fontSize: `${(px || parseFloat(cs.fontSize) || 16).toFixed(1)}px`, lineHeight: '1', whiteSpace: 'pre' });
+        return g;
+    }
+    // Into the mandibles: the crumb is dropped for it.
+    function attachLoot(a, t) {
+        const loot = glyph(t, LOOT_PX); loot.className = 'ant-loot';
         const crumb = a.el.querySelector('.ant-crumb'); if (crumb) crumb.remove();
         a.carry = false; a.el.classList.remove('carrying'); a.el.classList.add('looting');
-        a.el.appendChild(loot); a.loot = ch;
+        a.el.appendChild(loot); a.loot = loot.textContent;
+        return loot;
+    }
+    function dropLoot(a) {
+        const loot = a.el.querySelector('.ant-loot'); if (loot) loot.remove();
+        a.loot = ''; a.el.classList.remove('looting'); a.hurry = 1;
+    }
+    function steal(a, t, alone) {
+        makeHole(t); attachLoot(a, t);
+        if (alone) return;
         // the others notice: some of them (never all) run after it
         const free = ants.filter(x => x !== a && !x.leaveSpeed && !x.held && !(x.nibbler && x.task && x.task !== 'done'));
         const n = Math.min(free.length, Math.max(1, ants.length - 2));
@@ -541,11 +614,15 @@
 
     // Anything the reader does other than touching an ant sends them away.
     const isAnt = (t) => !!(t && t.closest && t.closest('.reader-ant'));
-    window.addEventListener('pointerdown', (e) => { if (ants.length && !isAnt(e.target)) leave(true); }, { capture: true, passive: true });
-    window.addEventListener('keydown', () => { if (ants.length) leave(true); }, true);
-    window.addEventListener('wheel', () => { if (ants.length) leave(true); }, { capture: true, passive: true });
+    window.addEventListener('pointerdown', (e) => {
+        if (!ants.length || isAnt(e.target)) return;
+        if (act && !leaving && act.touch && act.touch(e.clientX, e.clientY, performance.now())) return;   // a scene that answers a touch itself
+        leave(true, 'touch');
+    }, { capture: true, passive: true });
+    window.addEventListener('keydown', () => { if (ants.length) leave(true, 'key'); }, true);
+    window.addEventListener('wheel', () => { if (ants.length) leave(true, 'wheel'); }, { capture: true, passive: true });
     document.addEventListener('scroll', (e) => {
-        if (ants.length) leave(true);
+        if (ants.length) leave(true, 'scroll');
         // the page itself moved (not the strip of the translation popup): the bites go with the old picture
         const t = e.target, hit = (b) => t === document || t === document.documentElement || (t.contains && t.contains(b.target.el));
         if (bites.some(hit)) clearBites('scroll');
@@ -586,6 +663,96 @@
     syncSwitch();
     window.addEventListener('storage', (e) => { if (e.key === ANTS_KEY) syncSwitch(); });
 
+    // ---- what the scenes (js/ants-acts.js) are given ----
+    // Walk towards (x, y) at v px/s; true once there. A held ant stays where it is.
+    function moveTo(a, x, y, v, dt, near) {
+        if (a.held) return false;
+        const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy);
+        if (d <= (near || 1.5)) return true;
+        const dir = Math.atan2(dy, dx), step = Math.min(d, v * dt);
+        a.heading += angleTo(a.heading, dir) * Math.min(1, dt * 9);
+        a.x += Math.cos(dir) * step; a.y += Math.sin(dir) * step; a.phase += step * 0.45;
+        return d - step <= (near || 1.5);
+    }
+    // The empty space between two paragraphs on screen: { x1, x2, top, bottom, t } (t: a letter of the upper one).
+    function findGap() {
+        const root = document.getElementById('reader-pages'); if (!root) return null;
+        const blocks = [...root.querySelectorAll('p, div, li, h1, h2, h3, h4, blockquote')].filter(el => {
+            if (el.children.length && [...el.children].some(c => !getComputedStyle(c).display.startsWith('inline'))) return false;
+            const r = el.getBoundingClientRect(); return r.width > 80 && r.height > 8 && /\S/.test(el.textContent) && insideSafe(r.left + 2, r.top + 2) && insideSafe(r.right - 2, r.bottom - 2) && seen(r, (e) => root.contains(e));
+        }).map(el => [el, el.getBoundingClientRect()]).sort((p, q) => p[1].top - q[1].top);
+        const gaps = [];
+        for (let k = 0; k + 1 < blocks.length; k++) {
+            const [el, a] = blocks[k], b = blocks[k + 1][1];
+            if (b.top - a.bottom >= 10 && b.top - a.bottom <= 90) gaps.push({ el, x1: Math.max(a.left, b.left), x2: Math.min(a.right, b.right), top: a.bottom, bottom: b.top });
+        }
+        if (!gaps.length) return findLineGap();
+        const g = gaps[Math.floor(Math.random() * gaps.length)];
+        g.t = findGlyphIn(g.el); return g.t ? g : null;
+    }
+    // Paragraphs laid out in one block (a text book's columns): the empty line is found by looking down the column for text.
+    function textAt(x, y) {
+        const r = document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null;
+        if (!r || r.startContainer.nodeType !== 3) return false;
+        const n = r.startContainer, o = Math.min(r.startOffset, n.nodeValue.length - 1); if (o < 0) return false;
+        const g = document.createRange(); g.setStart(n, o); g.setEnd(n, o + 1); const b = g.getBoundingClientRect();
+        return b.height > 0 && y >= b.top - 1 && y <= b.bottom + 1 && Math.abs(b.left + b.width / 2 - x) < 14 && /\S/.test(n.nodeValue[o]);
+    }
+    function findLineGap() {
+        const t = findGlyph(); if (!t) return null;
+        const y0 = t.box.top + t.box.height / 2, { w, h } = view();
+        // along the line both ways, over the spaces between words
+        const near = (x) => textAt(x, y0) || textAt(x + 6, y0) || textAt(x - 6, y0);
+        let x1 = t.box.left; while (x1 - 6 > SAFE.side && near(x1 - 6)) x1 -= 6;
+        let x2 = t.box.right; while (x2 + 6 < w - SAFE.side && near(x2 + 6)) x2 += 6;
+        const x = x1 + 6, rows = [];
+        for (let y = SAFE.top + 4; y < h - SAFE.bottom - 4; y += 3) rows.push([y, textAt(x, y)]);
+        const gaps = [];
+        for (let k = 0; k < rows.length;) {
+            if (rows[k][1]) { k++; continue; }
+            let e = k; while (e < rows.length && !rows[e][1]) e++;
+            if (k > 0 && e < rows.length && rows[e][0] - rows[k][0] >= 10 && rows[e][0] - rows[k][0] <= 90) gaps.push({ el: t.el, x1, x2: Math.max(x2, x1 + 200), top: rows[k][0], bottom: rows[e][0], t });
+            k = e;
+        }
+        return gaps.length ? gaps[Math.floor(Math.random() * gaps.length)] : null;
+    }
+    // A letter inside one element (a paragraph), for the place a scene is watched by.
+    function findGlyphIn(el, test) {
+        const old = findGlyph; let found = null;
+        for (let tries = 0; tries < 6 && !found; tries++) { const t = old(test); if (t && el.contains(t.node)) found = t; }
+        if (found) return found;
+        const it = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n; (n = it.nextNode());) for (let i = 0; i < n.nodeValue.length; i++) {
+            if (!(test || ((c) => /\p{L}/u.test(c)))(n.nodeValue[i])) continue;
+            const range = document.createRange(); range.setStart(n, i); range.setEnd(n, i + 1); const b = range.getBoundingClientRect();
+            if (!b.width || !insideSafe(b.left, b.top)) continue;
+            const ink = getComputedStyle(n.parentElement).color;
+            return { kind: 'letter', x: b.left, y: b.top, r: 4, box: b, node: n, index: i, ch: n.nodeValue[i], el, offset: textOffset(el, n, i), anchor: b,
+                ink: opaque(ink) ? ink : '#444', paper: paperAt(b.right + 1, b.top + 1) };
+        }
+        return null;
+    }
+    function findPicture() {
+        const im = [...document.querySelectorAll('#reader-pages img')].find(im => { const b = im.getBoundingClientRect();
+            return b.width >= 60 && b.height >= 40 && insideSafe(b.left + 10, b.top + 10) && insideSafe(b.right - 10, b.bottom - 10) && seen(b, (e) => e === im); });
+        return im ? { el: im, box: im.getBoundingClientRect() } : null;
+    }
+    // The place of the n-th character after/before a found one in its paragraph (a space to move a comma to).
+    function charBox(t, test, minDist) {
+        const spots = [], it = document.createTreeWalker(t.el, NodeFilter.SHOW_TEXT);
+        for (let n; (n = it.nextNode());) for (let i = 0; i < n.nodeValue.length; i++) if (test(n.nodeValue[i]) && !(n === t.node && i === t.index)) {
+            const range = document.createRange(); range.setStart(n, i); range.setEnd(n, i + 1); const b = range.getBoundingClientRect();
+            if (b.width && b.height && insideSafe(b.left, b.top) && insideSafe(b.right, b.bottom) && Math.hypot(b.left - t.box.left, b.top - t.box.top) >= (minDist || 0)) spots.push(b);
+        }
+        return spots.length ? spots[Math.floor(Math.random() * spots.length)] : null;
+    }
+    const KIT = {
+        get ants() { return ants; }, cfg, rand, view, angleTo, place, moveTo, findGlyph, findGlyphIn, findGap, findPicture, charBox, SAFE, insideSafe,
+        makeHole, addOverlay, removeBite, glyph, attachLoot, dropLoot, giveLoot, startChase, steal, layer: () => ensureLayer(),
+        get bites() { return bites; }, LOOT_PX, SVG_NS
+    };
+    window.ReaderAnts = { registerAct: (name, def) => { ACTS[name] = def; } };
+
     // ---- test hook (tests/idle_ants_browser.py) ----
     window.__ants = {
         thresholds: cfg,
@@ -593,14 +760,17 @@
         spawn: (n) => blockedBy() ? 0 : spawn(n),
         nibbleNow: (kind) => { const a = ants.find(x => x.nibbler); if (!a) return false; cfg.nibbleKind = kind || null; a.task = null; a.nibbleAt = 0; a.bitesLeft = cfg.nibbleBites; return true; },
         fights: () => fights,
+        acts: () => ['classic', ...Object.keys(ACTS)],
+        kit: KIT,
+        act: () => ({ name: actName, done: !act || !!act.done, info: act && act.info ? act.info() : null }),
         stealNow: () => { const a = ants.find(x => x.thief); if (!a || a.loot) return false; a.task = null; a.looks = 0; a.nibbleAt = 0; return true; },
         bites: () => bites.map(b => ({ kind: b.target.kind, x: b.target.x, y: b.target.y, r: b.target.r, stages: b.stages, color: b.target.paper.color,
-            filter: b.target.paper.filter, box: b.box, crumbs: b.crumbs.style.display !== 'none', stolen: !!b.stolen })),
+            filter: b.target.paper.filter, box: b.box, crumbs: b.crumbs.style.display !== 'none', stolen: !!b.stolen, overlay: !!b.overlay })),
         clearBites: () => clearBites('test'), biteGoneWhy: () => biteGoneWhy,
         leave: (quick) => leave(!!quick),
         blockedBy,
         state: () => ({
-            count: ants.length, looping: !!raf, leaving, stops: stopCount, frames: frameNo, lastFrame, perfNow: performance.now(),
+            count: ants.length, looping: !!raf, leaving, leftWhy, stops: stopCount, frames: frameNo, lastFrame, perfNow: performance.now(),
             ants: ants.map(a => ({ x: a.x, y: a.y, held: a.held, carry: a.carry, leaving: !!a.leaveSpeed, nibbler: a.nibbler, thief: a.thief, loot: a.loot, chase: !!a.chase, tussling: !!a.tussling || !!a.tussle, dizzy: a.dizzy || 0, hurry: a.hurry, bitesLeft: a.bitesLeft, task: a.task, chewLeft: a.chewLeft, chewStart: a.chewStart, seekStart: a.seekStart, lastStep: a.lastStep, goal: a.goal ? { x: a.goal.x, y: a.goal.y } : null, looks: a.looks || 0,
                 rect: (r => ({ x: r.x, y: r.y, w: r.width, h: r.height }))(a.el.getBoundingClientRect()) }))
         })
