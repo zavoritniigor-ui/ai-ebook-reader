@@ -227,6 +227,26 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
     function readBest() { try { const v = JSON.parse(readStored(GP_BEST_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
     const fmtTime = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
+    const GP_MIN_FONT = 9, GP_WHOLE_FONT = 11;
+    // offsetWidth/offsetHeight ignore the card's flip transform, so a face-down card is measured like an open one.
+    // First the whole word, smaller down to GP_WHOLE_FONT; a word still too long («malheureusement» on a 12-pair phone table)
+    // is then hyphenated (.gp-break) and made smaller again, down to GP_MIN_FONT.
+    function fitText(front) {
+        const txt = front.firstElementChild;
+        if (!txt) return;
+        txt.style.fontSize = ''; txt.classList.remove('gp-break');
+        const cs = getComputedStyle(front);
+        const w = front.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        const h = front.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        if (w <= 0 || h <= 0) return;
+        const base = parseFloat(getComputedStyle(txt).fontSize);
+        const over = () => txt.offsetWidth > w || txt.offsetHeight > h;
+        const shrink = min => { let size = base; while (over() && size - 0.5 >= min) { size -= 0.5; txt.style.fontSize = size + 'px'; } };
+        shrink(GP_WHOLE_FONT);
+        if (!over()) return;
+        txt.style.fontSize = ''; txt.classList.add('gp-break');
+        shrink(GP_MIN_FONT);
+    }
     let game = null;   // the running game (test hook reads it)
     function startPairs(body) {
         const root = document.createElement('div');
@@ -287,8 +307,9 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
                 const b = document.createElement('button');
                 b.type = 'button'; b.className = 'gp-card'; b.dataset.i = i; b.dataset.kind = c.kind;
                 b.innerHTML = '<span class="gp-inner"><span class="gp-face gp-back" aria-hidden="true"></span><span class="gp-face gp-front"></span></span>';
-                const front = b.querySelector('.gp-front');
-                front.textContent = c.text; front.lang = c.lang;
+                const front = b.querySelector('.gp-front'), txt = document.createElement('span');
+                txt.className = 'gp-txt'; txt.textContent = c.text; front.lang = c.lang;
+                front.appendChild(txt);
                 b.setAttribute('aria-label', t('gpCard'));
                 b.addEventListener('click', () => flip(i));
                 c.el = b;
@@ -296,7 +317,14 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             });
             $('.gp-moves').textContent = '0'; $('.gp-time').textContent = '0:00';
             $('.gp-win').hidden = true; grid.hidden = false;
+            fitAll();
         }
+        // Every word inside its card's frame (owner, 2026-12-07: «на телефоні слова не видаються в рамку»): a word is never cut
+        // in the middle; a text too wide or too tall for its card gets a smaller font, down to GP_MIN_FONT.
+        function fitAll() { root.querySelectorAll('.gp-front').forEach(fitText); }
+        const onResize = () => { if (alive) fitAll(); };
+        window.addEventListener('resize', onResize);
+        root._unbind = () => window.removeEventListener('resize', onResize);
         function setUp(c, up) {
             c.el.classList.toggle('is-up', up);
             c.el.setAttribute('aria-label', up ? c.text : t('gpCard'));
@@ -345,7 +373,7 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             });
         }
         load();
-        return { stop() { alive = false; stopClock(); clearTimeout(game?.flipBack); game = null; } };
+        return { stop() { alive = false; root._unbind(); stopClock(); clearTimeout(game?.flipBack); game = null; } };
     }
 
     registerReaderGame({ id: 'pairs', icon: 'i-cards', chip: '#8b5cf6', title: 'gPairs', desc: 'gPairsDesc', start: startPairs });
