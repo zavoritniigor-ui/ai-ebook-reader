@@ -20,7 +20,9 @@
     const HIT = 48;                         // the touch area of one ant (≥ 44 px), the ant itself is drawn ~18 px
     const EDGE = 14;                        // ants keep this far inside the screen while they wander
     // nibbleAfterMs: when the nibbler sets off for its letter or picture; chewMs: how long it chews
-    const cfg = { idleMs: ANTS_IDLE_MS, lifetimeMs: ANTS_LIFETIME_MS, nibbleAfterMs: [3000, 9000], chewMs: 2200 };
+    const cfg = { idleMs: ANTS_IDLE_MS, lifetimeMs: ANTS_LIFETIME_MS, nibbleAfterMs: [3000, 9000], chewMs: 2200, nibbleFrom: 0 };
+    // nibbleFrom (tests only, 0 = off): the nibbler starts its walk this many px from its target, so a wide test window
+    // does not turn the walk into a 15 s trip across the screen.
 
     Object.assign(I18N, {
         // the 🐜 is the row's icon (index.html): menu titles carry no emoji (tests/menu_labels_browser.py)
@@ -251,6 +253,12 @@
         const body = getComputedStyle(document.body).backgroundColor;
         return { color: opaque(body) ? body : '#fff', filter: 'none' };
     }
+    // Is the middle of this box really on screen (the top thing there, under the ants, passes `is`)? A page next to the
+    // shown one is laid out in the same strip but clipped away: its letters have boxes, yet nobody sees them.
+    function seen(b, is) {
+        const top = document.elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2).find(e => !(e.closest && e.closest('#ants-layer')));
+        return !!top && is(top);
+    }
     // A visible letter of the page: its box, the text node and the colour of its ink.
     function findLetter() {
         const root = document.getElementById('reader-pages');
@@ -267,6 +275,7 @@
             const range = document.createRange(); range.setStart(n, i); range.setEnd(n, i + 1);
             const b = range.getBoundingClientRect();
             if (b.width < 4 || b.height < 8 || !insideSafe(b.left, b.top) || !insideSafe(b.right, b.bottom)) continue;
+            if (!seen(b, (e) => root.contains(e))) continue;   // a letter of the next page in the strip: laid out, not shown
             const r = Math.max(3, Math.min(11, b.height * 0.26));
             const x = b.right - r * 0.35, y = b.top + b.height * 0.32;   // the upper corner of the letter, partly over its ink
             const ink = getComputedStyle(n.parentElement).color;
@@ -282,7 +291,7 @@
     // A visible picture of the book: a bite out of one of its edges.
     function findImage() {
         const imgs = [...document.querySelectorAll('#reader-pages img')].filter(im => { const b = im.getBoundingClientRect();
-            return b.width >= 48 && b.height >= 48 && insideSafe(b.left + 10, b.top + 10) && insideSafe(b.right - 10, b.bottom - 10); });
+            return b.width >= 48 && b.height >= 48 && insideSafe(b.left + 10, b.top + 10) && insideSafe(b.right - 10, b.bottom - 10) && seen(b, (e) => e === im); });
         if (!imgs.length) return null;
         const im = imgs[Math.floor(Math.random() * imgs.length)], b = im.getBoundingClientRect(), r = Math.max(7, Math.min(14, Math.min(b.width, b.height) * 0.09));
         const side = Math.floor(Math.random() * 4), t = rand(0.25, 0.75);
@@ -380,6 +389,9 @@
             const t = sliding ? null : findTarget(cfg.nibbleKind);
             if (!t) { a.looks = (a.looks || 0) + 1; if (a.looks >= 6) a.task = 'done'; else a.nibbleAt = now + 700; return false; }
             a.task = 'seek'; a.goal = t; a.pauseLeft = 0; a.seekStart = now;
+            if (cfg.nibbleFrom > 0 && Math.hypot(t.x - a.x, t.y - a.y) > cfg.nibbleFrom) {
+                const k = Math.atan2(a.y - t.y, a.x - t.x); a.x = t.x + Math.cos(k) * cfg.nibbleFrom; a.y = t.y + Math.sin(k) * cfg.nibbleFrom;
+            }
         }
         const t = a.goal, dir = Math.atan2(t.y - a.y, t.x - a.x);
         if (a.task === 'seek') {

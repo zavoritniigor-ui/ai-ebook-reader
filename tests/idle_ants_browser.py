@@ -234,7 +234,7 @@ press('mouse', word[0], word[1], 'down'); press('mouse', word[0], word[1], 'up')
 check('17b control: a tap on a word without an ant opens its translation', "els.tooltip.style.display === 'flex'", timeout=4)
 
 # ---- the nibbler: a bite out of a letter, left after the ants are gone, until the page is drawn again ----
-c.js("cancelTooltipHide?.(); els.tooltip.style.display = 'none'; getSelection().removeAllRanges(); Object.assign(window.__ants.thresholds, { chewMs: 900, nibbleAfterMs: [60000, 60000] }); 1")
+c.js("cancelTooltipHide?.(); els.tooltip.style.display = 'none'; getSelection().removeAllRanges(); Object.assign(window.__ants.thresholds, { chewMs: 900, nibbleAfterMs: [60000, 60000], nibbleFrom: 160 }); 1")
 time.sleep(0.3)
 BITES = "window.__ants.bites()"
 
@@ -294,12 +294,12 @@ def png(w, h):
 HTML = ('<html><body><h1>Pictures</h1><p>The river and the mill, drawn by a child.</p><p><img src="data:image/png;base64,%s" width="320" height="220" alt="river"></p>'
         '<p>More words follow the picture here.</p>' + ''.join('<p>Line %d of the story about the river, the mill and the bridge near the village.</p>' % i for i in range(120))
         + '</body></html>') % base64.b64encode(png(320, 220)).decode()
-boot(); c.js("Object.assign(window.__ants.thresholds, { chewMs: 900, nibbleAfterMs: [60000, 60000] }); 1")
+boot(); c.js("Object.assign(window.__ants.thresholds, { chewMs: 900, nibbleAfterMs: [60000, 60000], nibbleFrom: 160 }); 1")
 c.js("window.__ok = 0; openBookFile(new File([%s], 'pictures.html', {type: 'text/html', lastModified: 9})).then(() => { window.__ok = 1; }); 1" % json.dumps(HTML))
 c.wait("window.__ok === 1", timeout=30); time.sleep(1.2)
 c.wait("document.body.classList.contains('immersive-mode') && window.__ants.blockedBy() === null && !!document.querySelector('#reader-pages img')?.complete", timeout=10)
 check('26- the picture is on the first page, fully on screen', """(b => b.top > 70 && b.bottom < innerHeight - 120 && b.width >= 48 || JSON.stringify(b))(document.querySelector('#reader-pages img').getBoundingClientRect())""")
-c.js("Object.assign(window.__ants.thresholds, { chewMs: 900, nibbleAfterMs: [60000, 60000] }); 1")
+c.js("Object.assign(window.__ants.thresholds, { chewMs: 900, nibbleAfterMs: [60000, 60000], nibbleFrom: 160 }); 1")
 pic = nibble('image')
 check('26 the bite is on the picture\'s edge, in the colour of the page next to it', """(b => {
     const im = document.querySelector('#reader-pages img').getBoundingClientRect(), on = (v, a) => Math.abs(v - a) < 1.5;
@@ -318,7 +318,7 @@ c.js("window.__ok = 0; openBookFile(new File([Uint8Array.from(atob(%s), ch => ch
      % json.dumps(base64.b64encode(pdf_bytes()).decode()))
 c.wait("window.__ok === 1", timeout=40); time.sleep(2)
 c.wait("document.body.classList.contains('immersive-mode') && window.__ants.blockedBy() === null && !!document.querySelector('#reader-pages .pdf-text-layer span')", timeout=20)
-c.js("Object.assign(window.__ants.thresholds, { chewMs: 900, nibbleAfterMs: [60000, 60000] }); 1")
+c.js("Object.assign(window.__ants.thresholds, { chewMs: 900, nibbleAfterMs: [60000, 60000], nibbleFrom: 160 }); 1")
 nibble('letter')
 check('27 on a PDF page the bite has the canvas\'s own paper colour (light) and its filter', """(b => {
     const m = /rgb\\((\\d+), (\\d+), (\\d+)\\)/.exec(b.color); const cv = document.elementsFromPoint(b.x, b.y).find(e => e.tagName === 'CANVAS');
