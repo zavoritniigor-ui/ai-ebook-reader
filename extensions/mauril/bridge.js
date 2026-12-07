@@ -7,6 +7,8 @@
  * __ppExtension lives in the extension's isolated world: Mauril's own scripts cannot see or call it.
  */
 (() => {
+    // A page of our reading proxy has the panel already (its own translate.js): a second one would answer every tap twice.
+    if (document.querySelector('script[src*="/proxy-assets/translate.js"]')) return;
     const api = globalThis.browser || globalThis.chrome;
     const ask = msg => api.runtime.sendMessage(msg);
     globalThis.__ppExtension = {

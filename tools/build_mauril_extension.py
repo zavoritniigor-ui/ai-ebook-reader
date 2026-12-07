@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Zavoritnii Ihor. All rights reserved. Proprietary software, see LICENSE.
 # Copying, modification, distribution or commercial use without written permission is prohibited.
-"""tools/build_mauril_extension.py — builds the Mauril browser extension (extensions/mauril/README.md).
+"""tools/build_mauril_extension.py — builds the word-translation browser extension (Mauril and, by its button, any site) (extensions/mauril/README.md).
 
 The extension's own files (extensions/mauril/) plus the reading proxy's translation panel (proxy-assets/translate.js),
 its offline dictionary (proxy-assets/dict-worker.js, dict/fr-uk.json with dict/NOTICE) and the app's icons go into
@@ -25,6 +25,9 @@ FILES = {   # where in the extension ← where in the repository
     'bridge.js': SRC / 'bridge.js',
     'captions.js': SRC / 'captions.js',
     'background.js': SRC / 'background.js',
+    'popup.html': SRC / 'popup.html',
+    'popup.js': SRC / 'popup.js',
+    'popup.css': SRC / 'popup.css',
     'translate.js': ROOT / 'proxy-assets' / 'translate.js',
     'dict-worker.js': ROOT / 'proxy-assets' / 'dict-worker.js',
     'dict/fr-uk.json': ROOT / 'dict' / 'fr-uk.json',
@@ -37,7 +40,7 @@ FILES = {   # where in the extension ← where in the repository
 
 def build():
     manifest = json.loads((SRC / 'manifest.json').read_text(encoding='utf-8'))
-    for script in manifest['content_scripts'][0]['js'] + manifest['background']['scripts'] + [manifest['background']['service_worker']]:
+    for script in manifest['content_scripts'][0]['js'] + manifest['background']['scripts'] + [manifest['background']['service_worker'], manifest['action']['default_popup']]:
         assert script in FILES, f'manifest names {script}, which the build does not copy'
     if OUT.exists():
         shutil.rmtree(OUT)

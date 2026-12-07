@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Zavoritnii Ihor. All rights reserved. Proprietary software, see LICENSE. -->
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Переклад слів</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1>Переклад слів</h1>
+  <p id="site" class="site">…</p>
+  <p id="note" class="note" hidden></p>
+  <button id="once" type="button" hidden>Перекладати на цій сторінці</button>
+  <button id="always" type="button" class="second" hidden>Завжди на цьому сайті</button>
+  <button id="forget" type="button" class="second" hidden>Більше не вмикати на цьому сайті</button>
+  <section id="list-box" hidden>
+    <h2>Завжди вмикається на:</h2>
+    <ul id="list"></ul>
+  </section>
+  <p class="hint">Торкніться слова на сторінці: внизу з'явиться переклад. На app.mauril.ca вмикається само.</p>
+  <script src="popup.js"></script>
+</body>
+</html>

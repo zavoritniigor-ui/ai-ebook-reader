@@ -10,6 +10,7 @@
  * Turning the subtitles off in the player turns the bar off; on again, it comes back.
  */
 (() => {
+    if (!globalThis.__ppExtension) return;   // bridge.js stood aside (a page of our reading proxy)
     const BAR_ATTR = 'data-pp-captions';
     const taken = new WeakSet();   // tracks this script switched from «showing» to «hidden»
     const watched = new WeakSet();   // videos already followed

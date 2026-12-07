@@ -9,7 +9,8 @@ and the offline dictionary's entry, both asked through the background (never wit
 security rules could block), and the owner's speech server is not asked; the page's scripts cannot see the bridge;
 «Речення ⤢» gives the sentence; the browser-drawn subtitles of a video become a bar of real text over the video,
 a tap on a word there translates it and pauses the video; subtitles turned off in the player take the bar away.
-Also: the build puts every file the manifest names into the extension.
+On a page of our reading proxy (which has its own panel) the extension stands aside. Also: the build puts every file
+the manifest names into the extension.
 """
 import json, os, subprocess, sys, time, zipfile
 from browser_cdp import CDP
@@ -135,4 +136,11 @@ check('7 subtitles turned off in the player: no bar', f"{BAR}.style.display === 
 c.js("__track.mode = 'showing'; 1")
 check('7a ... on again: the bar is back', f"{BAR}.style.display === 'block' && __track.mode === 'hidden'", timeout=3)
 check('8 no page errors', "__errors.length === 0 || JSON.stringify(__errors)")
+
+# ---------------------------------------------------------------- a page of our reading proxy has its own panel
+c.call('Page.navigate', url=BASE + '/tests/fixtures/mauril/proxied.html')
+c.wait("document.readyState === 'complete' && !!document.querySelector('button[data-pp]')", timeout=20)
+pause(1)
+check('9 on a page of the reading proxy the extension stands aside: one panel, one «⇄», no bridge',
+      "document.querySelectorAll('button[data-pp]').length === 1 && !document.documentElement.dataset.ppMsgs")
 print('ALL PASS')

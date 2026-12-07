@@ -25,6 +25,7 @@
     const HOSTS = new Set(String(me?.dataset.hosts || '').split(' ').filter(Boolean));
     const ORIGIN = location.origin;
     const EXT = (!me && globalThis.__ppExtension) || null;   // the browser extension, never a page shown through the proxy
+    if (!me && !EXT) return;   // the extension's copy on a page that has its panel already (bridge.js stood aside)
 
     // ---------- 1. run-time requests of the site ----------
     const map = raw => {

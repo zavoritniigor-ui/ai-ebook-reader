@@ -1,25 +1,60 @@
 {
   "manifest_version": 3,
-  "name": "AI E-book Reader: переклад на Mauril",
-  "short_name": "Mauril переклад",
-  "version": "1.0.0",
-  "description": "Торкніться слова на app.mauril.ca: переклад, озвучення і речення цілком. Субтитри відео теж можна перекладати.",
-  "icons": { "192": "icons/icon-192.png", "512": "icons/icon-512.png" },
+  "name": "AI E-book Reader: переклад слів",
+  "short_name": "Переклад слів",
+  "version": "1.1.0",
+  "description": "Торкніться слова на сторінці: переклад, озвучення і речення цілком, субтитри відео теж. На Mauril вмикається само, на інших сайтах кнопкою.",
+  "icons": {
+    "192": "icons/icon-192.png",
+    "512": "icons/icon-512.png"
+  },
+  "action": {
+    "default_title": "Перекладати слова на цій сторінці",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "192": "icons/icon-192.png"
+    }
+  },
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
   "content_scripts": [
     {
-      "matches": ["https://app.mauril.ca/*"],
-      "js": ["bridge.js", "translate.js", "captions.js"],
+      "matches": [
+        "https://app.mauril.ca/*"
+      ],
+      "js": [
+        "bridge.js",
+        "translate.js",
+        "captions.js"
+      ],
       "all_frames": true,
       "run_at": "document_idle"
     }
   ],
   "background": {
     "service_worker": "background.js",
-    "scripts": ["dict-worker.js", "background.js"]
+    "scripts": [
+      "dict-worker.js",
+      "background.js"
+    ]
   },
-  "host_permissions": ["https://app.mauril.ca/*", "https://translate.googleapis.com/*"],
+  "host_permissions": [
+    "https://app.mauril.ca/*",
+    "https://translate.googleapis.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
+  ],
   "browser_specific_settings": {
-    "gecko": { "id": "mauril-translate@ai-ebook-reader", "strict_min_version": "128.0" },
-    "gecko_android": { "strict_min_version": "128.0" }
+    "gecko": {
+      "id": "mauril-translate@ai-ebook-reader",
+      "strict_min_version": "128.0"
+    },
+    "gecko_android": {
+      "strict_min_version": "128.0"
+    }
   }
 }
