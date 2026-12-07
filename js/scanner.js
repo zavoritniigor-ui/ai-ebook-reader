@@ -265,28 +265,99 @@ function scanSkewOf(source, corners) {
     const flat = scanRotate(scanWarp(small, corners), 0); small.width = 0;
     try { return scanEstimateSkew(flat); } finally { flat.width = 0; }
 }
-function scanEstimateSkew(canvas) {
+// Темні точки (текст) зменшеної копії: { xs, ys, w, h } або null, якщо тексту замало.
+function scanInkPoints(canvas) {
     const k = Math.min(1, 900 / Math.max(canvas.width, canvas.height));
     const w = Math.max(1, Math.round(canvas.width * k)), h = Math.max(1, Math.round(canvas.height * k));
     const small = document.createElement('canvas'); small.width = w; small.height = h;
     const ctx = small.getContext('2d', { willReadFrequently: true }); ctx.drawImage(canvas, 0, 0, w, h);
-    const lum = scanLuma(ctx.getImageData(0, 0, w, h).data, w * h); small.width = small.height = 0;
+    const data = ctx.getImageData(0, 0, w, h).data, lum = scanLuma(data, w * h); small.width = small.height = 0;
+    // Кольорові темні точки (прожилки дерев'яного столу довкола аркуша) — не текст: їх рівномірний «шум» розмивав кут
+    // у смугах, де аркуш межує зі столом. Друкований текст — сірий/чорний.
     const bg = scanBackground(lum, w, h), xs = [], ys = [];
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (lum[y * w + x] < scanBgAt(bg, x, y) * 0.62) { xs.push(x); ys.push(y); }
-    if (xs.length < 200) return 0;
-    const step = Math.max(1, Math.floor(xs.length / 60000)), span = Math.ceil(h + w * Math.tan(SCAN_SKEW_MAX * Math.PI / 180)) + 2;
-    const hist = new Float64Array(span * 2 + 2);
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+        if (lum[i] >= scanBgAt(bg, x, y) * 0.62) continue;
+        const j = i * 4, r = data[j], g = data[j + 1], b = data[j + 2];
+        if (Math.max(r, g, b) - Math.min(r, g, b) > 70) continue;
+        xs.push(x); ys.push(y);
+    }
+    return xs.length < 200 ? null : { xs, ys, w, h };
+}
+// Оцінка кута для набору точок (індекси from..to у масивах, відсортованих за y): score(deg) — сума квадратів гістограми
+// проєкцій; best — найкращий кут (0.5°, потім 0.1°), ratio — у скільки разів він кращий за 0°.
+function scanAngleFit(pts, idx) {
+    const { xs, ys, w, h } = pts, step = Math.max(1, Math.floor(idx.length / 60000));
+    const span = Math.ceil(h + w * Math.tan(SCAN_SKEW_MAX * Math.PI / 180)) + 2, hist = new Float64Array(span * 2 + 2);
     const score = deg => {
         const t = Math.tan(deg * Math.PI / 180); hist.fill(0);
-        for (let i = 0; i < xs.length; i += step) hist[Math.round(ys[i] - xs[i] * t) + span]++;
+        for (let j = 0; j < idx.length; j += step) { const i = idx[j]; hist[Math.round(ys[i] - xs[i] * t) + span]++; }
         let s = 0; for (let i = 0; i < hist.length; i++) s += hist[i] * hist[i]; return s;
     };
-    let best = 0, bestScore = score(0);
-    const flat = bestScore;
+    const flat = score(0); let best = 0, bestScore = flat;
     for (let d = -SCAN_SKEW_MAX; d <= SCAN_SKEW_MAX + 1e-9; d += 0.5) { const sc = score(d); if (sc > bestScore) { bestScore = sc; best = d; } }
     for (let d = best - 0.4; d <= best + 0.4 + 1e-9; d += 0.1) { const sc = score(d); if (sc > bestScore) { bestScore = sc; best = d; } }
-    best = Math.round(best * 10) / 10;
-    return Math.abs(best) >= 0.3 && Math.abs(best) < SCAN_SKEW_MAX && bestScore > flat * 1.08 ? best : 0;
+    return { best: Math.round(best * 10) / 10, bestScore, ratio: bestScore / flat, score, n: idx.length };
+}
+const SCAN_SKEW_BANDS = 6;
+// Кути рядків окремо в кожній із SCAN_SKEW_BANDS горизонтальних смуг: [{ y (середина смуги, 0..h), angle, n }] — лише
+// смуги, де кут знайдено впевнено (виграш ≥ 8 % проти 0°, досить тексту). Фото аркуша під кутом (не згори) має рядки
+// з різним нахилом угорі й унизу (власник, 2026-12-07: «деяка частина речень — перпендикулярно до вісі, деяка має
+// досить сильний нахил»).
+function scanBandAngles(pts) {
+    const { ys, h } = pts, bands = [];
+    for (let b = 0; b < SCAN_SKEW_BANDS; b++) {
+        const y0 = h * b / SCAN_SKEW_BANDS, y1 = h * (b + 1) / SCAN_SKEW_BANDS, idx = [];
+        for (let i = 0; i < ys.length; i++) if (ys[i] >= y0 && ys[i] < y1) idx.push(i);
+        if (idx.length < Math.max(150, ys.length * 0.04)) continue;
+        const fit = scanAngleFit(pts, idx);
+        if (fit.ratio > 1.08 && Math.abs(fit.best) < SCAN_SKEW_MAX) bands.push({ y: (y0 + y1) / 2, angle: fit.best, n: idx.length, fit });
+    }
+    return bands;
+}
+function scanEstimateSkew(canvas) {
+    const pts = scanInkPoints(canvas); if (!pts) return 0;
+    const all = scanAngleFit(pts, pts.xs.map((_, i) => i));
+    const bands = scanBandAngles(pts);
+    let best = all.ratio > 1.08 ? all.best : 0;
+    // Кут, за яким рівна більшість рядків: кожна впевнена смуга голосує своїм текстом (n) за кут d — тим більше, чим
+    // ближче d до її найкращого кута (її score(d) / score(best)). Так кут не «розмивається» між частинами сторінки з
+    // різним нахилом, а бере сторону більшої частини (власник, 2026-12-07: «золота середина»).
+    if (bands.length >= 2) {
+        let bestVote = -1;
+        for (let d = -SCAN_SKEW_MAX + 0.5; d <= SCAN_SKEW_MAX - 0.5 + 1e-9; d += 0.1) {
+            let v = 0; for (const b of bands) v += b.n * b.fit.score(d) / b.fit.bestScore;
+            if (v > bestVote) { bestVote = v; best = Math.round(d * 10) / 10; }
+        }
+    }
+    return Math.abs(best) >= 0.3 && Math.abs(best) < SCAN_SKEW_MAX ? best : 0;
+}
+// Перспектива по рядках тексту, коли краї аркуша не знайдено (рамка — усе фото): фото зроблене під кутом, і рядки
+// внизу нахилені інакше, ніж угорі. Такі рядки сходяться в одну точку; рамка, верхній і нижній краї якої лежать на
+// цих рядках, а бічні — на краях фото, після вирівнювання робить рівними ВСІ рядки, а не лише частину. Повертає таку
+// рамку (частки фото, усі кути в межах фото) або null, якщо різниця нахилів мала (досить повороту) чи кути смуг не
+// лягають на одну пряму (не перспектива — краще лишити все фото й поворот за більшістю рядків).
+function scanTextKeystone(canvas) {
+    const pts = scanInkPoints(canvas); if (!pts) return null;
+    const bands = scanBandAngles(pts);
+    if (bands.length < 3) return null;
+    const { w, h } = pts;
+    if (bands[bands.length - 1].y - bands[0].y < h * 0.4) return null;
+    // нахил рядка (тангенс) — лінійний від висоти: s(y) = a + b·y (зважено за кількістю тексту смуги)
+    let sw = 0, sy = 0, ss = 0, syy = 0, sys = 0;
+    for (const { y, angle, n } of bands) { const s = Math.tan(angle * Math.PI / 180); sw += n; sy += n * y; ss += n * s; syy += n * y * y; sys += n * y * s; }
+    const den = sw * syy - sy * sy; if (!(den > 0)) return null;
+    const b = (sw * sys - sy * ss) / den, a = (ss - b * sy) / sw;
+    for (const { y, angle } of bands) if (Math.abs(Math.atan(a + b * y) * 180 / Math.PI - angle) > 0.6) return null;
+    const turn = Math.abs(Math.atan(a + b * h) - Math.atan(a)) * 180 / Math.PI;
+    if (turn < 0.8) return null;
+    // нахили відносно середнього: середній кут потім знімає звичайний поворот (scanSkewOf), а рамка — лише різницю,
+    // тож для майже рівного фото вона майже прямокутна (не скошує літери)
+    const mean = ss / sw, cx = w / 2, slope = y => a + b * y - mean;
+    const edge = (yc, sign) => { let y = yc; for (let i = 0; i < 8; i++) y = yc + sign * Math.abs(slope(y)) * cx; return y; };
+    const yt = edge(0, 1), yb = edge(h, -1), st = slope(yt), sb = slope(yb);
+    const quad = [[0, yt - st * cx], [w, yt + st * cx], [w, yb + sb * cx], [0, yb - sb * cx]];
+    if (quad.some(([, y]) => y < -0.5 || y > h + 0.5) || yb - yt < h * 0.5) return null;
+    return quad.map(([x, y]) => [Math.min(1, Math.max(0, x / w)), Math.min(1, Math.max(0, y / h))]);
 }
 // ---------- краї аркуша ----------
 // Аркуш на фото: світлий і безбарвний на темнішому чи кольоровому столі (власник, 2026-12-02: «якщо автоматичний пошук
@@ -1590,7 +1661,9 @@ async function scanAddFiles(files, fromCamera, replace = null) {
                     try {
                         // Рамка — по краях аркуша, якщо їх знайдено впевнено; інакше все фото, як раніше.
                         let sheet = null; try { sheet = scanDetectSheet(source); } catch (e) { sheet = null; }
-                        page.corners = sheet || SCAN_FULL.map(c => c.slice()); page.sheetFound = !!sheet;
+                        // Без країв аркуша — рамка за рядками тексту, якщо фото зроблене під кутом (scanTextKeystone).
+                        let keystone = null; if (!sheet) try { keystone = scanTextKeystone(source); } catch (e) { keystone = null; }
+                        page.corners = sheet || keystone || SCAN_FULL.map(c => c.slice()); page.sheetFound = !!sheet;
                         try { page.skew = scanSkewOf(source, page.corners); } catch (e) { page.skew = 0; }   // рядки — паралельно краям екрана
                         await scanRender(page, source, true); ok = true;
                     }
