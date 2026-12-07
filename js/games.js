@@ -253,8 +253,10 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
         }
         function flip(i) {
             const g = game, c = g && g.cards[i];
-            if (!c || g.matched.has(c.pair) || g.open.includes(i)) return;
-            if (g.open.length === 2) { clearTimeout(g.flipBack); g.open.forEach(j => setUp(g.cards[j], false)); g.open = []; }   // a tap does not wait for the turn-back
+            if (!c || g.matched.has(c.pair)) return;
+            // A tap does not wait for a wrong pair to turn back: both close now, and the tapped card opens (even one of the two).
+            if (g.open.length === 2) { clearTimeout(g.flipBack); g.open.forEach(j => setUp(g.cards[j], false)); g.open = []; }
+            if (g.open.includes(i)) return;
             if (!g.startedAt) { g.startedAt = Date.now(); tick = setInterval(showTime, 1000); }
             setUp(c, true);
             g.open.push(i);
