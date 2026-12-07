@@ -244,7 +244,7 @@ def nibble(kind):
     assert c.js("window.__ants.spawn(3)") == 3
     assert c.js(f"window.__ants.nibbleNow('{kind}')") is True
     check(f'N {kind}: one ant walks to its target and bites a piece out of it (three tooth marks, crumbs)',
-          "(b => b.length === 1 && b[0].stages === 3 && b[0].crumbs || JSON.stringify({ bites: b, gone: window.__ants.biteGoneWhy(), frames: window.__ants.state().frames, vis: document.visibilityState, hidden: document.hidden, nibbler: window.__ants.state().ants.find(a => a.nibbler) }))(window.__ants.bites())", timeout=15)
+          "(b => b.length === 1 && b[0].stages === 3 && b[0].crumbs || JSON.stringify({ bites: b, gone: window.__ants.biteGoneWhy(), frames: window.__ants.state().frames, lastFrame: window.__ants.state().lastFrame, perfNow: performance.now(), errors: window.__antErrors, vis: document.visibilityState, hidden: document.hidden, nibbler: window.__ants.state().ants.find(a => a.nibbler) }))(window.__ants.bites())", timeout=15)
     return c.js(BITES)[0]
 
 
