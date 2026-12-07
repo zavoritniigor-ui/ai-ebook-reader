@@ -107,6 +107,13 @@ for step in range(1, 15):
         check('Sidebar opens', "!document.getElementById('sidebar').classList.contains('collapsed')")
     elif step == 11:
         check('Scanner opens with sample page and shows its look filters', "document.getElementById('scanner').classList.contains('open')&&scanState.pages.length>=1&&demoTour.scanPages.length===1&&demoTour.target===document.getElementById('scan-all')&&!document.getElementById('scan-all').hidden")
+        # The card names «У читалку» at the top and must not lie over it, nor over the filters or «Зберегти PDF» (2026-12-07).
+        check('the scanner card leaves «У читалку», the filters and «Зберегти PDF» uncovered', """(() => {
+            const card = demoTour.root.querySelector('.demo-tour-box').getBoundingClientRect();
+            const hit = id => { const r = document.getElementById(id).getBoundingClientRect(); return r.width > 0 && r.left < card.right && r.right > card.left && r.top < card.bottom && r.bottom > card.top; };
+            const open = document.getElementById('scan-open-top');
+            return !open.hidden && open.getBoundingClientRect().width > 0 && !hit('scan-open-top') && !hit('scan-all') && !hit('scan-save')
+                || [demoTour.root.className, JSON.stringify(card)]; })()""")
         # .btn-secondary's display: flex used to beat [hidden]: Pause and Try it showed on every step (2026-12-06).
         check('hidden tour buttons stay hidden', "[...demoTour.root.querySelectorAll('button')].every(b=>!b.hidden||getComputedStyle(b).display==='none')&&demoTour.next.textContent===t('demoNext')")
         # Escape inside the scanner steps back in the scanner, it does not end the tour (2026-12-06).
