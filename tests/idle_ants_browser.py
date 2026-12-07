@@ -87,7 +87,8 @@ away(0.6)
 time.sleep(0.4)
 check('1 without an open book (start screen): no ants', "window.__ants.state().count === 0 && window.__ants.blockedBy() === 'no-book'")
 open_book()
-check('1b the switch «🐜 Мурашки» is on by default', "document.getElementById('btn-ants').getAttribute('aria-checked') === 'true' && t('mAnts').includes('🐜')")
+check('1b the switch «🐜 Мурашки» is on by default (the ant is its icon, the title has no emoji like every menu row)',
+      "(b => b.getAttribute('aria-checked') === 'true' && b.querySelector('.mi-chip').textContent === '🐜' && b.querySelector('.mr-title').textContent === 'Мурашки')(document.getElementById('btn-ants'))")
 
 away(0.05)
 time.sleep(0.5)

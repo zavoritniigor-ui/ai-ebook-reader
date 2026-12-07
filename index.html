@@ -2338,6 +2338,7 @@
         .reader-ant .ant-legs { transform-box: view-box; transform-origin: 9.5px 9px; }
         .reader-ant .ant-crumb { fill: #f3d9a4; stroke: #a7783a; stroke-width: .6; }
         body[data-theme="dark"] .reader-ant { color: #d8b48a; }
+        .mi-chip.mi-chip-emoji { font-size: 18px; line-height: 1; }
         #app-welcome { position: fixed; inset: 0; z-index: 2147483000; background: #01040a; display: flex; align-items: center; justify-content: center; overflow: hidden; transition: opacity .35s ease; }
         #app-welcome[hidden] { display: none; }
         #app-welcome.welcome-out { opacity: 0; pointer-events: none; }
@@ -2576,7 +2577,7 @@
                 </section>
                 <section class="menu-section" aria-labelledby="ms-settings">
                     <h3 class="menu-section-title" id="ms-settings" data-i18n="mSecApp">Застосунок</h3>
-                    <button type="button" class="menu-row" id="btn-ants" role="switch" aria-checked="true" aria-labelledby="mr-ants-t" aria-describedby="mr-ants-d"><span class="mi-chip" style="--chip:#8a5a2b"><svg class="mi" aria-hidden="true"><use href="#i-sparkle"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-ants-t" data-i18n="mAnts">🐜 Мурашки</span><span class="mr-desc" id="mr-ants-d" data-i18n="mAntsDesc">Після перерви по сторінці бігають мурашки; торкніться — завмре</span></span><span class="mr-switch" aria-hidden="true"></span></button>
+                    <button type="button" class="menu-row" id="btn-ants" role="switch" aria-checked="true" aria-labelledby="mr-ants-t" aria-describedby="mr-ants-d"><span class="mi-chip mi-chip-emoji" style="--chip:#f1e4cf" aria-hidden="true">🐜</span><span class="mr-text"><span class="mr-title" id="mr-ants-t" data-i18n="mAnts">Мурашки</span><span class="mr-desc" id="mr-ants-d" data-i18n="mAntsDesc">Після перерви по сторінці бігають мурашки; торкніться — завмре</span></span><span class="mr-switch" aria-hidden="true"></span></button>
                     <button type="button" class="menu-row" id="btn-update-app" aria-labelledby="mr-upd-t" aria-describedby="mr-upd-d" data-i18n-title="tUpdateApp"><span class="mi-chip" style="--chip:#0e9488"><svg class="mi" aria-hidden="true"><use href="#i-update"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-upd-t" data-i18n="mUpdate">Оновити застосунок</span><span class="mr-desc" id="mr-upd-d" data-i18n="mUpdateDesc">Перевірити й встановити нову версію</span></span></button>
                     <button type="button" class="menu-row" id="btn-developer" aria-labelledby="mr-dev-t" aria-describedby="mr-dev-d"><span class="mi-chip" style="--chip:#d97f00"><svg class="mi" aria-hidden="true"><use href="#i-sparkle"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-dev-t" data-i18n="mDev">Від розробника</span><span class="mr-desc" id="mr-dev-d" data-i18n="mDevDesc">Безкоштовно, ключі AI, ваші тексти, написати листа</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
                     <button type="button" class="menu-row" id="btn-exit-app" style="display:none;" aria-labelledby="mr-exit-t" data-i18n-title="tExitApp"><span class="mi-chip" style="--chip:#5b6472"><svg class="mi" aria-hidden="true"><use href="#i-exit"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-exit-t" data-i18n="mExit">Вийти із застосунку</span></span></button>
@@ -2974,7 +2975,7 @@
     <script src="js/sync.js?v=01fd5d86deb6"></script>
     <script src="js/quick-wheel.js?v=d30b6c0d888b"></script>
     <script src="js/developer.js?v=713fea59c43d"></script>
-    <script src="js/ants.js?v=5ce6b430dc88"></script>
+    <script src="js/ants.js?v=a8960f06f64b"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=1c7ed4239c48"></script>
     <script src="js/pwa-lifecycle.js?v=b79332ebde53"></script>

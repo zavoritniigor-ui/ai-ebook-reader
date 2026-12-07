@@ -6,7 +6,7 @@
 // (or a mouse press) on an ant holds it in place; let go and it runs on. They walk off the screen at the end, and at once
 // (quickly) when the reader turns a page, scrolls, opens a menu/panel or touches anything else.
 // Never while reading with the screen on, never during an AI request, never without an open book, never with
-// «reduce motion», never with the «🐜 Мурашки» switch off (menu → Settings → App; on by default, kept on this device).
+// «reduce motion», never with the «🐜 Мурашки» switch off (the ant is the row's icon) (menu → Settings → App; on by default, kept on this device).
 // The layer (#ants-layer) lets every touch through (pointer-events: none); only an ant takes one, and an ant keeps it to
 // itself: no word, translation, wheel or page turn under it. One requestAnimationFrame loop moves them (transform only)
 // and stops when no ant is left or the page is hidden. Self-contained: no other file calls in; window.__ants is the test hook.
@@ -20,8 +20,9 @@
     const cfg = { idleMs: ANTS_IDLE_MS, lifetimeMs: ANTS_LIFETIME_MS, spawnDelayMs: 450 };
 
     Object.assign(I18N, {
-        mAnts: { uk: '🐜 Мурашки', en: '🐜 Ants', fr: '🐜 Fourmis', ru: '🐜 Муравьи', zh: '🐜 小蚂蚁', ko: '🐜 개미', hi: '🐜 चींटियाँ',
-            ga: '🐜 Seangáin', es: '🐜 Hormigas', ar: '🐜 النمل' },
+        // the 🐜 is the row's icon (index.html): menu titles carry no emoji (tests/menu_labels_browser.py)
+        mAnts: { uk: 'Мурашки', en: 'Ants', fr: 'Fourmis', ru: 'Муравьи', zh: '小蚂蚁', ko: '개미', hi: 'चींटियाँ',
+            ga: 'Seangáin', es: 'Hormigas', ar: 'النمل' },
         mAntsDesc: { uk: 'Після перерви по сторінці бігають мурашки; торкніться — завмре', en: 'After a break, ants run across the page; touch one to stop it',
             fr: 'Après une pause, des fourmis courent sur la page ; touchez-en une pour l’arrêter',
             ru: 'После перерыва по странице бегают муравьи; коснитесь — замрёт', zh: '休息回来后，小蚂蚁在页面上跑；按住一只它就停下',
