@@ -643,6 +643,55 @@
             background: var(--panel-bg); color: var(--text-color); border: 1px solid var(--border-color);
             box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.5);
         }
+        /* Ігри (js/games.js): одне вікно для всіх ігор розділу «Ігри» головного меню; перша гра — «Пари». */
+        #games-dialog {
+            position: fixed; inset: 0; margin: auto; width: min(560px, calc(100vw - 16px));
+            max-height: calc(100dvh - 16px); overflow: auto; padding: 0; border-radius: 18px;
+            background: var(--panel-bg); color: var(--text-color); border: 1px solid var(--border-color);
+            box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.5);
+        }
+        #games-dialog::backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); }
+        #games-dialog .gm-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 18px; border-bottom: 1px solid var(--border-color); }
+        #games-dialog .gm-title { flex: 1; margin: 0; font-size: 18px; }
+        #games-dialog .gm-close { width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; border: 0; background: transparent; color: var(--text-color); cursor: pointer; }
+        #games-dialog .gm-close:hover { background: var(--hover-color); }
+        #games-dialog .gm-body { padding: 14px 14px 18px; }
+        .gm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        .gp { --gp-word: #6d4ae6; --gp-tr: #0e9488; --gp-ok: #1e9e5a; }
+        [data-theme="dark"] .gp { --gp-word: #a48cff; --gp-tr: #3fc7b9; --gp-ok: #4fd08b; }
+        .gp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+        .gp-sizes { display: inline-flex; padding: 3px; gap: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border-color); }
+        .gp-size { min-width: 44px; height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text-muted); font: inherit; font-weight: 650; cursor: pointer; }
+        .gp-size[aria-checked="true"] { background: var(--accent-color); color: var(--accent-contrast); }
+        .gp-size:disabled { opacity: .35; cursor: default; }
+        .gp-stats { display: flex; gap: 14px; font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .gp-stats b { color: var(--text-color); }
+        .gp-source { margin: 10px 2px 12px; font-size: 13px; color: var(--text-muted); }
+        .gp-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; perspective: 900px; }
+        .gp-card { position: relative; width: 100%; min-width: 0; height: clamp(76px, 21vw, 112px); padding: 0; border: 0; background: transparent; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
+        .gp-grid[data-count="16"] .gp-card { height: clamp(64px, 17vw, 96px); }
+        .gp-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .35s ease; }
+        .gp-card.is-up .gp-inner { transform: rotateY(180deg); }
+        .gp-face { position: absolute; inset: 0; display: grid; place-items: center; padding: 6px; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .gp-back { border: 1px solid color-mix(in srgb, var(--accent-color) 35%, var(--border-color));
+            background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--accent-color) 22%, transparent) 0 18%, transparent 19%),
+                        radial-gradient(circle at 70% 70%, color-mix(in srgb, var(--accent-color) 16%, transparent) 0 14%, transparent 15%),
+                        color-mix(in srgb, var(--accent-color) 9%, var(--panel-bg)); }
+        .gp-card:hover .gp-back { border-color: var(--accent-color); }
+        .gp-front { transform: rotateY(180deg); background: var(--panel-bg); border: 2px solid var(--gp-c); color: var(--text-color);
+            font-size: clamp(12.5px, 3.6vw, 16px); font-weight: 650; line-height: 1.15; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
+        .gp-card[data-kind="word"] { --gp-c: var(--gp-word); }
+        .gp-card[data-kind="tr"] { --gp-c: var(--gp-tr); }
+        .gp-card[data-kind="tr"] .gp-front { font-weight: 500; font-style: italic; }
+        .gp-card.is-done { cursor: default; }
+        .gp-card.is-done .gp-front { border-color: var(--gp-ok); background: color-mix(in srgb, var(--gp-ok) 14%, var(--panel-bg)); }
+        .gp-card:focus-visible { outline: 3px solid var(--accent-color); outline-offset: 2px; border-radius: 12px; }
+        .gp-win { margin-top: 14px; padding: 16px; border-radius: 14px; text-align: center; background: color-mix(in srgb, var(--gp-ok) 12%, var(--surface-2)); }
+        .gp-win[hidden] { display: none; }
+        .gp-win-title { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+        .gp-win-line { margin: 0 0 12px; font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .gp-again { min-height: 44px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--accent-color); color: var(--accent-contrast); font: inherit; font-weight: 650; cursor: pointer; }
+        @media (prefers-reduced-motion: reduce) { .gp-inner { transition: none; } }
         #book-audio-dialog::backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); }
         #book-audio-dialog .ba-head {
             display: flex; align-items: center; gap: 10px; padding: 14px 16px;
@@ -2412,6 +2461,7 @@
         <symbol id="i-struct" viewBox="0 0 24 24"><rect x="3.5" y="4" width="7" height="5" rx="1.2"/><rect x="13.5" y="4" width="7" height="5" rx="1.2"/><rect x="8.5" y="15" width="7" height="5" rx="1.2"/><path d="M7 9v2.5h10V9M12 11.5V15"/></symbol>
         <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/></symbol>
         <symbol id="i-send" viewBox="0 0 24 24"><path d="M21.5 2.5 10.5 13.5"/><path d="M21.5 2.5 14.5 21.5l-4-8-8-4z"/></symbol>
+        <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="6.5" width="10" height="14" rx="2" transform="rotate(-8 8 13.5)"/><rect x="11" y="3.5" width="10" height="14" rx="2" transform="rotate(8 16 10.5)"/><path d="M16 8.2v4.6M13.7 10.5h4.6"/></symbol>
         <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></symbol>
         <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
         <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
@@ -2481,6 +2531,9 @@
                             <div class="stats-cefr-list" id="reading-stats-cefr-list"></div>
                         </section>
                     </div>
+                </section>
+                <section class="menu-section" id="menu-games" aria-labelledby="ms-games">
+                    <h3 class="menu-section-title" id="ms-games" data-i18n="mSecGames">Ігри</h3>
                 </section>
                 <section class="menu-section" aria-labelledby="ms-app">
                     <h3 class="menu-section-title" id="ms-app" data-i18n="mSecApp">Застосунок</h3>
@@ -2781,6 +2834,7 @@
         <p id="crop-status" role="status"></p>
     </dialog>
     <dialog id="book-audio-dialog"></dialog>
+    <dialog id="games-dialog"></dialog>
     <div id="ink-tools">
         <button class="ink-btn" id="ink-pen" title="Ручка">✏️</button>
         <button class="ink-btn" id="ink-marker" title="Маркер">🖍️</button>
@@ -2975,12 +3029,13 @@
     <script src="js/ocr-client.js?v=b8cdc8d5c22d"></script>
     <script src="js/scanner.js?v=8ea96b1f4189"></script>
     <script src="js/sync.js?v=01fd5d86deb6"></script>
-    <script src="js/quick-wheel.js?v=d30b6c0d888b"></script>
+    <script src="js/quick-wheel.js?v=ae3ff34b7289"></script>
     <script src="js/developer.js?v=713fea59c43d"></script>
     <script src="js/ants.js?v=c8ead9dbb608"></script>
+    <script src="js/games.js?v=963d591e88a1"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
-    <script src="js/pwa-lifecycle.js?v=b79332ebde53"></script>
+    <script src="js/pwa-lifecycle.js?v=6ecc836e189a"></script>
     <script src="js/i18n-ar.js?v=48b269328645"></script>
     <script src="js/i18n-es.js?v=348b1cc255f6"></script>
 </body>

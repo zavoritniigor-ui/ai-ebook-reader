@@ -30,7 +30,7 @@ Vendor: `jszip`, `mammoth`, `marked`, `pdf.mjs` (module) + `js/pdf-worker-setup.
 `offline-translate` → `offline-dict` → `device-llm-catalog` → `device-llm` → `pdf-ink` → `text-ink` → `pdf-crop` → `pdf-qr` →
 `pdf-outline` → `pdf-thumbnails` → `pdf-continuous` → `pdf-contrast` → `publication-files` → `pdf-render` →
 `book-audio` → `book-speech` → `formats` → `comics` → `onboarding` → `library-queue` → `library` → `book-shelf` → `saved-links` →
-`ocr-client` → `scanner` → `sync` → `quick-wheel` → `developer` → `ants` → `main` → `demo-textbook` → `pwa-lifecycle` → `i18n-es`
+`ocr-client` → `scanner` → `sync` → `quick-wheel` → `developer` → `ants` → `games` → `main` → `demo-textbook` → `pwa-lifecycle` → `i18n-es`
 
 `tests/migration_audit_browser.py` pins this list. Load-bearing positions:
 - the one inline line after `lang-detect.js` (`if (ttsSynth) { ttsSynth.onvoiceschanged = loadVoices; loadVoices(); }`)
@@ -60,6 +60,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `i18n-es.js` | Spanish UI strings |
 | `welcome.js`, `onboarding.js`, `developer.js`, `demo-textbook.js` | welcome video, first-use hints, «from the developer» dialog, guided demo tour |
 | `ants.js` | easter egg: a few ants run over the page after the app was away ≥ 1 min, one bites a letter or picture (until the page is redrawn); «🐜 Мурашки» switch, `window.__ants` test hook |
+| `games.js` | «Ігри» menu section: game registry (`registerReaderGame`), one `#games-dialog`; «Пари» memory game from the reader's saved word translations, `window.__games` test hook |
 
 **Reading and selection**
 | File | Responsibility |

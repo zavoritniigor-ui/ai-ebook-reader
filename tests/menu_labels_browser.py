@@ -63,8 +63,8 @@ check('0b ... Free library opens from there', "(() => { document.getElementById(
 
 # ---------------------------------------------------------------- phone
 load(390, 844, book=BOOK)
-check('1 variant C (2026-12-03): the main view has two short sections, Book and App; the settings sub-page has four',
-      "JSON.stringify([...document.querySelectorAll('#menu-main .menu-section-title')].map(h => h.textContent).concat(['|'], [...document.querySelectorAll('#menu-settings .menu-section-title')].map(h => h.textContent))) === JSON.stringify(['Книга','Застосунок','|','Мова і переклад','Голос','Текст книги','Застосунок']) || JSON.stringify([...document.querySelectorAll('.menu-section-title')].map(h => h.textContent))")
+check('1 variant C (2026-12-03): the main view has short sections, Book, Games (2026-12-07) and App; the settings sub-page has four',
+      "JSON.stringify([...document.querySelectorAll('#menu-main .menu-section-title')].map(h => h.textContent).concat(['|'], [...document.querySelectorAll('#menu-settings .menu-section-title')].map(h => h.textContent))) === JSON.stringify(['Книга','Ігри','Застосунок','|','Мова і переклад','Голос','Текст книги','Застосунок']) || JSON.stringify([...document.querySelectorAll('.menu-section-title')].map(h => h.textContent))")
 check('2 every visible row has a title and a one-line description (only «Exit» has no description)',
       ROWS + ".every(r => { const t = r.querySelector('.mr-title'), d = r.querySelector('.mr-desc'); return t && t.textContent.trim().length >= 3 && (d && d.textContent.trim().length >= 8 || r.id === 'btn-exit-app'); }) || " + ROWS + ".filter(r => !r.querySelector('.mr-desc')).map(r => r.id).join()")
 check('3 no emoji in section and row titles (consistent line icons instead)',

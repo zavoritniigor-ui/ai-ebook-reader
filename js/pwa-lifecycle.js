@@ -242,6 +242,7 @@ const OVERLAY_LAYERS = [
     { name: 'library', test: () => !!document.getElementById('library-modal')?.classList.contains('open') },
     { name: 'quickMenu', test: () => !document.getElementById('quick-menu').hidden },
     { name: 'bookAudio', test: () => !!document.getElementById('book-audio-dialog')?.open },
+    { name: 'games', test: () => !!document.getElementById('games-dialog')?.open },
     { name: 'crop', test: () => cropDialog.open },
     { name: 'modal', test: () => document.getElementById('settings-modal').style.display === 'flex' },
     // The main menu is a drawer over the book: Back closes it (with no book open it is the start screen, not a layer).
@@ -263,6 +264,7 @@ function closeTopOverlay(name) {
         case 'library': closeLibrary(); break;
         case 'quickMenu': quickMenu.close(); break;
         case 'bookAudio': document.getElementById('book-audio-dialog')?.close(); break;
+        case 'games': closeReaderGame(); break;
         case 'crop': closeCropPreview(); break;
         case 'modal': closeKeySettings(); break;
         case 'menu': closeFullMenu(); break;
@@ -308,7 +310,7 @@ window.addEventListener('popstate', () => {
 });
 try {
     const overlayObserver = new MutationObserver(syncOverlayHistory);
-    [document.getElementById('quick-menu'), document.getElementById('book-audio-dialog'), cropDialog, document.body, els.tooltip, els.askPanel, els.grammarPanel, document.getElementById('rules-panel'), document.getElementById('demo-tour'), els.sidebar, document.getElementById('settings-modal'), document.getElementById('library-modal')]
+    [document.getElementById('quick-menu'), document.getElementById('book-audio-dialog'), document.getElementById('games-dialog'), cropDialog, document.body, els.tooltip, els.askPanel, els.grammarPanel, document.getElementById('rules-panel'), document.getElementById('demo-tour'), els.sidebar, document.getElementById('settings-modal'), document.getElementById('library-modal')]
         .forEach((el) => el && overlayObserver.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'open', 'hidden'] }));
 } catch (e) {}
 
