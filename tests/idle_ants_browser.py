@@ -8,7 +8,7 @@ selection, no page turn, no AI/translation request); let go and it runs on. A pa
 menu sends them away at once; the lifetime sends them away too; afterwards the animation loop is stopped. The switch
 «🐜 Мурашки» off, «reduce motion», an AI request in progress or no open book: no ants. No console errors.
 
-Real waits are short: the test hook (window.__ants.thresholds) lowers the 2-minute threshold and the 45 s lifetime.
+Real waits are short: the test hook (window.__ants.thresholds) lowers the 1-minute threshold and the 45 s lifetime.
 """
 import json, os, time
 from browser_cdp import CDP
@@ -80,8 +80,8 @@ def gone(name):
 
 
 boot(clear=True)
-check('0 the threshold is one named constant of 2 minutes, the lifetime ~45 s, at most 4 ants, each 48 px to touch',
-      "(k => k.ANTS_IDLE_MS === 120000 && k.ANTS_LIFETIME_MS === 45000 && k.ANTS_MAX === 4 && k.HIT >= 44)(window.__ants.constants)")
+check('0 the threshold is one named constant of 1 minute, the lifetime ~45 s, at most 4 ants, each 48 px to touch',
+      "(k => k.ANTS_IDLE_MS === 60000 && k.ANTS_LIFETIME_MS === 45000 && k.ANTS_MAX === 4 && k.HIT >= 44)(window.__ants.constants)")
 fast()
 away(0.6)
 time.sleep(0.4)

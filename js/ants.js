@@ -11,7 +11,7 @@
 // itself: no word, translation, wheel or page turn under it. One requestAnimationFrame loop moves them (transform only)
 // and stops when no ant is left or the page is hidden. Self-contained: no other file calls in; window.__ants is the test hook.
 (function () {
-    const ANTS_IDLE_MS = 2 * 60 * 1000;     // hidden at least this long, then visible again: the ants come
+    const ANTS_IDLE_MS = 1 * 60 * 1000;     // hidden at least this long, then visible again: the ants come (owner 2026-12-07: 1 min, was 2)
     const ANTS_LIFETIME_MS = 45 * 1000;     // then they walk off the screen
     const ANTS_MAX = 4, ANTS_MIN = 2;
     const ANTS_KEY = 'reader_ants';         // '0' = off; anything else (nothing stored) = on
