@@ -225,14 +225,14 @@ def nibble(kind):
     assert c.js("window.__ants.spawn(3)") == 3
     assert c.js(f"window.__ants.nibbleNow('{kind}')") is True
     check(f'N {kind}: one ant walks to its target and bites a piece out of it (three tooth marks, crumbs)',
-          "(b => b.length === 1 && b[0].stages === 3 && b[0].crumbs || 'bites ' + b.length + ', gone: ' + window.__ants.biteGoneWhy())(window.__ants.bites())", timeout=15)
+          "(b => b.length === 1 && b[0].stages === 3 && b[0].crumbs || JSON.stringify({ bites: b, gone: window.__ants.biteGoneWhy(), nibbler: window.__ants.state().ants.find(a => a.nibbler) }))(window.__ants.bites())", timeout=15)
     return c.js(BITES)[0]
 
 
 bite = nibble('letter')
 check('20 the bite sits on the letter (its upper corner) in the colour of the paper under that letter', """(b => {
     const box = b.box, under = document.elementsFromPoint(b.x, b.y).find(e => !e.closest('#ants-layer'));
-    let e = under, bg = ''; while (e && e !== document.documentElement) { const c = getComputedStyle(e).backgroundColor; if (c && c !== 'transparent' && !/, 0\\)$/.test(c)) { bg = c; break; } e = e.parentElement; }
+    let e = under, bg = ''; while (e && e !== document.documentElement) { const c = getComputedStyle(e).backgroundColor; if (c && c !== 'transparent' && !/rgba\\([^)]*, (0|0?\\.\\d+)\\)$/.test(c)) { bg = c; break; } e = e.parentElement; }
     return b.kind === 'letter' && b.x >= box.x && b.x <= box.x + box.w + 1 && b.y >= box.y && b.y <= box.y + box.h && b.r >= 3
         && !!under.closest('#reader-pages') && b.color === (bg || getComputedStyle(document.body).backgroundColor) || JSON.stringify({ b, bg });
 })(window.__ants.bites()[0])""")

@@ -193,7 +193,8 @@
                 if (a.x < -HIT || a.x > w + HIT || a.y < -HIT || a.y > h + HIT) a.gone = true;
                 place(a); continue;
             }
-            if (a.nibbler && nibbleStep(a, now, dt)) { place(a); continue; }
+            if (a.nibbler && nibbleStep(a, now)) { place(a); continue; }
+            if (a.nibbler) a.lastStep = 0;
             if (a.pauseLeft > 0) { a.pauseLeft -= dt; place(a); continue; }
             a.nextChange -= dt;
             if (a.nextChange <= 0) {
@@ -223,7 +224,8 @@
     let bites = [], biteWatch = 0, biteGoneWhy = '';
     const SAFE = { side: 60, top: 70, bottom: 120 };
     const insideSafe = (x, y) => { const { w, h } = view(); return x > SAFE.side && x < w - SAFE.side && y > SAFE.top && y < h - SAFE.bottom; };
-    const opaque = (c) => !!c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c);
+    // a solid colour only: a see-through one (a highlighted word) is not the paper
+    const opaque = (c) => !!c && c !== 'transparent' && !(/rgba\([^)]*,\s*([\d.]+)\)$/.test(c) && parseFloat(/,\s*([\d.]+)\)$/.exec(c)[1]) < 0.99);
     // The colour of the page at (x, y) as it looks there, and the CSS filter the page applies to it (a PDF canvas).
     function paperAt(x, y) {
         for (const el of document.elementsFromPoint(x, y)) {
@@ -359,36 +361,41 @@
         if (!biteWatch) biteWatch = setInterval(() => { const why = bitesStale(); if (why) clearBites(why); }, 400);
     }
     // The nibbler's own steps; true = it moved itself this frame.
-    function nibbleStep(a, now, dt) {
+    // Its walk and its chewing go by the clock, not by frames: on a busy page (a PDF being drawn) frames come slowly.
+    function nibbleStep(a, now) {
         if (a.task === 'done' || leaving) return false;
+        const dt = a.lastStep ? Math.min(0.2, (now - a.lastStep) / 1000) : 0;
+        a.lastStep = now;
         if (!a.task) {
             if (now < a.nibbleAt) return false;
             // the page still sliding in (a page turn's animation): look again a moment later; nothing to bite: give up after a few looks
             const sliding = !!document.querySelector('#reader-pages.anim');
             const t = sliding ? null : findTarget(cfg.nibbleKind);
             if (!t) { a.looks = (a.looks || 0) + 1; if (a.looks >= 6) a.task = 'done'; else a.nibbleAt = now + 700; return false; }
-            a.task = 'seek'; a.goal = t; a.pauseLeft = 0;
+            a.task = 'seek'; a.goal = t; a.pauseLeft = 0; a.seekStart = now;
         }
         const t = a.goal, dir = Math.atan2(t.y - a.y, t.x - a.x);
         if (a.task === 'seek') {
             const head = 5, hx = a.x + Math.cos(a.heading) * head, hy = a.y + Math.sin(a.heading) * head;
             const dist = Math.hypot(t.x - hx, t.y - hy);
             if (dist < 2.5 || Math.hypot(t.x - a.x, t.y - a.y) < head) {
-                a.task = 'chew'; a.chewLeft = cfg.chewMs / 1000; a.chewHeading = dir; a.bite = makeBite(t);
+                a.task = 'chew'; a.chewStart = now; a.chewLeft = cfg.chewMs / 1000; a.chewHeading = dir; a.bite = makeBite(t);
                 return true;
             }
-            a.heading += angleTo(a.heading, dir) * Math.min(1, dt * 5) + rand(-0.6, 0.6) * dt;
+            if (now - a.seekStart > 15000) { a.task = 'done'; return false; }   // never got there (held, blocked): it gives up
+            // close by it heads straight for it (no circling round the letter)
+            a.heading = dist < 24 ? dir : a.heading + angleTo(a.heading, dir) * Math.min(1, dt * 5) + rand(-0.6, 0.6) * dt;
             const v = Math.min(a.speed + 10, dist * 4 + 12);
             a.x += Math.cos(a.heading) * v * dt; a.y += Math.sin(a.heading) * v * dt;
             a.phase += dt * v * 0.45;
             return true;
         }
         if (a.task === 'chew') {
-            a.chewLeft -= dt;
-            const done = 1 - a.chewLeft / (cfg.chewMs / 1000);
+            const done = (now - a.chewStart) / cfg.chewMs;
+            a.chewLeft = Math.max(0, (cfg.chewMs - (now - a.chewStart)) / 1000);
             growBite(a.bite, done >= 0.85 ? 3 : done >= 0.55 ? 2 : done >= 0.2 ? 1 : 0);
             a.heading = a.chewHeading + Math.sin(now / 70) * 0.12;   // the head works side to side
-            if (a.chewLeft <= 0) { growBite(a.bite, 3); a.task = 'done'; a.heading = a.chewHeading + Math.PI + rand(-0.8, 0.8); a.nextChange = rand(0.3, 0.8); }
+            if (done >= 1) { growBite(a.bite, 3); a.task = 'done'; a.heading = a.chewHeading + Math.PI + rand(-0.8, 0.8); a.nextChange = rand(0.3, 0.8); }
             return true;
         }
         return false;
@@ -455,7 +462,7 @@
         blockedBy,
         state: () => ({
             count: ants.length, looping: !!raf, leaving, stops: stopCount, pendingSpawn: !!spawnTimer,
-            ants: ants.map(a => ({ x: a.x, y: a.y, held: a.held, carry: a.carry, leaving: !!a.leaveSpeed, nibbler: a.nibbler, task: a.task,
+            ants: ants.map(a => ({ x: a.x, y: a.y, held: a.held, carry: a.carry, leaving: !!a.leaveSpeed, nibbler: a.nibbler, task: a.task, chewLeft: a.chewLeft,
                 rect: (r => ({ x: r.x, y: r.y, w: r.width, h: r.height }))(a.el.getBoundingClientRect()) }))
         })
     };
