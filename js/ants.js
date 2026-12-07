@@ -601,7 +601,7 @@
         blockedBy,
         state: () => ({
             count: ants.length, looping: !!raf, leaving, stops: stopCount, frames: frameNo, lastFrame, perfNow: performance.now(),
-            ants: ants.map(a => ({ x: a.x, y: a.y, held: a.held, carry: a.carry, leaving: !!a.leaveSpeed, nibbler: a.nibbler, thief: a.thief, loot: a.loot, chase: !!a.chase, tussling: !!a.tussling || !!a.tussle, hurry: a.hurry, bitesLeft: a.bitesLeft, task: a.task, chewLeft: a.chewLeft, chewStart: a.chewStart, seekStart: a.seekStart, lastStep: a.lastStep, goal: a.goal ? { x: a.goal.x, y: a.goal.y } : null, looks: a.looks || 0,
+            ants: ants.map(a => ({ x: a.x, y: a.y, held: a.held, carry: a.carry, leaving: !!a.leaveSpeed, nibbler: a.nibbler, thief: a.thief, loot: a.loot, chase: !!a.chase, tussling: !!a.tussling || !!a.tussle, dizzy: a.dizzy || 0, hurry: a.hurry, bitesLeft: a.bitesLeft, task: a.task, chewLeft: a.chewLeft, chewStart: a.chewStart, seekStart: a.seekStart, lastStep: a.lastStep, goal: a.goal ? { x: a.goal.x, y: a.goal.y } : null, looks: a.looks || 0,
                 rect: (r => ({ x: r.x, y: r.y, w: r.width, h: r.height }))(a.el.getBoundingClientRect()) }))
         })
     };

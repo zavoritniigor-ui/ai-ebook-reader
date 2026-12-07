@@ -326,6 +326,7 @@ check('F1 the letter is stolen and some of the others, not all, run after the th
 check('F2 a chaser catches it, they tussle, and the letter changes hands', """(s => window.__ants.fights() >= 1
     && s.ants.filter(a => a.loot).length === 1 && document.querySelectorAll('#ants-layer .ant-loot').length === 1
     && (s.ants.find(a => a.loot) && !s.ants.find(a => a.loot).thief) || JSON.stringify({ f: window.__ants.fights(), a: s.ants }))(window.__ants.state())""", timeout=20)
+check('F2b the robbed ant is knocked spinning for a moment', "window.__ants.state().ants.some(a => a.dizzy !== 0)", timeout=5)
 check('F3 the fights stop after the limit; one letter, carried by one ant', """(s => window.__ants.fights() === 2 && s.ants.every(a => !a.chase && !a.tussling)
     && s.ants.filter(a => a.loot).length === 1 && document.querySelectorAll('#ants-layer .ant-loot').length === 1 || JSON.stringify({ f: window.__ants.fights(), a: s.ants }))(window.__ants.state())""", timeout=25)
 c.js("window.__ants.leave(true); 1")
