@@ -3,7 +3,14 @@
 // ========== ГРА «ВИМОВА» (owner, 2026-12-07: «спочатку гру … перевірка вимови … тільки для розробника … для інших щось пробне») ==========
 // A sentence (French or English) → 🔊 listen → 🎤 read it aloud → Microsoft's pronunciation assessment (Azure AI Speech,
 // through functions/api/pronounce.js: the key never reaches the browser) → every word coloured green / yellow / red, a
-// skipped word struck out, an extra word listed; a tap on a word shows its sounds one by one.
+// skipped word struck out, an extra word listed; a tap on a word shows its sounds one by one, plays the model word and the
+// reader's own take of it.
+// Owner, 2026-12-07: «під час вимови мають підсвічуватися слова, які вимовляються добре, і … погано, для подальшої практики».
+//   - Live: while the reader speaks, at each short pause the audio so far goes to the check (partial=1, the owner only:
+//     each one is billed), and the words already said take their colour; a cursor marks the next word to read.
+//   - Practice: every word scored below 70 (or skipped) goes into the reader's word bank (reader_game_say_words) and the
+//     «Слова» source drills them one by one; a word leaves the bank after two scores of 85+ in a row (in a sentence or alone).
+//   - Replay: «Мій запис» plays the reader's recording back and lights each word while it is heard (Azure's word timings).
 // The game is in the menu for everyone (owner, 2026-12-07: «інтерфейс має бути досяжний … єдине, що вона не буде робити
 // перевірки»); without a check it says why: no Azure key on the site, or not the owner (subscription later).
 // Who checks: the server says (GET /api/pronounce → available): the owner (signed in under «Від розробника», js/developer.js)
@@ -82,6 +89,28 @@
             'Vérification désactivée : pas de clé Azure sur Cloudflare (AZURE_SPEECH_KEY et AZURE_SPEECH_REGION)',
             'Проверка не работает: на Cloudflare нет ключа Azure (AZURE_SPEECH_KEY и AZURE_SPEECH_REGION)',
             'La comprobación no funciona: no hay clave de Azure en Cloudflare (AZURE_SPEECH_KEY y AZURE_SPEECH_REGION)'),
+        gsRecordingLive: L('Говоріть… слова підсвічуються під час читання (зупиниться саме після паузи)', 'Speak… words light up as you read (stops by itself after a pause)',
+            'Parlez… les mots s’allument pendant la lecture (s’arrête tout seul après une pause)', 'Говорите… слова подсвечиваются во время чтения (остановится само после паузы)',
+            'Habla… las palabras se iluminan mientras lees (se detiene sola tras una pausa)'),
+        gsSrcWords: L('Слова', 'Words', 'Mots', 'Слова', 'Palabras'),
+        gsNoWords: L('Поки що немає: сюди потрапляють слова, які прозвучали погано або були пропущені', 'None yet: words that sounded poor or were skipped come here',
+            'Aucun pour l’instant : les mots mal prononcés ou omis arrivent ici', 'Пока нет: сюда попадают слова, которые прозвучали плохо или были пропущены',
+            'Aún no hay: aquí llegan las palabras que sonaron mal o se omitieron'),
+        gsMyTake: L('Мій запис', 'My recording', 'Mon enregistrement', 'Моя запись', 'Mi grabación'),
+        gsModel: L('Як треба', 'Model', 'Modèle', 'Как надо', 'Modelo'),
+        gsMyVersion: L('Мій варіант', 'My version', 'Ma version', 'Мой вариант', 'Mi versión'),
+        gsWeak: L('Слова для тренування', 'Words to practise', 'Mots à travailler', 'Слова для тренировки', 'Palabras para practicar'),
+        gsAllGood: L('Усі слова прозвучали добре!', 'Every word sounded good!', 'Tous les mots étaient bien prononcés !', 'Все слова прозвучали хорошо!',
+            '¡Todas las palabras sonaron bien!'),
+        gsPractice: L('Тренувати слова', 'Practise words', 'Entraîner les mots', 'Тренировать слова', 'Practicar palabras'),
+        gsMastered: L('Слово засвоєне — прибрано з тренування', 'Word mastered: removed from practice', 'Mot maîtrisé : retiré de l’entraînement',
+            'Слово освоено — убрано из тренировки', 'Palabra dominada: quitada de la práctica'),
+        gsStreak: L('ще раз на 85+ — і слово засвоєне', 'one more 85+ and the word is mastered', 'encore un 85+ et le mot est maîtrisé',
+            'ещё раз на 85+ — и слово освоено', 'otro 85+ y la palabra queda dominada'),
+        gsFromSentence: L('З речення', 'From', 'Dans', 'Из предложения', 'De la frase'),
+        gsGood: L('добре', 'good', 'bien', 'хорошо', 'bien'),
+        gsFair: L('посередньо', 'so-so', 'moyen', 'средне', 'regular'),
+        gsBad: L('погано', 'poor', 'mal', 'плохо', 'mal'),
         gsNoServer: L('Немає зв’язку із сервером перевірки. Слухати можна, перевіряти — ні', 'No connection to the checking server. You can listen, but not check',
             'Pas de connexion au serveur de vérification. Écoute possible, vérification non', 'Нет связи с сервером проверки. Слушать можно, проверять — нет',
             'Sin conexión con el servidor de comprobación. Puedes escuchar, pero no comprobar')
@@ -100,17 +129,26 @@
         gsMonth: 'المستخدم هذا الشهر', gsMin: 'دقيقة',
         gsLocked: 'يمكنك الاستماع الآن. التحقق من النطق متاح للمطوّر فقط حاليًا وسيأتي مع الاشتراك',
         gsNoKey: 'التحقق متوقف: لا يوجد مفتاح Azure على Cloudflare (AZURE_SPEECH_KEY و AZURE_SPEECH_REGION)',
-        gsNoServer: 'لا اتصال بخادم التحقق. يمكنك الاستماع لكن لا يمكنك التحقق' };
+        gsNoServer: 'لا اتصال بخادم التحقق. يمكنك الاستماع لكن لا يمكنك التحقق',
+        gsRecordingLive: 'تحدّث… تضيء الكلمات أثناء القراءة (يتوقف وحده بعد وقفة)', gsSrcWords: 'الكلمات',
+        gsNoWords: 'لا شيء بعد: تأتي إلى هنا الكلمات التي نُطقت بشكل ضعيف أو تُركت', gsMyTake: 'تسجيلي', gsModel: 'النطق الصحيح',
+        gsMyVersion: 'نطقي', gsWeak: 'كلمات للتدريب', gsAllGood: 'كل الكلمات نُطقت جيدًا!', gsPractice: 'تدرّب على الكلمات',
+        gsMastered: 'أُتقنت الكلمة: أُزيلت من التدريب', gsStreak: 'مرة أخرى بـ 85+ وتُتقن الكلمة', gsFromSentence: 'من الجملة',
+        gsGood: 'جيد', gsFair: 'متوسط', gsBad: 'ضعيف' };
     for (const k of Object.keys(AR)) if (I18N[k]) I18N[k].ar = AR[k];
 
     const SAY_LANGS = ['fr', 'en'];
     const SAY_LANG_KEY = 'reader_game_say_lang', SAY_SRC_KEY = 'reader_game_say_src';
     const SAY_HARD_KEY = 'reader_game_say_hard', SAY_LAST_KEY = 'reader_game_say_last';
-    const HARD_BELOW = 70, HARD_CLEARED = 85, HARD_MAX = 40, LAST_MAX = 300;
+    const SAY_WORDS_KEY = 'reader_game_say_words';
+    const HARD_BELOW = 70, HARD_CLEARED = 85, HARD_MAX = 40, LAST_MAX = 300, WORDS_MAX = 200, WORD_MASTER_STREAK = 2;
     const cfg = {
         statusUrl: '/api/pronounce', assessUrl: '/api/pronounce', speakUrl: '/api/speech/speak',
         maxMs: 30000, silenceMs: 1400, minSpeechMs: 400, silenceRms: 0.012,
-        recorder: null,              // tests: async () => ArrayBuffer (a WAV) instead of the microphone
+        pauseMs: 380, liveMax: 8,    // live: a check at each pause of 0.38 s after new speech, at most 8 per recording
+        live: true,
+        recorder: null,              // tests: async ({ partial }) => ArrayBuffer (a WAV) instead of the microphone; partial(wav) = a pause
+        playWav: null,               // tests: (wav, fromMs, toMs, onTick) => { stop(), done } instead of <audio>
         fetch: null                  // tests: replaces window.fetch for this game
     };
     const net = (...a) => (cfg.fetch || window.fetch).apply(window, a);
@@ -159,10 +197,7 @@
     }
     const hardList = lang => (readJson(SAY_HARD_KEY, {})[lang] || []).filter(s => typeof s === 'string');
     function rememberScore(lang, sentence, score) {
-        const last = readJson(SAY_LAST_KEY, {}), key = lang + '|' + sentence;
-        delete last[key]; last[key] = score;
-        const keys = Object.keys(last); for (let i = 0; i < keys.length - LAST_MAX; i++) delete last[keys[i]];
-        writeStored(SAY_LAST_KEY, JSON.stringify(last));
+        rememberLast(lang, sentence, score);
         const hard = readJson(SAY_HARD_KEY, {}), list = (hard[lang] || []).filter(s => s !== sentence);
         if (score < HARD_BELOW) list.unshift(sentence);
         else if (score < HARD_CLEARED && (hard[lang] || []).includes(sentence)) list.unshift(sentence);
@@ -170,6 +205,37 @@
         writeStored(SAY_HARD_KEY, JSON.stringify(hard));
     }
     const lastScore = (lang, sentence) => readJson(SAY_LAST_KEY, {})[lang + '|' + sentence];
+    function rememberLast(lang, text, score) {
+        const last = readJson(SAY_LAST_KEY, {}), key = lang + '|' + text;
+        delete last[key]; last[key] = score;
+        const keys = Object.keys(last); for (let i = 0; i < keys.length - LAST_MAX; i++) delete last[keys[i]];
+        writeStored(SAY_LAST_KEY, JSON.stringify(last));
+    }
+
+    // ---- the word bank: words to practise, per language, newest trouble first
+    const wordBank = lang => (readJson(SAY_WORDS_KEY, {})[lang] || []).filter(x => x && typeof x.w === 'string' && typeof x.k === 'string');
+    // items: [{ w, k, score (0 for a skipped word), ctx }] → { added: [k…], mastered: [k…], streak: { k: n } }
+    function updateWordBank(lang, items) {
+        const all = readJson(SAY_WORDS_KEY, {});
+        let list = wordBank(lang);
+        const out = { added: [], mastered: [], streak: {} };
+        for (const it of items) {
+            if (!it.k || it.k.length < 2 || it.score == null) continue;   // «a», «y», «l»: nothing to drill alone
+            const i = list.findIndex(x => x.k === it.k), e = i >= 0 ? list[i] : null;
+            if (it.score < HARD_BELOW) {
+                if (e) list.splice(i, 1); else out.added.push(it.k);
+                list.unshift({ w: e ? e.w : it.w, k: it.k, score: it.score, best: Math.max(e ? e.best || 0 : 0, it.score), tries: (e ? e.tries || 0 : 0) + 1,
+                    streak: 0, ctx: it.ctx || (e && e.ctx) || '', at: Date.now() });
+            } else if (e) {
+                e.score = it.score; e.best = Math.max(e.best || 0, it.score); e.tries = (e.tries || 0) + 1; e.at = Date.now();
+                e.streak = it.score >= HARD_CLEARED ? (e.streak || 0) + 1 : 0;
+                if (e.streak >= WORD_MASTER_STREAK) { list.splice(i, 1); out.mastered.push(it.k); } else out.streak[it.k] = e.streak;
+            }
+        }
+        all[lang] = list.slice(0, WORDS_MAX);
+        writeStored(SAY_WORDS_KEY, JSON.stringify(all));
+        return out;
+    }
 
     // ---- the reference voice: Microsoft's first, then ours, then the browser's
     let audioEl = null;
@@ -188,6 +254,30 @@
         } catch (e) {}
         if (typeof speakInLang === 'function') { try { speakInLang(text, lang); return 'browser'; } catch (e) {} }
         return '';
+    }
+
+    // ---- the reader's own recording played back (whole, or one word's stretch); onTick(ms) while it plays, onTick(-1) at the end
+    function playWav(buf, fromMs, toMs, onTick) {
+        if (cfg.playWav) return cfg.playWav(buf, fromMs, toMs, onTick);
+        const url = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })), a = new Audio(url);
+        let raf = 0, over = false, resolve;
+        const done = new Promise(r => { resolve = r; });
+        const stop = () => {
+            if (over) return; over = true;
+            cancelAnimationFrame(raf); try { a.pause(); } catch (e) {}
+            URL.revokeObjectURL(url); if (onTick) onTick(-1); resolve();
+        };
+        const tick = () => {
+            if (over) return;
+            const ms = a.currentTime * 1000;
+            if (toMs != null && ms >= toMs) { stop(); return; }
+            if (onTick) onTick(ms);
+            raf = requestAnimationFrame(tick);
+        };
+        a.onended = stop; a.onerror = stop;
+        const go = () => { try { a.currentTime = Math.max(0, fromMs || 0) / 1000; } catch (e) {} a.play().then(() => { raf = requestAnimationFrame(tick); }, stop); };
+        if (a.readyState >= 1) go(); else a.addEventListener('loadedmetadata', go, { once: true });
+        return { stop, done };
     }
 
     // ---- recording → WAV 16 kHz mono
@@ -212,13 +302,15 @@
         }
         return out;
     }
-    // Starts the microphone; resolves with { done: Promise<ArrayBuffer>, stop() }.
-    async function startMic(onLevel) {
+    // Starts the microphone; resolves with { done: Promise<ArrayBuffer>, stop() }. At each short pause after new speech,
+    // onPause(snapshot) is called; snapshot() is the WAV so far. onPause returns true when it took it.
+    async function startMic(onLevel, onPause) {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
         const Ctx = window.AudioContext || window.webkitAudioContext, ctx = new Ctx();
         const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1);
         const chunks = [], started = performance.now();
-        let spokeMs = 0, quietSince = 0, finished = false, resolve;
+        let spokeMs = 0, quietSince = 0, finished = false, resolve, pausedAt = 0, pauseSent = false;
+        const snapshot = () => encodeWav(downsample(chunks, ctx.sampleRate, 16000), 16000);
         const done = new Promise(r => { resolve = r; });
         const stop = () => {
             if (finished) return; finished = true;
@@ -234,7 +326,11 @@
             let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i];
             const rms = Math.sqrt(s / d.length), now = performance.now(), ms = d.length / ctx.sampleRate * 1000;
             if (onLevel) onLevel(Math.min(1, rms * 12));
-            if (rms > cfg.silenceRms) { spokeMs += ms; quietSince = 0; } else if (!quietSince) quietSince = now;
+            if (rms > cfg.silenceRms) { spokeMs += ms; quietSince = 0; pauseSent = false; } else if (!quietSince) quietSince = now;
+            if (onPause && quietSince && !pauseSent && now - quietSince > cfg.pauseMs && spokeMs - pausedAt > cfg.minSpeechMs) {
+                pauseSent = true;
+                if (onPause(snapshot)) pausedAt = spokeMs;
+            }
             if (now - started > cfg.maxMs || (spokeMs > cfg.minSpeechMs && quietSince && now - quietSince > cfg.silenceMs)) stop();
         };
         src.connect(proc); proc.connect(ctx.destination);
@@ -272,6 +368,9 @@
             tk.score = scored.length ? Math.min(...scored.map(x => x.accuracy)) : (tk.omitted ? 0 : null);
             tk.phonemes = r.flatMap(x => x.phonemes || []);
             tk.mis = r.some(x => x.error === 'Mispronunciation');
+            const timed = r.filter(x => x.error !== 'Omission' && typeof x.offset === 'number' && typeof x.duration === 'number');
+            tk.start = timed.length ? Math.min(...timed.map(x => x.offset)) : null;
+            tk.end = timed.length ? Math.max(...timed.map(x => x.offset + x.duration)) : null;
         }
         return extra;
     }
@@ -284,17 +383,20 @@
         root.innerHTML = `<div class="gp-bar gp-bar-top"><div class="gs-langs gp-seg" role="radiogroup"></div><div class="gs-srcs gp-seg" role="radiogroup"></div></div>
 <p class="gs-note"></p>
 <div class="gs-card"><div class="gs-nav"><button type="button" class="gs-prev">‹</button><span class="gs-count"></span><button type="button" class="gs-next">›</button></div>
-<p class="gs-sentence"></p><p class="gs-empty" hidden></p></div>
-<div class="gs-actions"><button type="button" class="gs-listen">🔊 <span></span></button><button type="button" class="gs-mic"><svg class="mi" aria-hidden="true"><use href="#i-mic"/></svg> <span></span></button></div>
+<p class="gs-sentence"></p><p class="gs-ctx" hidden></p><p class="gs-empty" hidden></p></div>
+<div class="gs-actions"><button type="button" class="gs-listen">🔊 <span></span></button><button type="button" class="gs-mic"><svg class="mi" aria-hidden="true"><use href="#i-mic"/></svg> <span></span></button><button type="button" class="gs-replay" hidden>▶ <span></span></button></div>
 <div class="gs-level" hidden><i></i></div>
 <p class="gs-status" aria-live="polite"></p>
-<div class="gs-result" hidden><div class="gs-scores"></div><p class="gs-extra" hidden></p><p class="gs-hint"></p><div class="gs-detail" hidden></div></div>`;
+<div class="gs-result" hidden><div class="gs-scores"></div><p class="gs-legend"></p><p class="gs-extra" hidden></p>
+<div class="gs-weak"><p class="gs-weak-head"></p><div class="gs-chips"></div><button type="button" class="gs-train" hidden></button></div>
+<p class="gs-hint"></p><div class="gs-detail" hidden></div></div>`;
         body.appendChild(root);
         const $ = s => root.querySelector(s);
         let lang = SAY_LANGS.includes(readStored(SAY_LANG_KEY)) ? readStored(SAY_LANG_KEY) : (String(state.format ? pageLang() : '').slice(0, 2) === 'en' ? 'en' : 'fr');
-        let src = ['book', 'hard', 'starter'].includes(readStored(SAY_SRC_KEY)) ? readStored(SAY_SRC_KEY) : 'book';
-        let list = [], idx = 0, alive = true, rec = null, busy = false, tokens = [], extra = [];
-        const g = current = { get lang() { return lang; }, get src() { return src; }, get sentence() { return list[idx] || ''; }, result: null, state: 'idle' };
+        let src = ['book', 'hard', 'words', 'starter'].includes(readStored(SAY_SRC_KEY)) ? readStored(SAY_SRC_KEY) : 'book';
+        let list = [], ctxs = [], idx = 0, alive = true, rec = null, busy = false, tokens = [], extra = [];
+        let lastWav = null, player = null, liveSeq = 0;
+        const g = current = { get lang() { return lang; }, get src() { return src; }, get sentence() { return list[idx] || ''; }, result: null, state: 'idle', live: 0 };
 
         const seg = (box, items, get, set) => {
             for (const [v, key] of items) {
@@ -305,11 +407,18 @@
             }
         };
         seg($('.gs-langs'), [['fr', 'gpFrench'], ['en', 'gpEnglish']], () => lang, v => { lang = v; writeStored(SAY_LANG_KEY, v); });
-        seg($('.gs-srcs'), [['book', 'gsSrcBook'], ['hard', 'gsSrcHard'], ['starter', 'gsSrcStarter']], () => src, v => { src = v; writeStored(SAY_SRC_KEY, v); });
+        seg($('.gs-srcs'), [['book', 'gsSrcBook'], ['hard', 'gsSrcHard'], ['words', 'gsSrcWords'], ['starter', 'gsSrcStarter']], () => src, v => { src = v; writeStored(SAY_SRC_KEY, v); });
         $('.gs-langs').setAttribute('aria-label', t('gpLang'));
         $('.gs-prev').setAttribute('aria-label', t('gsPrev')); $('.gs-next').setAttribute('aria-label', t('gsNext'));
         $('.gs-listen span').textContent = t('gsListen');
+        $('.gs-replay span').textContent = t('gsMyTake');
         $('.gs-hint').textContent = t('gsTapWord');
+        {   // the colour key: what green, yellow and red mean
+            const lg = $('.gs-legend');
+            for (const [bd, key, range] of [['good', 'gsGood', '80+'], ['fair', 'gsFair', '60–79'], ['bad', 'gsBad', '<60']]) {
+                const i = document.createElement('span'); i.dataset.band = bd; i.textContent = `${t(key)} ${range}`; lg.appendChild(i);
+            }
+        }
 
         function showNote() {
             const n = $('.gs-note');
@@ -325,26 +434,38 @@
             $('.gs-mic span').textContent = t(recording ? 'gsStop' : 'gsRecord');
             $('.gs-mic').disabled = !list.length || (busy && !recording) || !status.available;
             $('.gs-level').hidden = !recording;
+            $('.gs-replay').hidden = !lastWav || recording;
+            $('.gs-replay').disabled = busy;
+        }
+        function srcCount() {   // the «Слова» button carries how many words wait for practice
+            const b = root.querySelector('.gs-srcs button[data-v="words"]'), n = wordBank(lang).length;
+            if (b) b.textContent = n ? `${t('gsSrcWords')} ${n}` : t('gsSrcWords');
         }
         function load() {
             root.querySelectorAll('.gs-langs button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === lang)));
             root.querySelectorAll('.gs-srcs button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === src)));
-            list = src === 'book' ? bookSentences(lang) : src === 'hard' ? hardList(lang) : STARTER[lang].slice();
+            ctxs = [];
+            if (src === 'words') { const bank = wordBank(lang); list = bank.map(x => x.w); ctxs = bank.map(x => x.ctx || ''); }
+            else list = src === 'book' ? bookSentences(lang) : src === 'hard' ? hardList(lang) : STARTER[lang].slice();
             idx = 0;
             const empty = $('.gs-empty');
             empty.hidden = !!list.length;
-            empty.textContent = list.length ? '' : t(src === 'book' ? 'gsNoBook' : 'gsNoHard');
+            empty.textContent = list.length ? '' : t(src === 'book' ? 'gsNoBook' : src === 'words' ? 'gsNoWords' : 'gsNoHard');
+            srcCount();
             show();
         }
+        function stopPlayer() { if (player) { const p = player; player = null; p.stop(); } }
         function show() {
-            stopVoice();
-            g.result = null; g.state = 'idle';
+            stopVoice(); stopPlayer();
+            g.result = null; g.state = 'idle'; g.live = 0; lastWav = null;
             const s = list[idx] || '';
             $('.gs-count').textContent = list.length ? `${idx + 1} / ${list.length}` : '';
             $('.gs-prev').disabled = idx <= 0; $('.gs-next').disabled = idx >= list.length - 1;
             $('.gs-listen').disabled = !s;
             const sent = $('.gs-sentence');
-            sent.lang = lang;
+            sent.lang = lang; sent.classList.toggle('is-word', src === 'words');
+            const ctx = $('.gs-ctx'), c = src === 'words' ? ctxs[idx] : '';
+            ctx.hidden = !c; ctx.textContent = c ? `${t('gsFromSentence')}: ${c}` : ''; ctx.lang = lang;
             ({ tokens } = tokenize(s)); extra = [];
             drawSentence(s);
             const before = s ? lastScore(lang, s) : undefined;
@@ -352,7 +473,8 @@
             $('.gs-result').hidden = true; $('.gs-detail').hidden = true;
             setMic(false); showNote();
         }
-        function drawSentence(s) {
+        // next: the index of the word the reader has to say next (the live cursor), -1 for none
+        function drawSentence(s, next = -1) {
             const sent = $('.gs-sentence'); sent.replaceChildren();
             const { tail } = tokenize(s);
             tokens.forEach((tk, i) => {
@@ -362,11 +484,36 @@
                 const bd = band(tk.score);
                 if (bd) b.dataset.band = bd;
                 if (tk.omitted) b.classList.add('is-omitted');
-                b.disabled = tk.score == null && !tk.omitted;
+                if (i === next) b.classList.add('is-next');
+                if (bd || tk.omitted) b.setAttribute('aria-label', `${tk.text}: ${tk.omitted ? t('gsOmitted') : tk.score}`);
+                b.disabled = g.state !== 'done' || (tk.score == null && !tk.omitted);
                 b.addEventListener('click', () => showWord(i));
                 sent.appendChild(b);
             });
             if (tail) sent.appendChild(document.createTextNode(tail));
+        }
+        // A live answer is for the audio so far: words after the last one heard are not «skipped» yet, only not read yet.
+        function showLive(r) {
+            const s = list[idx], tk = tokenize(s).tokens;
+            alignWords(tk, r.words || []);
+            let last = -1;
+            tk.forEach((x, i) => { if (x.results.length && !x.omitted) last = i; });
+            for (let i = last + 1; i < tk.length; i++) { tk[i].score = null; tk[i].omitted = false; }
+            tokens = tk; g.live++;
+            drawSentence(s, last + 1 < tk.length ? last + 1 : -1);
+        }
+        function lightWord(ms) {   // the replay: the word being heard now
+            root.querySelectorAll('.gs-word.is-playing').forEach(b => b.classList.remove('is-playing'));
+            if (ms < 0) return;
+            const i = tokens.findIndex(tk => tk.start != null && ms >= tk.start && ms < tk.end + 60);
+            if (i >= 0) root.querySelector(`.gs-word[data-i="${i}"]`)?.classList.add('is-playing');
+        }
+        function replay(fromMs, toMs, light) {
+            if (!lastWav || busy) return;
+            stopVoice(); stopPlayer();
+            const p = player = playWav(lastWav, fromMs, toMs, light ? lightWord : null);
+            $('.gs-replay').classList.add('is-playing');
+            Promise.resolve(p && p.done).then(() => { if (player === p) player = null; $('.gs-replay').classList.remove('is-playing'); });
         }
         function showWord(i) {
             const tk = tokens[i], d = $('.gs-detail');
@@ -377,6 +524,11 @@
             const h = document.createElement('p'); h.className = 'gs-detail-head';
             h.textContent = tk.omitted ? `${tk.text} — ${t('gsOmitted')}` : `${tk.text} — ${tk.score}`;
             d.appendChild(h);
+            const acts = document.createElement('div'); acts.className = 'gs-detail-acts';
+            const act = (cls, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.addEventListener('click', fn); acts.appendChild(b); };
+            act('gs-say-model', `🔊 ${t('gsModel')}`, () => { stopPlayer(); playSentence(tk.text, lang); });
+            if (lastWav && tk.start != null) act('gs-say-mine', `▶ ${t('gsMyVersion')}`, () => replay(Math.max(0, tk.start - 80), tk.end + 120, false));
+            d.appendChild(acts);
             if (!tk.omitted && tk.phonemes.length) {
                 const row = document.createElement('div'); row.className = 'gs-phones';
                 let unnamed = false;
@@ -392,8 +544,33 @@
             }
             d.hidden = false;
         }
+        // The words of this try that need work → the word bank; the block under the scores lists them.
+        function showWeak(bankOut) {
+            const weak = tokens.map((tk, i) => ({ tk, i })).filter(x => x.tk.omitted || (x.tk.score != null && x.tk.score < HARD_BELOW));
+            const head = $('.gs-weak-head'), chips = $('.gs-chips'); chips.replaceChildren();
+            head.textContent = weak.length ? t('gsWeak') : t('gsAllGood');
+            head.classList.toggle('is-good', !weak.length);
+            for (const { tk, i } of weak) {
+                const c = document.createElement('button'); c.type = 'button'; c.className = 'gs-chip';
+                c.dataset.band = tk.omitted ? 'bad' : band(tk.score);
+                c.textContent = tk.omitted ? tk.text : `${tk.text} ${tk.score}`;
+                if (tk.omitted) { c.classList.add('is-omitted'); c.setAttribute('aria-label', `${tk.text}: ${t('gsOmitted')}`); }
+                c.addEventListener('click', () => showWord(i));
+                chips.appendChild(c);
+            }
+            const n = wordBank(lang).length, tr = $('.gs-train');
+            tr.hidden = !n || src === 'words';
+            tr.textContent = `${t('gsPractice')} (${n})`;
+            srcCount();
+            if (src === 'words' && bankOut) {
+                const k = wordKey(list[idx]);
+                const extraNote = bankOut.mastered.includes(k) ? t('gsMastered') : bankOut.streak[k] ? t('gsStreak') : '';
+                if (extraNote) $('.gs-status').textContent += ($('.gs-status').textContent ? ' · ' : '') + extraNote;
+            }
+        }
         function showResult(r) {
             g.result = r; g.state = 'done';
+            ({ tokens } = tokenize(list[idx]));
             extra = alignWords(tokens, r.words || []);
             drawSentence(list[idx]);
             const sc = r.scores || {}, box = $('.gs-scores'); box.replaceChildren();
@@ -408,45 +585,73 @@
             const before = lastScore(lang, list[idx]);
             const main = sc.pron ?? sc.accuracy;
             $('.gs-status').textContent = before != null && main != null ? `${t('gsBefore')}: ${before} → ${main}` : '';
-            if (main != null) rememberScore(lang, list[idx], main);
+            let bankOut = null;
+            if (src === 'words') {
+                // One word alone: its own score (or the whole answer's when Azure split it differently).
+                const tk = tokens[0], score = tk ? (tk.omitted ? 0 : tk.score ?? main) : main;
+                if (main != null) rememberLast(lang, list[idx], main);
+                if (tk && score != null) bankOut = updateWordBank(lang, [{ w: tk.text, k: tk.key, score, ctx: ctxs[idx] || '' }]);
+            } else {
+                if (main != null) rememberScore(lang, list[idx], main);
+                bankOut = updateWordBank(lang, tokens.filter(tk => tk.omitted || tk.score != null)
+                    .map(tk => ({ w: tk.text, k: tk.key, score: tk.omitted ? 0 : tk.score, ctx: list[idx] })));
+            }
+            showWeak(bankOut);
             $('.gs-result').hidden = false; $('.gs-detail').hidden = true;
         }
-        async function assess(wav) {
-            const url = `${cfg.assessUrl}?lang=${lang}&ref=${encodeURIComponent(list[idx])}`;
+        async function assess(wav, partial) {
+            const url = `${cfg.assessUrl}?lang=${lang}&ref=${encodeURIComponent(list[idx])}` + (partial ? '&partial=1' : '');
             const res = await net(url, { method: 'POST', headers: { 'content-type': 'audio/wav' }, body: wav });
             const data = await res.json().catch(() => ({}));
-            if (data.trial) { status.trial = data.trial; if (data.trial.left <= 0) status.available = false; }
+            if (!partial && data.trial) { status.trial = data.trial; if (data.trial.left <= 0) status.available = false; }
             if (!res.ok) throw Object.assign(new Error(data.error || 'failed'), { code: data.error || 'failed' });
             return data;
         }
         async function mic() {
             if (rec) { rec.stop(); return; }
             if (busy || !list[idx]) return;
-            busy = true; stopVoice();
-            $('.gs-result').hidden = true;
+            busy = true; stopVoice(); stopPlayer();
+            $('.gs-result').hidden = true; $('.gs-detail').hidden = true;
+            lastWav = null;
+            // Live: at each pause the audio so far is checked, one request at a time (Azure's free tier takes one at once).
+            const live = !!(cfg.live && status.live), seq = ++liveSeq;
+            let liveBusy = null, liveSent = 0;
+            const onPause = snap => {
+                if (!live || liveBusy || liveSent >= cfg.liveMax || seq !== liveSeq || g.state !== 'recording') return false;
+                liveSent++;
+                liveBusy = assess(snap(), true)
+                    .then(r => { if (alive && seq === liveSeq && g.state === 'recording' && r && r.ok) showLive(r); })
+                    .catch(() => {}).finally(() => { liveBusy = null; });
+                return true;
+            };
+            ({ tokens } = tokenize(list[idx]));
+            g.state = 'recording';
+            drawSentence(list[idx], live ? 0 : -1);
             let wav;
             try {
-                if (cfg.recorder) { g.state = 'recording'; setMic(true); wav = await cfg.recorder(); }
+                if (cfg.recorder) { setMic(true); wav = await cfg.recorder({ partial: w => (onPause(() => w) ? liveBusy : null) }); }
                 else {
-                    rec = await startMic(l => { $('.gs-level i').style.transform = `scaleX(${l})`; });
-                    g.state = 'recording'; setMic(true); $('.gs-status').textContent = t('gsRecording');
+                    rec = await startMic(l => { $('.gs-level i').style.transform = `scaleX(${l})`; }, onPause);
+                    setMic(true); $('.gs-status').textContent = t(live ? 'gsRecordingLive' : 'gsRecording');
                     wav = await rec.done;
                 }
             } catch (e) {
-                rec = null; busy = false; g.state = 'idle'; setMic(false);
+                rec = null; busy = false; g.state = 'idle'; ({ tokens } = tokenize(list[idx])); drawSentence(list[idx]); setMic(false);
                 $('.gs-status').textContent = t('gsMicDenied'); return;
             }
             rec = null; if (!alive) return;
             g.state = 'checking'; setMic(false); $('.gs-mic').disabled = true;
             $('.gs-status').textContent = t('gsChecking');
+            if (liveBusy) await liveBusy;   // the last live check first: the free tier would refuse two at once
+            liveSeq++;
             try {
                 const r = await assess(wav);
                 if (!alive) return;
-                if (!r.ok) { g.state = 'idle'; $('.gs-status').textContent = t('gsNoMatch'); }
-                else showResult(r);
+                if (!r.ok) { g.state = 'idle'; ({ tokens } = tokenize(list[idx])); drawSentence(list[idx]); $('.gs-status').textContent = t('gsNoMatch'); }
+                else { lastWav = wav; showResult(r); }
             } catch (e) {
                 if (!alive) return;
-                g.state = 'idle';
+                g.state = 'idle'; ({ tokens } = tokenize(list[idx])); drawSentence(list[idx]);
                 $('.gs-status').textContent = t(e.code === 'quota' ? 'gsQuota' : e.code === 'trial_over' ? 'gsTrialOver' : 'gsFail');
                 if (e.code === 'trial_over' || e.code === 'owner_only') { status.available = false; if (status.trial) status.trial.left = 0; }
             }
@@ -454,11 +659,13 @@
         }
         $('.gs-prev').addEventListener('click', () => { if (idx > 0 && !busy) { idx--; show(); } });
         $('.gs-next').addEventListener('click', () => { if (idx < list.length - 1 && !busy) { idx++; show(); } });
-        $('.gs-listen').addEventListener('click', () => { if (list[idx]) playSentence(list[idx], lang); });
+        $('.gs-listen').addEventListener('click', () => { if (list[idx]) { stopPlayer(); playSentence(list[idx], lang); } });
         $('.gs-mic').addEventListener('click', mic);
+        $('.gs-replay').addEventListener('click', () => { if (player) stopPlayer(); else replay(0, null, true); });
+        $('.gs-train').addEventListener('click', () => { if (busy) return; src = 'words'; writeStored(SAY_SRC_KEY, src); load(); });
         load();
         refreshSayAvailability().then(() => { if (alive) showNote(); setMic(!!rec); });
-        return { stop() { alive = false; if (rec) rec.stop(); stopVoice(); if (current === g) current = null; } };
+        return { stop() { alive = false; liveSeq++; if (rec) rec.stop(); stopVoice(); stopPlayer(); if (current === g) current = null; } };
     }
 
     registerReaderGame({ id: 'say', icon: 'i-mic', chip: '#e2574c', title: 'gSay', desc: 'gSayDesc', start: startSay });
@@ -466,7 +673,7 @@
 
     window.__gameSay = {
         cfg, refresh: refreshSayAvailability, status: () => status, setStatus(s) { status = { checked: true, ...(s || {}) }; },
-        game: () => current && { lang: current.lang, src: current.src, sentence: current.sentence, state: current.state, result: current.result },
-        encodeWav, downsample, tokenize, alignWords, band, STARTER
+        game: () => current && { lang: current.lang, src: current.src, sentence: current.sentence, state: current.state, result: current.result, live: current.live },
+        encodeWav, downsample, tokenize, alignWords, band, wordBank, updateWordBank, STARTER
     };
 })();

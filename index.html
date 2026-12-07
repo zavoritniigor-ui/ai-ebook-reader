@@ -718,8 +718,8 @@
         .gs-word.is-omitted { text-decoration: line-through; text-decoration-thickness: 2px; }
         .gs-word.is-sel { background: color-mix(in srgb, var(--accent-color) 18%, transparent); }
         .gs-empty { margin: 8px 0 0; color: var(--text-muted); font-size: 14px; }
-        .gs-actions { display: flex; gap: 10px; margin-top: 12px; }
-        .gs-actions button { flex: 1; min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--surface-2); color: var(--text-color); font: inherit; font-weight: 650; cursor: pointer; }
+        .gs-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+        .gs-actions button { flex: 1 1 130px; min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--surface-2); color: var(--text-color); font: inherit; font-weight: 650; cursor: pointer; }
         .gs-actions .gs-mic { background: var(--accent-color); color: var(--accent-contrast); border-color: transparent; }
         .gs-actions .gs-mic.is-rec { background: var(--gs-bad); animation: gs-pulse 1.2s ease-in-out infinite; }
         .gs-actions button:disabled { opacity: .45; cursor: default; animation: none; }
@@ -741,6 +741,29 @@
         .gs-phone { padding: 4px 8px; border-radius: 8px; border: 2px solid var(--border-color); font-size: 14px; font-variant-numeric: tabular-nums; }
         .gs-phone[data-band="good"] { border-color: var(--gs-good); } .gs-phone[data-band="fair"] { border-color: var(--gs-fair); } .gs-phone[data-band="bad"] { border-color: var(--gs-bad); }
         .gs-detail-note { margin: 8px 0 0; font-size: 12px; color: var(--text-muted); }
+        /* live cursor, replay light, the word to drill, the colour key, the words to practise */
+        .gs-word.is-next { border-bottom-color: var(--accent-color); animation: gs-next 1s ease-in-out infinite; }
+        @keyframes gs-next { 50% { border-bottom-color: transparent; } }
+        .gs-word[data-band] { transition: color .25s, border-color .25s; }
+        .gs-word.is-playing { background: color-mix(in srgb, currentColor 22%, transparent); }
+        .gs-sentence.is-word { font-size: clamp(26px, 7vw, 34px); font-weight: 650; text-align: center; }
+        .gs-ctx { margin: 6px 0 0; font-size: 13px; color: var(--text-muted); text-align: center; }
+        .gs-ctx[hidden], .gs-replay[hidden], .gs-train[hidden] { display: none; }
+        .gs-actions .gs-replay.is-playing { border-color: var(--accent-color); color: var(--accent-color); }
+        .gs-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 2px 0; font-size: 12px; color: var(--text-muted); }
+        .gs-legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: var(--gs-bad); }
+        .gs-legend span[data-band="good"]::before { background: var(--gs-good); } .gs-legend span[data-band="fair"]::before { background: var(--gs-fair); }
+        .gs-weak { margin-top: 12px; }
+        .gs-weak-head { margin: 0 2px 6px; font-weight: 650; font-size: 14px; }
+        .gs-weak-head.is-good { color: var(--gs-good); }
+        .gs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .gs-chip { min-height: 36px; padding: 0 10px; border-radius: 18px; border: 2px solid var(--gs-bad); background: transparent; color: var(--text-color); font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; }
+        .gs-chip[data-band="fair"] { border-color: var(--gs-fair); }
+        .gs-chip.is-omitted { text-decoration: line-through; text-decoration-thickness: 2px; }
+        .gs-train { margin-top: 10px; min-height: 44px; width: 100%; border: 0; border-radius: 12px; background: var(--accent-color); color: var(--accent-contrast); font: inherit; font-weight: 650; cursor: pointer; }
+        .gs-detail-acts { display: flex; gap: 8px; margin: 0 0 8px; }
+        .gs-detail-acts button { flex: 1; min-height: 40px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-color, transparent); color: var(--text-color); font: inherit; font-size: 14px; cursor: pointer; }
+        @media (prefers-reduced-motion: reduce) { .gs-word.is-next { animation: none; } .gs-actions .gs-mic.is-rec { animation: none; } }
         .gp-again { min-height: 44px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--accent-color); color: var(--accent-contrast); font: inherit; font-weight: 650; cursor: pointer; }
         @media (prefers-reduced-motion: reduce) { .gp-inner { transition: none; } }
         #book-audio-dialog::backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); }
@@ -3094,7 +3117,7 @@
     <script src="js/ants.js?v=3bc323f53004"></script>
     <script src="js/ants-acts.js?v=7dc84a91a77b"></script>
     <script src="js/games.js?v=3f21abfc7f3f"></script>
-    <script src="js/game-say.js?v=6f2ad9697af9"></script>
+    <script src="js/game-say.js?v=251a109765f3"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
     <script src="js/pwa-lifecycle.js?v=6ecc836e189a"></script>

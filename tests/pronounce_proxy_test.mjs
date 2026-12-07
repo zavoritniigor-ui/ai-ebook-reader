@@ -19,7 +19,7 @@ function wav(seconds = 2) {
 const AZURE_OK = { RecognitionStatus: 'Success', DisplayText: 'Bonjour le monde.', NBest: [{ Display: 'Bonjour le monde.',
     PronunciationAssessment: { AccuracyScore: 81.4, FluencyScore: 90, CompletenessScore: 100, PronScore: 84.6 },
     Words: [
-        { Word: 'bonjour', PronunciationAssessment: { AccuracyScore: 95, ErrorType: 'None' }, Phonemes: [{ Phoneme: '', PronunciationAssessment: { AccuracyScore: 97 } }, { Phoneme: '', PronunciationAssessment: { AccuracyScore: 92 } }] },
+        { Word: 'bonjour', Offset: 1000000, Duration: 4500000, PronunciationAssessment: { AccuracyScore: 95, ErrorType: 'None' }, Phonemes: [{ Phoneme: '', PronunciationAssessment: { AccuracyScore: 97 } }, { Phoneme: '', PronunciationAssessment: { AccuracyScore: 92 } }] },
         { Word: 'le', PronunciationAssessment: { AccuracyScore: 0, ErrorType: 'Omission' } },
         { Word: 'monde', PronunciationAssessment: { AccuracyScore: 52, ErrorType: 'Mispronunciation' }, Phonemes: [{ Phoneme: 'm', PronunciationAssessment: { AccuracyScore: 40, NBestPhonemes: [{ Phoneme: 'n', Score: 80 }] } }] }
     ] }] };
@@ -33,8 +33,9 @@ const post = ({ headers = {}, env = baseEnv(), body = wav(), lang = 'fr', ref = 
 // ---- who sees and who may check
 let s = await get({ cookie: OWNER });
 ok('GET for the owner: visible and available, no trial', s.visible && s.available && s.owner && s.trial === null);
+ok('... live checks while speaking: on for the owner', s.live === true);
 s = await get();
-ok('GET for anyone else, no trial switched on: hidden', !s.visible && !s.available && !s.owner);
+ok('GET for anyone else, no trial switched on: hidden', !s.visible && !s.available && !s.owner && !s.live);
 s = await get({}, baseEnv({ PRONOUNCE_TRIAL_PER_DAY: '3', SYNC: kv() }));
 ok('GET with the trial on: visible, 3 left today', s.visible && s.available && s.trial.perDay === 3 && s.trial.left === 3);
 s = await get({ cookie: OWNER }, { OWNER_KEY });
@@ -50,6 +51,8 @@ sent = null;
 r = await post({ headers: { cookie: OWNER } });
 let d = await r.json();
 ok('the owner\'s check: 200 and the shaped result', r.status === 200 && d.ok && d.lang === 'fr-FR' && d.scores.pron === 85 && d.scores.accuracy === 81 && d.words.length === 3, JSON.stringify(d));
+ok('... word timings in ms from the start of the recording (Azure: 100-ns ticks); none for a skipped word',
+    d.words[0].offset === 100 && d.words[0].duration === 450 && d.words[1].offset === null, JSON.stringify(d.words[0]));
 ok('... words: error types and sounds come through', d.words[1].error === 'Omission' && d.words[2].error === 'Mispronunciation' && d.words[2].phonemes[0].said === 'n' && d.words[0].phonemes.length === 2);
 ok('... sent to the region\'s speech host, fr-FR, detailed', sent.url.startsWith('https://westeurope.stt.speech.microsoft.com/') && /language=fr-FR/.test(sent.url) && /format=detailed/.test(sent.url));
 const h = new Headers(sent.init.headers);
@@ -60,6 +63,20 @@ ok('... the seconds billed', d.seconds === 2);
 await post({ headers: { cookie: OWNER }, lang: 'en', ref: 'Good morning, café!' });
 const pe = JSON.parse(Buffer.from(new Headers(sent.init.headers).get('pronunciation-assessment'), 'base64').toString('utf8'));
 ok('English: en-US with IPA names and what was said instead; non-ASCII text survives base64', /language=en-US/.test(sent.url) && pe.PhonemeAlphabet === 'IPA' && pe.NBestPhonemeCount === 3 && pe.ReferenceText === 'Good morning, café!');
+
+// ---- live (partial=1): the owner only, never a trial check
+const post2 = (q, headers, env) => api.onRequestPost({ request: new Request(`${O}/api/pronounce?lang=fr&ref=Bonjour&${q}`, { method: 'POST',
+    headers: { origin: O, 'content-type': 'audio/wav', 'cf-connecting-ip': '203.0.113.50', ...headers }, body: wav() }), env });
+sent = null;
+r = await post2('partial=1', {}, baseEnv({ PRONOUNCE_TRIAL_PER_DAY: '3', SYNC: kv() }));
+ok('a live check by a trial visitor: 403, Azure not asked', r.status === 403 && sent === null);
+r = await post2('partial=1', { cookie: OWNER }, baseEnv());
+ok('a live check by the owner: answered', r.status === 200 && (await r.json()).ok);
+let n429 = 0;
+azureReply = () => (++n429 === 1 ? new Response('busy', { status: 429 }) : new Response(JSON.stringify(AZURE_OK), { headers: { 'content-type': 'application/json' } }));
+r = await post({ headers: { cookie: OWNER } });
+ok('Azure busy for a moment (free tier: one at a time): one retry, then the answer', r.status === 200 && n429 === 2);
+azureReply = () => new Response(JSON.stringify(AZURE_OK), { headers: { 'content-type': 'application/json' } });
 
 // ---- bad input
 r = await post({ headers: { cookie: OWNER }, lang: 'de' });
