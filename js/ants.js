@@ -5,6 +5,8 @@
 // 2–4 small ants run about the page for ~45 s, some carrying a crumb, with small random turns and short pauses. A finger
 // (or a mouse press) on an ant holds it in place; let go and it runs on. They walk off the screen at the end, and at once
 // (quickly) when the reader turns a page, scrolls, opens a menu/panel or touches anything else.
+// One of them (the second, never a crumb carrier) walks to a letter or the edge of a picture and bites a piece out of it
+// (owner, 2026-12-07); the bite stays after the ants are gone, until the page is drawn again.
 // Never while reading with the screen on, never during an AI request, never without an open book, never with
 // «reduce motion», never with the «🐜 Мурашки» switch off (the ant is the row's icon) (menu → Settings → App; on by default, kept on this device).
 // The layer (#ants-layer) lets every touch through (pointer-events: none); only an ant takes one, and an ant keeps it to
@@ -17,7 +19,8 @@
     const ANTS_KEY = 'reader_ants';         // '0' = off; anything else (nothing stored) = on
     const HIT = 48;                         // the touch area of one ant (≥ 44 px), the ant itself is drawn ~18 px
     const EDGE = 14;                        // ants keep this far inside the screen while they wander
-    const cfg = { idleMs: ANTS_IDLE_MS, lifetimeMs: ANTS_LIFETIME_MS, spawnDelayMs: 450 };
+    // nibbleAfterMs: when the nibbler sets off for its letter or picture; chewMs: how long it chews
+    const cfg = { idleMs: ANTS_IDLE_MS, lifetimeMs: ANTS_LIFETIME_MS, spawnDelayMs: 450, nibbleAfterMs: [3000, 9000], chewMs: 2200 };
 
     Object.assign(I18N, {
         // the 🐜 is the row's icon (index.html): menu titles carry no emoji (tests/menu_labels_browser.py)
@@ -96,12 +99,13 @@
     const swallow = (e) => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
     function makeAnt(i) {
         const { w, h } = view();
-        const carry = Math.random() < 0.5 || i === 0;   // at least one carries a crumb
+        const carry = i === 0 || (i !== 1 && Math.random() < 0.5);   // at least one carries a crumb, the second one nibbles
         const el = document.createElement('div');
         el.className = 'reader-ant' + (carry ? ' carrying' : '');
         el.appendChild(antSvg(carry));
         const ant = { el, carry, x: rand(EDGE + 20, w - EDGE - 20), y: rand(EDGE + 60, h - EDGE - 60), heading: rand(-Math.PI, Math.PI),
-            turn: 0, speed: rand(38, 62), pauseLeft: 0, nextChange: rand(0.3, 1.2), held: false, pointerId: null, phase: rand(0, 6), gone: false };
+            turn: 0, speed: rand(38, 62), pauseLeft: 0, nextChange: rand(0.3, 1.2), held: false, pointerId: null, phase: rand(0, 6), gone: false,
+            nibbler: i === 1, task: null, nibbleAt: 0, bite: null, chewLeft: 0 };
         el.addEventListener('pointerdown', (e) => {
             swallow(e);
             if (ant.gone) return;
@@ -138,6 +142,7 @@
         ensureLayer();
         for (let i = 0; i < n; i++) { const a = makeAnt(i); ants.push(a); layer.appendChild(a.el); place(a); }
         startedAt = performance.now(); leaving = false; startPage = pageSignature(); frameNo = 0;
+        for (const a of ants) if (a.nibbler) a.nibbleAt = startedAt + rand(cfg.nibbleAfterMs[0], cfg.nibbleAfterMs[1]);
         lastFrame = 0; schedule();
         return n;
     }
@@ -188,6 +193,8 @@
                 if (a.x < -HIT || a.x > w + HIT || a.y < -HIT || a.y > h + HIT) a.gone = true;
                 place(a); continue;
             }
+            if (a.nibbler && nibbleStep(a, now)) { place(a); continue; }
+            if (a.nibbler) a.lastStep = 0;
             if (a.pauseLeft > 0) { a.pauseLeft -= dt; place(a); continue; }
             a.nextChange -= dt;
             if (a.nextChange <= 0) {
@@ -209,20 +216,210 @@
         raf = requestAnimationFrame(frame);
     }
 
+    // ---- the nibbler: one ant walks to a letter (or the edge of a picture) and bites a piece out of it ----
+    // The bite is drawn OVER the page in the page's own colour (taken under the letter: the paper of a text book, the pixel
+    // of a PDF page's canvas with the canvas's own filter), so the book itself is not changed: the text under it is still
+    // selected, translated and read aloud as before. It stays after the ants are gone, until the page is drawn again: a page
+    // turn, a scroll of the page, a new size or zoom, another theme (checked every 400 ms while a bite exists, no frames).
+    let bites = [], biteWatch = 0, biteGoneWhy = '';
+    const SAFE = { side: 60, top: 70, bottom: 120 };
+    const insideSafe = (x, y) => { const { w, h } = view(); return x > SAFE.side && x < w - SAFE.side && y > SAFE.top && y < h - SAFE.bottom; };
+    // a solid colour only: a see-through one (a highlighted word) is not the paper
+    const opaque = (c) => !!c && c !== 'transparent' && !(/rgba\([^)]*,\s*([\d.]+)\)$/.test(c) && parseFloat(/,\s*([\d.]+)\)$/.exec(c)[1]) < 0.99);
+    // The colour of the page at (x, y) as it looks there, and the CSS filter the page applies to it (a PDF canvas).
+    function paperAt(x, y) {
+        for (const el of document.elementsFromPoint(x, y)) {
+            if (el.closest && el.closest('#ants-layer')) continue;
+            if (el.tagName === 'CANVAS') {
+                try {
+                    const r = el.getBoundingClientRect(), px = Math.floor((x - r.left) * el.width / r.width), py = Math.floor((y - r.top) * el.height / r.height);
+                    const d = el.getContext('2d', { willReadFrequently: false }).getImageData(Math.max(0, px), Math.max(0, py), 1, 1).data;
+                    if (d[3] > 0) return { color: `rgb(${d[0]}, ${d[1]}, ${d[2]})`, filter: getComputedStyle(el).filter };
+                } catch (e) { /* not readable: the next layer down */ }
+                continue;
+            }
+            const bg = getComputedStyle(el).backgroundColor;
+            if (opaque(bg)) return { color: bg, filter: 'none' };
+        }
+        const body = getComputedStyle(document.body).backgroundColor;
+        return { color: opaque(body) ? body : '#fff', filter: 'none' };
+    }
+    // A visible letter of the page: its box, the text node and the colour of its ink.
+    function findLetter() {
+        const root = document.getElementById('reader-pages');
+        if (!root) return null;
+        const nodes = [], it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        for (let n; (n = it.nextNode()) && nodes.length < 4000;) {
+            if (!/\p{L}/u.test(n.nodeValue)) continue;
+            const r = n.parentElement && n.parentElement.getBoundingClientRect();
+            if (r && r.width && r.bottom > SAFE.top && r.top < view().h - SAFE.bottom) nodes.push(n);
+        }
+        for (let tries = 0; tries < 60 && nodes.length; tries++) {
+            const n = nodes[Math.floor(Math.random() * nodes.length)], i = Math.floor(Math.random() * n.nodeValue.length);
+            if (!/\p{L}/u.test(n.nodeValue[i])) continue;
+            const range = document.createRange(); range.setStart(n, i); range.setEnd(n, i + 1);
+            const b = range.getBoundingClientRect();
+            if (b.width < 4 || b.height < 8 || !insideSafe(b.left, b.top) || !insideSafe(b.right, b.bottom)) continue;
+            const r = Math.max(3, Math.min(11, b.height * 0.26));
+            const x = b.right - r * 0.35, y = b.top + b.height * 0.32;   // the upper corner of the letter, partly over its ink
+            const ink = getComputedStyle(n.parentElement).color;
+            // watched: the paragraph (block) around the letter. A tapped word gets wrapped in a highlight and the text node is
+            // split, which is not a new picture of the page; the paragraph moving or changing size is.
+            let el = n.parentElement;
+            while (el && el.parentElement && el.id !== 'reader-pages' && getComputedStyle(el).display.startsWith('inline')) el = el.parentElement;
+            return { kind: 'letter', x, y, r, box: b, node: n, index: i, el, offset: textOffset(el, n, i), anchor: b, ink: opaque(ink) && getComputedStyle(n.parentElement).opacity !== '0' ? ink : '#444',
+                paper: paperAt(b.right + 1, b.top + 1) };
+        }
+        return null;
+    }
+    // A visible picture of the book: a bite out of one of its edges.
+    function findImage() {
+        const imgs = [...document.querySelectorAll('#reader-pages img')].filter(im => { const b = im.getBoundingClientRect();
+            return b.width >= 48 && b.height >= 48 && insideSafe(b.left + 10, b.top + 10) && insideSafe(b.right - 10, b.bottom - 10); });
+        if (!imgs.length) return null;
+        const im = imgs[Math.floor(Math.random() * imgs.length)], b = im.getBoundingClientRect(), r = Math.max(7, Math.min(14, Math.min(b.width, b.height) * 0.09));
+        const side = Math.floor(Math.random() * 4), t = rand(0.25, 0.75);
+        const [x, y, ox, oy] = [[b.left + b.width * t, b.top, 0, -3], [b.right, b.top + b.height * t, 3, 0], [b.left + b.width * t, b.bottom, 0, 3], [b.left, b.top + b.height * t, -3, 0]][side];
+        return { kind: 'image', x, y, r, box: b, el: im, anchor: b, ink: '#6b5a48', paper: paperAt(x + ox, y + oy), side };
+    }
+    function findTarget(kind) {
+        if (kind === 'image') return findImage();
+        if (kind === 'letter') return findLetter();
+        return (Math.random() < 0.35 && findImage()) || findLetter() || findImage();
+    }
+    // One bite: three overlapping round tooth marks, drawn one by one while the ant chews, and a few crumbs.
+    function makeBite(t) {
+        const el = document.createElementNS(SVG_NS, 'svg'), R = t.r, S = R * 4;
+        el.setAttribute('class', 'ant-bite'); el.setAttribute('aria-hidden', 'true');
+        el.setAttribute('width', String(S * 2)); el.setAttribute('height', String(S * 2)); el.setAttribute('viewBox', `${-S} ${-S} ${S * 2} ${S * 2}`);
+        el.style.transform = `translate(${(t.x - S).toFixed(1)}px, ${(t.y - S).toFixed(1)}px)`;
+        if (t.paper.filter && t.paper.filter !== 'none') el.style.filter = t.paper.filter;
+        const a0 = rand(0, Math.PI * 2), marks = [];
+        for (let k = 0; k < 3; k++) {
+            const ang = a0 + (k - 1) * 0.9, d = k === 1 ? 0 : R * 0.55;
+            const c = document.createElementNS(SVG_NS, 'circle');
+            c.setAttribute('cx', (Math.cos(ang) * d).toFixed(2)); c.setAttribute('cy', (Math.sin(ang) * d).toFixed(2));
+            c.setAttribute('r', (R * (k === 1 ? 1 : 0.72)).toFixed(2)); c.setAttribute('fill', t.paper.color); c.style.display = 'none';
+            el.appendChild(c); marks.push(c);
+        }
+        const crumbs = document.createElementNS(SVG_NS, 'g'); crumbs.style.display = 'none';
+        for (let k = 0; k < 4; k++) {
+            const c = document.createElementNS(SVG_NS, 'circle'), ang = rand(0, Math.PI * 2), d = R * rand(1.5, 2.8);
+            c.setAttribute('cx', (Math.cos(ang) * d).toFixed(2)); c.setAttribute('cy', (Math.sin(ang) * d).toFixed(2));
+            c.setAttribute('r', (Math.max(0.6, R * rand(0.08, 0.16))).toFixed(2)); c.setAttribute('fill', t.ink);
+            crumbs.appendChild(c);
+        }
+        el.appendChild(crumbs);
+        ensureLayer().insertBefore(el, layer.firstChild);   // under the ants
+        const bite = { el, marks, crumbs, stages: 0, target: t, box: { x: t.box.left, y: t.box.top, w: t.box.width, h: t.box.height },
+            anchor: { x: t.anchor.left, y: t.anchor.top, w: t.anchor.width, h: t.anchor.height }, sig: pageSignature(),
+            theme: document.body.getAttribute('data-theme') };
+        bites.push(bite); watchBites();
+        return bite;
+    }
+    function growBite(bite, stages) {
+        while (bite.stages < Math.min(3, stages)) bite.marks[bite.stages++].style.display = '';
+        if (bite.stages >= 2) bite.crumbs.style.display = '';
+    }
+    function clearBites(why) {
+        if (bites.length) biteGoneWhy = why || 'cleared';
+        for (const b of bites) b.el.remove();
+        bites = [];
+        if (biteWatch) { clearInterval(biteWatch); biteWatch = 0; }
+    }
+    // The page drawn again? Then the bites go (not on a timer of their own: only while one exists).
+    function bitesStale() {
+        if (!bites.length) return false;
+        if (document.visibilityState === 'hidden') return false;
+        for (const b of bites) {
+            if (pageSignature() !== b.sig) return 'page';
+            if (document.body.getAttribute('data-theme') !== b.theme) return 'theme';
+            if (!b.target.el.isConnected) return 'removed';
+            const now = b.target.kind === 'letter' ? letterAt(b.target.el, b.target.offset) : b.target.el.getBoundingClientRect(), was = b.anchor;
+            if (!now) return 'moved';
+            if (Math.abs(now.left - was.x) > 1 || Math.abs(now.top - was.y) > 1 || Math.abs(now.width - was.w) > 1 || Math.abs(now.height - was.h) > 1) return 'moved';
+        }
+        return false;
+    }
+    // The letter is found again by its place in the paragraph's text, not by its text node: a tapped word is wrapped in a
+    // highlight (the node is split) without the page being drawn again.
+    function textOffset(el, node, i) {
+        let off = 0; const it = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n; (n = it.nextNode());) { if (n === node) return off + i; off += n.nodeValue.length; }
+        return -1;
+    }
+    function letterAt(el, off) {
+        if (off < 0) return null;
+        const it = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let n; (n = it.nextNode());) {
+            if (off < n.nodeValue.length) { const g = document.createRange(); g.setStart(n, off); g.setEnd(n, off + 1); return g.getBoundingClientRect(); }
+            off -= n.nodeValue.length;
+        }
+        return null;
+    }
+    function watchBites() {
+        if (!biteWatch) biteWatch = setInterval(() => { const why = bitesStale(); if (why) clearBites(why); }, 400);
+    }
+    // The nibbler's own steps; true = it moved itself this frame.
+    // Its walk and its chewing go by the clock, not by frames: on a busy page (a PDF being drawn) frames come slowly.
+    function nibbleStep(a, now) {
+        if (a.task === 'done' || leaving) return false;
+        const dt = a.lastStep ? Math.min(0.2, (now - a.lastStep) / 1000) : 0;
+        a.lastStep = now;
+        if (!a.task) {
+            if (now < a.nibbleAt) return false;
+            // the page still sliding in (a page turn's animation): look again a moment later; nothing to bite: give up after a few looks
+            const sliding = !!document.querySelector('#reader-pages.anim');
+            const t = sliding ? null : findTarget(cfg.nibbleKind);
+            if (!t) { a.looks = (a.looks || 0) + 1; if (a.looks >= 6) a.task = 'done'; else a.nibbleAt = now + 700; return false; }
+            a.task = 'seek'; a.goal = t; a.pauseLeft = 0; a.seekStart = now;
+        }
+        const t = a.goal, dir = Math.atan2(t.y - a.y, t.x - a.x);
+        if (a.task === 'seek') {
+            const head = 5, hx = a.x + Math.cos(a.heading) * head, hy = a.y + Math.sin(a.heading) * head;
+            const dist = Math.hypot(t.x - hx, t.y - hy);
+            if (dist < 2.5 || Math.hypot(t.x - a.x, t.y - a.y) < head) {
+                a.task = 'chew'; a.chewStart = now; a.chewLeft = cfg.chewMs / 1000; a.chewHeading = dir; a.bite = makeBite(t);
+                return true;
+            }
+            if (now - a.seekStart > 15000) { a.task = 'done'; return false; }   // never got there (held, blocked): it gives up
+            // close by it heads straight for it (no circling round the letter)
+            a.heading = dist < 24 ? dir : a.heading + angleTo(a.heading, dir) * Math.min(1, dt * 5) + rand(-0.6, 0.6) * dt;
+            const v = Math.min(a.speed + 10, dist * 4 + 12);
+            a.x += Math.cos(a.heading) * v * dt; a.y += Math.sin(a.heading) * v * dt;
+            a.phase += dt * v * 0.45;
+            return true;
+        }
+        if (a.task === 'chew') {
+            const done = (now - a.chewStart) / cfg.chewMs;
+            a.chewLeft = Math.max(0, (cfg.chewMs - (now - a.chewStart)) / 1000);
+            growBite(a.bite, done >= 0.85 ? 3 : done >= 0.55 ? 2 : done >= 0.2 ? 1 : 0);
+            a.heading = a.chewHeading + Math.sin(now / 70) * 0.12;   // the head works side to side
+            if (done >= 1) { growBite(a.bite, 3); a.task = 'done'; a.heading = a.chewHeading + Math.PI + rand(-0.8, 0.8); a.nextChange = rand(0.3, 0.8); }
+            return true;
+        }
+        return false;
+    }
+
     // The screen turned/resized: ants that wander stay on it.
     function keepInside() {
         const { w, h } = view();
         for (const a of ants) if (!a.leaveSpeed) { a.x = Math.max(EDGE, Math.min(w - EDGE, a.x)); a.y = Math.max(EDGE, Math.min(h - EDGE, a.y)); place(a); }
     }
-    window.addEventListener('resize', keepInside);
-    window.addEventListener('orientationchange', keepInside);
+    window.addEventListener('resize', () => { keepInside(); clearBites('resize'); });
+    window.addEventListener('orientationchange', () => { keepInside(); clearBites('resize'); });
 
     // Anything the reader does other than touching an ant sends them away.
     const isAnt = (t) => !!(t && t.closest && t.closest('.reader-ant'));
     window.addEventListener('pointerdown', (e) => { if (ants.length && !isAnt(e.target)) leave(true); }, { capture: true, passive: true });
     window.addEventListener('keydown', () => { if (ants.length) leave(true); }, true);
     window.addEventListener('wheel', () => { if (ants.length) leave(true); }, { capture: true, passive: true });
-    document.addEventListener('scroll', () => { if (ants.length) leave(true); }, { capture: true, passive: true });
+    document.addEventListener('scroll', (e) => {
+        if (ants.length) leave(true);
+        // the page itself moved (not the strip of the translation popup): the bites go with the old picture
+        const t = e.target, hit = (b) => t === document || t === document.documentElement || (t.contains && t.contains(b.target.el));
+        if (bites.some(hit)) clearBites('scroll');
+    }, { capture: true, passive: true });
 
     document.addEventListener('visibilitychange', () => {
         clearTimeout(spawnTimer); spawnTimer = 0;
@@ -246,7 +443,7 @@
     const btn = document.getElementById('btn-ants');
     if (btn) btn.addEventListener('click', () => {
         writeStored(ANTS_KEY, enabled() ? '0' : '1');
-        if (!enabled()) { clearTimeout(spawnTimer); spawnTimer = 0; clearAnts(); }
+        if (!enabled()) { clearTimeout(spawnTimer); spawnTimer = 0; clearAnts(); clearBites('off'); }
         syncSwitch();
     });
     syncSwitch();
@@ -257,11 +454,15 @@
         thresholds: cfg,
         constants: { ANTS_IDLE_MS, ANTS_LIFETIME_MS, ANTS_MAX, ANTS_MIN, ANTS_KEY, HIT },
         spawn: (n) => blockedBy() ? 0 : spawn(n),
+        nibbleNow: (kind) => { const a = ants.find(x => x.nibbler); if (!a) return false; cfg.nibbleKind = kind || null; a.task = null; a.nibbleAt = 0; return true; },
+        bites: () => bites.map(b => ({ kind: b.target.kind, x: b.target.x, y: b.target.y, r: b.target.r, stages: b.stages, color: b.target.paper.color,
+            filter: b.target.paper.filter, box: b.box, crumbs: b.crumbs.style.display !== 'none' })),
+        clearBites: () => clearBites('test'), biteGoneWhy: () => biteGoneWhy,
         leave: (quick) => leave(!!quick),
         blockedBy,
         state: () => ({
             count: ants.length, looping: !!raf, leaving, stops: stopCount, pendingSpawn: !!spawnTimer,
-            ants: ants.map(a => ({ x: a.x, y: a.y, held: a.held, carry: a.carry, leaving: !!a.leaveSpeed,
+            ants: ants.map(a => ({ x: a.x, y: a.y, held: a.held, carry: a.carry, leaving: !!a.leaveSpeed, nibbler: a.nibbler, task: a.task, chewLeft: a.chewLeft,
                 rect: (r => ({ x: r.x, y: r.y, w: r.width, h: r.height }))(a.el.getBoundingClientRect()) }))
         })
     };
