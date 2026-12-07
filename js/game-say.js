@@ -4,7 +4,9 @@
 // A sentence (French or English) → 🔊 listen → 🎤 read it aloud → Microsoft's pronunciation assessment (Azure AI Speech,
 // through functions/api/pronounce.js: the key never reaches the browser) → every word coloured green / yellow / red, a
 // skipped word struck out, an extra word listed; a tap on a word shows its sounds one by one.
-// Who sees it: the server says (GET /api/pronounce → visible): the owner (signed in under «Від розробника», js/developer.js)
+// The game is in the menu for everyone (owner, 2026-12-07: «інтерфейс має бути досяжний … єдине, що вона не буде робити
+// перевірки»); without a check it says why: no Azure key on the site, or not the owner (subscription later).
+// Who checks: the server says (GET /api/pronounce → available): the owner (signed in under «Від розробника», js/developer.js)
 // always; others only while the trial is switched on in Cloudflare (PRONOUNCE_TRIAL_PER_DAY), and then with a daily count.
 // Sentences: the open book's page (when its language is the game's), the reader's own «hard» sentences (scored < 70, kept
 // until scored ≥ 85), and a built-in starter set. The voice: Microsoft's first (owner's choice), our own server when
@@ -69,7 +71,20 @@
             'Пробные проверки на сегодня закончились. Полная проверка произношения будет в подписке, а завтра можно снова',
             'Se acabaron las pruebas de hoy. La comprobación completa llegará con la suscripción; vuelve mañana'),
         gsMonth: L('Використано цього місяця', 'Used this month', 'Utilisé ce mois-ci', 'Использовано в этом месяце', 'Usado este mes'),
-        gsMin: L('хв', 'min', 'min', 'мин', 'min.')
+        gsMin: L('хв', 'min', 'min', 'мин', 'min.'),
+        gsLocked: L('Слухати можна вже зараз. Перевірка вимови поки працює лише для розробника, а згодом буде в підписці',
+            'You can listen now. Pronunciation checking works only for the developer for now and will come with a subscription',
+            'Vous pouvez déjà écouter. La vérification de la prononciation est réservée au développeur pour l’instant et viendra avec l’abonnement',
+            'Слушать можно уже сейчас. Проверка произношения пока работает только для разработчика, позже будет в подписке',
+            'Ya puedes escuchar. La comprobación de pronunciación solo funciona para el desarrollador por ahora y llegará con la suscripción'),
+        gsNoKey: L('Перевірка не працює: на Cloudflare немає ключа Azure (AZURE_SPEECH_KEY і AZURE_SPEECH_REGION)',
+            'Checking is off: there is no Azure key on Cloudflare (AZURE_SPEECH_KEY and AZURE_SPEECH_REGION)',
+            'Vérification désactivée : pas de clé Azure sur Cloudflare (AZURE_SPEECH_KEY et AZURE_SPEECH_REGION)',
+            'Проверка не работает: на Cloudflare нет ключа Azure (AZURE_SPEECH_KEY и AZURE_SPEECH_REGION)',
+            'La comprobación no funciona: no hay clave de Azure en Cloudflare (AZURE_SPEECH_KEY y AZURE_SPEECH_REGION)'),
+        gsNoServer: L('Немає зв’язку із сервером перевірки. Слухати можна, перевіряти — ні', 'No connection to the checking server. You can listen, but not check',
+            'Pas de connexion au serveur de vérification. Écoute possible, vérification non', 'Нет связи с сервером проверки. Слушать можно, проверять — нет',
+            'Sin conexión con el servidor de comprobación. Puedes escuchar, pero no comprobar')
     });
 
     // Arabic (a full menu language, js/i18n-ar.js).
@@ -82,7 +97,10 @@
         gsNoMatch: 'لم نتمكن من الفهم. تحدّث أقرب إلى الميكروفون وبصوت أعلى قليلًا', gsMicDenied: 'لا وصول إلى الميكروفون: اسمح به في إعدادات المتصفح',
         gsQuota: 'انتهت ساعات التحقق المجانية لهذا الشهر', gsFail: 'فشل التحقق. حاول مرة أخرى', gsTrialLeft: 'نسخة تجريبية: المحاولات المتبقية اليوم',
         gsTrialOver: 'انتهت المحاولات التجريبية لليوم. سيأتي التحقق الكامل من النطق مع الاشتراك، ويمكنك المحاولة غدًا',
-        gsMonth: 'المستخدم هذا الشهر', gsMin: 'دقيقة' };
+        gsMonth: 'المستخدم هذا الشهر', gsMin: 'دقيقة',
+        gsLocked: 'يمكنك الاستماع الآن. التحقق من النطق متاح للمطوّر فقط حاليًا وسيأتي مع الاشتراك',
+        gsNoKey: 'التحقق متوقف: لا يوجد مفتاح Azure على Cloudflare (AZURE_SPEECH_KEY و AZURE_SPEECH_REGION)',
+        gsNoServer: 'لا اتصال بخادم التحقق. يمكنك الاستماع لكن لا يمكنك التحقق' };
     for (const k of Object.keys(AR)) if (I18N[k]) I18N[k].ar = AR[k];
 
     const SAY_LANGS = ['fr', 'en'];
@@ -106,15 +124,15 @@
             'The cat is sleeping on the red chair.', 'Could you speak a little more slowly?', 'She bought some bread and cheese.',
             'The children are playing in the garden.', 'I don’t understand this sentence.', 'An hour later, it was still raining.']
     };
-    let status = { visible: false };
+    let status = { checked: false };
     let current = null;   // the running game (test hook reads it)
 
-    // ---- who may play: the server decides; the menu row appears only when it says visible
+    // ---- who may check: the server decides (asked each time the game opens)
     async function refreshSayAvailability() {
         try {
             const res = await net(cfg.statusUrl, { cache: 'no-store' });
-            status = res.ok ? await res.json() : { visible: false };
-        } catch (e) { status = { visible: false }; }
+            status = res.ok ? { ...(await res.json()), checked: true } : { checked: true, error: true };
+        } catch (e) { status = { checked: true, error: true }; }
         renderGamesMenu();
         return status;
     }
@@ -297,14 +315,15 @@
             const n = $('.gs-note');
             if (status.trial) n.textContent = status.trial.left > 0 ? `${t('gsTrialLeft')}: ${status.trial.left}` : t('gsTrialOver');
             else if (status.month) n.textContent = `${t('gsMonth')}: ${Math.round(status.month.usedSec / 60)} / ${Math.round(status.month.freeSec / 60)} ${t('gsMin')}`;
+            else if (status.checked && !status.available) n.textContent = t(status.error ? 'gsNoServer' : status.owner && !status.configured ? 'gsNoKey' : 'gsLocked');
             else n.textContent = '';
             n.hidden = !n.textContent;
-            n.classList.toggle('is-over', !!(status.trial && status.trial.left <= 0));
+            n.classList.toggle('is-over', !!(status.checked && !status.available));
         }
         function setMic(recording) {
             $('.gs-mic').classList.toggle('is-rec', recording);
             $('.gs-mic span').textContent = t(recording ? 'gsStop' : 'gsRecord');
-            $('.gs-mic').disabled = !list.length || (busy && !recording) || !!(status.trial && status.trial.left <= 0);
+            $('.gs-mic').disabled = !list.length || (busy && !recording) || !status.available;
             $('.gs-level').hidden = !recording;
         }
         function load() {
@@ -396,7 +415,7 @@
             const url = `${cfg.assessUrl}?lang=${lang}&ref=${encodeURIComponent(list[idx])}`;
             const res = await net(url, { method: 'POST', headers: { 'content-type': 'audio/wav' }, body: wav });
             const data = await res.json().catch(() => ({}));
-            if (data.trial) status.trial = data.trial;
+            if (data.trial) { status.trial = data.trial; if (data.trial.left <= 0) status.available = false; }
             if (!res.ok) throw Object.assign(new Error(data.error || 'failed'), { code: data.error || 'failed' });
             return data;
         }
@@ -429,7 +448,7 @@
                 if (!alive) return;
                 g.state = 'idle';
                 $('.gs-status').textContent = t(e.code === 'quota' ? 'gsQuota' : e.code === 'trial_over' ? 'gsTrialOver' : 'gsFail');
-                if (e.code === 'trial_over' && status.trial) status.trial.left = 0;
+                if (e.code === 'trial_over' || e.code === 'owner_only') { status.available = false; if (status.trial) status.trial.left = 0; }
             }
             busy = false; setMic(false); showNote();
         }
@@ -442,13 +461,11 @@
         return { stop() { alive = false; if (rec) rec.stop(); stopVoice(); if (current === g) current = null; } };
     }
 
-    registerReaderGame({ id: 'say', icon: 'i-mic', chip: '#e2574c', title: 'gSay', desc: 'gSayDesc', start: startSay, visible: () => !!status.visible });
+    registerReaderGame({ id: 'say', icon: 'i-mic', chip: '#e2574c', title: 'gSay', desc: 'gSayDesc', start: startSay });
     window.addEventListener('reader-owner-changed', refreshSayAvailability);
-    // The app's own hosts only: a local copy (and the test server) has no /api functions to ask.
-    if (/^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) setTimeout(refreshSayAvailability, 1200);
 
     window.__gameSay = {
-        cfg, refresh: refreshSayAvailability, status: () => status, setStatus(s) { status = s || { visible: false }; renderGamesMenu(); },
+        cfg, refresh: refreshSayAvailability, status: () => status, setStatus(s) { status = { checked: true, ...(s || {}) }; },
         game: () => current && { lang: current.lang, src: current.src, sentence: current.sentence, state: current.state, result: current.result },
         encodeWav, downsample, tokenize, alignWords, band, STARTER
     };

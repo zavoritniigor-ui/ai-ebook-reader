@@ -2,7 +2,7 @@
 # Copying, modification, distribution or commercial use without written permission is prohibited.
 """«Вимова» game (js/game-say.js, owner 2026-12-07: «спочатку гру … перевірка вимови … тільки для розробника»).
 
-Hidden in the «Ігри» menu until the server says visible (the owner, or a trial). The game shows a sentence (French or
+In the «Ігри» menu for everyone; only the owner (or a trial) may check, others see why not. The game shows a sentence (French or
 English; starter set, the open book's page, or the reader's «hard» ones); 🔊 asks /api/speech/speak for Microsoft's voice
 first ({engine:'azure'}) and falls back to the browser's voice; 🎤 records (a stub here) and sends the WAV to /api/pronounce
 with the language and the sentence; the answer colours every word (green / yellow / red, a skipped word struck out, extra
@@ -61,13 +61,19 @@ c.js("""(() => {
   window.__gameSay.cfg.recorder = async () => window.__gameSay.encodeWav(new Float32Array(16000), 16000);
   return 1; })()""")
 
-# ---------------------------------------------------------------- hidden until the server says so
-c.js("openFullMenu(); 1"); time.sleep(0.3)
-check('1 without the server\'s word the game is not in the menu', "!document.getElementById('btn-game-say') && !!document.getElementById('btn-game-pairs')")
-c.js("window.__gameSay.refresh(); 1")
-check('1b the owner (server: visible): the row «Вимова» with the microphone icon', """(() => { const b = document.getElementById('btn-game-say');
-  return !!b && b.querySelector('.mr-title').textContent === 'Вимова' && !!b.querySelector('use[href="#i-mic"]'); })()""", timeout=3)
-check('1c no recording on the test server ever started a request by itself', "window.__net.filter(n => n.method === 'POST').length === 0")
+# ---------------------------------------------------------------- always in the menu; the server decides who checks
+c.js("window.__status = { visible: false, available: false, owner: false, configured: true, trial: null, month: null }; openFullMenu(); 1"); time.sleep(0.3)
+check('1 the row «Вимова» is in the menu for everyone, with the microphone icon', """(() => { const b = document.getElementById('btn-game-say');
+  return !!b && b.querySelector('.mr-title').textContent === 'Вимова' && !!b.querySelector('use[href="#i-mic"]') && !!document.getElementById('btn-game-pairs'); })()""")
+c.js("localStorage.setItem('reader_game_say_src', 'starter'); localStorage.setItem('reader_game_say_lang', 'fr'); document.getElementById('btn-game-say').click(); 1")
+check('1b not the owner, no trial: listening works, the microphone is off, and it says the check is for the developer for now',
+      "(() => { const n = document.querySelector('.gs-note'); return !!n && !n.hidden && n.textContent.includes('лише для розробника') && document.querySelector('.gs-mic').disabled && !document.querySelector('.gs-listen').disabled; })()", timeout=3)
+c.js("document.getElementById('games-dialog').close(); window.__status = { visible: false, available: false, owner: true, configured: false, trial: null, month: null }; 1"); time.sleep(0.3)
+c.js("document.getElementById('btn-game-say').click(); 1")
+check('1c the owner without the Azure key on the site: the game opens and names the missing key',
+      "(() => { const n = document.querySelector('.gs-note'); return !!n && n.textContent.includes('AZURE_SPEECH_KEY') && document.querySelector('.gs-mic').disabled; })()", timeout=3)
+c.js("document.getElementById('games-dialog').close(); window.__status = { visible: true, available: true, owner: true, configured: true, trial: null, month: { usedSec: 600, freeSec: 18000 } }; 1"); time.sleep(0.3)
+check('1d nothing was sent to the checker so far', "window.__net.filter(n => n.method === 'POST').length === 0")
 
 # ---------------------------------------------------------------- the game
 c.js("localStorage.setItem('reader_game_say_src', 'starter'); localStorage.setItem('reader_game_say_lang', 'fr'); document.getElementById('btn-game-say').click(); 1")
@@ -135,7 +141,5 @@ c.js("""window.__reply = { body: { ok: true, lang: 'fr-FR', seconds: 2, trial: {
   document.querySelector('.gs-mic').click(); 1""")
 check('11b the last one used: the subscription note, the microphone is off', """(() => { const n = document.querySelector('.gs-note');
   return n.classList.contains('is-over') && n.textContent.includes('підписці') && document.querySelector('.gs-mic').disabled; })()""", timeout=3)
-c.js("document.getElementById('games-dialog').close(); window.__status = { visible: false }; window.__gameSay.refresh(); 1")
-check('12 the server says no: the row disappears again', "!document.getElementById('btn-game-say')", timeout=3)
 check('13 no console error', "window.__gErrors.length === 0 || JSON.stringify(window.__gErrors)")
 print('ALL GAME SAY CHECKS PASSED')
