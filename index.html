@@ -2442,6 +2442,13 @@
         .mi-chip.mi-chip-emoji { font-size: 18px; line-height: 1; }
         #ants-layer .ant-bite { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
         /* the thief's letter, held in the mandibles (the ant's head points to +x), far bigger than the ant */
+        /* the scenes (js/ants-acts.js): a glyph moved over the page, the rolled full stop, the sleeper's Zzz, the queen */
+        #ants-layer .ant-glyph { left: 0; top: 0; line-height: 1; white-space: pre; }
+        #ants-layer .ant-ball { border-radius: 50%; }
+        #ants-layer .ant-zzz { position: absolute; left: 0; top: 0; pointer-events: none; }
+        #ants-layer .ant-zzz span { position: absolute; left: 0; top: 0; font: 600 13px/1 system-ui, sans-serif; color: #6d7f9a; }
+        .reader-ant.ant-queen { color: #5a2a14; }
+        .reader-ant .ant-wings { fill: #cfe3f5; fill-opacity: .55; stroke: #9db7cf; stroke-width: .3; }
         .reader-ant .ant-loot { position: absolute; left: 31px; top: 24px; transform: translate(0, -52%); line-height: 1; pointer-events: none; white-space: pre; }
         #app-welcome { position: fixed; inset: 0; z-index: 2147483000; background: #01040a; display: flex; align-items: center; justify-content: center; overflow: hidden; transition: opacity .35s ease; }
         #app-welcome[hidden] { display: none; }
@@ -3084,7 +3091,8 @@
     <script src="js/sync.js?v=01fd5d86deb6"></script>
     <script src="js/quick-wheel.js?v=ae3ff34b7289"></script>
     <script src="js/developer.js?v=65fa7800eb18"></script>
-    <script src="js/ants.js?v=e24e810e1b0e"></script>
+    <script src="js/ants.js?v=3bc323f53004"></script>
+    <script src="js/ants-acts.js?v=7dc84a91a77b"></script>
     <script src="js/games.js?v=3f21abfc7f3f"></script>
     <script src="js/game-say.js?v=aaad31a1f30e"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
