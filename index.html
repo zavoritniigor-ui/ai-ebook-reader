@@ -660,16 +660,20 @@
         .gp { --gp-word: #6d4ae6; --gp-tr: #0e9488; --gp-ok: #1e9e5a; }
         [data-theme="dark"] .gp { --gp-word: #a48cff; --gp-tr: #3fc7b9; --gp-ok: #4fd08b; }
         .gp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-        .gp-sizes { display: inline-flex; padding: 3px; gap: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border-color); }
-        .gp-size { min-width: 44px; height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text-muted); font: inherit; font-weight: 650; cursor: pointer; }
-        .gp-size[aria-checked="true"] { background: var(--accent-color); color: var(--accent-contrast); }
-        .gp-size:disabled { opacity: .35; cursor: default; }
+        .gp-bar-top { margin-bottom: 10px; }
+        .gp-seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border-color); }
+        .gp-seg > button { min-width: 44px; height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text-muted); font: inherit; font-weight: 650; cursor: pointer; }
+        .gp-seg > button[aria-checked="true"] { background: var(--accent-color); color: var(--accent-contrast); }
+        .gp-langs > button { padding: 0 14px; }
+        .gp-sound { width: 44px; height: 44px; padding: 0; border: 1px solid var(--border-color); border-radius: 12px; background: var(--surface-2); font-size: 20px; line-height: 1; cursor: pointer; }
+        .gp-sound[aria-pressed="false"] { opacity: .6; }
         .gp-stats { display: flex; gap: 14px; font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
         .gp-stats b { color: var(--text-color); }
         .gp-source { margin: 10px 2px 12px; font-size: 13px; color: var(--text-muted); }
         .gp-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; perspective: 900px; }
         .gp-card { position: relative; width: 100%; min-width: 0; height: clamp(76px, 21vw, 112px); padding: 0; border: 0; background: transparent; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
         .gp-grid[data-count="16"] .gp-card { height: clamp(64px, 17vw, 96px); }
+        .gp-grid[data-count="20"] .gp-card, .gp-grid[data-count="24"] .gp-card { height: clamp(56px, 14.5vw, 84px); }
         .gp-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .35s ease; }
         .gp-card.is-up .gp-inner { transform: rotateY(180deg); }
         .gp-face { position: absolute; inset: 0; display: grid; place-items: center; padding: 6px; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
@@ -3032,7 +3036,7 @@
     <script src="js/quick-wheel.js?v=ae3ff34b7289"></script>
     <script src="js/developer.js?v=713fea59c43d"></script>
     <script src="js/ants.js?v=c8ead9dbb608"></script>
-    <script src="js/games.js?v=963d591e88a1"></script>
+    <script src="js/games.js?v=271003caa316"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
     <script src="js/pwa-lifecycle.js?v=6ecc836e189a"></script>
