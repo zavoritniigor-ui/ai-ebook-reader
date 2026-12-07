@@ -127,6 +127,7 @@ check('6 «Play again» deals a new face-down table', f"(p => !p.ended && p.move
 c.js("document.querySelector('.gp-size[data-n=\"12\"]').click(); 1")
 check('7 the pair count: 12 pairs = 24 cards, kept on this device', f"(p => p.size === 12 && p.cards.length === 24)({P}) && localStorage.getItem('reader_game_pairs_size') === '12' && document.querySelector('.gp-size[data-n=\"12\"]').getAttribute('aria-checked') === 'true'")
 check('7b 24 cards still fit the phone screen: inside the width, at least 52 px tall', "[...document.querySelectorAll('.gp-card')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.height >= 52; })")
+check('7b2 every word fits inside its card frame on a phone (no word cut in the middle)', "(() => { const bad = []; document.querySelectorAll('.gp-card').forEach(card => { const f = card.querySelector('.gp-front'), x = f.querySelector('.gp-txt');\n           const cs = getComputedStyle(f), w = f.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = f.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);\n           if (!x || x.offsetWidth > w + 0.5 || x.offsetHeight > h + 0.5 || parseFloat(getComputedStyle(x).fontSize) < 9) bad.push(x ? x.textContent + ':' + x.offsetWidth + '/' + w : 'no text'); }); return bad.length === 0 || bad.join(); })()")
 c.js("document.querySelector('.gp-lang[data-lang=\"en\"]').click(); 1")
 check('7c English mode: English words with their translations, kept on this device', f"(p => p && p.lang === 'en' && p.size === 12 && p.cards.filter(x => x.kind === 'word').every(x => /^[a-z]+$/.test(x.text)))({P}) && localStorage.getItem('reader_game_pairs_lang') === 'en'", timeout=5)
 c.js("window.__said = []; (i => document.querySelectorAll('.gp-card')[i].click())(window.__games.pairs().cards.findIndex(x => x.kind === 'word')); 1")
@@ -149,6 +150,8 @@ OWN = [("fr>uk|maison@la maison est belle", {"translation": "будинок", "h
        ("fr>uk|lune@la lune brille", {"translation": "місяць", "html": "місяць"}),
        ("fr>uk|pomme@une pomme rouge", {"translation": "яблуко (фрукт)", "html": "яблуко"}),
        ("fr>uk|voiture@sa voiture", {"translation": "автомобіль", "html": "автомобіль"}),
+       ("fr>uk|extraordinaire@un jour extraordinaire", {"translation": "надзвичайний", "html": "надзвичайний"}),
+       ("fr>uk|malheureusement@malheureusement non", {"translation": "на жаль", "html": "на жаль"}),
        ("fr>en|arbre@un arbre", {"translation": "tree", "html": "tree"}),                                   # another target language
        ("complete-v2|fr>uk|il fait beau@il fait beau", {"translation": "гарна погода", "html": "гарна погода"}),  # a phrase
        ("fr>uk|long@un long mot", {"translation": "дуже довгий опис того що це слово означає в реченні", "html": "x"})]  # too long
@@ -159,12 +162,16 @@ c.js("""window.__seeded = 0; (() => { const req = indexedDB.open('reader-transla
 c.wait("window.__seeded === 1", timeout=10)
 c.js("state.targetLang = 'uk'; 1")
 open_game()
-check('9 own words: all 5 saved single-word translations into the current language are on the table, short and clean',
+check('9 own words: all 7 saved single-word translations into the current language are on the table, short and clean',
       f"""(p => {{ const pairs = p.cards.filter(x => x.kind === 'word').map(x => x.text + '=' + p.cards.find(y => y.pair === x.pair && y.kind === 'tr').text);
-          return p.own === 5 && ['chien=собака','lune=місяць','maison=будинок','pomme=яблуко','voiture=автомобіль'].every(x => pairs.includes(x)) || JSON.stringify(pairs); }})({P})""")
-check('9a other target languages, phrases and long answers are left out; the 7 missing pairs come from the starter words without repeating a word or a translation',
+          return p.own === 7 && ['chien=собака','lune=місяць','maison=будинок','pomme=яблуко','voiture=автомобіль','extraordinaire=надзвичайний','malheureusement=на жаль'].every(x => pairs.includes(x)) || JSON.stringify(pairs); }})({P})""")
+check('9a other target languages, phrases and long answers are left out; the 5 missing pairs come from the starter words without repeating a word or a translation',
       f"(p => p.size === 12 && !p.cards.some(x => ['tree', 'il fait beau', 'гарна погода', 'long'].includes(x.text)) && new Set(p.cards.map(x => x.text.toLowerCase())).size === 24)({P})")
-check('9b the game says how many words are yours and that the rest are starter words', "document.querySelector('.gp-source').textContent === t('gpOwn') + ': 5 · ' + t('gpTopUp')")
+check('9c long words (extraordinaire, malheureusement) fit inside their frames too', "(() => { const bad = []; document.querySelectorAll('.gp-card').forEach(card => { const f = card.querySelector('.gp-front'), x = f.querySelector('.gp-txt');\n           const cs = getComputedStyle(f), w = f.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = f.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);\n           if (!x || x.offsetWidth > w + 0.5 || x.offsetHeight > h + 0.5 || parseFloat(getComputedStyle(x).fontSize) < 9) bad.push(x ? x.textContent + ':' + x.offsetWidth + '/' + w : 'no text'); }); return bad.length === 0 || bad.join(); })()")
+c.call('Emulation.setDeviceMetricsOverride', width=320, height=640, deviceScaleFactor=1, mobile=True); time.sleep(0.5)
+check('9d ... on a small 320 px phone as well', "(() => { const bad = []; document.querySelectorAll('.gp-card').forEach(card => { const f = card.querySelector('.gp-front'), x = f.querySelector('.gp-txt');\n           const cs = getComputedStyle(f), w = f.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = f.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);\n           if (!x || x.offsetWidth > w + 0.5 || x.offsetHeight > h + 0.5 || parseFloat(getComputedStyle(x).fontSize) < 9) bad.push(x ? x.textContent + ':' + x.offsetWidth + '/' + w : 'no text'); }); return bad.length === 0 || bad.join(); })()")
+c.call('Emulation.setDeviceMetricsOverride', width=390, height=844, deviceScaleFactor=1, mobile=True); time.sleep(0.3)
+check('9b the game says how many words are yours and that the rest are starter words', "document.querySelector('.gp-source').textContent === t('gpOwn') + ': 7 · ' + t('gpTopUp')")
 solve(wrong_first=True)
 check('10 an own-words game keeps its best result', f"(p => p.ended)({P}) && (b => b && b['fr:12'] && b['fr:12'].moves === 13)(JSON.parse(localStorage.getItem('reader_game_pairs_best')))", timeout=3)
 c.js("closeReaderGame(); 1")

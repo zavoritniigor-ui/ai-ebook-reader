@@ -676,14 +676,17 @@
         .gp-grid[data-count="20"] .gp-card, .gp-grid[data-count="24"] .gp-card { height: clamp(56px, 14.5vw, 84px); }
         .gp-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .35s ease; }
         .gp-card.is-up .gp-inner { transform: rotateY(180deg); }
-        .gp-face { position: absolute; inset: 0; display: grid; place-items: center; padding: 6px; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .gp-face { position: absolute; inset: 0; display: grid; place-items: center; padding: 5px 4px; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
         .gp-back { border: 1px solid color-mix(in srgb, var(--accent-color) 35%, var(--border-color));
             background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--accent-color) 22%, transparent) 0 18%, transparent 19%),
                         radial-gradient(circle at 70% 70%, color-mix(in srgb, var(--accent-color) 16%, transparent) 0 14%, transparent 15%),
                         color-mix(in srgb, var(--accent-color) 9%, var(--panel-bg)); }
         .gp-card:hover .gp-back { border-color: var(--accent-color); }
         .gp-front { transform: rotateY(180deg); background: var(--panel-bg); border: 2px solid var(--gp-c); color: var(--text-color);
-            font-size: clamp(12.5px, 3.6vw, 16px); font-weight: 650; line-height: 1.15; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
+            font-size: clamp(12.5px, 3.6vw, 16px); font-weight: 650; line-height: 1.15; text-align: center; overflow: hidden; }
+        /* Слово не розривається посередині: js/games.js (fitText) зменшує шрифт, доки текст не вміститься в рамку. */
+        .gp-txt { display: inline-block; max-width: none; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: manual; }
+        .gp-txt.gp-break { max-width: 100%; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
         .gp-card[data-kind="word"] { --gp-c: var(--gp-word); }
         .gp-card[data-kind="tr"] { --gp-c: var(--gp-tr); }
         .gp-card[data-kind="tr"] .gp-front { font-weight: 500; font-style: italic; }
@@ -3036,7 +3039,7 @@
     <script src="js/quick-wheel.js?v=ae3ff34b7289"></script>
     <script src="js/developer.js?v=713fea59c43d"></script>
     <script src="js/ants.js?v=c8ead9dbb608"></script>
-    <script src="js/games.js?v=271003caa316"></script>
+    <script src="js/games.js?v=bdd5d103ef2f"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
     <script src="js/pwa-lifecycle.js?v=6ecc836e189a"></script>
