@@ -13,12 +13,18 @@
  * 3. Inside an embedded exercise (an H5P frame, also proxied) the word and its sentence are sent up to the top page,
  *    which shows the one panel; a frame too small for it never has to hold it.
  * Nothing here reads or sends anything but the selected text.
+ *
+ * The same file is the content script of the Mauril browser extension (extensions/mauril/, owner 2026-12-07): there it
+ * has no <script> element (document.currentScript is null) and extensions/mauril/bridge.js sets __ppExtension, through
+ * which Google Translate and the offline dictionary are asked by the extension's background (the site's own security
+ * rules never get in the way); the owner's speech server is not used there.
  */
 (() => {
     const me = document.currentScript;
     const HOST = me?.dataset.host || '';
     const HOSTS = new Set(String(me?.dataset.hosts || '').split(' ').filter(Boolean));
     const ORIGIN = location.origin;
+    const EXT = (!me && globalThis.__ppExtension) || null;   // the browser extension, never a page shown through the proxy
 
     // ---------- 1. run-time requests of the site ----------
     const map = raw => {
@@ -147,7 +153,7 @@
         }
         const job = (async () => {
             const url = `${TR_HOST}/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(googleTl(tl))}&dt=t&q=${encodeURIComponent(text)}`;
-            const res = await fetch(url);   // not wrapped: another site
+            const res = EXT ? await EXT.fetch(url) : await fetch(url);   // not wrapped: another site
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
             const out = { text: (data[0] || []).map(p => p[0]).join(''), from: data[2] || '' };
@@ -233,7 +239,7 @@
     let localDownUntil = 0;
     const localAudio = new Map();
     async function localSpeechUrl(text, lang) {
-        if (!LOCAL_LANGS.has(lang) || Date.now() < localDownUntil) return null;
+        if (EXT || !LOCAL_LANGS.has(lang) || Date.now() < localDownUntil) return null;
         const key = lang + '|' + text;
         if (localAudio.has(key)) return localAudio.get(key);
         try {
@@ -506,13 +512,13 @@
             dictWorker.onerror = () => { dictWorker = null; };
         } catch (e) { dictWorker = null; }
     }
-    const lookupDict = word => new Promise(resolve => {
+    const lookupDict = word => EXT ? EXT.lookup(word).catch(() => []) : new Promise(resolve => {
         startDict();
         if (!dictWorker) return resolve([]);
         const id = ++dictSeq; dictWaiting.set(id, resolve); dictWorker.postMessage({ id, word });
     });
     if (!inFrame) {
-        const later = () => { if (readTl() === 'uk') startDict(); };
+        const later = () => { if (readTl() === 'uk' && !EXT) startDict(); };
         if (document.readyState === 'complete') setTimeout(later, 1500); else window.addEventListener('load', () => setTimeout(later, 1500));
     }
     const POS_UK = { N: 'ім.', V: 'дієсл.', A: 'прикм.', ADV: 'присл.', PRE: 'прийм.', CON: 'спол.', PRO: 'займ.', DET: 'детерм.', NUM: 'числ.', INTJ: 'вигук' };
