@@ -188,10 +188,14 @@ STATS = {"reader_learning_stats_v1:book-a": {"version": 1, "scopes": {"pdf:0": {
              "p0:quelque": TAP("quelque", 18, "sentence_translation"), "p0:inconnu": TAP("inconnu", 19, "sentence_translation")}}},
          "reader_learning_stats_v1:book-b": {"version": 1, "scopes": {"epub:3": {"e3:pomme": TAP("pomme", 20), "e3:voiture": TAP("voiture", 21), "e3:arbre": TAP("arbre", 22)},
              "epub:4": {"e4:extraordinaire": TAP("extraordinaire", 23), "e4:malheureusement": TAP("malheureusement", 24)}}}}
-c.js("(s => { for (const k in s) localStorage.setItem(k, JSON.stringify(s[k])); return 1; })(%s)" % json.dumps(STATS))
+c.js("(s => { Object.keys(localStorage).filter(k => k.startsWith('reader_learning_stats_v1:')).forEach(k => localStorage.removeItem(k)); for (const k in s) localStorage.setItem(k, JSON.stringify(s[k])); return 1; })(%s)" % json.dumps(STATS))
 # The offline dictionary (js/offline-dict.js) as if installed: «chemin» is a noun, «quelque» a determiner, «inconnu» unknown.
 c.js("""window.offlineDictLoad = async () => ({ fake: 1 });
     window.offlineDictLookup = (d, w) => ({ chemin: [{ pos: 'N', meanings: [{ uk: 'шлях|дорога' }] }], quelque: [{ pos: 'DET', meanings: [{ uk: 'якийсь' }] }] })[w] || []; 1""")
+# Only these saved translations: in CI the browser profile is shared by the suites of a shard, and an earlier suite
+# may leave its own translations (and statistics) behind, which would then become pairs (CI shard 1, 9e).
+c.js("window.__cleared = 0; state.translationCache = {}; (() => { const r = indexedDB.deleteDatabase('reader-translations'); r.onsuccess = r.onerror = r.onblocked = () => { window.__cleared = 1; }; })(); 1")
+c.wait("window.__cleared === 1", timeout=10)
 c.js("""window.__seeded = 0; (() => { const req = indexedDB.open('reader-translations', 1);
     req.onupgradeneeded = () => { const st = req.result.createObjectStore('tr', { keyPath: 'k' }); st.createIndex('at', 'at'); };
     req.onsuccess = () => { const db = req.result, tx = db.transaction('tr', 'readwrite'), st = tx.objectStore('tr');

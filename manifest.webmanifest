@@ -58,6 +58,18 @@
             "text/rtf",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
           ]
+        },
+        {
+          "name": "photos",
+          "accept": [
+            "image/*",
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".webp",
+            ".heic",
+            ".heif"
+          ]
         }
       ]
     }

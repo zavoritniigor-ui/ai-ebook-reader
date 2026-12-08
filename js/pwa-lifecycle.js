@@ -377,7 +377,7 @@ async function receiveSharedContent() {
     const kind = params.get('shared');
     if (!kind) return;
     try { history.replaceState(null, '', location.pathname); } catch (e) {}   // перезавантаження не відкриває те саме вдруге
-    let file = null, text = kind === 'text' ? (params.get('text') || '').trim() : '';
+    let file = null, photos = [], text = kind === 'text' ? (params.get('text') || '').trim() : '';
     if (kind === 'nofile') { showToast(t('shareNoFile')); return; }
     if (kind === 'error') { showToast(t('shareReceiveFailed')); return; }
     if (kind === '1' && typeof caches !== 'undefined') {
@@ -390,11 +390,27 @@ async function receiveSharedContent() {
                 const blob = await fileRes.blob();
                 file = new File([blob], name, { type: fileRes.headers.get('content-type') || blob.type, lastModified: 0 });
             }
+            for (const req of await cache.keys()) {   // __share/photo/0, 1, … — по порядку, як їх надіслали
+                const m = /__share\/photo\/(\d+)$/.exec(new URL(req.url).pathname); if (!m) continue;
+                const res = await cache.match(req); if (!res) continue;
+                let name = 'photo.jpg'; try { name = decodeURIComponent(res.headers.get('x-name') || name); } catch (e) {}
+                const blob = await res.blob();
+                photos[+m[1]] = new File([blob], name, { type: res.headers.get('content-type') || blob.type || 'image/jpeg' });
+            }
+            photos = photos.filter(Boolean);
             if (textRes) text = (await textRes.text()).trim();
             await caches.delete('reader-share');
         } catch (e) { showToast(t('shareReceiveFailed')); return; }
     }
-    if (file) { await openBookFile(file); return; }
+    // Фото з іншого застосунку (галерея, месенджер, камера) — одразу у вікно скану, кожне стає сторінкою (власник, 2026-12-08:
+    // «фото які я посилаю з іншого застосунку … відкривалися прямо у вікні скану»).
+    if (file) await openBookFile(file);   // книга й фото разом: книга відкривається, скан — поверх неї
+    if (photos.length && typeof openScanner === 'function' && typeof scanAddFiles === 'function') {
+        openScanner();
+        await scanAddFiles(photos, false);
+        return;
+    }
+    if (file) return;
     if (text) {
         state.ctxSentence = text.length <= 400 ? text : '';
         handleWordOrSelection(text, Math.round(innerWidth / 2), Math.round(innerHeight / 3));

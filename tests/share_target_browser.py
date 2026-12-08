@@ -3,7 +3,7 @@
 """«Share → AI Reader» (Web Share Target): the manifest declares a POST share_target with text and book files; the service
 worker receives the POST, keeps the shared file/text in the «reader-share» cache and opens the app with ?shared=1; the app
 opens the shared book at once (and forgets it: cache deleted, address cleaned) or shows the shared text in the translation
-popup. Without a service worker functions/share-target.js answers: ?shared=text&text=… and ?shared=nofile are handled too.
+popup; shared photos (one or many) open straight in the scanner window, each as a page. Without a service worker functions/share-target.js answers: ?shared=text&text=… and ?shared=nofile are handled too.
 Runs WITH the service worker (no bypass). No network."""
 import json, os, time
 from browser_cdp import CDP
@@ -66,4 +66,30 @@ go(BASE + '?shared=text&text=' + 'Bonjour%20tout%20le%20monde.')
 check('9 without the worker (fallback function): text from the address opens in the popup', "els.ttOriginal.textContent === 'Bonjour tout le monde.' && location.search === ''", timeout=10)
 go(BASE + '?shared=nofile')
 check('10 a file the fallback could not pass on: the reader is asked to share it again', "(document.getElementById('reader-toast') || {}).textContent === t('shareNoFile')", timeout=5)
+check('11 the manifest also takes photos (images go to the scanner)',
+      """fetch('manifest.webmanifest').then(r => r.json()).then(m => { const p = m.share_target.params.files.find(f => f.name === 'photos');
+         return !!p && p.accept.includes('image/*') || JSON.stringify(m.share_target.params.files); })""")
+# Background recognition would download the OCR model (~21 MB, cache «reader-scan-ocr») and leave it for the next suites
+# in the same browser (game_listen_browser counts the cache group): recognition stays off here, and the end cleans up.
+c.js("localStorage.setItem('reader_scan_ocr', '0'); 1")
+go(URL)
+PHOTOS = """(async (n, field) => { const fd = new FormData();
+  for (let i = 0; i < n; i++) { const cv = document.createElement('canvas'); cv.width = 600; cv.height = 800;
+    const g = cv.getContext('2d'); g.fillStyle = '#888'; g.fillRect(0, 0, 600, 800); g.fillStyle = '#fff'; g.fillRect(80, 80, 440, 640);
+    g.fillStyle = '#000'; g.font = '28px serif'; for (let y = 140; y < 680; y += 44) g.fillText('Ligne de texte ' + i + ' ' + y, 110, y);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9)); fd.append(field, new File([blob], 'photo' + i + '.jpg', {type: 'image/jpeg'})); }
+  const r = await fetch('share-target', {method: 'POST', body: fd}); return r.url; })"""
+check('12 the worker takes two shared photos and opens the app with ?shared=1', "%s(2, 'photos').then(u => u.endsWith('?shared=1') || u)" % PHOTOS)
+check('13 …both photos wait in the «reader-share» cache', "caches.open('reader-share').then(c => c.keys()).then(k => k.filter(x => /__share\\/photo\\/\\d$/.test(x.url)).length === 2 || k.map(x => x.url).join())")
+go(BASE + '?shared=1')
+check('14 shared photos open straight in the scanner window, each as a page, in the order sent',
+      "scanIsOpen() && !scanState.busy && scanState.pages.length === 2 && scanState.pages.map(p => p.file.name).join() === 'photo0.jpg,photo1.jpg' || [scanIsOpen(), scanState.pages.length, scanState.busy].join()", timeout=30)
+check('15 …and are forgotten: clean address, no «reader-share» cache', "location.search === '' && caches.has('reader-share').then(h => !h)")
+c.js("closeScanner(true); 1")
+go(URL)
+check('16 an image that Android put into the book field goes to the scanner too', "%s(1, 'book').then(u => u.endsWith('?shared=1') || u)" % PHOTOS)
+go(BASE + '?shared=1')
+check('17 …it is a scanner page, not a book', "scanIsOpen() && !scanState.busy && scanState.pages.length === 1 && !state.format || [scanIsOpen(), scanState.pages.length, state.format].join()", timeout=30)
+c.js("closeScanner(true); scanBgOcrStop(true); 1"); time.sleep(0.3)
+check('18 nothing left behind: no OCR model cache, no shared files', "(async () => { await caches.delete('reader-scan-ocr'); localStorage.removeItem('reader_scan_ocr'); return !(await caches.has('reader-share')); })()")
 print('ALL PASS')
