@@ -136,20 +136,22 @@ c.js("window.__say.cfg.live = false; document.querySelector('#say-panel .gs-mic'
 check('4 🎤 sends the WAV with lang=fr-ca and the sentence', f"""(() => {{ const p = window.__net.find(n => n.method === 'POST' && n.u.startsWith('/api/pronounce'));
   if (!p) return false; const q = new URL(p.u, location.href).searchParams;
   return q.get('lang') === 'fr-ca' && q.get('ref') === {json.dumps(SENT)} && p.body instanceof ArrayBuffer && p.body.byteLength === 44 + 32000; }})()""", timeout=3)
-check('5 the window steps through the words that need work, one at a time, the first one shown', f"""(() => {{ const p = {P};
-  return p.state === 'done' && JSON.stringify(p.weak) === JSON.stringify(['comment 66%', 'allez', 'vous 40%']) && p.shown === 'comment'
-    && document.querySelector('#say-panel .sp-wtext').textContent === 'comment' && document.querySelector('#say-panel .sp-wscore').textContent === '66%'
+check('5 the window steps through the words that need work, one at a time, the WORST first (skipped = 0)', f"""(() => {{ const p = {P};
+  return p.state === 'done' && JSON.stringify(p.weak) === JSON.stringify(['allez', 'vous 40%', 'comment 66%']) && p.shown === 'allez'
+    && document.querySelector('#say-panel .sp-wtext').textContent === 'allez' && document.querySelector('#say-panel .sp-wscore').textContent === 'Пропущене слово'
     && document.querySelector('#say-panel .sp-wcount').textContent === '1 / 3' || JSON.stringify(p); }})()""", timeout=3)
 check('5b the BOOK: each word under its colour, the skipped one struck out', f"""(() => {{ const h = {HL};
   return JSON.stringify([h('say-good'), h('say-fair'), h('say-omit'), h('say-bad')]) === JSON.stringify([['Bonjour'], ['comment'], ['allez'], ['vous']]) || JSON.stringify([h('say-good'), h('say-fair'), h('say-omit'), h('say-bad')]); }})()""")
 check('5c the book text itself is not rewrapped', "els.pages.textContent.includes(%s)" % json.dumps(SENT))
 check('5d the scores: pronunciation 58 first, no empty intonation box; the extra word listed', """(() => { const s = [...document.querySelectorAll('#say-panel .gs-sc')].map(x => x.dataset.k + ':' + x.querySelector('b').textContent);
   return JSON.stringify(s) === JSON.stringify(['pron:58%', 'accuracy:55%', 'fluency:80%', 'completeness:75%']) && document.querySelector('#say-panel .gs-extra').textContent.includes('euh') || JSON.stringify(s); })()""")
-check('5e the word shown is underlined in the book', f"JSON.stringify({HL}('say-sel')) === JSON.stringify(['comment'])")
+check('5e the word shown is underlined in the book', f"JSON.stringify({HL}('say-sel')) === JSON.stringify(['allez'])")
 c.js("document.querySelector('#say-panel .sp-wnext').click(); 1")
-check('5e2 › the next word: the skipped «allez», underlined in the book', f"{P}.shown === 'allez' && document.querySelector('#say-panel .sp-wscore').textContent === 'Пропущене слово' && JSON.stringify({HL}('say-sel')) === JSON.stringify(['allez'])")
+check('5e2 › the next word: «vous» 40%, underlined in the book', f"{P}.shown === 'vous' && document.querySelector('#say-panel .sp-wscore').textContent === '40%' && JSON.stringify({HL}('say-sel')) === JSON.stringify(['vous'])")
 c.js("document.querySelector('#say-panel .sp-wprev').click(); document.querySelector('#say-panel .sp-wprev').click(); 1")
-check('5e3 ‹ back to the first; it cannot go before it', f"{P}.shown === 'comment' && document.querySelector('#say-panel .sp-wprev').disabled")
+check('5e3 ‹ back to the first; it cannot go before it', f"{P}.shown === 'allez' && document.querySelector('#say-panel .sp-wprev').disabled")
+c.js("document.querySelector('#say-panel .sp-wnext').click(); document.querySelector('#say-panel .sp-wnext').click(); 1")
+check('5e4 the third: «comment» 66%', f"{P}.shown === 'comment'")
 check('5f the minutes used grow by the seconds Azure heard', "document.querySelector('#say-panel .gs-note').textContent.includes('10 / 300')")
 
 # a word: sounds, model, own take, re-read
@@ -166,7 +168,7 @@ check('7 «My recording» lights the word heard at 0.7 s («comment») in the bo
 c.js("window.__plays[1].stop(); 1")
 check('7b the light goes off at the end', f"{HL}('say-play').length === 0")
 
-c.js("document.querySelector('#say-panel .sp-wnext').click(); document.querySelector('#say-panel .sp-wnext').click(); document.querySelector('#say-panel .gs-reread').click(); 1")
+c.js("document.querySelector('#say-panel .sp-wprev').click(); document.querySelector('#say-panel .gs-reread').click(); 1")
 check('8 «Перечитати»: the word alone, a way back to the passage, the word marked in the book', f"""(() => {{ const p = {P};
   return p.word === 'vous' && p.ref === 'vous' && !document.querySelector('#say-panel .sp-word-mode').hidden && document.querySelector('#say-panel .sp-word-big').textContent === 'vous'
     && JSON.stringify({HL}('say-sel')) === '["vous"]'; }})()""")
@@ -175,7 +177,12 @@ c.js("""window.__reply = { body: { ok: true, lang: 'fr-CA', seconds: 1, scores: 
 check('8b the word alone goes to the check', """(() => { const p = window.__net.find(n => n.method === 'POST'); return !!p && new URL(p.u, location.href).searchParams.get('ref') === 'vous'; })()""", timeout=3)
 check('8c scored 92: «vous» turns green in the book', f"(() => {{ const h = {HL}; return h('say-good').includes('vous') && !h('say-bad').includes('vous') || JSON.stringify([h('say-good'), h('say-bad')]); }})()", timeout=3)
 c.js("document.querySelector('#say-panel .sp-back').click(); 1")
-check('8d back to the passage: «vous» no longer among the words to practise', f"(() => {{ const p = {P}; return document.querySelector('#say-panel .sp-word-mode').hidden && JSON.stringify(p.weak) === JSON.stringify(['comment 66%', 'allez']) || JSON.stringify(p.weak); }})()")
+check('8d back to the passage: «vous» stays in the list with ✓ (92%), the head counts it', f"""(() => {{ const p = {P}; return document.querySelector('#say-panel .sp-word-mode').hidden
+  && JSON.stringify(p.weak) === JSON.stringify(['allez', 'vous 92%', 'comment 66%']) && p.shown === 'vous' && document.querySelector('#say-panel .sp-wscore').textContent === '92% ✓'
+  && document.querySelector('#say-panel .gs-weak-head').textContent.includes('✓ виправлено 1 / 3') || JSON.stringify([p.weak, p.shown, document.querySelector('#say-panel .gs-weak-head').textContent]); }})()""")
+c.js("window.__net = []; document.querySelector('#say-panel .gs-say-slow').click(); 1")
+check('8e 🐢 Повільно: the word in Microsoft\'s voice, slowly', """(() => { const s = window.__net.find(n => n.u === '/api/speech/speak'); if (!s) return false; const b = JSON.parse(s.body);
+  return b.text === 'vous' && b.slow === true && b.accent === 'CA'; })()""", timeout=3)
 
 # live: the words light up during the reading, in the book too
 c.js("""window.__liveReply = { body: { ok: true, lang: 'fr-CA', seconds: 1, scores: { pron: 70 }, words: [
@@ -241,6 +248,15 @@ check('12c English: the weak «morning» shown, its sounds named with what was h
   return p.length === 2 && p[0] === '/m/ 98%' && p[1].includes('/ɔ/ 45%') && p[1].includes('/o/') && !document.querySelector('#say-panel .gs-detail-note') || JSON.stringify(p); })()""", timeout=3)
 c.js("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1")
 check('12d Esc closes the window', "!document.getElementById('say-panel')")
+
+# at most the five worst words of a reading, worst first
+c.js("""window.__say.open('Un deux trois quatre cinq six sept.', 'fr'); window.__say.cfg.live = false;
+  window.__say.cfg.recorder = async () => window.__say.encodeWav(new Float32Array(16000), 16000);
+  window.__reply = { body: { ok: true, lang: 'fr-CA', seconds: 2, scores: { pron: 30 }, words:
+    ['un','deux','trois','quatre','cinq','six','sept'].map((w, i) => ({ word: w, accuracy: [50, 10, 40, 20, 60, 30, 5][i], error: 'Mispronunciation', phonemes: [] })) } };
+  document.querySelector('#say-panel .gs-mic').click(); 1""")
+check('P1 seven poor words: only the five worst to practise, the worst first', f"JSON.stringify({P}.weak) === JSON.stringify(['sept 5%', 'deux 10%', 'quatre 20%', 'six 30%', 'trois 40%']) || JSON.stringify({P} && {P}.weak)", timeout=3)
+c.js("window.__say.close(); 1")
 
 # a long passage: parts of at most 220 characters, cut at sentence ends
 check('13 a long passage is cut into parts at sentence ends, nothing lost', """(() => { const s = 'Une phrase assez longue pour remplir une partie entière du texte. '.repeat(9).trim();

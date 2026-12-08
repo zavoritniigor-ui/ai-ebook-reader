@@ -135,6 +135,10 @@ r = await say({ cookie: OWNER }, '{"text":"je demeure à Montréal","lang":"fr",
 ok('accent CA: a Québec voice, Québec French in the SSML', r.headers.get('x-speech-voice') === 'fr-CA-SylvieNeural' && ssml.includes('xml:lang="fr-CA"'), ssml);
 r = await say({ cookie: OWNER }, '{"text":"je demeure à Paris","lang":"fr","engine":"azure"}');
 ok('... no accent: the usual French voice', r.headers.get('x-speech-voice') === 'fr-FR-DeniseNeural', r.headers.get('x-speech-voice'));
+r = await say({ cookie: OWNER }, '{"text":"grenouille","lang":"fr","engine":"azure","accent":"CA","slow":true}');
+ok('slow: the word at a slower rate (prosody in the SSML), the Québec voice kept', ssml.includes('<prosody rate="-35%">grenouille</prosody>') && r.headers.get('x-speech-voice') === 'fr-CA-SylvieNeural', ssml);
+r = await say({ cookie: OWNER }, '{"text":"grenouille","lang":"fr","engine":"azure","accent":"CA"}');
+ok('... not slow: no prosody', !ssml.includes('prosody'), ssml);
 calls = [];
 r = await say({}, '{"text":"bonjour encore une fois","lang":"fr","engine":"azure"}');
 ok('anyone else asking for azure: our own computer first as usual', calls[0].startsWith('https://tunnel.example'), calls.join());

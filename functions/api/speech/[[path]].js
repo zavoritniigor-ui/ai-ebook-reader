@@ -50,15 +50,16 @@ function azureConfig(env) {
 }
 // accent 'CA' with French: a Québec voice («Вимова», js/game-say.js: the «Par ici» textbooks are Québec French).
 const AZURE_ACCENT_VOICES = { 'fr-CA': 'fr-CA-SylvieNeural' };
-export async function azureSpeak(cfg, text, lang, accent) {
+// slow: about two thirds of the speed («Вимова»: 🐢 hear the word slowly), cached apart.
+export async function azureSpeak(cfg, text, lang, accent, slow) {
     const code = String(lang || '').slice(0, 2).toLowerCase();
     const voice = (accent && AZURE_ACCENT_VOICES[`${code}-${String(accent).toUpperCase()}`]) || cfg.voices[code];
     const clean = String(text || '').replace(/\s+/g, ' ').trim();
     if (!voice || !clean || clean.length > AZURE_MAX_CHARS) return null;
-    const cacheKey = new Request(`https://speech-cache.ai-ebook-reader.invalid/${voice}/${encodeURIComponent(clean)}`);
+    const cacheKey = new Request(`https://speech-cache.ai-ebook-reader.invalid/${voice}${slow ? '-slow' : ''}/${encodeURIComponent(clean)}`);
     const cache = typeof caches !== 'undefined' ? caches.default : null;
     if (cache) { const hit = await cache.match(cacheKey); if (hit) return hit; }
-    const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${voice.slice(0, 5)}"><voice name="${voice}">${xmlEscape(clean)}</voice></speak>`;
+    const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${voice.slice(0, 5)}"><voice name="${voice}">${slow ? `<prosody rate="-35%">${xmlEscape(clean)}</prosody>` : xmlEscape(clean)}</voice></speak>`;
     let res;
     try {
         res = await fetch(`https://${cfg.region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
@@ -97,7 +98,7 @@ export async function onRequest({ request, env, params }) {
     let parsed = null;
     try { parsed = body ? JSON.parse(new TextDecoder().decode(body)) : null; } catch (e) {}
     if (path === 'speak' && azure && parsed && parsed.engine === 'azure' && await isOwner(request, env)) {
-        const first = await azureSpeak(azure, parsed.text, parsed.lang, parsed.accent);
+        const first = await azureSpeak(azure, parsed.text, parsed.lang, parsed.accent, parsed.slow === true);
         if (first) return finish(first, { 'x-speech-engine': 'azure', 'x-speech-voice': first.headers.get('x-speech-voice') || '' });
     }
     // The owner's computer first (Kokoro / Piper).
