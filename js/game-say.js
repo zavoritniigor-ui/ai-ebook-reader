@@ -17,7 +17,9 @@
 //   - A passage longer than one recording (Azure: 30 s, the server: 400 characters) is cut at sentence ends into parts.
 // Who checks: the server says (GET /api/pronounce → available): the owner (signed in under «Від розробника») always;
 // others only while a trial is switched on in Cloudflare. Without a check the button is not shown at all.
-// Recording: getUserMedia → 16 kHz mono 16-bit WAV in the page (no SDK). window.__say is the test hook (cfg.recorder /
+// Recording: getUserMedia without the browser's voice filters (noise suppression, echo cancellation and auto gain made the
+// owner's take sound muffled and metallic on a good microphone, 2026-12-07) → 16 kHz mono WAV for Azure (resampled with
+// an OfflineAudioContext), and the take at the microphone's own rate for «Мій запис» (no SDK). window.__say is the test hook (cfg.recorder /
 // cfg.fetch / cfg.playWav replace the microphone, the network and the player in tests).
 (function () {
     const L = (uk, en, fr, ru, es) => ({ uk, en, fr, ru, es });
@@ -220,10 +222,21 @@
         }
         return out;
     }
-    // Starts the microphone; resolves with { done: Promise<ArrayBuffer>, stop() }. At each short pause after new speech,
+    // 16 kHz for Azure with the browser's own resampler (a proper low-pass), else the cheap average.
+    async function resample16k(samples, rate) {
+        if (rate === 16000) return samples;
+        try {
+            const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+            const off = new Off(1, Math.max(1, Math.ceil(samples.length * 16000 / rate)), 16000);
+            const buf = off.createBuffer(1, samples.length, rate); buf.copyToChannel(samples, 0);
+            const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+            return (await off.startRendering()).getChannelData(0);
+        } catch (e) { return downsample([samples], rate, 16000); }
+    }
+    // Starts the microphone; resolves with { done: Promise<{ wav, play }>, stop() } (wav: 16 kHz for Azure, play: the full take). At each short pause after new speech,
     // onPause(snapshot) is called; snapshot() is the WAV so far. onPause returns true when it took it.
     async function startMic(onLevel, onPause) {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
         const Ctx = window.AudioContext || window.webkitAudioContext, ctx = new Ctx();
         const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1);
         const chunks = [], started = performance.now();
@@ -236,7 +249,8 @@
             stream.getTracks().forEach(tr => tr.stop());
             const rate = ctx.sampleRate;
             ctx.close().catch(() => {});
-            resolve(encodeWav(downsample(chunks, rate, 16000), 16000));
+            const all = downsample(chunks, rate, rate);   // joined, untouched
+            resample16k(all, rate).then(low => resolve({ wav: encodeWav(low, 16000), play: encodeWav(all, rate) }));
         };
         proc.onaudioprocess = e => {
             if (finished) return;
@@ -704,19 +718,20 @@
             resetScores(tokens()); if (!word) piece().done = false;
             weak = []; g.state = 'recording';
             paintBook(live && !word ? 0 : -1);
-            let wav;
+            let take;
             try {
-                if (cfg.recorder) { setMic(true); wav = await cfg.recorder({ partial: w => (onPause(() => w) ? liveBusy : null) }); }
+                if (cfg.recorder) { setMic(true); take = await cfg.recorder({ partial: w => (onPause(() => w) ? liveBusy : null) }); }
                 else {
                     rec = await startMic(l => { $('.gs-level i').style.transform = `scaleX(${l})`; }, onPause);
                     setMic(true); $('.gs-status').textContent = t(live ? 'gsRecordingLive' : 'gsRecording');
-                    wav = await rec.done;
+                    take = await rec.done;
                 }
             } catch (e) {
                 rec = null; busy = false; restore(); setMic(false);
                 $('.gs-status').textContent = t('gsMicDenied'); return;
             }
             rec = null; if (!alive) return;
+            const wav = take && take.wav ? take.wav : take, playTake = take && take.play ? take.play : wav;
             g.state = 'checking'; setMic(false); $('.gs-mic').disabled = true;
             $('.gs-status').textContent = t('gsChecking');
             if (liveBusy) await liveBusy;   // the last live check first: the free tier would refuse two at once
@@ -725,7 +740,7 @@
                 const r = await assess(wav);
                 if (!alive) return;
                 if (!r.ok) { restore(); $('.gs-status').textContent = t('gsNoMatch'); }
-                else { lastWav = wav; busy = false; showResult(r); }
+                else { lastWav = playTake; busy = false; showResult(r); }
             } catch (e) {
                 if (!alive) return;
                 restore();
@@ -768,6 +783,6 @@
             word: current.word, book: current.book, state: current.state, result: current.result, live: current.live,
             weak: current.weak, shown: current.shown, playing: current.playing || null },
         close: () => current && current.close(),
-        encodeWav, tokenize, alignWords, splitPassage, band
+        encodeWav, resample16k, tokenize, alignWords, splitPassage, band
     };
 })();

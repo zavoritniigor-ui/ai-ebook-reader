@@ -261,5 +261,25 @@ time.sleep(0.4)
 c.js("window.__say.open(%s, 'fr'); 1" % json.dumps(SENT))
 check('14 on a phone the window fits the screen width', "(r => r.left >= 0 && r.right <= innerWidth && r.width >= 300)(document.getElementById('say-panel').getBoundingClientRect())")
 c.js("window.__say.close(); 1")
+# the take: Azure gets the 16 kHz WAV, «Мій запис» plays the full-quality one; the microphone without the browser's voice filters
+c.js("""window.__say.open(%s, 'fr'); window.__say.cfg.live = false;
+  window.__reply = { body: { ok: true, lang: 'fr-CA', seconds: 1, scores: { pron: 90 }, words: [] } };
+  window.__say.cfg.recorder = async () => ({ wav: window.__say.encodeWav(new Float32Array(16000), 16000), play: window.__say.encodeWav(new Float32Array(48000), 48000) });
+  window.__net = []; window.__plays = []; document.querySelector('#say-panel .gs-mic').click(); 1""" % json.dumps(SENT))
+c.wait("window.__say.panel().state === 'done'", timeout=5)
+c.js("document.querySelector('#say-panel .gs-replay').click(); 1")
+check('16 Azure gets the 16 kHz take, «Мій запис» plays the full-quality one', """(() => { const p = window.__net.find(n => n.method === 'POST');
+  return !!p && p.body.byteLength === 44 + 32000 && window.__plays.length === 1 && window.__plays[0].bytes === 44 + 96000 || JSON.stringify([p && p.body.byteLength, window.__plays.map(x => x.bytes)]); })()""")
+c.js("""window.__say.cfg.recorder = null; window.__gum = null;
+  navigator.mediaDevices.getUserMedia = async c => { window.__gum = c; throw new Error('denied'); };
+  document.querySelector('#say-panel .gs-mic').click(); 1""")
+check('16b the microphone is asked WITHOUT noise suppression, echo cancellation and auto gain (they made the take sound muffled)', """(() => { const a = window.__gum && window.__gum.audio;
+  return !!a && a.noiseSuppression === false && a.echoCancellation === false && a.autoGainControl === false
+    && document.querySelector('#say-panel .gs-status').textContent.includes('мікрофона') || JSON.stringify(window.__gum); })()""", timeout=3)
+c.js("window.__say.close(); 1")
+c.js("""(async () => { const n = 48000, x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = 0.5 * Math.sin(2 * Math.PI * 440 * i / 48000);
+  const y = await window.__say.resample16k(x, 48000); let p = 0; for (let i = 2000; i < 14000; i++) p = Math.max(p, Math.abs(y[i]));
+  window.__rs = [y.length, Math.round(p * 100) / 100]; })(); 1""")
+check('16c 48 kHz → 16 kHz by the browser\'s resampler: one second is 16000 samples, a 440 Hz tone keeps its level', "!!window.__rs && window.__rs[0] === 16000 && window.__rs[1] >= 0.45 && window.__rs[1] <= 0.55 || JSON.stringify(window.__rs)", timeout=5)
 check('15 no console error', "window.__gErrors.length === 0 || JSON.stringify(window.__gErrors)")
 print('ALL GAME SAY CHECKS PASSED')
