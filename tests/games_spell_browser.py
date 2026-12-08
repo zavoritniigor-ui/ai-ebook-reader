@@ -82,7 +82,7 @@ c.js("openFullMenu(); 1"); time.sleep(0.3)
 check('1 the «Ігри» section has a «Як пишеться» row with a description, an icon and no emoji',
       """(b => !!b && b.querySelector('.mr-title').textContent === 'Як пишеться' && b.querySelector('.mr-desc').textContent.length > 10
          && !/\\p{Extended_Pictographic}/u.test(b.textContent) && !!b.querySelector('svg.mi use[href="#i-pen"]'))(document.getElementById('btn-game-spell'))""")
-check('1b every text of the game exists in the 10 menu languages', """(() => { const bad = []; for (const k of ['gSpell','gSpellDesc','gsListen','gsChoose','gsType','gsCheck','gsNext','gsRight','gsAccent','gsWrong','gsYour','gsDone','gsScore','gsWork','gsAgain','gsWord','gsAnswer'])
+check('1b every text of the game exists in the 10 menu languages', """(() => { const bad = []; for (const k of ['gSpell','gSpellDesc','gwListen','gsChoose','gsType','gsCheck','gwNext','gsRight','gwAccent','gsWrong','gsYour','gsDone','gwScore','gsWork','gsAgain','gsWord','gsAnswer'])
          for (const l of ['uk','en','fr','ru','zh','ko','hi','ga','es','ar']) if (!I18N[k] || !I18N[k][l]) bad.push(k + ':' + l); return bad.length === 0 || bad.join(); })()""")
 c.js("typeof closeFullMenu === 'function' && closeFullMenu(); 1")
 
@@ -97,9 +97,9 @@ check('2c «Послухати ще раз» says the word again', f"window.__sa
 q = answer(right=False)
 check('3 a wrong choice: crossed out in red, the right one green, «Правильно так», «Далі» waits; the word comes back at the end',
       f"""(r => document.querySelector('.gs-opt.is-wrong') && document.querySelector('.gs-opt.is-right').dataset.v === {json.dumps(q['word'])}
-         && document.querySelector('.gs-result').classList.contains('is-wrong') && !document.querySelector('.gs-next').hidden
+         && document.querySelector('.gw-result').classList.contains('is-wrong') && !document.querySelector('.gw-next').hidden
          && r.queue.length === 11 && r.queue[10].word === {json.dumps(q['word'])} && r.i === 0)({R})""")
-c.js("document.querySelector('.gs-next').click(); 1")
+c.js("document.querySelector('.gw-next').click(); 1")
 check('3b «Далі» goes to the next word', f"{R}.i === 1")
 answer(right=True)
 check('4 a right choice: «Правильно!» and the next word comes by itself', f"{R}.i === 2", timeout=3)
@@ -112,8 +112,8 @@ for _ in range(30):
         break
     answer(right=True)
     time.sleep(0.15)
-    if not c.js("document.querySelector('.gs-next').hidden"):
-        c.js("document.querySelector('.gs-next').click(); 1")
+    if not c.js("document.querySelector('.gw-next').hidden"):
+        c.js("document.querySelector('.gw-next').click(); 1")
 check('5 the round ends: 11 tasks (the wrong word once more), score 9 of 10 right the first time, the missed word in the list',
       f"!document.querySelector('.gs-end').hidden && {R}.queue.length === 11 && document.querySelector('.gs-end-line').textContent.endsWith('9 / 10') && document.querySelector('.gs-end-w').textContent === {json.dumps(q['word'])}", timeout=3)
 c.js("window.__said = []; document.querySelector('.gs-end-w').click(); 1")
@@ -133,14 +133,14 @@ word = c.js(CUR)['word']
 plain = c.js("(w => w.normalize('NFD').replace(/[\\u0300-\\u036f]/g, ''))(%s)" % json.dumps(word))
 if plain != word:
     answer(typed=plain)
-    check('8 accents left out: «Майже», orange letters, the box stays', f"document.querySelector('.gs-result').classList.contains('is-accent') && !!document.querySelector('.gs-l.is-accent') && !document.querySelector('.gs-l.is-bad')")
+    check('8 accents left out: «Майже», orange letters, the box stays', f"document.querySelector('.gw-result').classList.contains('is-accent') && !!document.querySelector('.gs-l.is-accent') && !document.querySelector('.gs-l.is-bad')")
 else:
     answer(typed=word[:-1])
     check('8 a missing letter: red letter in the right spelling, «ви написали»', "!!document.querySelector('.gs-l.is-bad') && document.querySelector('.gs-yours').textContent.length > 3")
-c.js("document.querySelector('.gs-next').click(); 1")
+c.js("document.querySelector('.gw-next').click(); 1")
 answer(right=False)
 check('8b a wrong word: red letters and your answer under it', "!!document.querySelector('.gs-l.is-bad') && document.querySelector('.gs-yours').textContent.includes('zz')")
-c.js("document.querySelector('.gs-next').click(); 1")
+c.js("document.querySelector('.gw-next').click(); 1")
 i = c.js(R)['i']
 answer(right=True)
 check('8c the right word typed: «Правильно!» and on to the next', f"{R}.i === {i + 1}", timeout=3)

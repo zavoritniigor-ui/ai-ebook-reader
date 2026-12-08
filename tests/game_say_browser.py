@@ -168,13 +168,12 @@ check('7 «My recording» lights the word heard at 0.7 s («comment») in the bo
 c.js("window.__plays[1].stop(); 1")
 check('7b the light goes off at the end', f"{HL}('say-play').length === 0")
 
-c.js("document.querySelector('#say-panel .sp-wprev').click(); document.querySelector('#say-panel .gs-reread').click(); 1")
+c.js("""window.__reply = { body: { ok: true, lang: 'fr-CA', seconds: 1, scores: { pron: 92, accuracy: 92 }, words: [ { word: 'vous', accuracy: 92, error: 'None', phonemes: [] } ] } };
+  window.__net = []; document.querySelector('#say-panel .sp-wprev').click(); document.querySelector('#say-panel .gs-reread').click(); 1""")
 check('8 «Перечитати»: the word alone, a way back to the passage, the word marked in the book', f"""(() => {{ const p = {P};
   return p.word === 'vous' && p.ref === 'vous' && !document.querySelector('#say-panel .sp-word-mode').hidden && document.querySelector('#say-panel .sp-word-big').textContent === 'vous'
     && JSON.stringify({HL}('say-sel')) === '["vous"]'; }})()""")
-c.js("""window.__reply = { body: { ok: true, lang: 'fr-CA', seconds: 1, scores: { pron: 92, accuracy: 92 }, words: [ { word: 'vous', accuracy: 92, error: 'None', phonemes: [] } ] } };
-  window.__net = []; document.querySelector('#say-panel .gs-mic').click(); 1""")
-check('8b the word alone goes to the check', """(() => { const p = window.__net.find(n => n.method === 'POST'); return !!p && new URL(p.u, location.href).searchParams.get('ref') === 'vous'; })()""", timeout=3)
+check('8b «🎤 Перечитати» records at once (no second tap): the word alone goes to the check', """(() => { const p = window.__net.find(n => n.method === 'POST'); return !!p && new URL(p.u, location.href).searchParams.get('ref') === 'vous'; })()""", timeout=3)
 check('8c scored 92: «vous» turns green in the book', f"(() => {{ const h = {HL}; return h('say-good').includes('vous') && !h('say-bad').includes('vous') || JSON.stringify([h('say-good'), h('say-bad')]); }})()", timeout=3)
 c.js("document.querySelector('#say-panel .sp-back').click(); 1")
 check('8d back to the passage: «vous» stays in the list with ✓ (92%), the head counts it', f"""(() => {{ const p = {P}; return document.querySelector('#say-panel .sp-word-mode').hidden
@@ -316,6 +315,26 @@ check('V3 a 0.9 s take is not sent (Azure would give 0%) and the window says how
   return st.includes('закороткий') && !window.__net.some(n => n.method === 'POST') && !document.querySelector('#say-panel .gs-mic').disabled || st; })()""", timeout=3)
 check('V4 the speech detector has its settings (a comment had swallowed them: no pause, no auto-stop, no live check)', "window.__say.cfg.silenceRms === 0.012 && window.__say.cfg.minSpeechMs === 400")
 c.js("window.__say.cfg.recorder = async () => window.__say.encodeWav(new Float32Array(16000), 16000); window.__say.close(); 1")
+# owner's 📋 report 2026-12-08: the «Як пишеться» game had overwritten four of the window's texts («Послухати ще раз» did not fit,
+# «Правильно з першого разу» under the main score); Azure heard none of the words and the window showed four 0% and «skipped» words
+check('W1 the window keeps its own texts (no other game overwrites them)', "I18N.gsListen.uk === 'Слухати' && I18N.gsScore.uk !== 'Правильно з першого разу' && I18N.gsNext.uk !== 'Далі' && !!I18N.gwListen && !!I18N.gwScore")
+c.js("""window.__say.open('perd sa place de leader du marché', 'fr'); window.__say.cfg.live = false; window.__net = [];
+  window.__reply = { body: { ok: true, lang: 'fr-CA', seconds: 5, recognized: 'Bonjour tout le monde.', scores: { pron: 0, accuracy: 0, fluency: 0, completeness: 0 },
+    words: 'perd sa place de leader du marché'.split(' ').map(w => ({ word: w, accuracy: 0, error: 'Omission', phonemes: [] })) } };
+  window.__say.cfg.recorder = async () => window.__say.encodeWav(new Float32Array(32000), 16000);
+  document.querySelector('#say-panel .gs-mic').click(); 1""")
+check('W2 Azure heard none of the words: no 0% boxes and no «skipped» list, the window says what Azure heard', """(() => { const st = document.querySelector('#say-panel .gs-status').textContent;
+  return st.includes('не впізнав') && st.includes('Bonjour tout le monde') && document.querySelector('#say-panel .gs-result').hidden && !document.querySelector('#say-panel .gs-replay').hidden || st; })()""", timeout=3)
+check('W3 the 📋 report keeps what Azure heard', "window.sayReport().steps.some(x => x[1] === 'check' && x[2] && x[2].heard === 'Bonjour tout le monde.')")
+c.js("window.__say.close(); 1")
+# the real capture path with a synthetic microphone (a 300 Hz tone): read on the audio thread, nothing lost
+c.js("""(async () => { const ac = new AudioContext(), osc = ac.createOscillator(), dst = ac.createMediaStreamDestination(); osc.frequency.value = 300; osc.connect(dst); osc.start();
+  const gum = navigator.mediaDevices.getUserMedia; navigator.mediaDevices.getUserMedia = async () => dst.stream;
+  try { window.__readyHit = false; const r = await window.__say.startMic(null, null, () => { window.__readyHit = true; }); await new Promise(x => setTimeout(x, 1500)); r.stop();
+    const t = await r.done; window.__cap = { info: t.info, bytes: t.wav.byteLength }; } catch (e) { window.__cap = { error: String(e) }; }
+  navigator.mediaDevices.getUserMedia = gum; })(); 1""")
+check('M1 the microphone is read by the audio worklet, the whole take arrives, «Говоріть» waits for the first sound', """(() => { const c = window.__cap; if (!c) return false; const i = c.info || {};
+  return i.via === 'worklet' && i.audioMs > 1000 && i.audioMs >= i.ranMs * 0.8 && window.__readyHit && c.bytes > 44 + 32000 || JSON.stringify(c); })()""", timeout=8)
 check('R1 the 📋 report carries «Вимова»: status, the button, and the steps (open, taps, the check)', """(() => { const r = window.sayReport(), w = r.steps.map(x => x[1]);
   return r.status.available === true && ['shown', 'hidden'].includes(r.button) && w.includes('open') && w.includes('tap') && w.includes('mic start') && (w.includes('mic failed') || w.includes('check')) || JSON.stringify(r); })()""")
 check('15 no console error', "window.__gErrors.length === 0 || JSON.stringify(window.__gErrors)")

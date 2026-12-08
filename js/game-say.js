@@ -63,6 +63,12 @@
             'Enregistrement trop court, non vérifié. Touchez 🎤, lisez toute la phrase, puis faites une pause ou touchez 🎤 à nouveau',
             'Запись слишком короткая, поэтому не проверялась. Нажмите 🎤, прочитайте всё предложение, затем замолчите или нажмите 🎤 ещё раз',
             'La grabación fue demasiado corta y no se comprobó. Toca 🎤, lee toda la frase y luego haz una pausa o toca 🎤 otra vez'),
+        gsMicWait: L('Вмикаю мікрофон…', 'Starting the microphone…', 'Micro en cours d’activation…', 'Включаю микрофон…', 'Activando el micrófono…'),
+        gsChoppy: L('Запис переривався, тому я його не перевіряв. Спробуйте ще раз', 'The recording kept breaking up, so it was not checked. Try again',
+            'L’enregistrement s’est coupé, il n’a pas été vérifié. Réessayez', 'Запись прерывалась, поэтому не проверялась. Попробуйте ещё раз', 'La grabación se cortaba y no se comprobó. Inténtalo de nuevo'),
+        gsNotHeard: L('Azure не впізнав жодного слова з тексту. Прочитайте ще раз, саме ці слова', 'Azure did not recognise any word of the text. Read it again, these very words',
+            'Azure n’a reconnu aucun mot du texte. Relisez exactement ces mots', 'Azure не узнал ни одного слова из текста. Прочитайте ещё раз именно эти слова', 'Azure no reconoció ninguna palabra del texto. Vuelve a leer exactamente estas palabras'),
+        gsHeardAs: L('Почув', 'Heard', 'Entendu', 'Услышал', 'Oyó'),
         gsNoMatch: L('Не вдалося розчути. Говоріть ближче до мікрофона і трохи голосніше', 'Could not make it out. Speak closer to the microphone, a bit louder',
             'Pas compris. Parlez plus près du micro, un peu plus fort', 'Не удалось расслышать. Говорите ближе к микрофону и чуть громче',
             'No se entendió. Habla más cerca del micrófono y un poco más alto'),
@@ -109,7 +115,7 @@
         gsChecking: 'جارٍ التحقق…', gsPrev: 'الجزء السابق', gsNext: 'الجزء التالي', gsScore: 'النطق', gsAccuracy: 'الدقة', gsFluency: 'الطلاقة',
         gsCompleteness: 'الاكتمال', gsProsody: 'التنغيم', gsBefore: 'المرة الماضية', gsPart: 'الجزء', gsPrevWord: 'الكلمة السابقة', gsNextWord: 'الكلمة التالية', gsReadUpTo: 'قُرئ حتى', gsSlow: 'ببطء', gsPractised: 'صُحّحت',
         gsOmitted: 'كلمة متروكة', gsExtra: 'كلمات زائدة', gsSaidAs: 'بدا مثل', gsNoNames: 'في الفرنسية تقيّم مايكروسوفت كل صوت لكنها لا تسمّيه',
-        gsSound: 'صوت', gsTooShort: 'التسجيل قصير جدًا فلم يُفحص. المس 🎤 واقرأ الجملة كاملة ثم توقّف أو المس 🎤 مرة أخرى', gsNoMatch: 'لم نتمكن من الفهم. تحدّث أقرب إلى الميكروفون وبصوت أعلى قليلًا',
+        gsSound: 'صوت', gsMicWait: 'جارٍ تشغيل الميكروفون…', gsChoppy: 'انقطع التسجيل فلم يُفحص. حاول مرة أخرى', gsNotHeard: 'لم يتعرّف Azure على أي كلمة من النص. اقرأ هذه الكلمات نفسها مرة أخرى', gsHeardAs: 'سمع', gsTooShort: 'التسجيل قصير جدًا فلم يُفحص. المس 🎤 واقرأ الجملة كاملة ثم توقّف أو المس 🎤 مرة أخرى', gsNoMatch: 'لم نتمكن من الفهم. تحدّث أقرب إلى الميكروفون وبصوت أعلى قليلًا',
         gsMicDenied: 'لا وصول إلى الميكروفون: اسمح به في إعدادات المتصفح', gsQuota: 'انتهت ساعات التحقق المجانية لهذا الشهر',
         gsFail: 'فشل التحقق. حاول مرة أخرى', gsTrialLeft: 'نسخة تجريبية: المحاولات المتبقية اليوم',
         gsTrialOver: 'انتهت المحاولات التجريبية لليوم. سيأتي التحقق الكامل من النطق مع الاشتراك، ويمكنك المحاولة غدًا',
@@ -126,6 +132,7 @@
     try { ['reader_game_say_lang', 'reader_game_say_src', 'reader_game_say_hard', 'reader_game_say_words'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
     const cfg = {
         statusUrl: '/api/pronounce', assessUrl: '/api/pronounce', speakUrl: '/api/speech/speak',
+        workletUrl: 'js/say-mic-worklet.mjs?v=c6be7425f735',
         maxMs: 30000, silenceMs: 2500,   // 2.5 s: reading from a textbook, the reader looks for the next line
         minSpeechMs: 400, silenceRms: 0.012,
         minTakeMs: 1000, minSpokenMs: 500,   // a shorter take (a double tap on 🎤) is not sent: Azure would score it 0
@@ -261,28 +268,36 @@
     }
     // Starts the microphone; resolves with { done: Promise<{ wav, play }>, stop() } (wav: 16 kHz for Azure, play: the full take). At each short pause after new speech,
     // onPause(snapshot) is called; snapshot() is the WAV so far. onPause returns true when it took it.
-    async function startMic(onLevel, onPause) {
+    async function startMic(onLevel, onPause, onReady) {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
         const Ctx = window.AudioContext || window.webkitAudioContext, ctx = new Ctx();
-        const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1);
+        if (ctx.state === 'suspended') { try { await ctx.resume(); } catch (e) {} }
+        const src = ctx.createMediaStreamSource(stream);
         const chunks = [], started = performance.now();
-        let spokeMs = 0, quietSince = 0, finished = false, resolve, pausedAt = 0, pauseSent = false;
+        let spokeMs = 0, quietSince = 0, finished = false, resolve, pausedAt = 0, pauseSent = false, frames = 0, firstAt = 0;
+        let node = null, sink = null, via = 'worklet';
         const snapshot = () => encodeWav(downsample(chunks, ctx.sampleRate, 16000), 16000);
         const done = new Promise(r => { resolve = r; });
         const stop = () => {
             if (finished) return; finished = true;
-            try { proc.disconnect(); src.disconnect(); } catch (e) {}
+            try { node && node.disconnect(); sink && sink.disconnect(); src.disconnect(); } catch (e) {}
+            if (node && node.port) node.port.onmessage = null;
             stream.getTracks().forEach(tr => tr.stop());
-            const rate = ctx.sampleRate;
+            const rate = ctx.sampleRate, now = performance.now();
             ctx.close().catch(() => {});
             const all = downsample(chunks, rate, rate);   // joined, untouched
-            resample16k(all, rate).then(low => resolve({ wav: encodeWav(low, 16000), play: encodeWav(all, rate), spokeMs }));
+            // How much of the take really arrived: audio received vs the time it ran (lost pieces = a choppy take).
+            const audioMs = frames / rate * 1000, ranMs = firstAt ? now - firstAt : 0;
+            const info = { via, rate, waitMs: firstAt ? Math.round(firstAt - started) : null, audioMs: Math.round(audioMs), ranMs: Math.round(ranMs) };
+            resample16k(all, rate).then(low => resolve({ wav: encodeWav(low, 16000), play: encodeWav(all, rate), spokeMs, info }));
         };
-        proc.onaudioprocess = e => {
+        const onChunk = d => {
             if (finished) return;
-            const d = e.inputBuffer.getChannelData(0); chunks.push(new Float32Array(d));
+            chunks.push(d); frames += d.length;
+            const now = performance.now();
+            if (!firstAt) { firstAt = now; if (onReady) onReady(); }
             let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i];
-            const rms = Math.sqrt(s / d.length), now = performance.now(), ms = d.length / ctx.sampleRate * 1000;
+            const rms = Math.sqrt(s / d.length), ms = d.length / ctx.sampleRate * 1000;
             if (onLevel) onLevel(Math.min(1, rms * 12));
             if (rms > cfg.silenceRms) { spokeMs += ms; quietSince = 0; pauseSent = false; } else if (!quietSince) quietSince = now;
             if (onPause && quietSince && !pauseSent && now - quietSince > cfg.pauseMs && spokeMs - pausedAt > cfg.minSpeechMs) {
@@ -291,7 +306,18 @@
             }
             if (now - started > cfg.maxMs || (spokeMs > cfg.minSpeechMs && quietSince && now - quietSince > cfg.silenceMs)) stop();
         };
-        src.connect(proc); proc.connect(ctx.destination);
+        // The audio thread first (no lost pieces while the page is busy); the old ScriptProcessor where there is no worklet.
+        try {
+            await ctx.audioWorklet.addModule(cfg.workletUrl);
+            node = new AudioWorkletNode(ctx, 'say-mic', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit' });
+            node.port.onmessage = e => onChunk(e.data);
+        } catch (e) {
+            via = 'script'; say('worklet failed', String(e && (e.name || e.message) || e));
+            node = ctx.createScriptProcessor(4096, 1, 1);
+            node.onaudioprocess = e => onChunk(new Float32Array(e.inputBuffer.getChannelData(0)));
+        }
+        sink = ctx.createGain(); sink.gain.value = 0;   // pulled by the graph, silent
+        src.connect(node); node.connect(sink); sink.connect(ctx.destination);
         return { done, stop };
     }
 
@@ -657,6 +683,7 @@
             if (busy) return;
             word = { piece: piece(), tk, tokens: tokenize(tk.text).tokens, extra: [] };
             show();
+            if (status.available) mic();   // «🎤 Перечитати» records at once (📋 2026-12-08: the tap seemed to do nothing)
         }
         function backToPassage() {
             if (busy) return;
@@ -770,8 +797,11 @@
             try {
                 if (cfg.recorder) { setMic(true); take = await cfg.recorder({ partial: w => (onPause(() => w) ? liveBusy : null) }); }
                 else {
-                    rec = await startMic(l => { $('.gs-level i').style.transform = `scaleX(${l})`; }, onPause);
-                    setMic(true); $('.gs-status').textContent = t(live ? 'gsRecordingLive' : 'gsRecording');
+                    // «Говоріть» only once the microphone really sends sound: words said before that were lost.
+                    $('.gs-status').textContent = t('gsMicWait');
+                    rec = await startMic(l => { $('.gs-level i').style.transform = `scaleX(${l})`; }, onPause,
+                        () => { if (alive && g.state === 'recording') $('.gs-status').textContent = t(live ? 'gsRecordingLive' : 'gsRecording'); });
+                    setMic(true);
                     take = await rec.done;
                 }
             } catch (e) {
@@ -782,7 +812,14 @@
             rec = null; if (!alive) return;
             const wav = take && take.wav ? take.wav : take, playTake = take && take.play ? take.play : wav;
             const takeMs = wav ? (wav.byteLength - 44) / 32 : 0, spoken = take && typeof take.spokeMs === 'number' ? take.spokeMs : null;
-            say('mic stop', { bytes: wav && wav.byteLength, seconds: Math.round(takeMs / 100) / 10, spokenMs: spoken == null ? undefined : Math.round(spoken) });
+            const info = take && take.info;
+            say('mic stop', { bytes: wav && wav.byteLength, seconds: Math.round(takeMs / 100) / 10, spokenMs: spoken == null ? undefined : Math.round(spoken), ...(info || {}) });
+            // Pieces of the take lost on the way (a busy page): Azure would hear a choppy voice and score it 0. Not sent.
+            if (info && info.ranMs > 1500 && info.audioMs < info.ranMs * 0.8) {
+                say('choppy', 'not sent');
+                liveSeq++; busy = false; restore(); setMic(false);
+                $('.gs-status').textContent = t('gsChoppy'); return;
+            }
             if (takeMs < cfg.minTakeMs || (spoken != null && spoken < cfg.minSpokenMs)) {
                 say('too short', 'not sent');
                 liveSeq++; busy = false; restore(); setMic(false);
@@ -794,9 +831,18 @@
             liveSeq++;
             try {
                 const r = await assess(wav);
-                say('check', r.ok ? { pron: r.scores && r.scores.pron, words: (r.words || []).length, seconds: r.seconds } : { ok: false, status: r.status });
+                say('check', r.ok ? { pron: r.scores && r.scores.pron, words: (r.words || []).length, seconds: r.seconds, heard: r.recognized || '' } : { ok: false, status: r.status });
                 if (!alive) return;
+                // Azure heard none of the words (each one «omitted»): not a reading worth four 0% and a list of «skipped» words.
+                const ws = (r.words || []).filter(w => w.error !== 'Insertion');
+                const none = r.ok && ws.length && ws.every(w => w.error === 'Omission');
                 if (!r.ok) { restore(); $('.gs-status').textContent = t('gsNoMatch'); }
+                else if (none) {
+                    say('nothing matched', r.recognized || '');
+                    lastWav = playTake; restore();
+                    $('.gs-replay').hidden = false;
+                    $('.gs-status').textContent = t('gsNotHeard') + (r.recognized ? ` ${t('gsHeardAs')}: «${r.recognized}»` : '');
+                }
                 else { lastWav = playTake; busy = false; showResult(r); }
             } catch (e) {
                 say('check failed', String(e && (e.code || e.message) || e));
@@ -850,6 +896,6 @@
             word: current.word, book: current.book, state: current.state, result: current.result, live: current.live,
             weak: current.weak, shown: current.shown, playing: current.playing || null },
         close: () => current && current.close(),
-        encodeWav, resample16k, tokenize, alignWords, splitPassage, band
+        encodeWav, resample16k, tokenize, alignWords, splitPassage, band, startMic
     };
 })();
