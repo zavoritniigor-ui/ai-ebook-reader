@@ -7,9 +7,10 @@
 //
 // First game, «Пари» (memory): the cards lie face down; two taps turn two cards; a word and its translation stay open,
 // anything else turns back. Two language modes, French and English (owner, 2026-12-07); at least 8 pairs (8 / 10 / 12).
-// The pairs are the reader's OWN translated words of that language (the saved single-word translations of
-// js/translation.js: IndexedDB «reader-translations», plus this session's memory cache) into the current translation
-// language, topped up from a built-in starter set when there are too few; the game says how many are the reader's.
+// The pairs are the words of the reader's reading statistics (js/learning-stats.js) that were translated one word at a
+// time, for review (owner, 2026-12-08), each with the translation saved then (js/translation.js: IndexedDB
+// «reader-translations», plus this session's memory cache) into the current translation language, topped up from a
+// built-in starter set when there are too few; the game says how many come from the statistics.
 // A French or English card says its word aloud when it turns up (speakInLang, js/tts.js; a 🔊 switch turns it off).
 // Nothing here makes a network or AI request (speech may use the reader's own voice server). window.__games is the test hook.
 const READER_GAMES = [];
@@ -72,8 +73,8 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
         gpMoves: L('Ходи', 'Moves', 'Coups', 'Ходы', '步数', '시도', 'चालें', 'Bearta', 'Jugadas', 'المحاولات'),
         gpTime: L('Час', 'Time', 'Temps', 'Время', '时间', '시간', 'समय', 'Am', 'Tiempo', 'الوقت'),
         gpPairs: L('Пар', 'Pairs', 'Paires', 'Пар', '对数', '짝', 'जोड़ियाँ', 'Péirí', 'Parejas', 'أزواج'),
-        gpOwn: L('Ваші перекладені слова', 'Words you translated', 'Les mots que vous avez traduits', 'Ваши переведённые слова',
-            '你翻译过的单词', '번역해 본 단어', 'आपके अनुवाद किए शब्द', 'Focail a d’aistrigh tú', 'Palabras que tradujiste', 'كلمات ترجمتها'),
+        gpOwn: L('Слова з вашої статистики', 'Words from your statistics', 'Mots de vos statistiques', 'Слова из вашей статистики',
+            '你统计中的单词', '내 통계의 단어', 'आपके आँकड़ों के शब्द', 'Focail ó do staitisticí', 'Palabras de tus estadísticas', 'كلمات من إحصاءاتك'),
         gpStarter: L('Стартові слова: торкайтеся слів у книзі — гра візьме ваші', 'Starter words: tap words in a book and the game will use yours',
             'Mots de départ : touchez des mots dans un livre, le jeu prendra les vôtres', 'Стартовые слова: касайтесь слов в книге — игра возьмёт ваши',
             '入门单词：在书中点按单词，游戏就会用你的单词', '기본 단어: 책에서 단어를 눌러 보면 게임이 그 단어를 씁니다',
@@ -82,6 +83,8 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
         gpWin: L('Усі пари знайдено!', 'All pairs found!', 'Toutes les paires trouvées !', 'Все пары найдены!', '全部配对成功！',
             '모든 짝을 찾았어요!', 'सारी जोड़ियाँ मिल गईं!', 'Fuarthas na péirí go léir!', '¡Todas las parejas encontradas!', 'وجدت كل الأزواج!'),
         gpList: L('Ваші пари', 'Your pairs', 'Vos paires', 'Ваши пары', '你的配对', '찾은 짝', 'आपकी जोड़ियाँ', 'Do phéirí', 'Tus parejas', 'أزواجك'),
+        gpFromSentences: L('з перекладених речень', 'from translated sentences', 'des phrases traduites', 'из переведённых предложений', '来自翻译过的句子',
+            '번역한 문장에서', 'अनुवादित वाक्यों से', 'ó abairtí aistrithe', 'de frases traducidas', 'من جمل مترجمة'),
         gpBest: L('Найкраще', 'Best', 'Record', 'Лучший', '最佳', '최고', 'सर्वश्रेष्ठ', 'Is fearr', 'Mejor', 'الأفضل'),
         gpAgain: L('Ще раз', 'Play again', 'Rejouer', 'Ещё раз', '再玩一次', '다시 하기', 'फिर से', 'Arís', 'Otra vez', 'مرة أخرى'),
         gpLang: L('Мова слів', 'Word language', 'Langue des mots', 'Язык слов', '单词语言', '단어 언어', 'शब्दों की भाषा', 'Teanga na bhfocal', 'Idioma de las palabras', 'لغة الكلمات'),
@@ -198,26 +201,101 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             } catch (e) { finish([]); }
         });
     }
-    // The reader's own pairs into the translation language, newest first, one per word and per translation.
-    async function ownPairs(src) {
-        const tgt = state.targetLang;
+    // The words of the reading statistics (js/learning-stats.js, every book): normalized word → { at: latest help, single: it
+    // was translated one word at a time (source 'word_tap'), langs }. Owner, 2026-12-08: «для ігри пари слів потрібно
+    // використовувати ті слова, які попали в статистику, з яких піднімався переклад з окремих слів. Це для повторення слів.»
+    function statsWords() {
+        const prefix = typeof LEARNING_STATS_PREFIX === 'string' ? LEARNING_STATS_PREFIX : 'reader_learning_stats_v1:';
+        const out = new Map();
+        const take = book => {
+            for (const recs of Object.values(book?.scopes || {})) for (const r of Object.values(recs || {})) {
+                if (!r || !r.normalized || !Array.isArray(r.sources)) continue;
+                const w = lc(r.normalized), at = Number(r.at) || 0, single = r.sources.includes('word_tap');
+                const e = out.get(w) || { at: 0, single: false, langs: new Set() };
+                e.at = Math.max(e.at, at); e.single = e.single || single;
+                if (r.lang) e.langs.add(String(r.lang).slice(0, 2));
+                out.set(w, e);
+            }
+        };
+        let keys = [];
+        try { keys = Object.keys(localStorage).filter(k => k.startsWith(prefix)); } catch (e) {}
+        for (const k of keys) { try { take(JSON.parse(readStored(k) || 'null')); } catch (e) {} }
+        if (typeof learningStatsBook === 'object') take(learningStatsBook);   // the open book, in case it is not saved yet
+        return out;
+    }
+    // A word of a translated sentence has no translation of its own: the reader's saved one when the word was also looked up
+    // elsewhere, otherwise the offline dictionary's first meaning (js/offline-dict.js, only when installed; never a network
+    // request). The dictionary also tells function words («le», «dans», «qui») apart: those are no words to learn.
+    async function sentenceDict(src, tgt) {
+        if (typeof offlineDictLoad !== 'function' || typeof offlineDictLookup !== 'function') return null;
+        try { return await offlineDictLoad(src, tgt); } catch (e) { return null; }
+    }
+    function dictMeaning(d, word) {
+        let entries = [];
+        try { entries = offlineDictLookup(d, word) || []; } catch (e) { return { skip: false, tr: '' }; }
+        const content = typeof OFFLINE_DICT_CONTENT !== 'undefined' ? OFFLINE_DICT_CONTENT : ['N', 'V', 'A', 'ADV'];
+        const own = entries.filter(e => content.includes(e.pos));
+        if (entries.length && !own.length) return { skip: true, tr: '' };
+        for (const e of own) for (const m of e.meanings) {
+            const tr = shortTranslation(String(m.uk || '').split(/[,|]/)[0]);
+            if (tr) return { skip: false, tr };
+        }
+        return { skip: false, tr: '' };
+    }
+    const GP_FUNCTION_WORDS = new Set(('le la les un une des du de au aux et ou mais donc car ni que qui quoi dont où ce cet cette ces il elle ils elles on je tu nous vous '
+        + 'me te se lui leur y en ne pas plus son sa ses mon ma mes ton ta tes notre nos votre vos est sont été être avoir ai as a ont dans sur sous par pour avec sans '
+        + 'the an and or but of to in on at by for with from as is are was were be been it its he she they we you his her their our this that these those not no do does did '
+        + 'have has had will would can could shall should may might must than then there here which who whom whose what when where why how').split(' '));
+    // The reader's own pairs into the translation language, latest first, one per word and per translation:
+    // first the words of the statistics translated one at a time (with the translation saved then); when those are too few
+    // for a table, the words of translated sentences and phrases (owner, 2026-12-08: «якщо статистика із окремими словами
+    // замала для гри, то використовувати вже слова із перекладених речень»).
+    async function ownPairs(src, limit = GP_POOL) {
+        const tgt = state.targetLang, stats = statsWords();
         const entries = (await readSavedTranslations()).map(e => ({ k: e.k, v: e.v, at: e.at || 0 }));
         const mem = state.translationCache && typeof state.translationCache === 'object' ? state.translationCache : {};
         for (const k of Object.keys(mem)) entries.push({ k, v: mem[k], at: Date.now() });
         entries.sort((a, b) => b.at - a.at);
-        const out = [], words = new Set(), trs = new Set();
+        const saved = new Map();   // word → its newest saved translation into tgt
         for (const e of entries) {
             const key = parseKey(e.k);
-            if (!key || key.src !== src || key.tgt !== tgt || words.has(key.word)) continue;
+            if (!key || key.src !== src || key.tgt !== tgt || saved.has(lc(key.word))) continue;
             let tr = '';
             try { tr = shortTranslation(plainTranslation(e.v)); } catch (err) { tr = ''; }
-            if (!tr || lc(tr) === lc(key.word) || trs.has(lc(tr))) continue;
-            words.add(key.word); trs.add(lc(tr));
-            out.push({ word: key.word, tr, src: key.src });
-            if (out.length >= GP_POOL) break;
+            if (tr && lc(tr) !== lc(key.word)) saved.set(lc(key.word), { word: key.word, tr });
+        }
+        const out = [], words = new Set(), trs = new Set();
+        const add = (word, tr, at, from) => {
+            if (words.has(lc(word)) || trs.has(lc(tr))) return;
+            words.add(lc(word)); trs.add(lc(tr));
+            out.push({ word, tr, src, tgt, at, from, sentence: from === 'sentence' });
+        };
+        const byTime = [...stats.entries()].sort((a, b) => b[1].at - a[1].at);
+        for (const [w, e] of byTime) {
+            if (out.length >= limit) break;
+            const s = e.single && saved.get(w);
+            if (s) add(s.word, s.tr, e.at, 'word');
+        }
+        const singles = out.length;
+        if (singles < Math.max(...GP_SIZES)) {
+            let d;   // loaded only when needed
+            for (const [w, e] of byTime) {
+                if (out.length >= limit) break;
+                if (e.single || words.has(w) || !isWord(w) || GP_FUNCTION_WORDS.has(w) || w.length < 3) continue;
+                if (e.langs.size && !e.langs.has(src)) continue;
+                const s = saved.get(w);
+                if (s) { add(s.word, s.tr, e.at, 'sentence'); continue; }
+                if (d === undefined) d = await sentenceDict(src, tgt);
+                if (!d) continue;
+                const m = dictMeaning(d, w);
+                if (!m.skip && m.tr && lc(m.tr) !== w) add(w, m.tr, e.at, 'sentence');
+            }
         }
         return out;
     }
+    // For other games (js/game-spell.js): the reader's own words of a language, newest first, as [{ word, tr, src, tgt, at,
+    // from: 'word' | 'sentence' }] — the same list «Пари» plays with.
+    window.readerGameWords = (src, limit) => ownPairs(src, limit).then(list => list.map(({ sentence, ...p }) => p)).catch(() => []);
     // Starter pairs of the mode's language, without a word or a translation the reader's own pairs already hold.
     function starterPairs(src, own) {
         const tgt = STARTER[0][state.targetLang] && state.targetLang !== src ? state.targetLang : (src === 'uk' ? 'en' : 'uk');
@@ -306,9 +384,13 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             root.querySelectorAll('.gp-lang').forEach(b => b.setAttribute('aria-checked', String(b.dataset.lang === lang)));
             const n = Math.min(size, pool.length);
             // The reader's own words first (a random choice among them), the starter words only fill what is missing.
-            const own = shuffle(pool.filter(p => !p.starter)), extra = shuffle(pool.filter(p => p.starter));
+            // Single looked-up words first, then words of translated sentences, the starter words only fill what is missing.
+            const own = shuffle(pool.filter(p => !p.starter && !p.sentence)).concat(shuffle(pool.filter(p => p.sentence)));
+            const extra = shuffle(pool.filter(p => p.starter));
             const chosen = own.slice(0, n).concat(extra.slice(0, Math.max(0, n - own.length)));
-            $('.gp-source').textContent = ownCount ? `${t('gpOwn')}: ${ownCount}` + (ownCount < n ? ` · ${t('gpTopUp')}` : '') : t('gpStarter');
+            const fromSent = chosen.filter(p => p.sentence).length, single = chosen.filter(p => !p.starter && !p.sentence).length;
+            $('.gp-source').textContent = ownCount ? `${t('gpOwn')}: ${single}` + (fromSent ? ` · ${t('gpFromSentences')}: ${fromSent}` : '')
+                + (ownCount < n ? ` · ${t('gpTopUp')}` : '') : t('gpStarter');
             const cards = shuffle(chosen.flatMap((p, i) => [{ pair: i, kind: 'word', text: p.word, lang: p.src }, { pair: i, kind: 'tr', text: p.tr, lang: p.tgt || state.targetLang }]));
             game = { size: n, lang, pairs: chosen, cards, open: [], matched: new Set(), found: [], moves: 0, startedAt: 0, endedAt: 0, flipBack: 0,
                 own: chosen.filter(p => !p.starter).length };
