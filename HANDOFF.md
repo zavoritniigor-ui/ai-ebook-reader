@@ -9,6 +9,7 @@ Read before your first edit; add your row; remove it after your merge ([how](doc
 
 | Agent | Branch | Files / area | State | Since |
 | --- | --- | --- | --- | --- |
+| Claude Code, cloud session «Перекладати сайт BAnQ у читалці» | `feat/banq-translate` | `functions/p/[[path]].js`, new `functions/_library_session.js`, `proxy-assets/owner-gate.js`, `proxy-assets/translate.js`, `js/saved-links.js`, extension BAnQ hosts | PR #557 open, merge on the owner's «так» | 2026-12-08 |
 | Claude Code, cloud session «Слухати повторення слів у навушниках» | `claude/listen-review` | new `js/game-listen.js`, `tests/game_listen_browser.py`; a few lines in `js/storage-usage.js`, `index.html` | PR open (on top of #550), merge on the owner's «так» | 2026-12-08 |
 | Claude Code, cloud session «Створити гру на правопис слів» | `claude/game-spell` | new `js/game-spell.js`, `tests/games_spell_browser.py`; CSS + script tag in `index.html` | PR open, merge on the owner's «так» | 2026-12-08 |
 | Claude Code, cloud session «Порівняння функцій конкурентів» | `ccr-a7aab2dd-fip6w9` | untangling module cycles: `core-i18n.js`, `pwa-lifecycle.js`, `ui-tooltip.js`, label refreshers in `tts`/`navigation`/`dictation`/`learning-stats`/`lang-detect`/`grammar-lookup`/`book-audio` | PR open | 2026-11-14 |
