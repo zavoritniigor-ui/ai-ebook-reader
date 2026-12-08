@@ -1,57 +1,50 @@
 // Copyright (c) 2026 Zavoritnii Ihor. All rights reserved. Proprietary software, see LICENSE.
 // Copying, modification, distribution or commercial use without written permission is prohibited.
-// ========== ГРА «ВИМОВА» (owner, 2026-12-07: «спочатку гру … перевірка вимови … тільки для розробника … для інших щось пробне») ==========
-// A sentence (French or English) → 🔊 listen → 🎤 read it aloud → Microsoft's pronunciation assessment (Azure AI Speech,
-// through functions/api/pronounce.js: the key never reaches the browser) → every word coloured green / yellow / red, a
-// skipped word struck out, an extra word listed; a tap on a word shows its sounds one by one, plays the model word and the
-// reader's own take of it.
-// Owner, 2026-12-07: «під час вимови мають підсвічуватися слова, які вимовляються добре, і … погано, для подальшої практики».
-//   - Live: while the reader speaks, at each short pause the audio so far goes to the check (partial=1, the owner only:
-//     each one is billed), and the words already said take their colour; a cursor marks the next word to read.
-//   - Practice: every word scored below 70 (or skipped) goes into the reader's word bank (reader_game_say_words) and the
-//     «Слова» source drills them one by one; a word leaves the bank after two scores of 85+ in a row (in a sentence or alone).
-//   - Replay: «Мій запис» plays the reader's recording back and lights each word while it is heard (Azure's word timings).
-// The game is in the menu for everyone (owner, 2026-12-07: «інтерфейс має бути досяжний … єдине, що вона не буде робити
-// перевірки»); without a check it says why: no Azure key on the site, or not the owner (subscription later).
-// Who checks: the server says (GET /api/pronounce → available): the owner (signed in under «Від розробника», js/developer.js)
-// always; others only while the trial is switched on in Cloudflare (PRONOUNCE_TRIAL_PER_DAY), and then with a daily count.
-// Sentences: the open book's page (when its language is the game's), the reader's own «hard» sentences (scored < 70, kept
-// until scored ≥ 85), and a built-in starter set. The voice: Microsoft's first (owner's choice), our own server when
-// Microsoft's month runs out (functions/api/speech), then the browser's voice (speakInLang, js/tts.js).
-// Recording: getUserMedia → 16 kHz mono 16-bit WAV in the page (no SDK); stops by itself after a pause or at 30 s.
-// window.__gameSay is the test hook (cfg.recorder / cfg.fetch replace the microphone and the network in tests).
+// ========== «ВИМОВА» НА СТОРІНЦІ КНИГИ (owner, 2026-12-07) ==========
+// Owner: «переносимо цю гру на сторінки книжки … будь-яке місце, яке я вибираю … красиве маленьке віконечко, де єдине,
+// що буде … прослухати … прочитати … побачити слова, які я погано прочитав, які можна перечитати». The menu game with
+// its sentence sources (book page / hard ones / word bank / starter set) is gone: the passage is what the reader selected.
+// Flow: select a word, a sentence or a paragraph → the translation popup has 🎤 (the owner's devices only) → a small
+// window at the edge of the screen, away from the passage, so the reader reads from the book itself:
+//   🔊 listen (Microsoft's voice: Québec or France for French, the reader's choice, Québec by default), 🎤 read aloud
+//   (stops by itself after a pause), ▶ my recording. Azure's pronunciation assessment (functions/api/pronounce.js, the key
+//   never reaches the browser) colours every word green / yellow / red IN THE BOOK (CSS Custom Highlight API: nothing in
+//   the page is rewrapped) and in the window; a skipped word is struck out. A tap on a word in the window: its sounds,
+//   the model word, the reader's own take, and «re-read this word» (the word alone; its colour in the book follows).
+//   - Live (owner only, each check is billed): at each short pause the audio so far is checked and the words already said
+//     take their colour, the next one is underlined.
+//   - A passage longer than one recording (Azure: 30 s, the server: 400 characters) is cut at sentence ends into parts.
+// Who checks: the server says (GET /api/pronounce → available): the owner (signed in under «Від розробника») always;
+// others only while a trial is switched on in Cloudflare. Without a check the button is not shown at all.
+// Recording: getUserMedia → 16 kHz mono 16-bit WAV in the page (no SDK). window.__say is the test hook (cfg.recorder /
+// cfg.fetch / cfg.playWav replace the microphone, the network and the player in tests).
 (function () {
     const L = (uk, en, fr, ru, es) => ({ uk, en, fr, ru, es });
     Object.assign(I18N, {
         gSay: L('Вимова', 'Pronunciation', 'Prononciation', 'Произношение', 'Pronunciación'),
-        gSayDesc: L('Послухайте речення, прочитайте вголос — і побачите, які звуки вдалися', 'Listen to a sentence, read it aloud and see which sounds you got right',
-            'Écoutez une phrase, lisez-la à voix haute et voyez quels sons sont réussis', 'Послушайте предложение, прочитайте вслух и увидите, какие звуки удались',
-            'Escucha una frase, léela en voz alta y mira qué sonidos te salieron bien'),
+        tSay: L('Вимова: прочитати вголос і перевірити', 'Pronunciation: read aloud and check', 'Prononciation : lire à voix haute et vérifier',
+            'Произношение: прочитать вслух и проверить', 'Pronunciación: leer en voz alta y comprobar'),
         gsListen: L('Слухати', 'Listen', 'Écouter', 'Слушать', 'Escuchar'),
         gsRecord: L('Читати', 'Read aloud', 'Lire', 'Читать', 'Leer'),
         gsStop: L('Готово', 'Done', 'Terminé', 'Готово', 'Listo'),
-        gsRecording: L('Говоріть… (зупиниться саме після паузи)', 'Speak… (stops by itself after a pause)', 'Parlez… (s’arrête tout seul après une pause)',
-            'Говорите… (остановится само после паузы)', 'Habla… (se detiene sola tras una pausa)'),
+        gsRecording: L('Читайте з книги… (зупиниться саме після паузи)', 'Read from the book… (stops by itself after a pause)',
+            'Lisez dans le livre… (s’arrête tout seul après une pause)', 'Читайте из книги… (остановится само после паузы)',
+            'Lee del libro… (se detiene sola tras una pausa)'),
+        gsRecordingLive: L('Читайте з книги… слова підсвічуються під час читання', 'Read from the book… words light up as you read',
+            'Lisez dans le livre… les mots s’allument pendant la lecture', 'Читайте из книги… слова подсвечиваются во время чтения',
+            'Lee del libro… las palabras se iluminan mientras lees'),
         gsChecking: L('Перевіряю…', 'Checking…', 'Vérification…', 'Проверяю…', 'Comprobando…'),
-        gsPrev: L('Попереднє речення', 'Previous sentence', 'Phrase précédente', 'Предыдущее предложение', 'Frase anterior'),
-        gsNext: L('Наступне речення', 'Next sentence', 'Phrase suivante', 'Следующее предложение', 'Frase siguiente'),
-        gsSrcBook: L('З книги', 'From the book', 'Du livre', 'Из книги', 'Del libro'),
-        gsSrcHard: L('Складні', 'Hard ones', 'Difficiles', 'Сложные', 'Difíciles'),
-        gsSrcStarter: L('Набір', 'Starter', 'De départ', 'Набор', 'Inicial'),
-        gsNoBook: L('Відкрийте книгу цією мовою — тут з’являться речення зі сторінки', 'Open a book in this language and its page’s sentences appear here',
-            'Ouvrez un livre dans cette langue : les phrases de la page apparaîtront ici', 'Откройте книгу на этом языке — здесь появятся предложения со страницы',
-            'Abre un libro en este idioma y aquí aparecerán las frases de la página'),
-        gsNoHard: L('Поки що немає: речення з оцінкою нижче 70 потрапляють сюди', 'None yet: sentences scored below 70 come here',
-            'Aucune pour l’instant : les phrases notées sous 70 arrivent ici', 'Пока нет: сюда попадают предложения с оценкой ниже 70',
-            'Aún no hay: aquí llegan las frases con nota inferior a 70'),
+        gsPrev: L('Попередня частина', 'Previous part', 'Partie précédente', 'Предыдущая часть', 'Parte anterior'),
+        gsNext: L('Наступна частина', 'Next part', 'Partie suivante', 'Следующая часть', 'Parte siguiente'),
         gsScore: L('Вимова', 'Pronunciation', 'Prononciation', 'Произношение', 'Pronunciación'),
         gsAccuracy: L('Точність', 'Accuracy', 'Précision', 'Точность', 'Precisión'),
         gsFluency: L('Плавність', 'Fluency', 'Fluidité', 'Плавность', 'Fluidez'),
         gsCompleteness: L('Повнота', 'Completeness', 'Complétude', 'Полнота', 'Completitud'),
         gsProsody: L('Інтонація', 'Intonation', 'Intonation', 'Интонация', 'Entonación'),
         gsBefore: L('минулого разу', 'last time', 'la dernière fois', 'в прошлый раз', 'la última vez'),
-        gsTapWord: L('Натисніть на слово, щоб побачити його звуки', 'Tap a word to see its sounds', 'Touchez un mot pour voir ses sons',
-            'Нажмите на слово, чтобы увидеть его звуки', 'Toca una palabra para ver sus sonidos'),
+        gsTapWord: L('Натисніть на слово: його звуки, зразок і перечитати', 'Tap a word: its sounds, the model and a re-read',
+            'Touchez un mot : ses sons, le modèle et une relecture', 'Нажмите на слово: его звуки, образец и перечитать',
+            'Toca una palabra: sus sonidos, el modelo y releerla'),
         gsOmitted: L('Пропущене слово', 'Skipped word', 'Mot omis', 'Пропущенное слово', 'Palabra omitida'),
         gsExtra: L('Зайві слова', 'Extra words', 'Mots en trop', 'Лишние слова', 'Palabras de más'),
         gsSaidAs: L('прозвучало як', 'sounded like', 'entendu comme', 'прозвучало как', 'sonó como'),
@@ -79,69 +72,47 @@
             'Se acabaron las pruebas de hoy. La comprobación completa llegará con la suscripción; vuelve mañana'),
         gsMonth: L('Використано цього місяця', 'Used this month', 'Utilisé ce mois-ci', 'Использовано в этом месяце', 'Usado este mes'),
         gsMin: L('хв', 'min', 'min', 'мин', 'min.'),
-        gsLocked: L('Слухати можна вже зараз. Перевірка вимови поки працює лише для розробника, а згодом буде в підписці',
-            'You can listen now. Pronunciation checking works only for the developer for now and will come with a subscription',
-            'Vous pouvez déjà écouter. La vérification de la prononciation est réservée au développeur pour l’instant et viendra avec l’abonnement',
-            'Слушать можно уже сейчас. Проверка произношения пока работает только для разработчика, позже будет в подписке',
-            'Ya puedes escuchar. La comprobación de pronunciación solo funciona para el desarrollador por ahora y llegará con la suscripción'),
-        gsNoKey: L('Перевірка не працює: на Cloudflare немає ключа Azure (AZURE_SPEECH_KEY і AZURE_SPEECH_REGION)',
-            'Checking is off: there is no Azure key on Cloudflare (AZURE_SPEECH_KEY and AZURE_SPEECH_REGION)',
-            'Vérification désactivée : pas de clé Azure sur Cloudflare (AZURE_SPEECH_KEY et AZURE_SPEECH_REGION)',
-            'Проверка не работает: на Cloudflare нет ключа Azure (AZURE_SPEECH_KEY и AZURE_SPEECH_REGION)',
-            'La comprobación no funciona: no hay clave de Azure en Cloudflare (AZURE_SPEECH_KEY y AZURE_SPEECH_REGION)'),
-        gsRecordingLive: L('Говоріть… слова підсвічуються під час читання (зупиниться саме після паузи)', 'Speak… words light up as you read (stops by itself after a pause)',
-            'Parlez… les mots s’allument pendant la lecture (s’arrête tout seul après une pause)', 'Говорите… слова подсвечиваются во время чтения (остановится само после паузы)',
-            'Habla… las palabras se iluminan mientras lees (se detiene sola tras una pausa)'),
-        gsSrcWords: L('Слова', 'Words', 'Mots', 'Слова', 'Palabras'),
-        gsNoWords: L('Поки що немає: сюди потрапляють слова, які прозвучали погано або були пропущені', 'None yet: words that sounded poor or were skipped come here',
-            'Aucun pour l’instant : les mots mal prononcés ou omis arrivent ici', 'Пока нет: сюда попадают слова, которые прозвучали плохо или были пропущены',
-            'Aún no hay: aquí llegan las palabras que sonaron mal o se omitieron'),
+        gsNoServer: L('Немає зв’язку із сервером перевірки. Слухати можна, перевіряти — ні', 'No connection to the checking server. You can listen, but not check',
+            'Pas de connexion au serveur de vérification. Écoute possible, vérification non', 'Нет связи с сервером проверки. Слушать можно, проверять — нет',
+            'Sin conexión con el servidor de comprobación. Puedes escuchar, pero no comprobar'),
         gsMyTake: L('Мій запис', 'My recording', 'Mon enregistrement', 'Моя запись', 'Mi grabación'),
         gsModel: L('Як треба', 'Model', 'Modèle', 'Как надо', 'Modelo'),
         gsMyVersion: L('Мій варіант', 'My version', 'Ma version', 'Мой вариант', 'Mi versión'),
         gsWeak: L('Слова для тренування', 'Words to practise', 'Mots à travailler', 'Слова для тренировки', 'Palabras para practicar'),
         gsAllGood: L('Усі слова прозвучали добре!', 'Every word sounded good!', 'Tous les mots étaient bien prononcés !', 'Все слова прозвучали хорошо!',
             '¡Todas las palabras sonaron bien!'),
-        gsPractice: L('Тренувати слова', 'Practise words', 'Entraîner les mots', 'Тренировать слова', 'Practicar palabras'),
-        gsMastered: L('Слово засвоєне — прибрано з тренування', 'Word mastered: removed from practice', 'Mot maîtrisé : retiré de l’entraînement',
-            'Слово освоено — убрано из тренировки', 'Palabra dominada: quitada de la práctica'),
-        gsStreak: L('ще раз на 85+ — і слово засвоєне', 'one more 85+ and the word is mastered', 'encore un 85+ et le mot est maîtrisé',
-            'ещё раз на 85+ — и слово освоено', 'otro 85+ y la palabra queda dominada'),
-        gsFromSentence: L('З речення', 'From', 'Dans', 'Из предложения', 'De la frase'),
         gsGood: L('добре', 'good', 'bien', 'хорошо', 'bien'),
         gsFair: L('посередньо', 'so-so', 'moyen', 'средне', 'regular'),
         gsBad: L('погано', 'poor', 'mal', 'плохо', 'mal'),
-        gsNoServer: L('Немає зв’язку із сервером перевірки. Слухати можна, перевіряти — ні', 'No connection to the checking server. You can listen, but not check',
-            'Pas de connexion au serveur de vérification. Écoute possible, vérification non', 'Нет связи с сервером проверки. Слушать можно, проверять — нет',
-            'Sin conexión con el servidor de comprobación. Puedes escuchar, pero no comprobar')
+        gsReread: L('Перечитати', 'Re-read', 'Relire', 'Перечитать', 'Releer'),
+        gsBackPassage: L('До уривка', 'Back to the passage', 'Retour au passage', 'К отрывку', 'Volver al fragmento'),
+        gsAccentCA: L('Квебек', 'Québec', 'Québec', 'Квебек', 'Quebec'),
+        gsAccentFR: L('Франція', 'France', 'France', 'Франция', 'Francia'),
+        gsAccent: L('Вимова французької', 'French pronunciation', 'Prononciation du français', 'Произношение французского', 'Pronunciación del francés'),
+        gsClose: L('Закрити', 'Close', 'Fermer', 'Закрыть', 'Cerrar')
     });
 
     // Arabic (a full menu language, js/i18n-ar.js).
-    const AR = { gSay: 'النطق', gSayDesc: 'استمع إلى جملة واقرأها بصوت عالٍ وانظر أي الأصوات نطقتها جيدًا', gsListen: 'استمع', gsRecord: 'اقرأ بصوت عالٍ',
-        gsStop: 'تم', gsRecording: 'تحدّث… (يتوقف وحده بعد وقفة)', gsChecking: 'جارٍ التحقق…', gsPrev: 'الجملة السابقة', gsNext: 'الجملة التالية',
-        gsSrcBook: 'من الكتاب', gsSrcHard: 'الصعبة', gsSrcStarter: 'مجموعة البداية', gsNoBook: 'افتح كتابًا بهذه اللغة وستظهر هنا جمل صفحته',
-        gsNoHard: 'لا شيء بعد: تأتي إلى هنا الجمل التي حصلت على أقل من 70', gsScore: 'النطق', gsAccuracy: 'الدقة', gsFluency: 'الطلاقة',
-        gsCompleteness: 'الاكتمال', gsProsody: 'التنغيم', gsBefore: 'المرة الماضية', gsTapWord: 'المس كلمة لترى أصواتها', gsOmitted: 'كلمة متروكة',
-        gsExtra: 'كلمات زائدة', gsSaidAs: 'بدا مثل', gsNoNames: 'في الفرنسية تقيّم مايكروسوفت كل صوت لكنها لا تسمّيه', gsSound: 'صوت',
-        gsNoMatch: 'لم نتمكن من الفهم. تحدّث أقرب إلى الميكروفون وبصوت أعلى قليلًا', gsMicDenied: 'لا وصول إلى الميكروفون: اسمح به في إعدادات المتصفح',
-        gsQuota: 'انتهت ساعات التحقق المجانية لهذا الشهر', gsFail: 'فشل التحقق. حاول مرة أخرى', gsTrialLeft: 'نسخة تجريبية: المحاولات المتبقية اليوم',
+    const AR = { gSay: 'النطق', tSay: 'النطق: اقرأ بصوت عالٍ وتحقّق', gsListen: 'استمع', gsRecord: 'اقرأ بصوت عالٍ', gsStop: 'تم',
+        gsRecording: 'اقرأ من الكتاب… (يتوقف وحده بعد وقفة)', gsRecordingLive: 'اقرأ من الكتاب… تضيء الكلمات أثناء القراءة',
+        gsChecking: 'جارٍ التحقق…', gsPrev: 'الجزء السابق', gsNext: 'الجزء التالي', gsScore: 'النطق', gsAccuracy: 'الدقة', gsFluency: 'الطلاقة',
+        gsCompleteness: 'الاكتمال', gsProsody: 'التنغيم', gsBefore: 'المرة الماضية', gsTapWord: 'المس كلمة: أصواتها والنموذج وإعادة القراءة',
+        gsOmitted: 'كلمة متروكة', gsExtra: 'كلمات زائدة', gsSaidAs: 'بدا مثل', gsNoNames: 'في الفرنسية تقيّم مايكروسوفت كل صوت لكنها لا تسمّيه',
+        gsSound: 'صوت', gsNoMatch: 'لم نتمكن من الفهم. تحدّث أقرب إلى الميكروفون وبصوت أعلى قليلًا',
+        gsMicDenied: 'لا وصول إلى الميكروفون: اسمح به في إعدادات المتصفح', gsQuota: 'انتهت ساعات التحقق المجانية لهذا الشهر',
+        gsFail: 'فشل التحقق. حاول مرة أخرى', gsTrialLeft: 'نسخة تجريبية: المحاولات المتبقية اليوم',
         gsTrialOver: 'انتهت المحاولات التجريبية لليوم. سيأتي التحقق الكامل من النطق مع الاشتراك، ويمكنك المحاولة غدًا',
-        gsMonth: 'المستخدم هذا الشهر', gsMin: 'دقيقة',
-        gsLocked: 'يمكنك الاستماع الآن. التحقق من النطق متاح للمطوّر فقط حاليًا وسيأتي مع الاشتراك',
-        gsNoKey: 'التحقق متوقف: لا يوجد مفتاح Azure على Cloudflare (AZURE_SPEECH_KEY و AZURE_SPEECH_REGION)',
-        gsNoServer: 'لا اتصال بخادم التحقق. يمكنك الاستماع لكن لا يمكنك التحقق',
-        gsRecordingLive: 'تحدّث… تضيء الكلمات أثناء القراءة (يتوقف وحده بعد وقفة)', gsSrcWords: 'الكلمات',
-        gsNoWords: 'لا شيء بعد: تأتي إلى هنا الكلمات التي نُطقت بشكل ضعيف أو تُركت', gsMyTake: 'تسجيلي', gsModel: 'النطق الصحيح',
-        gsMyVersion: 'نطقي', gsWeak: 'كلمات للتدريب', gsAllGood: 'كل الكلمات نُطقت جيدًا!', gsPractice: 'تدرّب على الكلمات',
-        gsMastered: 'أُتقنت الكلمة: أُزيلت من التدريب', gsStreak: 'مرة أخرى بـ 85+ وتُتقن الكلمة', gsFromSentence: 'من الجملة',
-        gsGood: 'جيد', gsFair: 'متوسط', gsBad: 'ضعيف' };
+        gsMonth: 'المستخدم هذا الشهر', gsMin: 'دقيقة', gsNoServer: 'لا اتصال بخادم التحقق. يمكنك الاستماع لكن لا يمكنك التحقق',
+        gsMyTake: 'تسجيلي', gsModel: 'النطق الصحيح', gsMyVersion: 'نطقي', gsWeak: 'كلمات للتدريب', gsAllGood: 'كل الكلمات نُطقت جيدًا!',
+        gsGood: 'جيد', gsFair: 'متوسط', gsBad: 'ضعيف', gsReread: 'أعد القراءة', gsBackPassage: 'العودة إلى المقطع', gsAccentCA: 'كيبيك',
+        gsAccentFR: 'فرنسا', gsAccent: 'نطق الفرنسية', gsClose: 'إغلاق' };
     for (const k of Object.keys(AR)) if (I18N[k]) I18N[k].ar = AR[k];
 
     const SAY_LANGS = ['fr', 'en'];
-    const SAY_LANG_KEY = 'reader_game_say_lang', SAY_SRC_KEY = 'reader_game_say_src';
-    const SAY_HARD_KEY = 'reader_game_say_hard', SAY_LAST_KEY = 'reader_game_say_last';
-    const SAY_WORDS_KEY = 'reader_game_say_words';
-    const HARD_BELOW = 70, HARD_CLEARED = 85, HARD_MAX = 40, LAST_MAX = 300, WORDS_MAX = 200, WORD_MASTER_STREAK = 2;
+    const SAY_ACCENT_KEY = 'reader_say_accent', SAY_LAST_KEY = 'reader_game_say_last';
+    const LAST_MAX = 300, PART_MAX = 220;   // a part: about 25 s of careful reading, well under the server's 400 characters
+    // The menu game's own lists (sources, hard sentences, word bank) have no use any more.
+    try { ['reader_game_say_lang', 'reader_game_say_src', 'reader_game_say_hard', 'reader_game_say_words'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
     const cfg = {
         statusUrl: '/api/pronounce', assessUrl: '/api/pronounce', speakUrl: '/api/speech/speak',
         maxMs: 30000, silenceMs: 1400, minSpeechMs: 400, silenceRms: 0.012,
@@ -149,101 +120,46 @@
         live: true,
         recorder: null,              // tests: async ({ partial }) => ArrayBuffer (a WAV) instead of the microphone; partial(wav) = a pause
         playWav: null,               // tests: (wav, fromMs, toMs, onTick) => { stop(), done } instead of <audio>
-        fetch: null                  // tests: replaces window.fetch for this game
+        fetch: null                  // tests: replaces window.fetch for this module
     };
     const net = (...a) => (cfg.fetch || window.fetch).apply(window, a);
-    const STARTER = {
-        fr: ['Bonjour, comment allez-vous ?', 'Je voudrais un café, s’il vous plaît.', 'Il fait très beau aujourd’hui.',
-            'Nous habitons près de la rivière.', 'Où se trouve la gare ?', 'J’aime lire des livres le soir.',
-            'Le chat dort sur le fauteuil rouge.', 'Pouvez-vous parler plus lentement ?', 'Elle a acheté du pain et du fromage.',
-            'Les enfants jouent dans le jardin.', 'Je ne comprends pas cette phrase.', 'Une heure plus tard, il pleuvait encore.'],
-        en: ['Good morning, how are you today?', 'I would like a cup of tea, please.', 'The weather is lovely this afternoon.',
-            'We live near the river.', 'Where is the train station?', 'I like to read books in the evening.',
-            'The cat is sleeping on the red chair.', 'Could you speak a little more slowly?', 'She bought some bread and cheese.',
-            'The children are playing in the garden.', 'I don’t understand this sentence.', 'An hour later, it was still raining.']
-    };
     let status = { checked: false };
-    let current = null;   // the running game (test hook reads it)
+    let statusAsk = null;
+    let current = null;   // the open window (the test hook reads it)
 
-    // ---- who may check: the server decides (asked each time the game opens)
-    async function refreshSayAvailability() {
-        try {
-            const res = await net(cfg.statusUrl, { cache: 'no-store' });
-            status = res.ok ? { ...(await res.json()), checked: true } : { checked: true, error: true };
-        } catch (e) { status = { checked: true, error: true }; }
-        renderGamesMenu();
-        return status;
+    // ---- who may check: the server decides (asked once, again after the owner signs in or out)
+    function refreshSayAvailability() {
+        statusAsk = (async () => {
+            try {
+                const res = await net(cfg.statusUrl, { cache: 'no-store' });
+                status = res.ok ? { ...(await res.json()), checked: true } : { checked: true, error: true };
+            } catch (e) { status = { checked: true, error: true }; }
+            updateSayButton();
+            if (current) current.showNote();
+            return status;
+        })();
+        return statusAsk;
     }
 
-    // ---- sentences
     const readJson = (k, d) => { try { const v = JSON.parse(readStored(k) || ''); return v && typeof v === 'object' ? v : d; } catch (e) { return d; } };
-    const norm = s => String(s || '').replace(/\s+/g, ' ').trim();
-    const goodSentence = s => { const w = s.split(' ').length; return w >= 3 && w <= 30 && s.length <= 300 && /\p{L}/u.test(s); };
-    function bookSentences(lang) {
-        try {
-            if (!state.format || typeof els === 'undefined' || !els.pages || String(pageLang()).slice(0, 2) !== lang) return [];
-            const r = document.createRange(); r.selectNodeContents(els.pages);
-            const all = buildSentenceRanges(r);
-            const vw = window.innerWidth, vh = window.innerHeight;
-            const onScreen = all.filter(s => { const b = s.range.getBoundingClientRect(); return b.width && b.right > 0 && b.left < vw && b.bottom > 0 && b.top < vh; });
-            const out = [], seen = new Set();
-            const ctx = norm(state.ctxSentence);
-            for (const s of [ctx, ...(onScreen.length ? onScreen : all).map(x => norm(x.text))]) {
-                if (s && goodSentence(s) && !seen.has(s)) { seen.add(s); out.push(s); }
-                if (out.length >= 40) break;
-            }
-            return out;
-        } catch (e) { return []; }
-    }
-    const hardList = lang => (readJson(SAY_HARD_KEY, {})[lang] || []).filter(s => typeof s === 'string');
-    function rememberScore(lang, sentence, score) {
-        rememberLast(lang, sentence, score);
-        const hard = readJson(SAY_HARD_KEY, {}), list = (hard[lang] || []).filter(s => s !== sentence);
-        if (score < HARD_BELOW) list.unshift(sentence);
-        else if (score < HARD_CLEARED && (hard[lang] || []).includes(sentence)) list.unshift(sentence);
-        hard[lang] = list.slice(0, HARD_MAX);
-        writeStored(SAY_HARD_KEY, JSON.stringify(hard));
-    }
-    const lastScore = (lang, sentence) => readJson(SAY_LAST_KEY, {})[lang + '|' + sentence];
-    function rememberLast(lang, text, score) {
-        const last = readJson(SAY_LAST_KEY, {}), key = lang + '|' + text;
+    const lastScore = key => readJson(SAY_LAST_KEY, {})[key];
+    function rememberLast(key, score) {
+        const last = readJson(SAY_LAST_KEY, {});
         delete last[key]; last[key] = score;
         const keys = Object.keys(last); for (let i = 0; i < keys.length - LAST_MAX; i++) delete last[keys[i]];
         writeStored(SAY_LAST_KEY, JSON.stringify(last));
     }
+    const readAccent = () => (readStored(SAY_ACCENT_KEY) === 'fr' ? 'fr' : 'ca');
 
-    // ---- the word bank: words to practise, per language, newest trouble first
-    const wordBank = lang => (readJson(SAY_WORDS_KEY, {})[lang] || []).filter(x => x && typeof x.w === 'string' && typeof x.k === 'string');
-    // items: [{ w, k, score (0 for a skipped word), ctx }] → { added: [k…], mastered: [k…], streak: { k: n } }
-    function updateWordBank(lang, items) {
-        const all = readJson(SAY_WORDS_KEY, {});
-        let list = wordBank(lang);
-        const out = { added: [], mastered: [], streak: {} };
-        for (const it of items) {
-            if (!it.k || it.k.length < 2 || it.score == null) continue;   // «a», «y», «l»: nothing to drill alone
-            const i = list.findIndex(x => x.k === it.k), e = i >= 0 ? list[i] : null;
-            if (it.score < HARD_BELOW) {
-                if (e) list.splice(i, 1); else out.added.push(it.k);
-                list.unshift({ w: e ? e.w : it.w, k: it.k, score: it.score, best: Math.max(e ? e.best || 0 : 0, it.score), tries: (e ? e.tries || 0 : 0) + 1,
-                    streak: 0, ctx: it.ctx || (e && e.ctx) || '', at: Date.now() });
-            } else if (e) {
-                e.score = it.score; e.best = Math.max(e.best || 0, it.score); e.tries = (e.tries || 0) + 1; e.at = Date.now();
-                e.streak = it.score >= HARD_CLEARED ? (e.streak || 0) + 1 : 0;
-                if (e.streak >= WORD_MASTER_STREAK) { list.splice(i, 1); out.mastered.push(it.k); } else out.streak[it.k] = e.streak;
-            }
-        }
-        all[lang] = list.slice(0, WORDS_MAX);
-        writeStored(SAY_WORDS_KEY, JSON.stringify(all));
-        return out;
-    }
-
-    // ---- the reference voice: Microsoft's first, then ours, then the browser's
+    // ---- the model voice: Microsoft's first (Québec or France), then ours, then the browser's
     let audioEl = null;
     function stopVoice() { if (audioEl) { try { audioEl.pause(); } catch (e) {} audioEl = null; } if (typeof cancelSpeech === 'function') { try { cancelSpeech(); } catch (e) {} } }
-    async function playSentence(text, lang) {
+    async function playSentence(text, lang, accent) {
         stopVoice();
         try {
-            const res = await net(cfg.speakUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, lang, engine: 'azure' }), signal: AbortSignal.timeout(20000) });
+            const body = { text, lang, engine: 'azure' };
+            if (lang === 'fr' && accent === 'ca') body.accent = 'CA';
+            const res = await net(cfg.speakUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) });
             if (res.ok && /audio/.test(res.headers.get('content-type') || '')) {
                 const url = URL.createObjectURL(await res.blob());
                 const a = new Audio(url); audioEl = a;
@@ -337,13 +253,14 @@
         return { done, stop };
     }
 
-    // ---- matching Azure's words to the sentence's words
+    // ---- words: the text's words (with where each starts), Azure's words matched to them
     const wordKey = s => String(s || '').toLocaleLowerCase().normalize('NFC').replace(/[’`]/g, '\'').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
-    function tokenize(sentence) {
+    function tokenize(text) {
         const out = [], re = /[\p{L}\p{N}][\p{L}\p{M}\p{N}'’]*/gu; let m, last = 0;   // «allez-vous»: two words, as Azure hears them
-        while ((m = re.exec(sentence))) { out.push({ gap: sentence.slice(last, m.index), text: m[0], key: wordKey(m[0]), results: [] }); last = m.index + m[0].length; }
-        return { tokens: out, tail: sentence.slice(last) };
+        while ((m = re.exec(text))) { out.push({ gap: text.slice(last, m.index), text: m[0], key: wordKey(m[0]), at: m.index, results: [] }); last = m.index + m[0].length; }
+        return { tokens: out, tail: text.slice(last) };
     }
+    function resetScores(tokens) { for (const tk of tokens) { tk.results = []; tk.score = null; tk.omitted = false; tk.phonemes = []; tk.mis = false; tk.start = tk.end = null; } }
     function alignWords(tokens, words) {
         const extra = [];
         let i = 0;
@@ -376,137 +293,291 @@
     }
     const band = s => (s == null ? '' : s >= 80 ? 'good' : s >= 60 ? 'fair' : 'bad');
 
-    // ---- the game
-    function startSay(body) {
+    // ---- a passage longer than one recording: parts cut at sentence ends (then at a comma, then at a space)
+    function splitPassage(text) {
+        const ends = [];
+        const re = /[.!?…;]+["»”’)\]]*(?=\s|$)/g; let m;
+        while ((m = re.exec(text))) ends.push(m.index + m[0].length);
+        if (!ends.length || ends[ends.length - 1] < text.length) ends.push(text.length);
+        const trim = (a, b) => { while (a < b && /\s/.test(text[a])) a++; while (b > a && /\s/.test(text[b - 1])) b--; return [a, b]; };
+        const sentences = [];
+        let from = 0;
+        for (const e of ends) { const [a, b] = trim(from, e); if (b > a && /[\p{L}\p{N}]/u.test(text.slice(a, b))) sentences.push([a, b]); from = e; }
+        const cutLong = ([a, b]) => {   // one sentence longer than a part
+            const out = [];
+            while (b - a > PART_MAX) {
+                const slice = text.slice(a, a + PART_MAX);
+                let cut = Math.max(slice.lastIndexOf(', '), slice.lastIndexOf('; '), slice.lastIndexOf(': '));
+                cut = cut > PART_MAX / 3 ? cut + 1 : slice.lastIndexOf(' ');
+                if (cut <= 0) cut = PART_MAX;
+                const [x, y] = trim(a, a + cut); if (y > x) out.push([x, y]);
+                a = trim(a + cut, b)[0];
+            }
+            if (b > a) out.push([a, b]);
+            return out;
+        };
+        const parts = [];
+        for (const s of sentences.flatMap(cutLong)) {
+            const lastPart = parts[parts.length - 1];
+            if (lastPart && s[1] - lastPart[0] <= PART_MAX) lastPart[1] = s[1]; else parts.push([s[0], s[1]]);
+        }
+        return parts.map(([a, b]) => ({ from: a, to: b, text: text.slice(a, b) }));
+    }
+
+    // ---- the passage in the book: kept as text offsets inside its block, so the selection's own wrapping (taken off when
+    // the popup closes, with normalize()) cannot break it; a PDF selection is not wrapped and keeps its pieces.
+    function textNodesOf(root) {
+        const out = [], w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+        while ((n = w.nextNode())) out.push(n);
+        return out;
+    }
+    function anchorRange(range) {
+        if (!range) return null;
+        if (range._pdfPieces && range._pdfPieces.length) return { range };
+        const c = range.commonAncestorContainer, el = c.nodeType === Node.ELEMENT_NODE ? c : c.parentElement;
+        const root = el && el.closest('p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, pre, div, section, article');
+        if (!root || !els.pages.contains(root)) return null;
+        let a = -1, b = -1, pos = 0;
+        for (const n of textNodesOf(root)) {
+            if (n === range.startContainer) a = pos + range.startOffset;
+            if (n === range.endContainer) b = pos + range.endOffset;
+            pos += n.nodeValue.length;
+        }
+        if (a < 0 && range.startContainer.nodeType === Node.ELEMENT_NODE) { const p = document.createRange(); p.setStart(root, 0); p.setEnd(range.startContainer, range.startOffset); a = p.toString().length; }
+        if (b < 0 && range.endContainer.nodeType === Node.ELEMENT_NODE) { const p = document.createRange(); p.setStart(root, 0); p.setEnd(range.endContainer, range.endOffset); b = p.toString().length; }
+        return a >= 0 && b > a ? { root, a, b } : null;
+    }
+    function rangeOfAnchor(anchor) {
+        if (!anchor) return null;
+        if (anchor.range) return anchor.range;
+        if (!anchor.root.isConnected) return null;
+        let sN = null, sO = 0, eN = null, eO = 0, pos = 0;
+        for (const n of textNodesOf(anchor.root)) {
+            const len = n.nodeValue.length;
+            if (!sN && anchor.a < pos + len) { sN = n; sO = anchor.a - pos; }
+            if (anchor.b <= pos + len) { eN = n; eO = anchor.b - pos; break; }
+            pos += len;
+        }
+        if (!sN || !eN) return null;
+        const r = document.createRange(); r.setStart(sN, sO); r.setEnd(eN, eO);
+        return r;
+    }
+    // The flat text of the passage in the book, when its words are the words the popup showed (else no colours in the book).
+    function bookPassage(range, text) {
+        if (!range || typeof flattenRange !== 'function' || typeof rangeForSlice !== 'function') return null;
+        let flat = null;
+        try { flat = flattenRange(range); } catch (e) { return null; }
+        if (!flat || !flat.text) return null;
+        const keys = s => tokenize(s).tokens.map(x => x.key).join(' ');
+        return keys(flat.text) === keys(text) ? flat : null;
+    }
+
+    // ---- colours in the book (CSS Custom Highlight API: painted over the text, the page is not touched)
+    const HL_NAMES = ['say-good', 'say-fair', 'say-bad', 'say-omit', 'say-next', 'say-play', 'say-sel'];
+    const canHighlight = () => typeof Highlight !== 'undefined' && typeof CSS !== 'undefined' && !!CSS.highlights;
+    function clearBookColours() { if (canHighlight()) HL_NAMES.forEach(n => CSS.highlights.delete(n)); }
+
+    // ---- the button in the translation popup (js/translation.js calls this for every word or selection it shows)
+    let pending = null;
+    function sayButton() { return document.getElementById('tt-say-btn'); }
+    function updateSayButton() {
+        const b = sayButton();
+        if (b) b.hidden = !(pending && status.available && SAY_LANGS.includes(pending.lang));
+    }
+    function sayBindTooltip(text) {
+        const clean = String(text || '').replace(/\s+/g, ' ').trim();
+        const lang = typeof langForText === 'function' ? String(langForText(clean)).slice(0, 2) : String(state.sourceLang || '').slice(0, 2);
+        let range = state.lastSelectedRange && els.pages.contains(state.lastSelectedRange.startContainer) ? state.lastSelectedRange : null;
+        if (!range && state.lastWordNode && state.lastWordNode.isConnected && els.pages.contains(state.lastWordNode)) {
+            range = document.createRange(); range.selectNodeContents(state.lastWordNode);
+        }
+        pending = clean ? { text: clean, lang, range } : null;
+        if (!status.checked && !statusAsk) refreshSayAvailability();
+        updateSayButton();
+        const b = sayButton();
+        if (b) b.onclick = e => {
+            e.stopPropagation();
+            const p = pending;
+            if (!p) return;
+            const anchor = anchorRange(p.range);
+            const rect = p.range ? p.range.getBoundingClientRect() : null;
+            // The popup goes; the green selection too (the colours of the reading take its place).
+            if (typeof dismissReaderPopup === 'function') dismissReaderPopup(); else els.tooltip.style.display = 'none';
+            openSayPanel(p.text, p.lang, rangeOfAnchor(anchor), rect);
+        };
+    }
+
+    // ---- the window
+    function openSayPanel(text, lang, range, rect) {
+        if (current) current.close();
+        const flat = bookPassage(range, text);
+        const source = flat ? flat.text : text;
+        const parts = splitPassage(source);
+        if (!parts.length) return null;
+        const pieces = parts.map(p => ({ ...p, ...tokenize(p.text), extra: [], ref: p.text.replace(/\s+/g, ' ').trim(), done: false }));
+        const wordRanges = new Map();   // token → its range in the book
+        const tokenRange = (piece, tk) => {
+            if (!flat) return null;
+            if (!wordRanges.has(tk)) { let r = null; try { r = rangeForSlice(flat, piece.from + tk.at, piece.from + tk.at + tk.text.length); } catch (e) {} wordRanges.set(tk, r); }
+            return wordRanges.get(tk);
+        };
+
         const root = document.createElement('div');
-        root.className = 'gs';
-        root.innerHTML = `<div class="gp-bar gp-bar-top"><div class="gs-langs gp-seg" role="radiogroup"></div><div class="gs-srcs gp-seg" role="radiogroup"></div></div>
-<p class="gs-note"></p>
-<div class="gs-card"><div class="gs-nav"><button type="button" class="gs-prev">‹</button><span class="gs-count"></span><button type="button" class="gs-next">›</button></div>
-<p class="gs-sentence"></p><p class="gs-ctx" hidden></p><p class="gs-empty" hidden></p></div>
+        root.id = 'say-panel'; root.className = 'gs say-panel';
+        root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', t('gSay'));
+        root.innerHTML = `<div class="sp-head"><span class="sp-title"><svg class="mi" aria-hidden="true"><use href="#i-mic"/></svg><span></span></span>
+<div class="sp-accent gp-seg" role="radiogroup" hidden></div><button type="button" class="sp-close"><svg class="mi" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+<div class="gs-nav" hidden><button type="button" class="gs-prev">‹</button><span class="gs-count"></span><button type="button" class="gs-next">›</button></div>
+<button type="button" class="sp-back" hidden></button>
+<p class="gs-sentence sp-text"></p>
 <div class="gs-actions"><button type="button" class="gs-listen">🔊 <span></span></button><button type="button" class="gs-mic"><svg class="mi" aria-hidden="true"><use href="#i-mic"/></svg> <span></span></button><button type="button" class="gs-replay" hidden>▶ <span></span></button></div>
 <div class="gs-level" hidden><i></i></div>
 <p class="gs-status" aria-live="polite"></p>
 <div class="gs-result" hidden><div class="gs-scores"></div><p class="gs-legend"></p><p class="gs-extra" hidden></p>
-<div class="gs-weak"><p class="gs-weak-head"></p><div class="gs-chips"></div><button type="button" class="gs-train" hidden></button></div>
-<p class="gs-hint"></p><div class="gs-detail" hidden></div></div>`;
-        body.appendChild(root);
+<div class="gs-weak"><p class="gs-weak-head"></p><div class="gs-chips"></div></div>
+<p class="gs-hint"></p><div class="gs-detail" hidden></div></div>
+<p class="gs-note" hidden></p>`;
         const $ = s => root.querySelector(s);
-        let lang = SAY_LANGS.includes(readStored(SAY_LANG_KEY)) ? readStored(SAY_LANG_KEY) : (String(state.format ? pageLang() : '').slice(0, 2) === 'en' ? 'en' : 'fr');
-        let src = ['book', 'hard', 'words', 'starter'].includes(readStored(SAY_SRC_KEY)) ? readStored(SAY_SRC_KEY) : 'book';
-        let list = [], ctxs = [], idx = 0, alive = true, rec = null, busy = false, tokens = [], extra = [];
-        let lastWav = null, player = null, liveSeq = 0;
-        const g = current = { get lang() { return lang; }, get src() { return src; }, get sentence() { return list[idx] || ''; }, result: null, state: 'idle', live: 0 };
-
-        const seg = (box, items, get, set) => {
-            for (const [v, key] of items) {
-                const b = document.createElement('button');
-                b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.v = v; b.textContent = t(key);
-                b.addEventListener('click', () => { if (get() !== v && !busy) { set(v); load(); } });
-                box.appendChild(b);
-            }
-        };
-        seg($('.gs-langs'), [['fr', 'gpFrench'], ['en', 'gpEnglish']], () => lang, v => { lang = v; writeStored(SAY_LANG_KEY, v); });
-        seg($('.gs-srcs'), [['book', 'gsSrcBook'], ['hard', 'gsSrcHard'], ['words', 'gsSrcWords'], ['starter', 'gsSrcStarter']], () => src, v => { src = v; writeStored(SAY_SRC_KEY, v); });
-        $('.gs-langs').setAttribute('aria-label', t('gpLang'));
+        $('.sp-title span').textContent = t('gSay');
+        $('.sp-close').setAttribute('aria-label', t('gsClose')); $('.sp-close').title = t('gsClose');
         $('.gs-prev').setAttribute('aria-label', t('gsPrev')); $('.gs-next').setAttribute('aria-label', t('gsNext'));
         $('.gs-listen span').textContent = t('gsListen');
         $('.gs-replay span').textContent = t('gsMyTake');
         $('.gs-hint').textContent = t('gsTapWord');
-        {   // the colour key: what green, yellow and red mean
+        $('.sp-back').textContent = `‹ ${t('gsBackPassage')}`;
+        $('.sp-text').lang = lang;
+        {   // the colour key
             const lg = $('.gs-legend');
-            for (const [bd, key, range] of [['good', 'gsGood', '80+'], ['fair', 'gsFair', '60–79'], ['bad', 'gsBad', '<60']]) {
-                const i = document.createElement('span'); i.dataset.band = bd; i.textContent = `${t(key)} ${range}`; lg.appendChild(i);
+            for (const [bd, key, range2] of [['good', 'gsGood', '80+'], ['fair', 'gsFair', '60–79'], ['bad', 'gsBad', '<60']]) {
+                const i = document.createElement('span'); i.dataset.band = bd; i.textContent = `${t(key)} ${range2}`; lg.appendChild(i);
             }
         }
+        // Away from the passage: in the lower half of the screen it goes to the top, else to the bottom.
+        const mid = rect && rect.height ? rect.top + rect.height / 2 : window.innerHeight * 0.4;
+        root.classList.add(mid > window.innerHeight * 0.5 ? 'at-top' : 'at-bottom');
+        document.body.appendChild(root);
+
+        let accent = readAccent(), idx = 0, alive = true, rec = null, busy = false, player = null, liveSeq = 0;
+        let word = null;   // re-reading one word: { piece, tk, tokens, extra }
+        let lastWav = null;
+        const g = current = {
+            get lang() { return lang; }, get accent() { return accent; }, get ref() { return refText(); }, get part() { return idx; }, get parts() { return pieces.length; },
+            get word() { return word ? word.tk.text : null; }, get book() { return !!flat; },
+            result: null, state: 'idle', live: 0, showNote, close
+        };
+        const piece = () => pieces[idx];
+        const tokens = () => (word ? word.tokens : piece().tokens);
+        const refText = () => (word ? word.tk.text : piece().ref);
+        const langParam = () => (lang === 'fr' && accent === 'ca' ? 'fr-ca' : lang);
+        const lastKey = () => `${langParam()}|${refText()}`;
+
+        if (lang === 'fr') {   // Québec / France: the voice and the norm the reading is scored against
+            const box = $('.sp-accent'); box.hidden = false; box.setAttribute('aria-label', t('gsAccent'));
+            for (const [v, key] of [['ca', 'gsAccentCA'], ['fr', 'gsAccentFR']]) {
+                const b = document.createElement('button');
+                b.type = 'button'; b.setAttribute('role', 'radio'); b.dataset.v = v; b.textContent = t(key);
+                b.addEventListener('click', () => { if (accent === v || busy) return; accent = v; writeStored(SAY_ACCENT_KEY, v); markAccent(); show(); });
+                box.appendChild(b);
+            }
+        }
+        function markAccent() { root.querySelectorAll('.sp-accent button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === accent))); }
 
         function showNote() {
             const n = $('.gs-note');
             if (status.trial) n.textContent = status.trial.left > 0 ? `${t('gsTrialLeft')}: ${status.trial.left}` : t('gsTrialOver');
             else if (status.month) n.textContent = `${t('gsMonth')}: ${Math.round(status.month.usedSec / 60)} / ${Math.round(status.month.freeSec / 60)} ${t('gsMin')}`;
-            else if (status.checked && !status.available) n.textContent = t(status.error ? 'gsNoServer' : status.owner && !status.configured ? 'gsNoKey' : 'gsLocked');
+            else if (status.checked && status.error) n.textContent = t('gsNoServer');
             else n.textContent = '';
             n.hidden = !n.textContent;
             n.classList.toggle('is-over', !!(status.checked && !status.available));
+            setMic(!!rec);
         }
         function setMic(recording) {
             $('.gs-mic').classList.toggle('is-rec', recording);
             $('.gs-mic span').textContent = t(recording ? 'gsStop' : 'gsRecord');
-            $('.gs-mic').disabled = !list.length || (busy && !recording) || !status.available;
+            $('.gs-mic').disabled = (busy && !recording) || !status.available;
             $('.gs-level').hidden = !recording;
             $('.gs-replay').hidden = !lastWav || recording;
             $('.gs-replay').disabled = busy;
+            $('.gs-listen').disabled = busy;   // the model voice would go into the microphone
         }
-        function srcCount() {   // the «Слова» button carries how many words wait for practice
-            const b = root.querySelector('.gs-srcs button[data-v="words"]'), n = wordBank(lang).length;
-            if (b) b.textContent = n ? `${t('gsSrcWords')} ${n}` : t('gsSrcWords');
+
+        // The book: every part read so far in its colours, the word being re-read, the live cursor, the word being replayed.
+        function paintBook(next = -1, playing = null) {
+            if (!flat || !canHighlight()) return;
+            const groups = { good: [], fair: [], bad: [], omit: [], next: [], play: [], sel: [] };
+            pieces.forEach((pc, pi) => pc.tokens.forEach((tk, ti) => {
+                const r = tokenRange(pc, tk);
+                if (!r) return;
+                const bd = band(tk.score);
+                if (tk.omitted) groups.omit.push(r); else if (bd) groups[bd].push(r);
+                if (!word && pi === idx && ti === next) groups.next.push(r);
+                if (tk === playing) groups.play.push(r);
+                if (word && word.tk === tk) groups.sel.push(r);
+            }));
+            clearBookColours();
+            for (const [k, list] of Object.entries(groups)) if (list.length) { try { CSS.highlights.set('say-' + k, new Highlight(...list)); } catch (e) {} }
         }
-        function load() {
-            root.querySelectorAll('.gs-langs button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === lang)));
-            root.querySelectorAll('.gs-srcs button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === src)));
-            ctxs = [];
-            if (src === 'words') { const bank = wordBank(lang); list = bank.map(x => x.w); ctxs = bank.map(x => x.ctx || ''); }
-            else list = src === 'book' ? bookSentences(lang) : src === 'hard' ? hardList(lang) : STARTER[lang].slice();
-            idx = 0;
-            const empty = $('.gs-empty');
-            empty.hidden = !!list.length;
-            empty.textContent = list.length ? '' : t(src === 'book' ? 'gsNoBook' : src === 'words' ? 'gsNoWords' : 'gsNoHard');
-            srcCount();
-            show();
-        }
-        function stopPlayer() { if (player) { const p = player; player = null; p.stop(); } }
-        function show() {
-            stopVoice(); stopPlayer();
-            g.result = null; g.state = 'idle'; g.live = 0; lastWav = null;
-            const s = list[idx] || '';
-            $('.gs-count').textContent = list.length ? `${idx + 1} / ${list.length}` : '';
-            $('.gs-prev').disabled = idx <= 0; $('.gs-next').disabled = idx >= list.length - 1;
-            $('.gs-listen').disabled = !s;
-            const sent = $('.gs-sentence');
-            sent.lang = lang; sent.classList.toggle('is-word', src === 'words');
-            const ctx = $('.gs-ctx'), c = src === 'words' ? ctxs[idx] : '';
-            ctx.hidden = !c; ctx.textContent = c ? `${t('gsFromSentence')}: ${c}` : ''; ctx.lang = lang;
-            ({ tokens } = tokenize(s)); extra = [];
-            drawSentence(s);
-            const before = s ? lastScore(lang, s) : undefined;
-            $('.gs-status').textContent = before != null ? `${t('gsScore')} ${t('gsBefore')}: ${before}` : '';
-            $('.gs-result').hidden = true; $('.gs-detail').hidden = true;
-            setMic(false); showNote();
-        }
-        // next: the index of the word the reader has to say next (the live cursor), -1 for none
-        function drawSentence(s, next = -1) {
-            const sent = $('.gs-sentence'); sent.replaceChildren();
-            const { tail } = tokenize(s);
-            tokens.forEach((tk, i) => {
-                if (tk.gap) sent.appendChild(document.createTextNode(tk.gap));
+        // next: the index of the word to say next (the live cursor), -1 for none
+        function drawText(next = -1) {
+            const box = $('.sp-text'); box.replaceChildren();
+            box.classList.toggle('is-word', !!word);
+            const list = tokens();
+            list.forEach((tk, i) => {
+                if (tk.gap && !word) box.appendChild(document.createTextNode(tk.gap.replace(/\s+/g, ' ')));
                 const b = document.createElement('button');
                 b.type = 'button'; b.className = 'gs-word'; b.dataset.i = i; b.textContent = tk.text;
                 const bd = band(tk.score);
                 if (bd) b.dataset.band = bd;
                 if (tk.omitted) b.classList.add('is-omitted');
                 if (i === next) b.classList.add('is-next');
-                if (bd || tk.omitted) b.setAttribute('aria-label', `${tk.text}: ${tk.omitted ? t('gsOmitted') : tk.score}`);
-                b.disabled = g.state !== 'done' || (tk.score == null && !tk.omitted);
+                if (bd && !tk.omitted) b.dataset.score = String(tk.score);   // «66%» beside the word (CSS)
+                if (bd || tk.omitted) b.setAttribute('aria-label', `${tk.text}: ${tk.omitted ? t('gsOmitted') : tk.score + '%'}`);
+                b.disabled = g.state === 'recording' || g.state === 'checking' || (tk.score == null && !tk.omitted);
                 b.addEventListener('click', () => showWord(i));
-                sent.appendChild(b);
+                box.appendChild(b);
             });
-            if (tail) sent.appendChild(document.createTextNode(tail));
+            if (!word) { const tail = tokenize(piece().text).tail; if (tail) box.appendChild(document.createTextNode(tail.replace(/\s+/g, ' '))); }
+            paintBook(next);
         }
-        // A live answer is for the audio so far: words after the last one heard are not «skipped» yet, only not read yet.
+        function show() {
+            stopVoice(); stopPlayer();
+            g.result = null; g.state = 'idle'; g.live = 0; lastWav = null;
+            const many = pieces.length > 1 && !word;
+            $('.gs-nav').hidden = !many;
+            $('.gs-count').textContent = many ? `${idx + 1} / ${pieces.length}` : '';
+            $('.gs-prev').disabled = idx <= 0; $('.gs-next').disabled = idx >= pieces.length - 1;
+            $('.sp-back').hidden = !word;
+            drawText();
+            const before = lastScore(lastKey());
+            $('.gs-status').textContent = before != null ? `${t('gsScore')} ${t('gsBefore')}: ${before}%` : '';
+            const done = !word && piece().done;   // a part read before: its scores, colours and words stay
+            $('.gs-result').hidden = !done; $('.gs-detail').hidden = true;
+            if (done) { renderScores(piece().scores); showWeak(); }
+            markAccent(); setMic(false); showNote();
+        }
         function showLive(r) {
-            const s = list[idx], tk = tokenize(s).tokens;
-            alignWords(tk, r.words || []);
+            const list = tokenize(refText()).tokens;   // a scratch copy: the live answer is only for the audio so far
+            alignWords(list, r.words || []);
             let last = -1;
-            tk.forEach((x, i) => { if (x.results.length && !x.omitted) last = i; });
-            for (let i = last + 1; i < tk.length; i++) { tk[i].score = null; tk[i].omitted = false; }
-            tokens = tk; g.live++;
-            drawSentence(s, last + 1 < tk.length ? last + 1 : -1);
+            list.forEach((x, i) => { if (x.results.length && !x.omitted) last = i; });
+            const own = tokens();
+            own.forEach((tk, i) => {   // the words heard so far; the rest are not «skipped» yet, only not read yet
+                const x = list[i];
+                if (x && i <= last) { tk.score = x.score; tk.omitted = x.omitted; } else { tk.score = null; tk.omitted = false; }
+            });
+            g.live++;
+            drawText(last + 1 < own.length ? last + 1 : -1);
         }
-        function lightWord(ms) {   // the replay: the word being heard now
+        function stopPlayer() { if (player) { const p = player; player = null; p.stop(); } }
+        function lightWord(ms) {   // the replay: the word being heard now, in the window and in the book
             root.querySelectorAll('.gs-word.is-playing').forEach(b => b.classList.remove('is-playing'));
-            if (ms < 0) return;
-            const i = tokens.findIndex(tk => tk.start != null && ms >= tk.start && ms < tk.end + 60);
-            if (i >= 0) root.querySelector(`.gs-word[data-i="${i}"]`)?.classList.add('is-playing');
+            let heard = null;
+            if (ms >= 0) {
+                const i = tokens().findIndex(tk => tk.start != null && ms >= tk.start && ms < tk.end + 60);
+                if (i >= 0) { root.querySelector(`.gs-word[data-i="${i}"]`)?.classList.add('is-playing'); heard = tokens()[i]; }
+            }
+            if (!word) paintBook(-1, heard);
         }
         function replay(fromMs, toMs, light) {
             if (!lastWav || busy) return;
@@ -516,27 +587,28 @@
             Promise.resolve(p && p.done).then(() => { if (player === p) player = null; $('.gs-replay').classList.remove('is-playing'); });
         }
         function showWord(i) {
-            const tk = tokens[i], d = $('.gs-detail');
+            const tk = tokens()[i], d = $('.gs-detail');
             if (!tk) return;
             root.querySelectorAll('.gs-word.is-sel').forEach(b => b.classList.remove('is-sel'));
             root.querySelector(`.gs-word[data-i="${i}"]`)?.classList.add('is-sel');
             d.replaceChildren();
             const h = document.createElement('p'); h.className = 'gs-detail-head';
-            h.textContent = tk.omitted ? `${tk.text} — ${t('gsOmitted')}` : `${tk.text} — ${tk.score}`;
+            h.textContent = tk.omitted ? `${tk.text} — ${t('gsOmitted')}` : `${tk.text} — ${tk.score}%`;
             d.appendChild(h);
             const acts = document.createElement('div'); acts.className = 'gs-detail-acts';
             const act = (cls, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.addEventListener('click', fn); acts.appendChild(b); };
-            act('gs-say-model', `🔊 ${t('gsModel')}`, () => { stopPlayer(); playSentence(tk.text, lang); });
+            act('gs-say-model', `🔊 ${t('gsModel')}`, () => { stopPlayer(); playSentence(tk.text, lang, accent); });
             if (lastWav && tk.start != null) act('gs-say-mine', `▶ ${t('gsMyVersion')}`, () => replay(Math.max(0, tk.start - 80), tk.end + 120, false));
+            if (!word && status.available) act('gs-reread', `🎤 ${t('gsReread')}`, () => reread(tk));
             d.appendChild(acts);
-            if (!tk.omitted && tk.phonemes.length) {
+            if (!tk.omitted && tk.phonemes && tk.phonemes.length) {
                 const row = document.createElement('div'); row.className = 'gs-phones';
                 let unnamed = false;
                 tk.phonemes.forEach((p, k) => {
                     const c = document.createElement('span'); c.className = 'gs-phone'; c.dataset.band = band(p.score);
                     const name = p.p ? `/${p.p}/` : `${t('gsSound')} ${k + 1}`;
                     if (!p.p) unnamed = true;
-                    c.textContent = `${name} ${p.score ?? '–'}` + (p.said && p.p && p.said !== p.p && (p.score ?? 100) < 80 ? ` · ${t('gsSaidAs')} /${p.said}/` : '');
+                    c.textContent = `${name} ${p.score != null ? p.score + '%' : '–'}` + (p.said && p.p && p.said !== p.p && (p.score ?? 100) < 80 ? ` · ${t('gsSaidAs')} /${p.said}/` : '');
                     row.appendChild(c);
                 });
                 d.appendChild(row);
@@ -544,72 +616,75 @@
             }
             d.hidden = false;
         }
-        // The words of this try that need work → the word bank; the block under the scores lists them.
-        function showWeak(bankOut) {
-            const weak = tokens.map((tk, i) => ({ tk, i })).filter(x => x.tk.omitted || (x.tk.score != null && x.tk.score < HARD_BELOW));
+        // One word alone: its own check; its colour in the passage (and in the book) follows the new score.
+        function reread(tk) {
+            if (busy) return;
+            word = { piece: piece(), tk, tokens: tokenize(tk.text).tokens, extra: [] };
+            show();
+        }
+        function backToPassage() {
+            if (busy) return;
+            word = null; show();
+        }
+        function showWeak() {
+            const list = tokens();
+            const weak = list.map((tk, i) => ({ tk, i })).filter(x => x.tk.omitted || (x.tk.score != null && x.tk.score < 70));
             const head = $('.gs-weak-head'), chips = $('.gs-chips'); chips.replaceChildren();
             head.textContent = weak.length ? t('gsWeak') : t('gsAllGood');
             head.classList.toggle('is-good', !weak.length);
             for (const { tk, i } of weak) {
                 const c = document.createElement('button'); c.type = 'button'; c.className = 'gs-chip';
                 c.dataset.band = tk.omitted ? 'bad' : band(tk.score);
-                c.textContent = tk.omitted ? tk.text : `${tk.text} ${tk.score}`;
+                c.textContent = tk.omitted ? tk.text : `${tk.text} ${tk.score}%`;
                 if (tk.omitted) { c.classList.add('is-omitted'); c.setAttribute('aria-label', `${tk.text}: ${t('gsOmitted')}`); }
                 c.addEventListener('click', () => showWord(i));
                 chips.appendChild(c);
             }
-            const n = wordBank(lang).length, tr = $('.gs-train');
-            tr.hidden = !n || src === 'words';
-            tr.textContent = `${t('gsPractice')} (${n})`;
-            srcCount();
-            if (src === 'words' && bankOut) {
-                const k = wordKey(list[idx]);
-                const extraNote = bankOut.mastered.includes(k) ? t('gsMastered') : bankOut.streak[k] ? t('gsStreak') : '';
-                if (extraNote) $('.gs-status').textContent += ($('.gs-status').textContent ? ' · ' : '') + extraNote;
+            const extra = word ? word.extra : piece().extra, ex = $('.gs-extra');
+            ex.hidden = !extra.length; ex.textContent = extra.length ? `${t('gsExtra')}: ${extra.join(', ')}` : '';
+        }
+        function renderScores(sc) {
+            const box = $('.gs-scores'); box.replaceChildren();
+            for (const [k, key] of [['pron', 'gsScore'], ['accuracy', 'gsAccuracy'], ['fluency', 'gsFluency'], ['completeness', 'gsCompleteness'], ['prosody', 'gsProsody']]) {
+                if (!sc || sc[k] == null) continue;
+                const c = document.createElement('div'); c.className = 'gs-sc' + (k === 'pron' ? ' gs-sc-main' : ''); c.dataset.band = band(sc[k]); c.dataset.k = k;
+                c.innerHTML = '<b></b><span></span>'; c.querySelector('b').textContent = `${sc[k]}%`; c.querySelector('span').textContent = t(key);
+                box.appendChild(c);
             }
         }
         function showResult(r) {
             g.result = r; g.state = 'done';
-            ({ tokens } = tokenize(list[idx]));
-            extra = alignWords(tokens, r.words || []);
-            drawSentence(list[idx]);
-            const sc = r.scores || {}, box = $('.gs-scores'); box.replaceChildren();
-            for (const [k, key] of [['pron', 'gsScore'], ['accuracy', 'gsAccuracy'], ['fluency', 'gsFluency'], ['completeness', 'gsCompleteness'], ['prosody', 'gsProsody']]) {
-                if (sc[k] == null) continue;
-                const c = document.createElement('div'); c.className = 'gs-sc' + (k === 'pron' ? ' gs-sc-main' : ''); c.dataset.band = band(sc[k]); c.dataset.k = k;
-                c.innerHTML = '<b></b><span></span>'; c.querySelector('b').textContent = String(sc[k]); c.querySelector('span').textContent = t(key);
-                box.appendChild(c);
-            }
-            const ex = $('.gs-extra');
-            ex.hidden = !extra.length; ex.textContent = extra.length ? `${t('gsExtra')}: ${extra.join(', ')}` : '';
-            const before = lastScore(lang, list[idx]);
-            const main = sc.pron ?? sc.accuracy;
-            $('.gs-status').textContent = before != null && main != null ? `${t('gsBefore')}: ${before} → ${main}` : '';
-            let bankOut = null;
-            if (src === 'words') {
-                // One word alone: its own score (or the whole answer's when Azure split it differently).
-                const tk = tokens[0], score = tk ? (tk.omitted ? 0 : tk.score ?? main) : main;
-                if (main != null) rememberLast(lang, list[idx], main);
-                if (tk && score != null) bankOut = updateWordBank(lang, [{ w: tk.text, k: tk.key, score, ctx: ctxs[idx] || '' }]);
-            } else {
-                if (main != null) rememberScore(lang, list[idx], main);
-                bankOut = updateWordBank(lang, tokens.filter(tk => tk.omitted || tk.score != null)
-                    .map(tk => ({ w: tk.text, k: tk.key, score: tk.omitted ? 0 : tk.score, ctx: list[idx] })));
-            }
-            showWeak(bankOut);
+            const list = tokens();
+            resetScores(list);
+            const extra = alignWords(list, r.words || []);
+            if (word) {
+                word.extra = extra;
+                const own = list[0], tk = word.tk, main = r.scores ? (r.scores.pron ?? r.scores.accuracy) : null;
+                const score = own ? (own.omitted ? 0 : own.score ?? main) : main;
+                if (score != null) { tk.score = score; tk.omitted = !!(own && own.omitted); }
+            } else { piece().extra = extra; piece().done = true; piece().scores = r.scores || {}; }
+            drawText();
+            const sc = r.scores || {};
+            renderScores(sc);
+            const before = lastScore(lastKey()), main = sc.pron ?? sc.accuracy;
+            $('.gs-status').textContent = before != null && main != null ? `${t('gsBefore')}: ${before}% → ${main}%` : '';
+            if (main != null) rememberLast(lastKey(), main);
+            showWeak();
             $('.gs-result').hidden = false; $('.gs-detail').hidden = true;
         }
         async function assess(wav, partial) {
-            const url = `${cfg.assessUrl}?lang=${lang}&ref=${encodeURIComponent(list[idx])}` + (partial ? '&partial=1' : '');
+            const url = `${cfg.assessUrl}?lang=${langParam()}&ref=${encodeURIComponent(refText())}` + (partial ? '&partial=1' : '');
             const res = await net(url, { method: 'POST', headers: { 'content-type': 'audio/wav' }, body: wav });
             const data = await res.json().catch(() => ({}));
             if (!partial && data.trial) { status.trial = data.trial; if (data.trial.left <= 0) status.available = false; }
+            if (!partial && res.ok && status.month && typeof data.seconds === 'number') status.month.usedSec += data.seconds;
             if (!res.ok) throw Object.assign(new Error(data.error || 'failed'), { code: data.error || 'failed' });
             return data;
         }
+        function restore() { g.state = 'idle'; resetScores(tokens()); if (!word && piece().done) piece().done = false; drawText(); }
         async function mic() {
             if (rec) { rec.stop(); return; }
-            if (busy || !list[idx]) return;
+            if (busy) return;
             busy = true; stopVoice(); stopPlayer();
             $('.gs-result').hidden = true; $('.gs-detail').hidden = true;
             lastWav = null;
@@ -624,9 +699,9 @@
                     .catch(() => {}).finally(() => { liveBusy = null; });
                 return true;
             };
-            ({ tokens } = tokenize(list[idx]));
+            resetScores(tokens()); if (!word) piece().done = false;
             g.state = 'recording';
-            drawSentence(list[idx], live ? 0 : -1);
+            drawText(live ? 0 : -1);
             let wav;
             try {
                 if (cfg.recorder) { setMic(true); wav = await cfg.recorder({ partial: w => (onPause(() => w) ? liveBusy : null) }); }
@@ -636,7 +711,7 @@
                     wav = await rec.done;
                 }
             } catch (e) {
-                rec = null; busy = false; g.state = 'idle'; ({ tokens } = tokenize(list[idx])); drawSentence(list[idx]); setMic(false);
+                rec = null; busy = false; restore(); setMic(false);
                 $('.gs-status').textContent = t('gsMicDenied'); return;
             }
             rec = null; if (!alive) return;
@@ -647,33 +722,47 @@
             try {
                 const r = await assess(wav);
                 if (!alive) return;
-                if (!r.ok) { g.state = 'idle'; ({ tokens } = tokenize(list[idx])); drawSentence(list[idx]); $('.gs-status').textContent = t('gsNoMatch'); }
+                if (!r.ok) { restore(); $('.gs-status').textContent = t('gsNoMatch'); }
                 else { lastWav = wav; showResult(r); }
             } catch (e) {
                 if (!alive) return;
-                g.state = 'idle'; ({ tokens } = tokenize(list[idx])); drawSentence(list[idx]);
+                restore();
                 $('.gs-status').textContent = t(e.code === 'quota' ? 'gsQuota' : e.code === 'trial_over' ? 'gsTrialOver' : 'gsFail');
                 if (e.code === 'trial_over' || e.code === 'owner_only') { status.available = false; if (status.trial) status.trial.left = 0; }
             }
             busy = false; setMic(false); showNote();
         }
+        function onKey(e) { if (e.key === 'Escape' && !e.defaultPrevented) close(); }
+        function close() {
+            if (!alive) return;
+            alive = false; liveSeq++; if (rec) rec.stop(); stopVoice(); stopPlayer();
+            clearBookColours(); root.remove();
+            document.removeEventListener('keydown', onKey);
+            if (current === g) current = null;
+        }
         $('.gs-prev').addEventListener('click', () => { if (idx > 0 && !busy) { idx--; show(); } });
-        $('.gs-next').addEventListener('click', () => { if (idx < list.length - 1 && !busy) { idx++; show(); } });
-        $('.gs-listen').addEventListener('click', () => { if (list[idx]) { stopPlayer(); playSentence(list[idx], lang); } });
+        $('.gs-next').addEventListener('click', () => { if (idx < pieces.length - 1 && !busy) { idx++; show(); } });
+        $('.gs-listen').addEventListener('click', () => { stopPlayer(); playSentence(refText(), lang, accent); });
         $('.gs-mic').addEventListener('click', mic);
         $('.gs-replay').addEventListener('click', () => { if (player) stopPlayer(); else replay(0, null, true); });
-        $('.gs-train').addEventListener('click', () => { if (busy) return; src = 'words'; writeStored(SAY_SRC_KEY, src); load(); });
-        load();
-        refreshSayAvailability().then(() => { if (alive) showNote(); setMic(!!rec); });
-        return { stop() { alive = false; liveSeq++; if (rec) rec.stop(); stopVoice(); stopPlayer(); if (current === g) current = null; } };
+        $('.sp-back').addEventListener('click', backToPassage);
+        $('.sp-close').addEventListener('click', close);
+        document.addEventListener('keydown', onKey);
+        show();
+        if (!status.checked) (statusAsk || refreshSayAvailability()).then(() => { if (alive) showNote(); });
+        return g;
     }
 
-    registerReaderGame({ id: 'say', icon: 'i-mic', chip: '#e2574c', title: 'gSay', desc: 'gSayDesc', start: startSay });
+    window.sayBindTooltip = sayBindTooltip;
     window.addEventListener('reader-owner-changed', refreshSayAvailability);
 
-    window.__gameSay = {
-        cfg, refresh: refreshSayAvailability, status: () => status, setStatus(s) { status = { checked: true, ...(s || {}) }; },
-        game: () => current && { lang: current.lang, src: current.src, sentence: current.sentence, state: current.state, result: current.result, live: current.live },
-        encodeWav, downsample, tokenize, alignWords, band, wordBank, updateWordBank, STARTER
+    window.__say = {
+        cfg, refresh: refreshSayAvailability, status: () => status,
+        setStatus(s) { status = { checked: true, ...(s || {}) }; updateSayButton(); if (current) current.showNote(); },
+        open: (text, lang, range) => openSayPanel(text, lang, range || null, range ? range.getBoundingClientRect() : null),
+        panel: () => current && { lang: current.lang, accent: current.accent, ref: current.ref, part: current.part, parts: current.parts,
+            word: current.word, book: current.book, state: current.state, result: current.result, live: current.live },
+        close: () => current && current.close(),
+        encodeWav, tokenize, alignWords, splitPassage, band
     };
 })();
