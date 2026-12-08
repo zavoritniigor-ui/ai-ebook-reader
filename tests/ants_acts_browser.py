@@ -47,6 +47,7 @@ def boot(clear=False):
         c.call('Page.reload'); c.wait(READY, timeout=30)
     c.js("showUpdateBanner=()=>{}; document.getElementById('sw-update-banner')?.remove(); window.confirm=()=>true; 1")
     c.js("Object.assign(window.__ants.thresholds, { idleMs: 400, lifetimeMs: 90000, nibbleAfterMs: [60000, 60000], thiefAfterMs: [60000, 60000] }); 1")
+    c.js("localStorage.setItem('reader_ladybug', '0'); 1")   # the ladybug (tests/ladybug_browser.py) has its own switch: off here
 
 
 def open_book():
@@ -109,6 +110,12 @@ check('6- panic is on', "window.__ants.act().name === 'panic'")
 spot = c.js("""(g => { const s = window.__ants.state().ants, y = Math.round((g.top + g.bottom) / 2); let best = null, far = -1;
     for (let x = Math.max(g.x1 + 10, innerWidth / 3 + 20); x < Math.min(g.x2 - 10, innerWidth * 2 / 3 - 20); x += 12) { const d = Math.min(...s.map(a => Math.hypot(a.x - x, a.y - y))); if (d > far) { far = d; best = [Math.round(x), y]; } }
     return best; })(window.__ants.kit.findGap())""")
+for _ in range(20):   # findGap picks a gap at random: some lie outside the middle third of the screen
+    if spot: break
+    spot = c.js("""(g => { if (!g) return null; const s = window.__ants.state().ants, y = Math.round((g.top + g.bottom) / 2); let best = null, far = -1;
+    for (let x = Math.max(g.x1 + 10, innerWidth / 3 + 20); x < Math.min(g.x2 - 10, innerWidth * 2 / 3 - 20); x += 12) { const d = Math.min(...s.map(a => Math.hypot(a.x - x, a.y - y))); if (d > far) { far = d; best = [Math.round(x), y]; } }
+    return best; })(window.__ants.kit.findGap())""")
+assert spot, 'no empty line in the middle third of the screen'
 before = c.js("window.__ants.state().ants.map(a => Math.hypot(a.x - %d, a.y - %d))" % tuple(spot))
 press(*spot)
 check('6 a touch: they do not leave, they scatter from the finger', "(s => s.count === 3 && !s.leaving && window.__ants.act().info.fleeing === 3)(window.__ants.state())", timeout=2)

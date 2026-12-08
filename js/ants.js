@@ -55,6 +55,10 @@
     // Why ants would not come now (null = they may).
     function blockedBy() {
         if (!enabled()) return 'off';
+        return pageBusy();
+    }
+    // The same without the ants' own switch (the ladybug, js/ladybug.js, has its own).
+    function pageBusy() {
         if (reducedMotion()) return 'reduced-motion';
         if (document.visibilityState === 'hidden') return 'hidden';
         if (!bookOpen()) return 'no-book';
@@ -613,7 +617,7 @@
     window.addEventListener('orientationchange', () => { keepInside(); clearBites('resize'); });
 
     // Anything the reader does other than touching an ant sends them away.
-    const isAnt = (t) => !!(t && t.closest && t.closest('.reader-ant'));
+    const isAnt = (t) => !!(t && t.closest && t.closest('.reader-ant, .ladybug'));
     window.addEventListener('pointerdown', (e) => {
         if (!ants.length || isAnt(e.target)) return;
         if (act && !leaving && act.touch && act.touch(e.clientX, e.clientY, performance.now())) return;   // a scene that answers a touch itself
@@ -749,9 +753,9 @@
     const KIT = {
         get ants() { return ants; }, cfg, rand, view, angleTo, place, moveTo, findGlyph, findGlyphIn, findGap, findPicture, charBox, SAFE, insideSafe,
         makeHole, addOverlay, removeBite, glyph, attachLoot, dropLoot, giveLoot, startChase, steal, layer: () => ensureLayer(),
-        get bites() { return bites; }, LOOT_PX, SVG_NS
+        get bites() { return bites; }, LOOT_PX, SVG_NS, findTarget, makeBite, growBite, blockedBy, pageBusy, pageSignature, ensureLayer
     };
-    window.ReaderAnts = { registerAct: (name, def) => { ACTS[name] = def; } };
+    window.ReaderAnts = { registerAct: (name, def) => { ACTS[name] = def; }, kit: KIT };
 
     // ---- test hook (tests/idle_ants_browser.py) ----
     window.__ants = {
