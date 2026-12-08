@@ -63,6 +63,10 @@ ok('... the seconds billed', d.seconds === 2);
 await post({ headers: { cookie: OWNER }, lang: 'en', ref: 'Good morning, café!' });
 const pe = JSON.parse(Buffer.from(new Headers(sent.init.headers).get('pronunciation-assessment'), 'base64').toString('utf8'));
 ok('English: en-US with IPA names and what was said instead; non-ASCII text survives base64', /language=en-US/.test(sent.url) && pe.PhonemeAlphabet === 'IPA' && pe.NBestPhonemeCount === 3 && pe.ReferenceText === 'Good morning, café!');
+r = await post({ headers: { cookie: OWNER }, lang: 'fr-ca', ref: 'Je demeure à Montréal.' }); d = await r.json();
+ok('Québec French (lang=fr-ca): scored against fr-CA', r.status === 200 && d.lang === 'fr-CA' && /language=fr-CA/.test(sent.url), sent.url);
+await post({ headers: { cookie: OWNER }, lang: 'FR' });
+ok('... plain fr (any case) stays fr-FR', /language=fr-FR/.test(sent.url), sent.url);
 
 // ---- live (partial=1): the owner only, never a trial check
 const post2 = (q, headers, env) => api.onRequestPost({ request: new Request(`${O}/api/pronounce?lang=fr&ref=Bonjour&${q}`, { method: 'POST',
@@ -124,6 +128,13 @@ const say = (headers, body) => speech.onRequest({ request: new Request(O + '/api
     env: { SPEECH_TUNNEL_URL: 'https://tunnel.example', SPEECH_TOKEN: 't', OWNER_KEY, AZURE_SPEECH_KEY: 'k', AZURE_SPEECH_REGION: 'westeurope' }, params: { path: ['speak'] } });
 r = await say({ cookie: OWNER }, '{"text":"bonjour tout le monde","lang":"fr","engine":"azure"}');
 ok('owner + engine azure: Microsoft\'s voice first', r.headers.get('x-speech-engine') === 'azure' && calls[0].includes('tts.speech.microsoft.com'), calls.join());
+let ssml = '';
+globalThis.fetch = async (url, init) => { calls.push(String(url)); ssml = String(init && init.body || ''); return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'audio/mpeg' } }); };
+calls = [];
+r = await say({ cookie: OWNER }, '{"text":"je demeure à Montréal","lang":"fr","engine":"azure","accent":"CA"}');
+ok('accent CA: a Québec voice, Québec French in the SSML', r.headers.get('x-speech-voice') === 'fr-CA-SylvieNeural' && ssml.includes('xml:lang="fr-CA"'), ssml);
+r = await say({ cookie: OWNER }, '{"text":"je demeure à Paris","lang":"fr","engine":"azure"}');
+ok('... no accent: the usual French voice', r.headers.get('x-speech-voice') === 'fr-FR-DeniseNeural', r.headers.get('x-speech-voice'));
 calls = [];
 r = await say({}, '{"text":"bonjour encore une fois","lang":"fr","engine":"azure"}');
 ok('anyone else asking for azure: our own computer first as usual', calls[0].startsWith('https://tunnel.example'), calls.join());

@@ -287,6 +287,8 @@ async function handleWordOrSelection(text, clientX, clientY, anchorRect, helpCon
         if (helpContext) recordHelpForSpan(helpContext, 'grammar');
         analyzeSentenceInText(state.ctxSentence || cleanText);
     };
+    // 🎤 «Вимова» (js/game-say.js): this word or selection read aloud from the book, its words coloured on the page.
+    if (typeof sayBindTooltip === 'function') sayBindTooltip(cleanText);
 
     els.ttAiBtn.onclick = (e) => {
         e.stopPropagation();
