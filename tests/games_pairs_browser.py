@@ -86,6 +86,10 @@ check('2b no saved translations: the starter words, and the game says so; at lea
       f"(p => p.own === 0 && p.size === 8 && p.cards.length === 16 && p.lang === 'fr')({P}) && document.querySelector('.gp-source').textContent === t('gpStarter') && [...document.querySelectorAll('.gp-size')].map(b => b.dataset.n).join() === '8,10,12'")
 check('2b2 two language modes: French and English', "[...document.querySelectorAll('.gp-lang')].map(b => b.textContent + ':' + b.getAttribute('aria-checked')).join() === 'Французька:true,Англійська:false'")
 check('2c all cards face down, each word once with its translation', f"""(p => p.cards.every(x => !x.up && !x.done) && [...Array(p.size).keys()].every(i => p.cards.filter(x => x.pair === i).map(x => x.kind).sort().join() === 'tr,word'))({P})""")
+check('2c2 every place on the table has its own coloured back with a sign: no two places alike, neighbours never share a colour or a sign',
+      f"""(p => {{ const b = p.cards.map(x => x.back); const signs = [...document.querySelectorAll('.gp-back')].map(e => e.dataset.sign);
+          return b.every(Boolean) && signs.every(Boolean) && new Set(b).size >= 6 && new Set(b.map((c, i) => c + signs[i])).size === b.length
+          && b.every((c, i) => (i % 4 === 3 || (c !== b[i + 1] && signs[i] !== signs[i + 1])) && (i + 4 >= b.length || (c !== b[i + 4] && signs[i] !== signs[i + 4]))) || JSON.stringify([b, signs]); }})({P})""")
 check('2d the cards fit the phone screen width in 4 columns, each at least 64 px tall',
       "(() => { const cs = [...document.querySelectorAll('.gp-card')].map(e => e.getBoundingClientRect()); return cs.every(r => r.left >= 0 && r.right <= innerWidth && r.height >= 64) && new Set(cs.map(r => Math.round(r.left))).size === 4; })()")
 
@@ -107,7 +111,8 @@ cards = c.js(P)['cards']
 b = next(i for i, x in enumerate(cards) if x['pair'] != cards[0]['pair'])
 c.js(f"document.querySelectorAll('.gp-card')[0].click(); document.querySelectorAll('.gp-card')[{b}].click(); 1")
 check('3 two cards of different pairs: both open, one move counted', f"(p => p.cards[0].up && p.cards[{b}].up && p.moves === 1 && p.matched === 0)({P}) && document.querySelector('.gp-moves').textContent === '1'")
-check('3b ... then they turn back', f"(p => !p.cards[0].up && !p.cards[{b}].up && p.open.length === 0)({P})", timeout=3)
+check('3a ... marked as a wrong pair (red) while they are open', f"(p => p.cards[0].miss && p.cards[{b}].miss)({P})")
+check('3b ... then they turn back, the red mark gone', f"(p => !p.cards[0].up && !p.cards[{b}].up && !p.cards[0].miss && p.open.length === 0)({P})", timeout=3)
 check('3c the open card shows its text to screen readers, a closed one does not', "(() => { const e = document.querySelectorAll('.gp-card')[0]; e.click(); const up = e.getAttribute('aria-label'); e.click(); return up === window.__games.pairs().cards[0].text; })()")
 c.js("window.__games.cfg.mismatchMs = 60000; 1")
 c.js(f"document.querySelectorAll('.gp-card')[0].click(); document.querySelectorAll('.gp-card')[{b}].click(); document.querySelectorAll('.gp-card')[0].click(); 1")
@@ -117,7 +122,10 @@ mate = next(i for i, x in enumerate(cards) if i != 0 and x['pair'] == cards[0]['
 c.js(f"document.querySelectorAll('.gp-card')[{mate}].click(); 1")
 check('4 a word and its own translation stay open as a found pair', f"(p => p.cards[0].done && p.cards[{mate}].done && p.matched === 1)({P})")
 time.sleep(0.5)
-check('4b ... and stay open (a found pair does not turn back)', f"(p => p.cards[0].up && p.cards[{mate}].up)({P})")
+check('4a the progress bar shows one pair found', f"(p => Math.abs(parseFloat(document.querySelector('.gp-progress-bar').style.width) - 100 / p.size) < 0.01)({P})")
+check('4b a moment later the found pair leaves the table (owner: never two open words at once): invisible, not tappable, the other cards stay in place',
+      f"""(p => p.cards[0].gone && p.cards[{mate}].gone && p.cards.filter(x => x.gone).length === 2
+          && (e => getComputedStyle(e).opacity === '0' && getComputedStyle(e).pointerEvents === 'none')(document.querySelectorAll('.gp-card')[0]))({P})""", timeout=3)
 check('4c a tap on a found card does nothing', f"(() => {{ document.querySelectorAll('.gp-card')[0].click(); const p = {P}; return p.open.length === 0 && p.moves === 3; }})()")
 solve()
 check('5 all pairs found: the result shows moves and time, and «Play again»', f"(p => p.ended && p.matched === p.size)({P}) && !document.querySelector('.gp-win').hidden && /\\d+:\\d\\d/.test(document.querySelector('.gp-win-line').textContent)", timeout=3)
@@ -150,6 +158,7 @@ OWN = [("fr>uk|maison@la maison est belle", {"translation": "будинок", "h
        ("fr>uk|lune@la lune brille", {"translation": "місяць", "html": "місяць"}),
        ("fr>uk|pomme@une pomme rouge", {"translation": "яблуко (фрукт)", "html": "яблуко"}),
        ("fr>uk|voiture@sa voiture", {"translation": "автомобіль", "html": "автомобіль"}),
+       ("fr>uk|a@il a faim", {"translation": "має", "html": "має"}),                                        # a lone letter
        ("fr>uk|extraordinaire@un jour extraordinaire", {"translation": "надзвичайний", "html": "надзвичайний"}),
        ("fr>uk|malheureusement@malheureusement non", {"translation": "на жаль", "html": "на жаль"}),
        ("fr>en|arbre@un arbre", {"translation": "tree", "html": "tree"}),                                   # another target language
@@ -165,8 +174,8 @@ open_game()
 check('9 own words: all 7 saved single-word translations into the current language are on the table, short and clean',
       f"""(p => {{ const pairs = p.cards.filter(x => x.kind === 'word').map(x => x.text + '=' + p.cards.find(y => y.pair === x.pair && y.kind === 'tr').text);
           return p.own === 7 && ['chien=собака','lune=місяць','maison=будинок','pomme=яблуко','voiture=автомобіль','extraordinaire=надзвичайний','malheureusement=на жаль'].every(x => pairs.includes(x)) || JSON.stringify(pairs); }})({P})""")
-check('9a other target languages, phrases and long answers are left out; the 5 missing pairs come from the starter words without repeating a word or a translation',
-      f"(p => p.size === 12 && !p.cards.some(x => ['tree', 'il fait beau', 'гарна погода', 'long'].includes(x.text)) && new Set(p.cards.map(x => x.text.toLowerCase())).size === 24)({P})")
+check('9a other target languages, phrases, lone letters and long answers are left out; the 5 missing pairs come from the starter words without repeating a word or a translation',
+      f"(p => p.size === 12 && !p.cards.some(x => ['tree', 'il fait beau', 'гарна погода', 'long', 'a', 'має'].includes(x.text)) && new Set(p.cards.map(x => x.text.toLowerCase())).size === 24)({P})")
 check('9c long words (extraordinaire, malheureusement) fit inside their frames too', "(() => { const bad = []; document.querySelectorAll('.gp-card').forEach(card => { const f = card.querySelector('.gp-front'), x = f.querySelector('.gp-txt');\n           const cs = getComputedStyle(f), w = f.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = f.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);\n           if (!x || x.offsetWidth > w + 0.5 || x.offsetHeight > h + 0.5 || parseFloat(getComputedStyle(x).fontSize) < 9) bad.push(x ? x.textContent + ':' + x.offsetWidth + '/' + w : 'no text'); }); return bad.length === 0 || bad.join(); })()")
 c.call('Emulation.setDeviceMetricsOverride', width=320, height=640, deviceScaleFactor=1, mobile=True); time.sleep(0.5)
 check('9d ... on a small 320 px phone as well', "(() => { const bad = []; document.querySelectorAll('.gp-card').forEach(card => { const f = card.querySelector('.gp-front'), x = f.querySelector('.gp-txt');\n           const cs = getComputedStyle(f), w = f.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = f.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);\n           if (!x || x.offsetWidth > w + 0.5 || x.offsetHeight > h + 0.5 || parseFloat(getComputedStyle(x).fontSize) < 9) bad.push(x ? x.textContent + ':' + x.offsetWidth + '/' + w : 'no text'); }); return bad.length === 0 || bad.join(); })()")
