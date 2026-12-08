@@ -47,10 +47,19 @@
     const ease = (p) => { p = Math.min(1, Math.max(0, p)); return p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; };
     const HIT = 48, BODY = 30;   // touch area; the bug itself is drawn 30 × 24 px
     let lb = null, raf = 0, watch = 0, gone = '', last = 0, hiddenAt = null;
-    const counts = { visits: 0, vibrations: 0, taps: 0, runs: 0, flicks: 0, dead: 0, hops: 0, grooms: 0, peeks: 0, looks: 0, startles: 0 };
+    const counts = { visits: 0, vibrations: 0, taps: 0, runs: 0, flicks: 0, dead: 0, hops: 0, grooms: 0, peeks: 0, looks: 0, startles: 0, refused: 0 };
+    // Chrome lets a page vibrate only once it has been tapped (user activation), and a finger counts as a tap when it is
+    // lifted, not when it comes down: the very first touch of a freshly loaded page (the ladybug is often the first thing
+    // touched after the screen comes on) is refused on pointerdown. A refused buzz is tried again when the finger lifts.
+    let pendingBuzz = null;
     function buzz(kind) {
-        try { if (navigator.vibrate && navigator.vibrate(cfg.buzz[kind])) counts.vibrations++; } catch (e) { /* not allowed here */ }
+        let ok = false;
+        try { ok = !!(navigator.vibrate && navigator.vibrate(cfg.buzz[kind])); } catch (e) { /* not allowed here */ }
+        if (ok) { counts.vibrations++; pendingBuzz = null; } else { counts.refused++; pendingBuzz = kind; }
+        return ok;
     }
+    const retryBuzz = () => { if (pendingBuzz) { const k = pendingBuzz; pendingBuzz = null; try { if (navigator.vibrate && navigator.vibrate(cfg.buzz[k])) counts.vibrations++; } catch (e) {} } };
+    for (const type of ['pointerup', 'touchend', 'click']) window.addEventListener(type, retryBuzz, { capture: true, passive: true });
 
     // ---- the drawing: a seven-spot ladybug seen from above, head to the right (+x), 40 × 32 user units ----
     function drawing() {

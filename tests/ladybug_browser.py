@@ -108,6 +108,14 @@ crawling('T3 …then crawls on')
 check('T4 it ran off a good way', "(s => Math.hypot(s.x - 520, s.y - 420) > 40)(%s)" % STATE)
 check('T5 the tap opened no translation and turned no page', "(getComputedStyle(els.tooltip).display === 'none' || !els.tooltip.textContent.trim()) && window.__ants.kit.pageSignature() === %s" % json.dumps(sig))
 
+# V: Chrome refuses vibrate() on the first touch of a fresh page until the finger lifts: the buzz is tried again then
+c.js("""window.__ladybug.put(520, 420); window.__buzz.length = 0; window.__refuse = 1;
+  Object.defineProperty(Navigator.prototype, 'vibrate', { configurable: true, value: function (p) { window.__buzz.push(p); if (window.__refuse) { window.__refuse--; return false; } return true; } }); 1""")
+v0 = c.js("%s.counts.vibrations" % STATE)
+touch(520, 420)
+check('V1 a refused buzz on touch-down is tried again when the finger lifts', "window.__buzz.length === 2 && %s.counts.vibrations === %d && %s.counts.refused >= 1" % (STATE, v0 + 1, STATE), timeout=2)
+crawling('V2 crawling again')
+
 # S: a touch near it startles it
 c.js("window.__ladybug.put(520, 420); 1")
 touch(585, 420)
