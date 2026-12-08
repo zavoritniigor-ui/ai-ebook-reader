@@ -183,10 +183,15 @@ OWN = [("fr>uk|maison@la maison est belle", {"translation": "будинок", "h
 # The reading statistics (js/learning-stats.js) of two books: the words tapped one at a time ('word_tap') are the game's words.
 TAP = lambda w, at, src='word_tap': {"word": w, "normalized": w, "lang": "fr", "cefr": "unknown", "sources": [src], "at": at}
 STATS = {"reader_learning_stats_v1:book-a": {"version": 1, "scopes": {"pdf:0": {"p0:maison": TAP("maison", 10), "p0:chien": TAP("chien", 11), "p0:lune": TAP("lune", 12),
-             "p0:a": TAP("a", 13), "p0:long": TAP("long", 14), "p0:bonheur": TAP("bonheur", 15, "phrase_translation")}}},
+             "p0:a": TAP("a", 13), "p0:long": TAP("long", 14), "p0:bonheur": TAP("bonheur", 15, "phrase_translation"),
+             "p0:dans": TAP("dans", 16, "sentence_translation"), "p0:chemin": TAP("chemin", 17, "sentence_translation"),
+             "p0:quelque": TAP("quelque", 18, "sentence_translation"), "p0:inconnu": TAP("inconnu", 19, "sentence_translation")}}},
          "reader_learning_stats_v1:book-b": {"version": 1, "scopes": {"epub:3": {"e3:pomme": TAP("pomme", 20), "e3:voiture": TAP("voiture", 21), "e3:arbre": TAP("arbre", 22)},
              "epub:4": {"e4:extraordinaire": TAP("extraordinaire", 23), "e4:malheureusement": TAP("malheureusement", 24)}}}}
 c.js("(s => { for (const k in s) localStorage.setItem(k, JSON.stringify(s[k])); return 1; })(%s)" % json.dumps(STATS))
+# The offline dictionary (js/offline-dict.js) as if installed: «chemin» is a noun, «quelque» a determiner, «inconnu» unknown.
+c.js("""window.offlineDictLoad = async () => ({ fake: 1 });
+    window.offlineDictLookup = (d, w) => ({ chemin: [{ pos: 'N', meanings: [{ uk: 'шлях|дорога' }] }], quelque: [{ pos: 'DET', meanings: [{ uk: 'якийсь' }] }] })[w] || []; 1""")
 c.js("""window.__seeded = 0; (() => { const req = indexedDB.open('reader-translations', 1);
     req.onupgradeneeded = () => { const st = req.result.createObjectStore('tr', { keyPath: 'k' }); st.createIndex('at', 'at'); };
     req.onsuccess = () => { const db = req.result, tx = db.transaction('tr', 'readwrite'), st = tx.objectStore('tr');
@@ -194,18 +199,20 @@ c.js("""window.__seeded = 0; (() => { const req = indexedDB.open('reader-transla
 c.wait("window.__seeded === 1", timeout=10)
 c.js("state.targetLang = 'uk'; 1")
 open_game()
-check('9 own words: all 7 saved single-word translations into the current language are on the table, short and clean',
+check('9 own words: the 7 single looked-up words, then 2 words of translated sentences (one with a saved translation, one from the offline dictionary)',
       f"""(p => {{ const pairs = p.cards.filter(x => x.kind === 'word').map(x => x.text + '=' + p.cards.find(y => y.pair === x.pair && y.kind === 'tr').text);
-          return p.own === 7 && ['chien=собака','lune=місяць','maison=будинок','pomme=яблуко','voiture=автомобіль','extraordinaire=надзвичайний','malheureusement=на жаль'].every(x => pairs.includes(x)) || JSON.stringify(pairs); }})({P})""")
-check('9a other target languages, phrases, lone letters and long answers are left out; the 5 missing pairs come from the starter words without repeating a word or a translation',
+          return p.own === 9 && ['bonheur=щастя','chemin=шлях','chien=собака','lune=місяць','maison=будинок','pomme=яблуко','voiture=автомобіль','extraordinaire=надзвичайний','malheureusement=на жаль'].every(x => pairs.includes(x)) || JSON.stringify(pairs); }})({P})""")
+check('9a other target languages, phrases, lone letters and long answers are left out; the 3 missing pairs come from the starter words without repeating a word or a translation',
       f"(p => p.size === 12 && !p.cards.some(x => ['tree', 'il fait beau', 'гарна погода', 'long', 'a', 'має'].includes(x.text)) && new Set(p.cards.map(x => x.text.toLowerCase())).size === 24)({P})")
-check('9e only words of the statistics tapped one at a time: a translated word never tapped (jardin) and one only inside a phrase (bonheur) stay out',
-      f"(p => !p.cards.some(x => ['jardin', 'сад', 'bonheur', 'щастя'].includes(x.text)))({P})")
+check('9e a translated word that is not in the statistics (jardin), a function word (dans, quelque) and a sentence word without any translation (inconnu) stay out',
+      f"(p => !p.cards.some(x => ['jardin', 'сад', 'dans', 'quelque', 'якийсь', 'inconnu'].includes(x.text)))({P})")
+c.js("window.__rgw = null; readerGameWords('fr').then(l => { window.__rgw = l.map(x => x.word + ':' + x.from).join(','); }); 1")
+check('9f readerGameWords() gives other games the same list: single words first (latest first), then sentence words', "window.__rgw === 'malheureusement:word,extraordinaire:word,voiture:word,pomme:word,lune:word,chien:word,maison:word,chemin:sentence,bonheur:sentence' || window.__rgw", timeout=5)
 check('9c long words (extraordinaire, malheureusement) fit inside their frames too', "(() => { const bad = []; document.querySelectorAll('.gp-card').forEach(card => { const f = card.querySelector('.gp-front'), x = f.querySelector('.gp-txt');\n           const cs = getComputedStyle(f), w = f.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = f.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);\n           if (!x || x.offsetWidth > w + 0.5 || x.offsetHeight > h + 0.5 || parseFloat(getComputedStyle(x).fontSize) < 9) bad.push(x ? x.textContent + ':' + x.offsetWidth + '/' + w : 'no text'); }); return bad.length === 0 || bad.join(); })()")
 c.call('Emulation.setDeviceMetricsOverride', width=320, height=640, deviceScaleFactor=1, mobile=True); time.sleep(0.5)
 check('9d ... on a small 320 px phone as well', "(() => { const bad = []; document.querySelectorAll('.gp-card').forEach(card => { const f = card.querySelector('.gp-front'), x = f.querySelector('.gp-txt');\n           const cs = getComputedStyle(f), w = f.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = f.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);\n           if (!x || x.offsetWidth > w + 0.5 || x.offsetHeight > h + 0.5 || parseFloat(getComputedStyle(x).fontSize) < 9) bad.push(x ? x.textContent + ':' + x.offsetWidth + '/' + w : 'no text'); }); return bad.length === 0 || bad.join(); })()")
 c.call('Emulation.setDeviceMetricsOverride', width=390, height=844, deviceScaleFactor=1, mobile=True); time.sleep(0.3)
-check('9b the game says how many words are yours and that the rest are starter words', "document.querySelector('.gp-source').textContent === t('gpOwn') + ': 7 · ' + t('gpTopUp')")
+check('9b the game says how many words are single looked-up ones, how many come from sentences, and that the rest are starter words', "document.querySelector('.gp-source').textContent === t('gpOwn') + ': 7 · ' + t('gpFromSentences') + ': 2 · ' + t('gpTopUp')")
 solve(wrong_first=True)
 check('10 an own-words game keeps its best result', f"(p => p.ended)({P}) && (b => b && b['fr:12'] && b['fr:12'].moves === 13)(JSON.parse(localStorage.getItem('reader_game_pairs_best')))", timeout=3)
 c.js("closeReaderGame(); 1")
