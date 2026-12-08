@@ -3,14 +3,13 @@
 // What must hold: never on the app's own origins; only the listed sites; the path is passed on exactly as the browser
 // sent it (accented addresses); no cookies either way, an honest User-Agent; the site's framing / CSP headers dropped;
 // links, redirects, preloads, CSS urls and inline-script addresses pointed at /p/<host>/.
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const copy = join(mkdtempSync(join(tmpdir(), 'reading-proxy-')), 'proxy.mjs');
-writeFileSync(copy, readFileSync(join(root, 'functions', 'p', '[[path]].js')));
-const { onRequest, proxiedUrl, InlineScriptRewriter, HeadInjector, PROXY_HOSTS, proxyServedHere, TRANSLATE_JS_VERSION } = await import(pathToFileURL(copy).href);
+// the whole functions/ folder: the proxy imports functions/_library_session.js and functions/_owner.js
+const { loadFunction: loadFn } = await import('./functions_loader.mjs');
+const { onRequest, proxiedUrl, InlineScriptRewriter, HeadInjector, PROXY_HOSTS, proxyServedHere, TRANSLATE_JS_VERSION } = await loadFn('p/[[path]].js');
 function ok(name, cond, extra = '') { if (!cond) { console.error('FAIL', name, extra); process.exit(1); } console.log('PASS', name); }
 
 let asked = [], reply = () => new Response('ok', { headers: { 'content-type': 'text/plain' } });
@@ -34,7 +33,7 @@ asked = []; let r = await call('/p/evil.example/x');
 ok('a site not on the list -> 403, nothing fetched', r.status === 403 && asked.length === 0);
 asked = []; r = await call('/p/francaisfacile.rfi.fr/fr/', { method: 'PUT' });
 ok('only GET, HEAD and POST', r.status === 405 && asked.length === 0);
-ok('the list is the exercise sites only', [...PROXY_HOSTS].sort().join(' ') === 'c.h5p.io eu-west-1.cdn.h5p.com fle-rfi.h5p.com francaisfacile.rfi.fr s.francaisfacile.rfi.fr www.francaisfacile.com');
+ok('the list is the exercise sites and BAnQ only', [...PROXY_HOSTS].sort().join(' ') === 'c.h5p.io collections.banq.qc.ca eu-west-1.cdn.h5p.com fle-rfi.h5p.com francaisfacile.rfi.fr numerique.banq.qc.ca s.francaisfacile.rfi.fr www.banq.qc.ca www.francaisfacile.com');
 
 // ---- the request it makes
 asked = []; r = await call('/p/francaisfacile.rfi.fr/fr/actualit%C3%A9/20261106-france-le-prix-goncourt-2026?x=1', {
@@ -90,6 +89,9 @@ ok('inline scripts: an address split across chunks is rewritten (JSON-escaped an
 // The app opens these hosts through the proxy (js/saved-links.js READING_PROXY_HOSTS): the two lists must be the same.
 const appHosts = JSON.parse(readFileSync(join(root, 'js', 'saved-links.js'), 'utf8').match(/READING_PROXY_HOSTS = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
 ok('the app opens through the proxy exactly the sites the proxy serves', appHosts.slice().sort().join(' ') === [...PROXY_HOSTS].sort().join(' '), appHosts.join(' '));
+const appSuffix = readFileSync(join(root, 'js', 'saved-links.js'), 'utf8').match(/READING_PROXY_SESSION_SUFFIX = '([^']+)'/)[1];
+const { SESSION_SUFFIX } = await loadFn('_library_session.js');
+ok('the app sends the library\'s hosts to the proxy, the same ones it serves for the owner', appSuffix === SESSION_SUFFIX, appSuffix);
 const appOrigin = readFileSync(join(root, 'js', 'saved-links.js'), 'utf8').match(/READING_PROXY_ORIGIN = '([^']+)'/)[1];
 ok('the app sends them to the host the proxy serves on', proxyServedHere(new URL(appOrigin).hostname), appOrigin);
 const { createHash } = await import('node:crypto');

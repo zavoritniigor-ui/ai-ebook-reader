@@ -18,8 +18,8 @@ const api = globalThis.browser || globalThis.chrome;
 const TRANSLATE = 'https://translate.googleapis.com/translate_a/single?';
 const FILES = ['bridge.js', 'translate.js', 'captions.js'];   // the same three files as the manifest's content script
 const ALWAYS_ID = 'pp-always';
-// Granted at install, never «a site chosen always»: Mauril has its own content script, Google is only asked from here.
-const BUILT_IN = new Set(['https://app.mauril.ca/*', 'https://translate.googleapis.com/*']);
+// Granted at install, never «a site chosen always»: Mauril and BAnQ (owner, 2026-12-08) have their own content script, Google is only asked from here.
+const BUILT_IN = new Set(['https://app.mauril.ca/*', 'https://*.banq.qc.ca/*', 'https://translate.googleapis.com/*']);
 
 async function translate(url) {
     if (typeof url !== 'string' || !url.startsWith(TRANSLATE)) return { ok: false, status: 400, data: null };

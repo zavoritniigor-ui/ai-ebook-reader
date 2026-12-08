@@ -24,6 +24,9 @@
     const me = document.currentScript;
     const HOST = me?.dataset.host || '';
     const HOSTS = new Set(String(me?.dataset.hosts || '').split(' ').filter(Boolean));
+    // the library's hosts, many of them (the owner's library session through the proxy: functions/_library_session.js)
+    const SESSION = me?.dataset.session || '';
+    const proxied = h => HOSTS.has(h) || (!!SESSION && (h === SESSION || h.endsWith('.' + SESSION)));
     const ORIGIN = location.origin;
     // The browser extension (never a page shown through the proxy), or the bookmark for Chrome on Android
     // (proxy-assets/bookmarklet.js, owner 2026-12-07: Mauril on the tablet, where Chrome has no extensions): there the
@@ -41,7 +44,7 @@
         if (/^https?:\/\//i.test(v)) {
             try {
                 const u = new URL(v);
-                if (HOSTS.has(u.host)) return `/p/${u.host}${u.pathname}${u.search}${u.hash}`;
+                if (proxied(u.host)) return `/p/${u.host}${u.pathname}${u.search}${u.hash}`;
                 if (u.origin === ORIGIN && !u.pathname.startsWith('/p/') && !u.pathname.startsWith('/proxy-assets/')) return `/p/${HOST}${u.pathname}${u.search}${u.hash}`;
             } catch (e) {}
         }

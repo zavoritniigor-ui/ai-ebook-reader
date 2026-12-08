@@ -8,7 +8,7 @@
 const api = globalThis.browser || globalThis.chrome;
 const $ = id => document.getElementById(id);
 const ask = msg => api.runtime.sendMessage(msg);
-const MAURIL = 'https://app.mauril.ca';
+const BUILT_IN = /^https:\/\/(app\.mauril\.ca|([a-z0-9-]+\.)*banq\.qc\.ca)$/;   // the manifest's own sites
 let tabId = null, origin = '', sites = [];
 
 // The tab the button was pressed for. On a computer the popup has no tab of its own; Firefox on Android shows it in
@@ -35,12 +35,12 @@ function renderList() {
 }
 function render(on) {
     const web = /^https?:\/\//.test(origin);
-    const always = sites.includes(pattern(origin)) || origin === MAURIL;
+    const always = sites.includes(pattern(origin)) || BUILT_IN.test(origin);
     $('site').textContent = web ? origin.replace(/^https?:\/\//, '') : 'Ця сторінка';
     $('once').hidden = !web || on;
     $('always').hidden = !web || always;
     $('forget').hidden = !web || !sites.includes(pattern(origin));
-    if (on) note(origin === MAURIL ? 'На Mauril переклад увімкнений завжди.' : 'Переклад увімкнений: торкніться слова на сторінці.');
+    if (on) note(BUILT_IN.test(origin) ? 'На цьому сайті переклад увімкнений завжди.' : 'Переклад увімкнений: торкніться слова на сторінці.');
     renderList();
 }
 
