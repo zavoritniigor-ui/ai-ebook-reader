@@ -23,21 +23,21 @@
             '听一个单词，然后选出或写出它的拼法', '단어를 듣고 철자를 고르거나 입력하세요', 'शब्द सुनें, फिर उसकी वर्तनी चुनें या लिखें',
             'Éist le focal, ansin roghnaigh nó clóscríobh a litriú', 'Escucha una palabra y elige o escribe cómo se escribe',
             'استمع إلى كلمة ثم اختر أو اكتب طريقة كتابتها'),
-        gsListen: L('Послухати ще раз', 'Listen again', 'Réécouter', 'Послушать ещё раз', '再听一遍', '다시 듣기', 'फिर से सुनें', 'Éist arís', 'Escuchar otra vez', 'استمع مرة أخرى'),
+        gwListen: L('Послухати ще раз', 'Listen again', 'Réécouter', 'Послушать ещё раз', '再听一遍', '다시 듣기', 'फिर से सुनें', 'Éist arís', 'Escuchar otra vez', 'استمع مرة أخرى'),
         gsChoose: L('Яке написання правильне?', 'Which spelling is right?', 'Quelle orthographe est la bonne ?', 'Какое написание правильное?',
             '哪种拼法是对的？', '어느 철자가 맞나요?', 'कौन-सी वर्तनी सही है?', 'Cén litriú atá ceart?', '¿Qué escritura es la correcta?', 'أي كتابة هي الصحيحة؟'),
         gsType: L('Напишіть почуте слово', 'Type the word you hear', 'Écrivez le mot entendu', 'Напишите услышанное слово',
             '写出你听到的单词', '들은 단어를 입력하세요', 'सुना हुआ शब्द लिखें', 'Clóscríobh an focal a chloiseann tú', 'Escribe la palabra que oyes', 'اكتب الكلمة التي تسمعها'),
         gsCheck: L('Перевірити', 'Check', 'Vérifier', 'Проверить', '检查', '확인', 'जाँचें', 'Seiceáil', 'Comprobar', 'تحقّق'),
-        gsNext: L('Далі', 'Next', 'Suivant', 'Дальше', '下一个', '다음', 'आगे', 'Ar aghaidh', 'Siguiente', 'التالي'),
+        gwNext: L('Далі', 'Next', 'Suivant', 'Дальше', '下一个', '다음', 'आगे', 'Ar aghaidh', 'Siguiente', 'التالي'),
         gsRight: L('Правильно!', 'Right!', 'Bravo !', 'Правильно!', '正确！', '맞아요!', 'सही!', 'Ceart!', '¡Correcto!', 'صحيح!'),
-        gsAccent: L('Майже: перевірте знаки над буквами', 'Almost: check the accents', 'Presque : vérifiez les accents', 'Почти: проверьте знаки над буквами',
+        gwAccent: L('Майже: перевірте знаки над буквами', 'Almost: check the accents', 'Presque : vérifiez les accents', 'Почти: проверьте знаки над буквами',
             '差一点：注意重音符号', '거의 맞아요: 악센트를 확인하세요', 'लगभग: अक्षरों के ऊपर के चिह्न देखें', 'Beagnach: seiceáil na síntí',
             'Casi: revisa los acentos', 'تقريبًا: تحقّق من علامات الحروف'),
         gsWrong: L('Правильно так', 'It is spelled', 'Ça s’écrit', 'Правильно так', '正确拼法', '맞는 철자', 'सही वर्तनी', 'Litrítear é', 'Se escribe', 'تُكتب هكذا'),
         gsYour: L('ви написали', 'you wrote', 'vous avez écrit', 'вы написали', '你写的是', '입력한 답', 'आपने लिखा', 'scríobh tú', 'escribiste', 'كتبتَ'),
         gsDone: L('Раунд завершено', 'Round complete', 'Manche terminée', 'Раунд завершён', '本轮结束', '라운드 끝', 'दौर पूरा', 'Babhta críochnaithe', 'Ronda terminada', 'انتهت الجولة'),
-        gsScore: L('Правильно з першого разу', 'Right the first time', 'Justes du premier coup', 'Правильно с первого раза', '一次答对',
+        gwScore: L('Правильно з першого разу', 'Right the first time', 'Justes du premier coup', 'Правильно с первого раза', '一次答对',
             '한 번에 맞힘', 'पहली बार में सही', 'Ceart an chéad uair', 'Correctas a la primera', 'صحيحة من أول مرة'),
         gsWork: L('Над цими словами ще попрацюємо', 'These words will come back', 'Ces mots reviendront', 'К этим словам ещё вернёмся',
             '这些单词还会再出现', '이 단어들은 다시 나와요', 'ये शब्द फिर आएँगे', 'Tiocfaidh na focail seo ar ais', 'Estas palabras volverán', 'ستعود هذه الكلمات'),
@@ -327,7 +327,7 @@
     function startSpell(body) {
         const root = document.createElement('div');
         root.className = 'gp gs';
-        root.innerHTML = `<div class="gp-bar gp-bar-top"><div class="gp-langs gp-seg" role="radiogroup"></div><span class="gs-count"></span></div><p class="gp-source"></p><div class="gp-progress" aria-hidden="true"><span class="gp-progress-bar"></span></div><div class="gs-card"><button type="button" class="gs-say"><span class="gs-say-icon" aria-hidden="true">🔊</span><span class="gs-say-t"></span></button><p class="gs-tr"></p><p class="gs-q"></p><div class="gs-task"></div><p class="gs-result" aria-live="polite"></p><button type="button" class="gs-next" hidden></button></div><div class="gs-end" hidden><p class="gp-win-title gs-end-title"></p><p class="gs-end-line"></p><p class="gs-end-work"></p><ul class="gs-end-list"></ul><button type="button" class="gp-again gs-again"></button></div>`;
+        root.innerHTML = `<div class="gp-bar gp-bar-top"><div class="gp-langs gp-seg" role="radiogroup"></div><span class="gw-count"></span></div><p class="gp-source"></p><div class="gp-progress" aria-hidden="true"><span class="gp-progress-bar"></span></div><div class="gs-card"><button type="button" class="gs-say"><span class="gs-say-icon" aria-hidden="true">🔊</span><span class="gs-say-t"></span></button><p class="gs-tr"></p><p class="gs-q"></p><div class="gs-task"></div><p class="gw-result" aria-live="polite"></p><button type="button" class="gw-next" hidden></button></div><div class="gs-end" hidden><p class="gp-win-title gs-end-title"></p><p class="gs-end-line"></p><p class="gs-end-work"></p><ul class="gs-end-list"></ul><button type="button" class="gp-again gs-again"></button></div>`;
         body.appendChild(root);
         const $ = s => root.querySelector(s);
         let lang = defaultLang(), alive = true, loads = 0, pool = null, ownCount = 0, nextTimer = 0;
@@ -339,10 +339,10 @@
             b.addEventListener('click', () => { if (lang === l) return; lang = l; writeStored(SP_LANG_KEY, l); load(); });
             $('.gp-langs').appendChild(b);
         }
-        $('.gs-say-t').textContent = t('gsListen');
+        $('.gs-say-t').textContent = t('gwListen');
         $('.gs-say').addEventListener('click', () => { const q = round?.queue[round.i]; if (q) say(q.word, q.lang); });
-        $('.gs-next').textContent = t('gsNext');
-        $('.gs-next').addEventListener('click', () => next());
+        $('.gw-next').textContent = t('gwNext');
+        $('.gw-next').addEventListener('click', () => next());
         $('.gs-again').textContent = t('gsAgain');
         $('.gs-again').addEventListener('click', () => deal());
 
@@ -360,7 +360,7 @@
         function progress() {
             const r = round, done = r.first.size;
             $('.gp-progress-bar').style.width = (r.words.length ? 100 * done / r.words.length : 0) + '%';
-            $('.gs-count').textContent = `${Math.min(r.i + 1, r.queue.length)} / ${r.queue.length}`;
+            $('.gw-count').textContent = `${Math.min(r.i + 1, r.queue.length)} / ${r.queue.length}`;
         }
         function next() {
             const r = round;
@@ -375,8 +375,8 @@
             q.answer = null;
             $('.gs-tr').textContent = q.tr || '';
             $('.gs-tr').hidden = !q.tr;
-            $('.gs-result').textContent = ''; $('.gs-result').className = 'gs-result';
-            $('.gs-next').hidden = true;
+            $('.gw-result').textContent = ''; $('.gw-result').className = 'gw-result';
+            $('.gw-next').hidden = true;
             root.querySelectorAll('.gs-show, .gs-yours').forEach(n => n.remove());
             const task = $('.gs-task');
             task.replaceChildren();
@@ -434,10 +434,10 @@
             const rec = saveBox(q.lang, q.word, result);
             // a mistake: the word comes back once more at the end of this round (as dictation if it was a choice already right)
             if (result === 'wrong' && !r.again.has(q.word)) { r.again.add(q.word); r.queue.push({ ...q, box: rec.b, choices: [], answer: null }); }
-            const res = $('.gs-result');
-            res.className = 'gs-result is-' + result;
+            const res = $('.gw-result');
+            res.className = 'gw-result is-' + result;
             if (result === 'right') { res.textContent = t('gsRight'); nextTimer = setTimeout(() => { if (round === r) next(); }, cfg.nextMs); }
-            else { res.textContent = result === 'accent' ? t('gsAccent') : t('gsWrong'); $('.gs-next').hidden = false; $('.gs-next').focus({ preventScroll: true }); }
+            else { res.textContent = result === 'accent' ? t('gwAccent') : t('gsWrong'); $('.gw-next').hidden = false; $('.gw-next').focus({ preventScroll: true }); }
             progress();
         }
         function answerChoice(v) {
@@ -468,7 +468,7 @@
                 for (const x of marks(v, q.word)) { const s = document.createElement('span'); s.textContent = x.ch; s.className = 'gs-l is-' + x.m; show.appendChild(s); }
                 const yours = document.createElement('p');
                 yours.className = 'gs-yours'; yours.textContent = `${t('gsYour')}: ${v.trim()}`;
-                $('.gs-result').after(show, yours);   // under «Правильно так»
+                $('.gw-result').after(show, yours);   // under «Правильно так»
                 say(q.word, q.lang);
             }
         }
@@ -478,7 +478,7 @@
             $('.gs-card').hidden = true; $('.gs-end').hidden = false;
             $('.gp-progress-bar').style.width = '100%';
             $('.gs-end-title').textContent = t('gsDone');
-            $('.gs-end-line').textContent = `${t('gsScore')}: ${right} / ${r.words.length}`;
+            $('.gs-end-line').textContent = `${t('gwScore')}: ${right} / ${r.words.length}`;
             const miss = r.words.filter(w => r.first.get(w.word) && r.first.get(w.word) !== 'right');
             $('.gs-end-work').textContent = miss.length ? t('gsWork') : '';
             $('.gs-end-list').replaceChildren(...miss.map(w => {

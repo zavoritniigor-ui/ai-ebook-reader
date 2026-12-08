@@ -780,6 +780,8 @@
         .sp-back { margin-top: 6px; padding: 4px 10px; border: 0; border-radius: 999px; background: var(--surface-2); color: var(--accent-color); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
         .say-panel .gs-actions { gap: 8px; margin-top: 10px; }
         .say-panel .gs-actions button { flex: 1 1 0; min-width: 0; min-height: 46px; border-radius: 12px; }
+        .say-panel .gs-actions button { padding: 0 8px; gap: 6px; overflow: hidden; }
+        .say-panel .gs-actions button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .say-panel .gs-status { margin-top: 8px; font-size: 13px; }
         .say-panel .gs-status:empty { display: none; }
         .say-panel .gs-sc { flex: 1 1 54px; padding: 6px 4px; }
@@ -852,9 +854,9 @@
         /* «Як пишеться» (js/game-spell.js): почути слово → обрати правильне написання або написати його; кольори: зелене — так, червоне — ні, помаранчеве — лише знак над буквою. */
         .gs { --gs-bad: #d64545; --gs-acc: #e08a1e; }
         [data-theme="dark"] .gs { --gs-bad: #ff7a7a; --gs-acc: #f3a94a; }
-        .gs-count { font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .gw-count { font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
         .gs-card { padding: 16px 14px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--border-color); text-align: center; }
-        .gs-card[hidden], .gs-end[hidden], .gs-next[hidden], .gs-tr[hidden] { display: none; }
+        .gs-card[hidden], .gs-end[hidden], .gw-next[hidden], .gs-tr[hidden] { display: none; }
         .gs-say { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--gp-word); color: #fff; font: inherit; font-weight: 650; cursor: pointer; }
         .gs-say-icon { font-size: 24px; line-height: 1; }
         .gs-tr { margin: 10px 0 0; font-size: 15px; color: var(--text-muted); }
@@ -866,12 +868,12 @@
         .gs-opt:disabled { cursor: default; opacity: 1; }
         .gs-form { display: flex; gap: 8px; }
         .gs-input { flex: 1; min-width: 0; height: 48px; padding: 0 12px; border: 2px solid var(--border-color); border-radius: 12px; background: var(--panel-bg); color: var(--text-color); font: inherit; font-size: 20px; }
-        .gs-check, .gs-next { min-height: 48px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--accent-color); color: var(--accent-contrast); font: inherit; font-weight: 650; cursor: pointer; }
-        .gs-next { margin-top: 12px; }
+        .gs-check, .gw-next { min-height: 48px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--accent-color); color: var(--accent-contrast); font: inherit; font-weight: 650; cursor: pointer; }
+        .gw-next { margin-top: 12px; }
         .gs-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
         .gs-key { width: 40px; height: 40px; padding: 0; border: 1px solid var(--border-color); border-radius: 10px; background: var(--panel-bg); color: var(--text-color); font: inherit; font-size: 18px; cursor: pointer; }
-        .gs-result { min-height: 1.4em; margin: 12px 0 0; font-weight: 700; }
-        .gs-result.is-right { color: var(--gp-ok); } .gs-result.is-wrong { color: var(--gs-bad); } .gs-result.is-accent { color: var(--gs-acc); }
+        .gw-result { min-height: 1.4em; margin: 12px 0 0; font-weight: 700; }
+        .gw-result.is-right { color: var(--gp-ok); } .gw-result.is-wrong { color: var(--gs-bad); } .gw-result.is-accent { color: var(--gs-acc); }
         .gs-show { margin: 8px 0 0; font-size: 28px; font-weight: 700; letter-spacing: .04em; }
         .gs-l.is-bad { color: var(--gs-bad); text-decoration: underline; } .gs-l.is-accent { color: var(--gs-acc); text-decoration: underline; }
         .gs-yours { margin: 4px 0 0; font-size: 14px; color: var(--text-muted); }
@@ -3255,8 +3257,8 @@
     <script src="js/ants-acts.js?v=b59b1af4fe6a"></script>
     <script src="js/ladybug.js?v=6fdeb2a29d78"></script>
     <script src="js/games.js?v=284d0188fdf8"></script>
-    <script src="js/game-say.js?v=e0e80173684e"></script>
-    <script src="js/game-spell.js?v=a6b6960159f7"></script>
+    <script src="js/game-say.js?v=c87c2d76ecfa"></script>
+    <script src="js/game-spell.js?v=19e2d6d25ace"></script>
     <script src="js/game-listen.js?v=f2b5a25a496e"></script>
     <script src="js/storage-usage.js?v=f5a5dceab030"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
