@@ -7,9 +7,10 @@
 //
 // First game, «Пари» (memory): the cards lie face down; two taps turn two cards; a word and its translation stay open,
 // anything else turns back. Two language modes, French and English (owner, 2026-12-07); at least 8 pairs (8 / 10 / 12).
-// The pairs are the reader's OWN translated words of that language (the saved single-word translations of
-// js/translation.js: IndexedDB «reader-translations», plus this session's memory cache) into the current translation
-// language, topped up from a built-in starter set when there are too few; the game says how many are the reader's.
+// The pairs are the words of the reader's reading statistics (js/learning-stats.js) that were translated one word at a
+// time, for review (owner, 2026-12-08), each with the translation saved then (js/translation.js: IndexedDB
+// «reader-translations», plus this session's memory cache) into the current translation language, topped up from a
+// built-in starter set when there are too few; the game says how many come from the statistics.
 // A French or English card says its word aloud when it turns up (speakInLang, js/tts.js; a 🔊 switch turns it off).
 // Nothing here makes a network or AI request (speech may use the reader's own voice server). window.__games is the test hook.
 const READER_GAMES = [];
@@ -72,8 +73,8 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
         gpMoves: L('Ходи', 'Moves', 'Coups', 'Ходы', '步数', '시도', 'चालें', 'Bearta', 'Jugadas', 'المحاولات'),
         gpTime: L('Час', 'Time', 'Temps', 'Время', '时间', '시간', 'समय', 'Am', 'Tiempo', 'الوقت'),
         gpPairs: L('Пар', 'Pairs', 'Paires', 'Пар', '对数', '짝', 'जोड़ियाँ', 'Péirí', 'Parejas', 'أزواج'),
-        gpOwn: L('Ваші перекладені слова', 'Words you translated', 'Les mots que vous avez traduits', 'Ваши переведённые слова',
-            '你翻译过的单词', '번역해 본 단어', 'आपके अनुवाद किए शब्द', 'Focail a d’aistrigh tú', 'Palabras que tradujiste', 'كلمات ترجمتها'),
+        gpOwn: L('Слова з вашої статистики', 'Words from your statistics', 'Mots de vos statistiques', 'Слова из вашей статистики',
+            '你统计中的单词', '내 통계의 단어', 'आपके आँकड़ों के शब्द', 'Focail ó do staitisticí', 'Palabras de tus estadísticas', 'كلمات من إحصاءاتك'),
         gpStarter: L('Стартові слова: торкайтеся слів у книзі — гра візьме ваші', 'Starter words: tap words in a book and the game will use yours',
             'Mots de départ : touchez des mots dans un livre, le jeu prendra les vôtres', 'Стартовые слова: касайтесь слов в книге — игра возьмёт ваши',
             '入门单词：在书中点按单词，游戏就会用你的单词', '기본 단어: 책에서 단어를 눌러 보면 게임이 그 단어를 씁니다',
@@ -198,17 +199,42 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             } catch (e) { finish([]); }
         });
     }
-    // The reader's own pairs into the translation language, newest first, one per word and per translation.
+    // The words of the reading statistics (js/learning-stats.js, every book) that were translated one word at a time
+    // (source 'word_tap'): normalized word → time of its latest tap. Owner, 2026-12-08: «для ігри пари слів потрібно
+    // використовувати ті слова, які попали в статистику, з яких піднімався переклад з окремих слів. Це для повторення слів.»
+    function tappedWords() {
+        const prefix = typeof LEARNING_STATS_PREFIX === 'string' ? LEARNING_STATS_PREFIX : 'reader_learning_stats_v1:';
+        const out = new Map();
+        const take = book => {
+            for (const recs of Object.values(book?.scopes || {})) for (const r of Object.values(recs || {})) {
+                if (!r || !r.normalized || !Array.isArray(r.sources) || !r.sources.includes('word_tap')) continue;
+                const w = lc(r.normalized), at = Number(r.at) || 0;
+                if (!out.has(w) || out.get(w) < at) out.set(w, at);
+            }
+        };
+        let keys = [];
+        try { keys = Object.keys(localStorage).filter(k => k.startsWith(prefix)); } catch (e) {}
+        for (const k of keys) { try { take(JSON.parse(readStored(k) || 'null')); } catch (e) {} }
+        if (typeof learningStatsBook === 'object') take(learningStatsBook);   // the open book, in case it is not saved yet
+        return out;
+    }
+    // The reader's own pairs into the translation language: only the words of the statistics, the latest tapped first,
+    // one per word and per translation; the translation is the one saved when the word was tapped.
     async function ownPairs(src) {
-        const tgt = state.targetLang;
+        const tgt = state.targetLang, tapped = tappedWords();
         const entries = (await readSavedTranslations()).map(e => ({ k: e.k, v: e.v, at: e.at || 0 }));
         const mem = state.translationCache && typeof state.translationCache === 'object' ? state.translationCache : {};
         for (const k of Object.keys(mem)) entries.push({ k, v: mem[k], at: Date.now() });
-        entries.sort((a, b) => b.at - a.at);
-        const out = [], words = new Set(), trs = new Set();
+        const keyed = [];
         for (const e of entries) {
             const key = parseKey(e.k);
-            if (!key || key.src !== src || key.tgt !== tgt || words.has(key.word)) continue;
+            if (key && key.src === src && key.tgt === tgt && tapped.has(lc(key.word))) keyed.push({ ...e, key, tap: tapped.get(lc(key.word)) });
+        }
+        keyed.sort((a, b) => b.tap - a.tap || b.at - a.at);
+        const out = [], words = new Set(), trs = new Set();
+        for (const e of keyed) {
+            const key = e.key;
+            if (words.has(key.word)) continue;
             let tr = '';
             try { tr = shortTranslation(plainTranslation(e.v)); } catch (err) { tr = ''; }
             if (!tr || lc(tr) === lc(key.word) || trs.has(lc(tr))) continue;
