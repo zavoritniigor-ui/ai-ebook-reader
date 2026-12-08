@@ -45,6 +45,9 @@ const state = {
     targetLang: storedLanguage('reader_target_lang', systemTargetLanguage(), TARGET_LANGUAGE_CODES),
     uiLang: storedLanguage('reader_ui_lang', systemUiLanguage()),
     speakSide: readStored('reader_speak_side') || 'original',
+    // «Озвучувати переклад» off (owner, 2026-12-08: «якщо вимкнено звук не посилати запит до азур»): a tapped word is
+    // not read aloud by itself, so no voice is fetched at all; 🔊 in the popup still reads it on demand.
+    autoSpeak: readStored('reader_auto_speak') !== '0',
     lastGrammarSentence: '', lastAskParagraph: '', docChapters: null,
     // One-shot: set only by a PDF drag that spans a bilingual page's two columns, consumed (and
     // cleared) by the very next handleWordOrSelection so it can never leak into a later tap — see

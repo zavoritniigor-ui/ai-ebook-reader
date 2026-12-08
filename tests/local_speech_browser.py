@@ -298,6 +298,30 @@ tap_word('Nous aimons in\u00adter<strong data-word-target>national</strong> ense
 tap_word('Nous apprenons l’<strong data-word-target>anglais</strong> ensemble.', 'l’anglais', 'fr')
 c.js('dismissReaderPopup(); true')
 
+# «Озвучувати переклад» off (owner, 2026-12-08): a tapped word and its translation ask no voice at all, 🔊 still reads.
+import json as _json
+def tap_silent(side):
+    c.js('stopGlobalTTS(); dismissReaderPopup(); true')
+    reset()
+    c.js("state.format='txt'; state.sourceLang='fr-FR'; state.bookKey='word-speech-audit'; state.translateMode=true; state.speakSide=" + _json.dumps(side) + "; state.ctxPanelLang=''; state.ctxSentence=''; aiTranslateText=async()=> 'meaning'; machineTranslate=async()=>({html:'meaning',extras:''}); els.pages.innerHTML=" + _json.dumps('<p style="margin:180px 40px;font-size:24px;line-height:1.8">Le <span data-word-target>chat</span> dort.</p>') + "; window.getSelection().removeAllRanges(); true")
+    point = c.js('(()=>{const r=els.pages.querySelector("[data-word-target]").getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()')
+    for kind in ['mousePressed', 'mouseReleased']:
+        c.call('Input.dispatchMouseEvent', type=kind, x=point['x'], y=point['y'], button='left', clickCount=1)
+    c.wait('els.ttOriginal.textContent.includes("chat") && !els.ttTranslation.textContent.includes("…") && els.ttTranslation.textContent.length > 0', timeout=6)
+    pause(.6)
+c.js("document.getElementById('btn-auto-speak').click(); true")
+check('switch «Озвучувати переклад» off: stored and shown off', "state.autoSpeak === false && localStorage.getItem('reader_auto_speak') === '0' && document.getElementById('btn-auto-speak').getAttribute('aria-checked') === 'false'")
+tap_silent('original')
+check('auto-speak off: a tapped word asks no voice (no server, no browser voice)', '__localCalls.length === 0 && __played.length === 0 && __speakCalls.length === 0')
+tap_silent('translation')
+check('auto-speak off: its translation is not read either', '__localCalls.length === 0 && __played.length === 0 && __speakCalls.length === 0')
+c.js('els.ttReplayBtn.click(); true')
+c.wait('__localCalls.length === 1', timeout=6)
+check('auto-speak off: 🔊 still reads on demand', '__localCalls[0].text === "chat"')
+c.js("document.getElementById('btn-auto-speak').click(); localStorage.removeItem('reader_auto_speak'); true")
+check('switch back on', 'state.autoSpeak === true')
+c.js('dismissReaderPopup(); true')
+
 reset()
 c.js('__localMode="late"; speakText("Bonjour", "orig", 0, ()=>__ended.push("old")); true')
 pause(.05)
