@@ -10,7 +10,7 @@ export async function onRequestPost({ request }) {
         const form = await request.formData();
         const field = (name) => String(form.get(name) || '').trim();
         const text = (field('text') || field('title')).slice(0, 2000);
-        const hasFile = form.getAll('book').some(f => f && typeof f === 'object' && f.size > 0);
+        const hasFile = [...form.getAll('book'), ...form.getAll('photos')].some(f => f && typeof f === 'object' && f.size > 0);
         if (hasFile) base.searchParams.set('shared', 'nofile');
         else if (text) { base.searchParams.set('shared', 'text'); base.searchParams.set('text', text); }
         else base.searchParams.set('shared', 'empty');
