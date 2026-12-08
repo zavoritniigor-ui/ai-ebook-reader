@@ -1044,6 +1044,12 @@
         .mode-translate .pdf-text-layer span,
         body.mode-translate-on .pdf-text-layer span { pointer-events: auto; cursor: text; }
 
+        /* A few seconds after entering full screen, Chrome's own «swipe to exit» notice covers the bottom of the screen; the
+           bottom controls step up above it meanwhile (js/pwa-lifecycle.js, liftForFullscreenNotice). `translate` leaves each
+           control's own transform alone. */
+        body.fs-notice footer#app-footer, body.fs-notice .page-arrow, body.fs-notice #page-arrows::before, body.fs-notice #qm-launcher,
+        body.fs-notice #menu-handle, body.fs-notice #pdf-scrubber, body.fs-notice #pdf-page-range, body.fs-notice #footer-handle,
+        body.fs-notice #tts-controls, body.fs-notice #ink-tools { translate: 0 -112px; }
         footer#app-footer {
             position: fixed; bottom: 14px; left: var(--ws-left, 0px); width: var(--ws-width, 100%);
             height: auto; min-height: 0; background: transparent !important; border: none !important;
@@ -3266,7 +3272,7 @@
     <script src="js/storage-usage.js?v=f5a5dceab030"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
-    <script src="js/pwa-lifecycle.js?v=410880ca8945"></script>
+    <script src="js/pwa-lifecycle.js?v=11f1f65e3e50"></script>
     <script src="js/i18n-ar.js?v=332045ebbfce"></script>
     <script src="js/i18n-es.js?v=348b1cc255f6"></script>
 </body>
