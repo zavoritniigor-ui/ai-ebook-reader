@@ -345,6 +345,8 @@ function buildDiagnosticsReport() {
     const report = {
         when: new Date().toISOString(), app: 'core.js v=' + shell, userAgent: navigator.userAgent, online: navigator.onLine,
         standalone: window.matchMedia('(display-mode: standalone)').matches, visible: document.visibilityState,
+        // js/game-say.js: «Вимова» on the page — first, so a pasted report cut short still carries it: every tap and what it did.
+        pronounce: typeof sayReport === 'function' ? sayReport() : null,
         languages: { menu: state.uiLang, translation: state.targetLang, microphone: els.micLang?.value, system: navigator.languages },
         // Which AI provider each request really used and how fast: routing, WHICH keys exist (yes / no -- never the keys), what a
         // task would start on, and the last requests (task, provider, shared-or-own, ok, ms). No prompts, no answers.
