@@ -367,10 +367,16 @@
 
     // 8. A march: they line up in a column and march along a line of text and back along another; one keeps falling out of step.
     R.registerAct('march', { ants: 4, start(K) {
-        const t = K.findGlyph(); if (!t) return null;
-        const { w, h } = K.view(), r = t.el.getBoundingClientRect();
-        const x0 = Math.max(r.left, K.SAFE.side + 20), x1 = Math.min(r.right, w - K.SAFE.side - 20);
-        if (x1 - x0 < 220) return null;
+        // a line with room for the column: a few letters are tried, as one may sit in a narrow block (a heading, a note)
+        const { w, h } = K.view();
+        let t = null, x0 = 0, x1 = 0;
+        for (let k = 0; k < 8 && !t; k++) {
+            const c = K.findGlyph(); if (!c) continue;
+            const r = c.el.getBoundingClientRect();
+            x0 = Math.max(r.left, K.SAFE.side + 20); x1 = Math.min(r.right, w - K.SAFE.side - 20);
+            if (x1 - x0 >= 220) t = c;
+        }
+        if (!t) return null;
         const y = center(t.box).y, dy = t.box.height * 2.2, y2 = y + dy < h - K.SAFE.bottom - 10 ? y + dy : y - dy;
         const pts = [{ x: x0, y }, { x: x1, y }, { x: x1, y: y2 }, { x: x0, y: y2 }];
         const segs = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y)), total = segs.reduce((s, v) => s + v, 0);
