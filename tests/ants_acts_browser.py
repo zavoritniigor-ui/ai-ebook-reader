@@ -47,6 +47,7 @@ def boot(clear=False):
         c.call('Page.reload'); c.wait(READY, timeout=30)
     c.js("showUpdateBanner=()=>{}; document.getElementById('sw-update-banner')?.remove(); window.confirm=()=>true; 1")
     c.js("Object.assign(window.__ants.thresholds, { idleMs: 400, lifetimeMs: 90000, nibbleAfterMs: [60000, 60000], thiefAfterMs: [60000, 60000] }); 1")
+    c.js("if (window.__ladybug) window.__ladybug.cfg.chance = 0; 1")   # the ladybug (tests/ladybug_browser.py) stays away here
 
 
 def open_book():

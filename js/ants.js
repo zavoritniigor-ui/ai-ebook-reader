@@ -98,6 +98,9 @@
     // in a row; «classic» is the nibbler, the thief and the fight above. A scene returns a controller from start(); its step()
     // returns the ants it moves itself this frame (the rest run about as usual).
     const ACTS = {}, ACT_LAST_KEY = 'reader_ants_act_last';
+    // Other visitors of the page (js/ladybug.js) come and go with the ants: spawn, leave (quick, why), clear (screen off).
+    const visitors = { spawn: [], leave: [], clear: [] };
+    function tell(what, ...args) { for (const fn of visitors[what]) try { fn(...args); } catch (e) { console.warn('ants visitor', e); } }
     let act = null, actName = 'classic';
     function pickAct() {
         if (cfg.act) return cfg.act;
@@ -184,6 +187,7 @@
         }
         try { localStorage.setItem(ACT_LAST_KEY, actName); } catch (e) {}
         lastFrame = 0; schedule();
+        tell('spawn');
         return n;
     }
 
@@ -201,6 +205,7 @@
         }
         for (const a of ants) { a.chase = false; a.tussle = null; a.tussling = false; }   // no fights on the way out
         if (act && act.stop) try { act.stop(); } catch (e) {}
+        tell('leave', quick, why || '');
         leaving = true;
         schedule();
     }
@@ -613,7 +618,7 @@
     window.addEventListener('orientationchange', () => { keepInside(); clearBites('resize'); });
 
     // Anything the reader does other than touching an ant sends them away.
-    const isAnt = (t) => !!(t && t.closest && t.closest('.reader-ant'));
+    const isAnt = (t) => !!(t && t.closest && t.closest('.reader-ant, .ladybug'));
     window.addEventListener('pointerdown', (e) => {
         if (!ants.length || isAnt(e.target)) return;
         if (act && !leaving && act.touch && act.touch(e.clientX, e.clientY, performance.now())) return;   // a scene that answers a touch itself
@@ -642,6 +647,7 @@
         if (document.visibilityState === 'hidden') {
             hiddenAt = Date.now();
             clearAnts();   // nobody sees them: no frames in the background
+            tell('clear');
             return;
         }
         back();
@@ -657,7 +663,7 @@
     const btn = document.getElementById('btn-ants');
     if (btn) btn.addEventListener('click', () => {
         writeStored(ANTS_KEY, enabled() ? '0' : '1');
-        if (!enabled()) { clearAnts(); clearBites('off'); }
+        if (!enabled()) { clearAnts(); clearBites('off'); tell('clear'); }
         syncSwitch();
     });
     syncSwitch();
@@ -749,9 +755,10 @@
     const KIT = {
         get ants() { return ants; }, cfg, rand, view, angleTo, place, moveTo, findGlyph, findGlyphIn, findGap, findPicture, charBox, SAFE, insideSafe,
         makeHole, addOverlay, removeBite, glyph, attachLoot, dropLoot, giveLoot, startChase, steal, layer: () => ensureLayer(),
-        get bites() { return bites; }, LOOT_PX, SVG_NS
+        get bites() { return bites; }, LOOT_PX, SVG_NS, findTarget, makeBite, growBite, blockedBy, pageSignature, ensureLayer,
+        on: (what, fn) => { visitors[what].push(fn); }
     };
-    window.ReaderAnts = { registerAct: (name, def) => { ACTS[name] = def; } };
+    window.ReaderAnts = { registerAct: (name, def) => { ACTS[name] = def; }, kit: KIT };
 
     // ---- test hook (tests/idle_ants_browser.py) ----
     window.__ants = {

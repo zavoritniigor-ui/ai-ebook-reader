@@ -2472,6 +2472,19 @@
         #ants-layer .ant-zzz span { position: absolute; left: 0; top: 0; font: 600 13px/1 system-ui, sans-serif; color: #6d7f9a; }
         .reader-ant.ant-queen { color: #5a2a14; }
         .reader-ant .ant-wings { fill: #cfe3f5; fill-opacity: .55; stroke: #9db7cf; stroke-width: .3; }
+        /* the ladybug (js/ladybug.js): 48 px touch area, the bug 30 × 24 px, head to +x; the wing cases swing out from their
+           front corners, the see-through hind wings unfold under them */
+        .ladybug { position: absolute; left: 0; top: 0; width: 48px; height: 48px; display: grid; place-items: center;
+            pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent; will-change: transform; }
+        .ladybug .lb-svg { grid-area: 1 / 1; overflow: visible; transform-origin: 50% 50%; filter: drop-shadow(0 .5px .4px rgba(0,0,0,.35)); }
+        .ladybug .lb-shadow { grid-area: 1 / 1; width: 22px; height: 17px; border-radius: 50%; background: rgba(0,0,0,.6); filter: blur(1.6px); opacity: .3; }
+        .ladybug .lb-ely, .ladybug .lb-legs, .ladybug .lb-hw, .ladybug .lb-antennae { transform-box: view-box; }
+        .ladybug .lb-ely-up { transform-origin: 24px 13px; }
+        .ladybug .lb-ely-down { transform-origin: 24px 19px; }
+        .ladybug .lb-legs { transform-origin: 17px 16px; }
+        .ladybug .lb-hw { transform-origin: 22px 16px; opacity: 0; }
+        .ladybug .lb-antennae { transform-origin: 32.5px 16px; }
         .reader-ant .ant-loot { position: absolute; left: 31px; top: 24px; transform: translate(0, -52%); line-height: 1; pointer-events: none; white-space: pre; }
         #app-welcome { position: fixed; inset: 0; z-index: 2147483000; background: #01040a; display: flex; align-items: center; justify-content: center; overflow: hidden; transition: opacity .35s ease; }
         #app-welcome[hidden] { display: none; }
@@ -3114,8 +3127,9 @@
     <script src="js/sync.js?v=01fd5d86deb6"></script>
     <script src="js/quick-wheel.js?v=ae3ff34b7289"></script>
     <script src="js/developer.js?v=65fa7800eb18"></script>
-    <script src="js/ants.js?v=3bc323f53004"></script>
+    <script src="js/ants.js?v=9033bc4f5ed9"></script>
     <script src="js/ants-acts.js?v=7dc84a91a77b"></script>
+    <script src="js/ladybug.js?v=99c98da53a30"></script>
     <script src="js/games.js?v=3f21abfc7f3f"></script>
     <script src="js/game-say.js?v=251a109765f3"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>

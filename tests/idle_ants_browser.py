@@ -57,6 +57,7 @@ def boot(clear=False):
 def fast(lifetime=20000):
     # the thief and its letter are checked on their own below (section T)
     c.js("Object.assign(window.__ants.thresholds, { idleMs: 400, lifetimeMs: %d, thiefAfterMs: [60000, 60000], act: 'classic' }); 1" % lifetime)
+    c.js("if (window.__ladybug) window.__ladybug.cfg.chance = 0; 1")   # the ladybug (tests/ladybug_browser.py) stays away here
 
 
 def open_book():
