@@ -829,6 +829,38 @@
         .gs-detail-acts button { flex: 1; min-height: 40px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-color, transparent); color: var(--text-color); font: inherit; font-size: 14px; cursor: pointer; }
         @media (prefers-reduced-motion: reduce) { .gs-actions .gs-mic.is-rec { animation: none; } }
         .gp-again { min-height: 44px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--accent-color); color: var(--accent-contrast); font: inherit; font-weight: 650; cursor: pointer; }
+        /* «Як пишеться» (js/game-spell.js): почути слово → обрати правильне написання або написати його; кольори: зелене — так, червоне — ні, помаранчеве — лише знак над буквою. */
+        .gs { --gs-bad: #d64545; --gs-acc: #e08a1e; }
+        [data-theme="dark"] .gs { --gs-bad: #ff7a7a; --gs-acc: #f3a94a; }
+        .gs-count { font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .gs-card { padding: 16px 14px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--border-color); text-align: center; }
+        .gs-card[hidden], .gs-end[hidden], .gs-next[hidden], .gs-tr[hidden] { display: none; }
+        .gs-say { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--gp-word); color: #fff; font: inherit; font-weight: 650; cursor: pointer; }
+        .gs-say-icon { font-size: 24px; line-height: 1; }
+        .gs-tr { margin: 10px 0 0; font-size: 15px; color: var(--text-muted); }
+        .gs-q { margin: 14px 0 10px; font-weight: 650; }
+        .gs-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .gs-opt { min-height: 52px; padding: 6px 8px; border: 2px solid var(--border-color); border-radius: 12px; background: var(--panel-bg); color: var(--text-color); font: inherit; font-size: 20px; font-weight: 600; overflow-wrap: anywhere; cursor: pointer; }
+        .gs-opt.is-right { border-color: var(--gp-ok); background: color-mix(in srgb, var(--gp-ok) 16%, var(--panel-bg)); }
+        .gs-opt.is-wrong { border-color: var(--gs-bad); background: color-mix(in srgb, var(--gs-bad) 14%, var(--panel-bg)); text-decoration: line-through; }
+        .gs-opt:disabled { cursor: default; opacity: 1; }
+        .gs-form { display: flex; gap: 8px; }
+        .gs-input { flex: 1; min-width: 0; height: 48px; padding: 0 12px; border: 2px solid var(--border-color); border-radius: 12px; background: var(--panel-bg); color: var(--text-color); font: inherit; font-size: 20px; }
+        .gs-check, .gs-next { min-height: 48px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--accent-color); color: var(--accent-contrast); font: inherit; font-weight: 650; cursor: pointer; }
+        .gs-next { margin-top: 12px; }
+        .gs-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+        .gs-key { width: 40px; height: 40px; padding: 0; border: 1px solid var(--border-color); border-radius: 10px; background: var(--panel-bg); color: var(--text-color); font: inherit; font-size: 18px; cursor: pointer; }
+        .gs-result { min-height: 1.4em; margin: 12px 0 0; font-weight: 700; }
+        .gs-result.is-right { color: var(--gp-ok); } .gs-result.is-wrong { color: var(--gs-bad); } .gs-result.is-accent { color: var(--gs-acc); }
+        .gs-show { margin: 8px 0 0; font-size: 28px; font-weight: 700; letter-spacing: .04em; }
+        .gs-l.is-bad { color: var(--gs-bad); text-decoration: underline; } .gs-l.is-accent { color: var(--gs-acc); text-decoration: underline; }
+        .gs-yours { margin: 4px 0 0; font-size: 14px; color: var(--text-muted); }
+        .gs-end { padding: 16px; border-radius: 14px; text-align: center; background: color-mix(in srgb, var(--gp-ok) 12%, var(--surface-2)); }
+        .gs-end-line { margin: 0 0 10px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .gs-end-work { margin: 0 0 6px; font-weight: 650; }
+        .gs-end-list { list-style: none; margin: 0 0 14px; padding: 0; }
+        .gs-end-list li { padding: 4px 0; }
+        .gs-end-w { padding: 2px 6px; border: 0; border-radius: 8px; background: transparent; color: var(--gp-word); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
         @media (prefers-reduced-motion: reduce) { .gp-inner, .gp-card, .gp-progress-bar { transition: none; } .gp-card .gp-inner { animation: none !important; } }
         #book-audio-dialog::backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); }
         #book-audio-dialog .ba-head {
@@ -3201,6 +3233,7 @@
     <script src="js/ladybug.js?v=6fdeb2a29d78"></script>
     <script src="js/games.js?v=c16828e4cbbf"></script>
     <script src="js/game-say.js?v=0c5a91f358b3"></script>
+    <script src="js/game-spell.js?v=a6b6960159f7"></script>
     <script src="js/storage-usage.js?v=8794ffbea088"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>

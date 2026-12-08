@@ -30,7 +30,7 @@ Vendor: `jszip`, `mammoth`, `marked`, `pdf.mjs` (module) + `js/pdf-worker-setup.
 `offline-translate` → `offline-dict` → `device-llm-catalog` → `device-llm` → `pdf-ink` → `text-ink` → `pdf-crop` → `pdf-qr` →
 `pdf-outline` → `pdf-thumbnails` → `pdf-continuous` → `pdf-contrast` → `publication-files` → `pdf-render` →
 `book-audio` → `book-speech` → `formats` → `comics` → `onboarding` → `library-queue` → `library` → `book-shelf` → `saved-links` →
-`ocr-client` → `scanner` → `sync` → `quick-wheel` → `developer` → `ants` → `games` → `main` → `demo-textbook` → `pwa-lifecycle` → `i18n-es`
+`ocr-client` → `scanner` → `sync` → `quick-wheel` → `developer` → `ants` → `games` → `game-say` → `game-spell` → `main` → `demo-textbook` → `pwa-lifecycle` → `i18n-es`
 
 `tests/migration_audit_browser.py` pins this list. Load-bearing positions:
 - the one inline line after `lang-detect.js` (`if (ttsSynth) { ttsSynth.onvoiceschanged = loadVoices; loadVoices(); }`)
@@ -63,6 +63,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `ladybug.js` | easter egg apart from the ants, own «🐞 Сонечко» switch (uses `window.ReaderAnts.kit`): after a break a seven-spot ladybug lands on the page, crawls, cleans its antennae, airs its wings, hops, nibbles a letter or a picture, flies off; tap = vibrate + run, flick = flies and lands again, hold = plays dead, a touch near it startles it, many taps = gone; `window.__ladybug` test hook |
 | `games.js` | «Ігри» menu section: game registry (`registerReaderGame`), one `#games-dialog`; «Пари» memory game (French or English mode, 8–12 pairs, words said aloud) from the reader's saved word translations, `window.__games` test hook |
 | `game-say.js` | «Вимова» on the book page (owner only; optional trial): 🎤 in the translation popup → small window (listen, record, my recording; Québec/France for French) → Azure pronunciation assessment via `functions/api/pronounce.js`; no text in the window: words coloured by score in the book (CSS Highlight API), weak words stepped one at a time (‹ word % ›, sounds, re-read), «read up to» when stopped early, live colours at pauses, long passages cut into parts; `window.__say` test hook |
+| `game-spell.js` | «Як пишеться» game (FR/EN): hear a word (`speakInLang`), pick its spelling among sound-alike look-alikes or type it (accents = half a mistake); words from the reader's looked-up words (`readerGameWords` when present) + tricky starters; per-word boxes repeat mistakes; `window.__spell` test hook |
 | `storage-usage.js` | «Пам'ять на пристрої» (Settings → App): site usage by part (books, audio, notes, on-device AI, offline translation, app copy, cache, other), «Очистити кеш» (never books/notes/progress/app shell), delete AI model / offline packs, remove duplicate audio copies of one book; `window.__storage` test hook |
 
 **Reading and selection**
