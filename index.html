@@ -644,18 +644,34 @@
             box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.5);
         }
         /* Ігри (js/games.js): одне вікно для всіх ігор розділу «Ігри» головного меню; перша гра — «Пари». */
-        #games-dialog {
+        #games-dialog, #storage-dialog {
             position: fixed; inset: 0; margin: auto; width: min(560px, calc(100vw - 16px));
             max-height: calc(100dvh - 16px); overflow: auto; padding: 0; border-radius: 18px;
             background: var(--panel-bg); color: var(--text-color); border: 1px solid var(--border-color);
             box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.5);
         }
-        #games-dialog::backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); }
-        #games-dialog .gm-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 18px; border-bottom: 1px solid var(--border-color); }
-        #games-dialog .gm-title { flex: 1; margin: 0; font-size: 18px; }
-        #games-dialog .gm-close { width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; border: 0; background: transparent; color: var(--text-color); cursor: pointer; }
-        #games-dialog .gm-close:hover { background: var(--hover-color); }
-        #games-dialog .gm-body { padding: 14px 14px 18px; }
+        #games-dialog::backdrop, #storage-dialog::backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); }
+        #games-dialog .gm-head, #storage-dialog .gm-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 18px; border-bottom: 1px solid var(--border-color); }
+        #games-dialog .gm-title, #storage-dialog .gm-title { flex: 1; margin: 0; font-size: 18px; }
+        #games-dialog .gm-close, #storage-dialog .gm-close { width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; border: 0; background: transparent; color: var(--text-color); cursor: pointer; }
+        #games-dialog .gm-close:hover, #storage-dialog .gm-close:hover { background: var(--hover-color); }
+        #games-dialog .gm-body, #storage-dialog .gm-body { padding: 14px 14px 18px; }
+        /* «Пам'ять на пристрої» (js/storage-usage.js): what the site keeps on the device, by part, and «Очистити кеш». */
+        #storage-dialog .st-total { margin: 0 0 8px; font-size: 17px; font-weight: 600; }
+        #storage-dialog .st-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--hover-color); margin-bottom: 12px; }
+        #storage-dialog .st-bar > span { min-width: 2px; }
+        #storage-dialog .st-list { list-style: none; margin: 0 0 14px; padding: 0; }
+        #storage-dialog .st-list > li { padding: 8px 0; border-bottom: 1px solid var(--border-color); }
+        #storage-dialog .st-row { display: flex; align-items: center; gap: 10px; }
+        #storage-dialog .st-sub { margin-top: 6px; padding-inline-start: 22px; font-size: 14px; }
+        #storage-dialog .st-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+        #storage-dialog .st-name { flex: 1; }
+        #storage-dialog .st-size { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+        #storage-dialog .st-del { min-height: 36px; padding: 4px 10px; }
+        #storage-dialog .st-note, #storage-dialog .st-hint { margin: 4px 0 0; font-size: 13px; opacity: 0.75; padding-inline-start: 22px; }
+        #storage-dialog .st-hint { padding-inline-start: 0; }
+        #storage-dialog .st-clear { width: 100%; }
+        #storage-dialog .st-done { margin: 8px 0 0; font-weight: 600; }
         .gm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         .gp { --gp-word: #6d4ae6; --gp-tr: #0e9488; --gp-ok: #1e9e5a; }
         [data-theme="dark"] .gp { --gp-word: #a48cff; --gp-tr: #3fc7b9; --gp-ok: #4fd08b; }
@@ -2765,6 +2781,7 @@
                     <h3 class="menu-section-title" id="ms-settings" data-i18n="mSecApp">Застосунок</h3>
                     <button type="button" class="menu-row" id="btn-ants" role="switch" aria-checked="true" aria-labelledby="mr-ants-t" aria-describedby="mr-ants-d"><span class="mi-chip mi-chip-emoji" style="--chip:#f1e4cf" aria-hidden="true">🐜</span><span class="mr-text"><span class="mr-title" id="mr-ants-t" data-i18n="mAnts">Мурашки</span><span class="mr-desc" id="mr-ants-d" data-i18n="mAntsDesc">Після перерви по сторінці бігають мурашки; торкніться — завмре</span></span><span class="mr-switch" aria-hidden="true"></span></button>
                     <button type="button" class="menu-row" id="btn-update-app" aria-labelledby="mr-upd-t" aria-describedby="mr-upd-d" data-i18n-title="tUpdateApp"><span class="mi-chip" style="--chip:#0e9488"><svg class="mi" aria-hidden="true"><use href="#i-update"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-upd-t" data-i18n="mUpdate">Оновити застосунок</span><span class="mr-desc" id="mr-upd-d" data-i18n="mUpdateDesc">Перевірити й встановити нову версію</span></span></button>
+                    <button type="button" class="menu-row" id="btn-storage" aria-labelledby="mr-storage-t" aria-describedby="mr-storage-d"><span class="mi-chip mi-chip-emoji" style="--chip:#e3e7ee" aria-hidden="true">💾</span><span class="mr-text"><span class="mr-title" id="mr-storage-t" data-i18n="mStorage">Пам'ять на пристрої</span><span class="mr-desc" id="mr-storage-d" data-i18n="mStorageDesc">Що і скільки місця займає, очистити кеш</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
                     <button type="button" class="menu-row" id="btn-developer" aria-labelledby="mr-dev-t" aria-describedby="mr-dev-d"><span class="mi-chip" style="--chip:#d97f00"><svg class="mi" aria-hidden="true"><use href="#i-sparkle"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-dev-t" data-i18n="mDev">Від розробника</span><span class="mr-desc" id="mr-dev-d" data-i18n="mDevDesc">Безкоштовно, ключі AI, ваші тексти, написати листа</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
                     <button type="button" class="menu-row" id="btn-exit-app" style="display:none;" aria-labelledby="mr-exit-t" data-i18n-title="tExitApp"><span class="mi-chip" style="--chip:#5b6472"><svg class="mi" aria-hidden="true"><use href="#i-exit"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-exit-t" data-i18n="mExit">Вийти із застосунку</span></span></button>
                 </section>
@@ -2967,6 +2984,7 @@
     </dialog>
     <dialog id="book-audio-dialog"></dialog>
     <dialog id="games-dialog"></dialog>
+    <dialog id="storage-dialog"></dialog>
     <div id="ink-tools">
         <button class="ink-btn" id="ink-pen" title="Ручка">✏️</button>
         <button class="ink-btn" id="ink-marker" title="Маркер">🖍️</button>
@@ -3167,6 +3185,7 @@
     <script src="js/ants-acts.js?v=7dc84a91a77b"></script>
     <script src="js/games.js?v=c16828e4cbbf"></script>
     <script src="js/game-say.js?v=790b6bb5f805"></script>
+    <script src="js/storage-usage.js?v=8794ffbea088"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
     <script src="js/pwa-lifecycle.js?v=6ecc836e189a"></script>

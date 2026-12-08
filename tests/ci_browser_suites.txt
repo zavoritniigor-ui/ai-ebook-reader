@@ -202,3 +202,4 @@ tests/mauril_extension_browser.py
 tests/games_pairs_browser.py
 tests/bookmarklet_browser.py
 tests/game_say_browser.py
+tests/storage_usage_browser.py
