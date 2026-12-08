@@ -680,6 +680,7 @@
         .gp-seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border-color); }
         .gp-seg > button { min-width: 44px; height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--text-muted); font: inherit; font-weight: 650; cursor: pointer; }
         .gp-seg > button[aria-checked="true"] { background: var(--accent-color); color: var(--accent-contrast); }
+        @media (max-width: 340px) { .gp-seg > button { padding: 0 8px; font-size: 15px; } }
         .gp-langs > button { padding: 0 14px; }
         .gp-sound { width: 44px; height: 44px; padding: 0; border: 1px solid var(--border-color); border-radius: 12px; background: var(--surface-2); font-size: 20px; line-height: 1; cursor: pointer; }
         .gp-sound[aria-pressed="false"] { opacity: .6; }
@@ -767,7 +768,7 @@
             border: 1px solid var(--border-color); box-shadow: 0 18px 40px -12px rgba(var(--shadow-color), .45), 0 2px 8px rgba(var(--shadow-color), .18); }
         .say-panel.at-bottom { bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); }
         .say-panel.at-top { top: calc(env(safe-area-inset-top, 0px) + 12px); }
-        .sp-head { display: flex; align-items: center; gap: 8px; }
+        .sp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
         .sp-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 16px; color: #e2574c; margin-right: auto; }
         .sp-title svg.mi { width: 18px; height: 18px; }
         .sp-title span { color: var(--text-color); }
@@ -780,24 +781,26 @@
         .sp-back { margin-top: 6px; padding: 4px 10px; border: 0; border-radius: 999px; background: var(--surface-2); color: var(--accent-color); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
         .say-panel .gs-actions { gap: 8px; margin-top: 10px; }
         .say-panel .gs-actions button { flex: 1 1 0; min-width: 0; min-height: 46px; border-radius: 12px; }
-        .say-panel .gs-actions button { padding: 0 8px; gap: 6px; overflow: hidden; }
-        .say-panel .gs-actions button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        /* Nothing cut or spilled (owner 2026-12-08): a label keeps its whole width; on a narrow phone the row wraps instead. */
+        .say-panel .gs-actions { flex-wrap: wrap; }
+        .say-panel .gs-actions button { flex: 1 1 auto; min-width: max-content; padding: 0 10px; gap: 6px; font-size: clamp(14px, 3.9vw, 16px); white-space: nowrap; }
         .say-panel .gs-status { margin-top: 8px; font-size: 13px; }
         .say-panel .gs-status:empty { display: none; }
-        .say-panel .gs-sc { flex: 1 1 54px; padding: 6px 4px; }
-        .say-panel .gs-sc b { font-size: 18px; } .say-panel .gs-sc-main b { font-size: 22px; }
-        .say-panel .gs-sc span { font-size: 11px; }
+        .say-panel .gs-sc { min-width: 0; padding: 6px 2px; }
+        .say-panel .gs-sc b { font-size: clamp(15px, 4.4vw, 18px); } .say-panel .gs-sc-main b { font-size: clamp(17px, 5.2vw, 22px); }
+        .say-panel .gs-sc span { font-size: 10.5px; }
+        @media (max-width: 340px) { .sp-accent > button { padding: 0 7px; font-size: 12px; } .sp-title { font-size: 15px; } .sp-head { gap: 4px; } }
         .say-panel .gs-note { margin: 8px 2px 0; font-size: 12px; }
         .say-panel .gs-nav { justify-content: center; gap: 10px; }
         .sp-word-mode { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
         .sp-word-mode[hidden], .sp-step[hidden] { display: none; }
         .sp-word-big { font-size: 22px; font-weight: 700; }
-        .say-panel .gs-scores { flex-wrap: nowrap; gap: 6px; margin-top: 8px; }
+        .say-panel .gs-scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); gap: 6px; margin-top: 8px; }
         .say-panel .gs-weak-head { margin: 10px 2px 4px; font-size: 13px; }
         .sp-step { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
         .sp-step > button { width: 44px; height: 44px; flex: 0 0 44px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--surface-2); color: var(--text-color); font-size: 24px; line-height: 1; cursor: pointer; }
         .sp-step > button:disabled { opacity: .35; cursor: default; }
-        .sp-wcur { flex: 1; min-width: 0; text-align: center; font-size: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sp-wcur { flex: 1; min-width: 0; text-align: center; font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
         .sp-wcur .sp-wtext { border-bottom: 3px solid currentColor; }
         .sp-wcur[data-band="good"] { color: var(--gs-good); } .sp-wcur[data-band="fair"] { color: var(--gs-fair); } .sp-wcur[data-band="bad"] { color: var(--gs-bad); }
         .sp-wcur.is-omitted .sp-wtext { text-decoration: line-through; }
@@ -847,8 +850,8 @@
         .gs-actions .gs-replay.is-playing { border-color: var(--accent-color); color: var(--accent-color); }
         .gs-weak-head { margin: 0 2px 6px; font-weight: 650; font-size: 14px; }
         .gs-weak-head.is-good { color: var(--gs-good); }
-        .gs-detail-acts { display: flex; gap: 8px; margin: 0 0 8px; }
-        .gs-detail-acts button { flex: 1; min-height: 40px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-color, transparent); color: var(--text-color); font: inherit; font-size: 14px; cursor: pointer; }
+        .gs-detail-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+        .gs-detail-acts button { flex: 1 1 auto; min-width: max-content; padding: 0 10px; white-space: nowrap; min-height: 40px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-color, transparent); color: var(--text-color); font: inherit; font-size: 14px; cursor: pointer; }
         @media (prefers-reduced-motion: reduce) { .gs-actions .gs-mic.is-rec { animation: none; } }
         .gp-again { min-height: 44px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--accent-color); color: var(--accent-contrast); font: inherit; font-weight: 650; cursor: pointer; }
         /* «Як пишеться» (js/game-spell.js): почути слово → обрати правильне написання або написати його; кольори: зелене — так, червоне — ні, помаранчеве — лише знак над буквою. */
