@@ -98,7 +98,14 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
     const GP_POOL = 60;                       // the newest this many own words are the pool a game draws from
     const GP_SIZE_KEY = 'reader_game_pairs_size', GP_BEST_KEY = 'reader_game_pairs_best';
     const GP_LANG_KEY = 'reader_game_pairs_lang', GP_SOUND_KEY = 'reader_game_pairs_sound';   // sound: '0' = off
-    const cfg = { mismatchMs: 950 };
+    const cfg = { mismatchMs: 950, goneMs: 750 };
+    // Card backs (owner, 2026-12-08: «кольори, щоб допомагало запам'ятовувати рамки із словом, які закрилися»): each place on the
+    // table has its own colour and sign, unrelated to the word under it, so «the word was on the orange star» is easy to remember.
+    // Colour and sign are chosen apart: no two of the 24 places share both, and neighbours (left/right, up/down) never share
+    // a colour or a sign (place i, row r of a 4-column table: colour (3i + r) % 8, sign (5i + 2r) % 8).
+    const GP_COLORS = ['#ef6c57', '#f2a93b', '#e9c84a', '#5bbf72', '#3fb3c9', '#5b8def', '#9a6cf0', '#e2679f'];
+    const GP_SIGNS = ['●', '▲', '■', '★', '◆', '♥', '✚', '☾'];
+    const backOf = i => { const r = Math.floor(i / 4); return [GP_COLORS[(i * 3 + r) % 8], GP_SIGNS[(i * 5 + r * 2) % 8]]; };
 
     // Starter words: {lang: word} rows; the mode's language → the translation language (Ukrainian when that one is missing).
     const STARTER = [
@@ -141,7 +148,8 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
     ];
 
     const lc = s => String(s || '').toLocaleLowerCase();
-    const isWord = w => /^[\p{L}\p{M}][\p{L}\p{M}'’-]{0,29}$/u.test(w);
+    // at least two letters: a lone letter («o», «a») is no word to learn and its saved «translation» is noise (owner's screenshot, 2026-12-08)
+    const isWord = w => /^[\p{L}\p{M}][\p{L}\p{M}'’-]{1,29}$/u.test(w) && (w.match(/[\p{L}]/gu) || []).length >= 2;
     // The plain main translation of a saved value: the AI's own text, or the popup HTML (parsed inert) without its notes and extras.
     function plainTranslation(v) {
         if (v && typeof v === 'object' && typeof v.translation === 'string') return v.translation;
@@ -252,7 +260,7 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
     function startPairs(body) {
         const root = document.createElement('div');
         root.className = 'gp';
-        root.innerHTML = `<div class="gp-bar gp-bar-top"><div class="gp-langs gp-seg" role="radiogroup"></div><button type="button" class="gp-sound" aria-pressed="true"></button></div><div class="gp-bar"><div class="gp-sizes gp-seg" role="radiogroup"></div><div class="gp-stats"><span class="gp-stat"><span class="gp-k gp-k-moves"></span> <b class="gp-moves">0</b></span><span class="gp-stat"><span class="gp-k gp-k-time"></span> <b class="gp-time">0:00</b></span></div></div><p class="gp-source"></p><div class="gp-grid"></div><div class="gp-win" hidden><p class="gp-win-title"></p><p class="gp-win-line"></p><button type="button" class="gp-again"></button></div><p class="gm-sr gp-live" aria-live="polite"></p>`;
+        root.innerHTML = `<div class="gp-bar gp-bar-top"><div class="gp-langs gp-seg" role="radiogroup"></div><button type="button" class="gp-sound" aria-pressed="true"></button></div><div class="gp-bar"><div class="gp-sizes gp-seg" role="radiogroup"></div><div class="gp-stats"><span class="gp-stat"><span class="gp-k gp-k-moves"></span> <b class="gp-moves">0</b></span><span class="gp-stat"><span class="gp-k gp-k-time"></span> <b class="gp-time">0:00</b></span></div></div><p class="gp-source"></p><div class="gp-progress" aria-hidden="true"><span class="gp-progress-bar"></span></div><div class="gp-grid"></div><div class="gp-confetti" aria-hidden="true"></div><div class="gp-win" hidden><p class="gp-win-title"></p><p class="gp-win-line"></p><button type="button" class="gp-again"></button></div><p class="gm-sr gp-live" aria-live="polite"></p>`;
         body.appendChild(root);
         const $ = s => root.querySelector(s);
         $('.gp-sizes').setAttribute('aria-label', t('gpPairs'));
@@ -308,6 +316,8 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
                 const b = document.createElement('button');
                 b.type = 'button'; b.className = 'gp-card'; b.dataset.i = i; b.dataset.kind = c.kind;
                 b.innerHTML = '<span class="gp-inner"><span class="gp-face gp-back" aria-hidden="true"></span><span class="gp-face gp-front"></span></span>';
+                const [color, sign] = backOf(i), back = b.querySelector('.gp-back');
+                back.style.setProperty('--gp-back', color); back.dataset.sign = sign;
                 const front = b.querySelector('.gp-front'), txt = document.createElement('span');
                 txt.className = 'gp-txt'; txt.textContent = c.text; front.lang = c.lang;
                 front.appendChild(txt);
@@ -318,6 +328,8 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             });
             $('.gp-moves').textContent = '0'; $('.gp-time').textContent = '0:00';
             $('.gp-win').hidden = true; grid.hidden = false;
+            $('.gp-confetti').replaceChildren();
+            progress();
             fitAll();
         }
         // Every word inside its card's frame (owner, 2026-12-07: «на телефоні слова не видаються в рамку»): a word is never cut
@@ -326,6 +338,7 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
         const onResize = () => { if (alive) fitAll(); };
         window.addEventListener('resize', onResize);
         root._unbind = () => window.removeEventListener('resize', onResize);
+        function progress() { const g = game; $('.gp-progress-bar').style.width = (g && g.pairs.length ? 100 * g.matched.size / g.pairs.length : 0) + '%'; }
         function setUp(c, up) {
             c.el.classList.toggle('is-up', up);
             c.el.setAttribute('aria-label', up ? c.text : t('gpCard'));
@@ -334,7 +347,7 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             const g = game, c = g && g.cards[i];
             if (!c || g.matched.has(c.pair)) return;
             // A tap does not wait for a wrong pair to turn back: both close now, and the tapped card opens (even one of the two).
-            if (g.open.length === 2) { clearTimeout(g.flipBack); g.open.forEach(j => setUp(g.cards[j], false)); g.open = []; }
+            if (g.open.length === 2) { clearTimeout(g.flipBack); g.open.forEach(j => { setUp(g.cards[j], false); g.cards[j].el.classList.remove('is-miss'); }); g.open = []; }
             if (g.open.includes(i)) return;
             if (!g.startedAt) { g.startedAt = Date.now(); tick = setInterval(showTime, 1000); }
             setUp(c, true);
@@ -347,11 +360,16 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             if (a.pair === b.pair && a.kind !== b.kind) {
                 g.matched.add(a.pair); g.open = [];
                 [a, b].forEach(x => { x.el.classList.add('is-done'); x.el.setAttribute('aria-disabled', 'true'); });
+                // The found pair glows for a moment, then leaves the table: only the cards still in play stay (owner, 2026-12-08:
+                // two open words at once looked wrong).
+                setTimeout(() => { if (game === g) [a, b].forEach(x => { x.el.classList.add('is-gone'); x.el.tabIndex = -1; }); }, cfg.goneMs);
+                progress();
                 const p = g.pairs[a.pair];
                 $('.gp-live').textContent = `${t('gpMatch')}: ${p.word} — ${p.tr}`;
                 if (g.matched.size === g.pairs.length) win();
             } else {
-                g.flipBack = setTimeout(() => { if (game !== g) return; g.open.forEach(j => setUp(g.cards[j], false)); g.open = []; }, cfg.mismatchMs);
+                [a, b].forEach(x => x.el.classList.add('is-miss'));
+                g.flipBack = setTimeout(() => { if (game !== g) return; g.open.forEach(j => { setUp(g.cards[j], false); g.cards[j].el.classList.remove('is-miss'); }); g.open = []; }, cfg.mismatchMs);
             }
         }
         function win() {
@@ -362,7 +380,23 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             const b = best[key];
             $('.gp-win-title').textContent = t('gpWin');
             $('.gp-win-line').textContent = `${t('gpMoves')}: ${g.moves} · ${t('gpTime')}: ${fmtTime(ms)}` + (b ? ` · ${t('gpBest')}: ${b.moves} / ${fmtTime(b.ms)}` : '');
-            setTimeout(() => { if (game === g && alive) { $('.gp-win').hidden = false; $('.gp-again').focus({ preventScroll: true }); } }, 500);
+            setTimeout(() => { if (game === g && alive) { $('.gp-win').hidden = false; confetti(); $('.gp-again').focus({ preventScroll: true }); } }, cfg.goneMs + 150);
+        }
+        // A short burst of coloured pieces over the table at the end (none with «reduce motion»).
+        function confetti() {
+            if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const box = $('.gp-confetti');
+            box.replaceChildren();
+            for (let k = 0; k < 36; k++) {
+                const piece = document.createElement('i');
+                piece.style.left = Math.random() * 100 + '%';
+                piece.style.background = GP_COLORS[k % GP_COLORS.length];
+                piece.style.animationDelay = (Math.random() * 0.35).toFixed(2) + 's';
+                piece.style.setProperty('--gp-dx', (Math.random() * 80 - 40).toFixed(0) + 'px');
+                piece.style.setProperty('--gp-rot', (Math.random() * 720 - 360).toFixed(0) + 'deg');
+                box.appendChild(piece);
+            }
+            setTimeout(() => box.replaceChildren(), 2200);
         }
         function load() {
             const my = ++loads, src = lang;
@@ -385,7 +419,8 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
         list: () => READER_GAMES.filter(g => typeof g.visible !== 'function' || g.visible()).map(g => g.id),
         pairs: () => game && { size: game.size, lang: game.lang, own: game.own, moves: game.moves, matched: game.matched.size,
             open: game.open.slice(), ended: !!game.endedAt,
-            cards: game.cards.map(c => ({ pair: c.pair, kind: c.kind, text: c.text, up: c.el.classList.contains('is-up'), done: c.el.classList.contains('is-done') })) },
+            cards: game.cards.map(c => ({ pair: c.pair, kind: c.kind, text: c.text, up: c.el.classList.contains('is-up'), done: c.el.classList.contains('is-done'),
+                gone: c.el.classList.contains('is-gone'), miss: c.el.classList.contains('is-miss'), back: c.el.querySelector('.gp-back').style.getPropertyValue('--gp-back') })) },
         shortTranslation, parseKey
     };
 })();
