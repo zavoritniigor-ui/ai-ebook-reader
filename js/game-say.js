@@ -58,6 +58,11 @@
             'En français, Microsoft note chaque son sans le nommer', 'Для французского Microsoft оценивает каждый звук, но не называет его',
             'En francés, Microsoft puntúa cada sonido pero no lo nombra'),
         gsSound: L('Звук', 'Sound', 'Son', 'Звук', 'Sonido'),
+        gsTooShort: L('Запис закороткий, тому я його не перевіряв. Натисніть 🎤, прочитайте все речення, а потім замовкніть або натисніть 🎤 ще раз',
+            'The take was too short, so it was not checked. Tap 🎤, read the whole sentence, then pause or tap 🎤 again',
+            'Enregistrement trop court, non vérifié. Touchez 🎤, lisez toute la phrase, puis faites une pause ou touchez 🎤 à nouveau',
+            'Запись слишком короткая, поэтому не проверялась. Нажмите 🎤, прочитайте всё предложение, затем замолчите или нажмите 🎤 ещё раз',
+            'La grabación fue demasiado corta y no se comprobó. Toca 🎤, lee toda la frase y luego haz una pausa o toca 🎤 otra vez'),
         gsNoMatch: L('Не вдалося розчути. Говоріть ближче до мікрофона і трохи голосніше', 'Could not make it out. Speak closer to the microphone, a bit louder',
             'Pas compris. Parlez plus près du micro, un peu plus fort', 'Не удалось расслышать. Говорите ближе к микрофону и чуть громче',
             'No se entendió. Habla más cerca del micrófono y un poco más alto'),
@@ -104,7 +109,7 @@
         gsChecking: 'جارٍ التحقق…', gsPrev: 'الجزء السابق', gsNext: 'الجزء التالي', gsScore: 'النطق', gsAccuracy: 'الدقة', gsFluency: 'الطلاقة',
         gsCompleteness: 'الاكتمال', gsProsody: 'التنغيم', gsBefore: 'المرة الماضية', gsPart: 'الجزء', gsPrevWord: 'الكلمة السابقة', gsNextWord: 'الكلمة التالية', gsReadUpTo: 'قُرئ حتى', gsSlow: 'ببطء', gsPractised: 'صُحّحت',
         gsOmitted: 'كلمة متروكة', gsExtra: 'كلمات زائدة', gsSaidAs: 'بدا مثل', gsNoNames: 'في الفرنسية تقيّم مايكروسوفت كل صوت لكنها لا تسمّيه',
-        gsSound: 'صوت', gsNoMatch: 'لم نتمكن من الفهم. تحدّث أقرب إلى الميكروفون وبصوت أعلى قليلًا',
+        gsSound: 'صوت', gsTooShort: 'التسجيل قصير جدًا فلم يُفحص. المس 🎤 واقرأ الجملة كاملة ثم توقّف أو المس 🎤 مرة أخرى', gsNoMatch: 'لم نتمكن من الفهم. تحدّث أقرب إلى الميكروفون وبصوت أعلى قليلًا',
         gsMicDenied: 'لا وصول إلى الميكروفون: اسمح به في إعدادات المتصفح', gsQuota: 'انتهت ساعات التحقق المجانية لهذا الشهر',
         gsFail: 'فشل التحقق. حاول مرة أخرى', gsTrialLeft: 'نسخة تجريبية: المحاولات المتبقية اليوم',
         gsTrialOver: 'انتهت المحاولات التجريبية لليوم. سيأتي التحقق الكامل من النطق مع الاشتراك، ويمكنك المحاولة غدًا',
@@ -121,7 +126,9 @@
     try { ['reader_game_say_lang', 'reader_game_say_src', 'reader_game_say_hard', 'reader_game_say_words'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
     const cfg = {
         statusUrl: '/api/pronounce', assessUrl: '/api/pronounce', speakUrl: '/api/speech/speak',
-        maxMs: 30000, silenceMs: 2500,   // 2.5 s: reading from a textbook, the reader looks for the next line minSpeechMs: 400, silenceRms: 0.012,
+        maxMs: 30000, silenceMs: 2500,   // 2.5 s: reading from a textbook, the reader looks for the next line
+        minSpeechMs: 400, silenceRms: 0.012,
+        minTakeMs: 1000, minSpokenMs: 500,   // a shorter take (a double tap on 🎤) is not sent: Azure would score it 0
         pauseMs: 380, liveMax: 8,    // live: a check at each pause of 0.38 s after new speech, at most 8 per recording
         live: true,
         recorder: null,              // tests: async ({ partial }) => ArrayBuffer (a WAV) instead of the microphone; partial(wav) = a pause
@@ -168,17 +175,21 @@
     const readAccent = () => (readStored(SAY_ACCENT_KEY) === 'fr' ? 'fr' : 'ca');
 
     // ---- the model voice: Microsoft's first (Québec or France), then ours, then the browser's
-    let audioEl = null;
-    function stopVoice() { if (audioEl) { try { audioEl.pause(); } catch (e) {} audioEl = null; } if (typeof cancelSpeech === 'function') { try { cancelSpeech(); } catch (e) {} } }
+    let audioEl = null, voiceGen = 0;
+    function stopVoice() { voiceGen++; if (audioEl) { try { audioEl.pause(); } catch (e) {} audioEl = null; } if (typeof cancelSpeech === 'function') { try { cancelSpeech(); } catch (e) {} } }
     async function playSentence(text, lang, accent, slow) {
         stopVoice();
+        const gen = voiceGen;
+        const stale = () => gen !== voiceGen || (current && current.state === 'recording');
         try {
             const body = { text, lang, engine: 'azure' };
             if (lang === 'fr' && accent === 'ca') body.accent = 'CA';
             if (slow) body.slow = true;   // Microsoft's voice at about two thirds of its speed (Reading Coach's «hear it slowly»)
             const res = await net(cfg.speakUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) });
             if (res.ok && /audio/.test(res.headers.get('content-type') || '')) {
-                const url = URL.createObjectURL(await res.blob());
+                const blob = await res.blob();
+                if (stale()) { say('voice dropped', 'a newer tap or the microphone came first'); return ''; }
+                const url = URL.createObjectURL(blob);
                 const a = new Audio(url); audioEl = a;
                 a.onended = () => URL.revokeObjectURL(url);
                 await a.play();
@@ -186,6 +197,7 @@
                 return 'server';
             }
         } catch (e) { say('voice failed', String(e && (e.name || e.message) || e)); }
+        if (stale()) return '';
         if (typeof speakInLang === 'function') { try { speakInLang(text, lang); say('voice', 'browser'); return 'browser'; } catch (e) { say('browser voice failed', String(e)); } }
         return '';
     }
@@ -264,7 +276,7 @@
             const rate = ctx.sampleRate;
             ctx.close().catch(() => {});
             const all = downsample(chunks, rate, rate);   // joined, untouched
-            resample16k(all, rate).then(low => resolve({ wav: encodeWav(low, 16000), play: encodeWav(all, rate) }));
+            resample16k(all, rate).then(low => resolve({ wav: encodeWav(low, 16000), play: encodeWav(all, rate), spokeMs }));
         };
         proc.onaudioprocess = e => {
             if (finished) return;
@@ -769,7 +781,13 @@
             }
             rec = null; if (!alive) return;
             const wav = take && take.wav ? take.wav : take, playTake = take && take.play ? take.play : wav;
-            say('mic stop', { bytes: wav && wav.byteLength, seconds: wav ? Math.round((wav.byteLength - 44) / 3200) / 10 : 0 });
+            const takeMs = wav ? (wav.byteLength - 44) / 32 : 0, spoken = take && typeof take.spokeMs === 'number' ? take.spokeMs : null;
+            say('mic stop', { bytes: wav && wav.byteLength, seconds: Math.round(takeMs / 100) / 10, spokenMs: spoken == null ? undefined : Math.round(spoken) });
+            if (takeMs < cfg.minTakeMs || (spoken != null && spoken < cfg.minSpokenMs)) {
+                say('too short', 'not sent');
+                liveSeq++; busy = false; restore(); setMic(false);
+                $('.gs-status').textContent = t('gsTooShort'); return;
+            }
             g.state = 'checking'; setMic(false); $('.gs-mic').disabled = true;
             $('.gs-status').textContent = t('gsChecking');
             if (liveBusy) await liveBusy;   // the last live check first: the free tier would refuse two at once
