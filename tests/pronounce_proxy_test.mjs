@@ -1,4 +1,4 @@
-// Unit test of /api/pronounce (functions/api/pronounce.js): who may check (the owner; others only within the trial), what
+// Unit test of /api/pronounce (functions/api/pronounce.js): who may check (the owner only, 2026-12-08), what
 // goes to Azure (the key, the language, the base64 parameters, the WAV), and what comes back to the «Вимова» game.
 // Also: /api/speech/speak with {engine:'azure'} tries Microsoft's voice first, for the owner only.
 // Run: node tests/pronounce_proxy_test.mjs
@@ -37,7 +37,7 @@ ok('... live checks while speaking: on for the owner', s.live === true);
 s = await get();
 ok('GET for anyone else, no trial switched on: hidden', !s.visible && !s.available && !s.owner && !s.live);
 s = await get({}, baseEnv({ PRONOUNCE_TRIAL_PER_DAY: '3', SYNC: kv() }));
-ok('GET with the trial on: visible, 3 left today', s.visible && s.available && s.trial.perDay === 3 && s.trial.left === 3);
+ok('the old trial setting no longer opens it to anyone else', !s.visible && !s.available && s.trial === null);
 s = await get({ cookie: OWNER }, { OWNER_KEY });
 ok('no Azure key on the site: hidden even for the owner', !s.visible && !s.configured);
 let r = await post();
@@ -73,7 +73,7 @@ const post2 = (q, headers, env) => api.onRequestPost({ request: new Request(`${O
     headers: { origin: O, 'content-type': 'audio/wav', 'cf-connecting-ip': '203.0.113.50', ...headers }, body: wav() }), env });
 sent = null;
 r = await post2('partial=1', {}, baseEnv({ PRONOUNCE_TRIAL_PER_DAY: '3', SYNC: kv() }));
-ok('a live check by a trial visitor: 403, Azure not asked', r.status === 403 && sent === null);
+ok('a live check by a visitor (even with the old trial setting): 403, Azure not asked', r.status === 403 && sent === null);
 r = await post2('partial=1', { cookie: OWNER }, baseEnv());
 ok('a live check by the owner: answered', r.status === 200 && (await r.json()).ok);
 let n429 = 0;
@@ -100,23 +100,13 @@ d = await r.json();
 ok('nothing heard: ok false, NoMatch', r.status === 200 && d.ok === false && d.status === 'NoMatch');
 azureReply = () => new Response(JSON.stringify(AZURE_OK), { headers: { 'content-type': 'application/json' } });
 
-// ---- the trial
-const store = kv(), tEnv = baseEnv({ PRONOUNCE_TRIAL_PER_DAY: '2', PRONOUNCE_TRIAL_MONTH_MIN: '1', SYNC: store });
-r = await post({ env: tEnv }); d = await r.json();
-ok('trial check 1: allowed, 1 left', r.status === 200 && d.trial.left === 1, JSON.stringify(d));
-r = await post({ env: tEnv }); d = await r.json();
-ok('trial check 2: allowed, 0 left', r.status === 200 && d.trial.left === 0);
-r = await post({ env: tEnv });
-ok('trial check 3 the same day: 403 trial_over', r.status === 403 && (await r.json()).error === 'trial_over');
-r = await post({ env: tEnv, headers: { 'cf-connecting-ip': '198.51.100.4' } });
-ok('another visitor still has checks', r.status === 200);
-ok('the visitor\'s IP is never stored, only a hash', [...store.m.keys()].every(k => !k.includes('203.0.113.7') && !k.includes('198.51.100.4')));
-const s2 = kv(), mEnv = baseEnv({ PRONOUNCE_TRIAL_PER_DAY: '50', PRONOUNCE_TRIAL_MONTH_MIN: '1', SYNC: s2 });
-for (let i = 0; i < 2; i++) await post({ env: mEnv, body: wav(30), headers: { 'cf-connecting-ip': '192.0.2.' + i } });
-r = await post({ env: mEnv, headers: { 'cf-connecting-ip': '192.0.2.99' } });
-ok('the trial\'s shared monthly minutes used up: nobody else on the trial', r.status === 403);
+// ---- no trial any more: only the owner checks (owner, 2026-12-08)
+const s2 = kv(), mEnv = baseEnv({ PRONOUNCE_TRIAL_PER_DAY: '50', PRONOUNCE_TRIAL_MONTH_MIN: '30', SYNC: s2 });
+r = await post({ env: mEnv });
+ok('a visitor with the old trial setting on: 403 owner_only, Azure not asked', r.status === 403 && (await r.json()).error === 'owner_only');
+for (let i = 0; i < 2; i++) await post({ env: mEnv, body: wav(30), headers: { cookie: OWNER } });
 r = await post({ env: mEnv, headers: { cookie: OWNER } });
-ok('... the owner still checks', r.status === 200);
+ok('the owner checks', r.status === 200);
 s = await get({ cookie: OWNER }, mEnv);
 ok('the owner sees this month\'s seconds against the free 5 hours', s.month && s.month.usedSec >= 62 && s.month.freeSec === 18000, JSON.stringify(s));
 
@@ -141,7 +131,26 @@ r = await say({ cookie: OWNER }, '{"text":"grenouille","lang":"fr","engine":"azu
 ok('... not slow: no prosody', !ssml.includes('prosody'), ssml);
 calls = [];
 r = await say({}, '{"text":"bonjour encore une fois","lang":"fr","engine":"azure"}');
-ok('anyone else asking for azure: our own computer first as usual', calls[0].startsWith('https://tunnel.example'), calls.join());
+ok('anyone else asking for azure: our own computer, never Microsoft', calls[0].startsWith('https://tunnel.example') && !calls.some(u => u.includes('microsoft')), calls.join());
+// the computer is down: Microsoft only for the owner; anyone else gets an error and the app falls back to the browser's voice
+calls = [];
+globalThis.fetch = async (url) => { calls.push(String(url)); return String(url).includes('tunnel') ? new Response('down', { status: 530 }) : new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'audio/mpeg' } }); };
+r = await say({}, '{"text":"la porte est fermée","lang":"fr"}');
+ok('computer down, a visitor: no Microsoft voice (the app uses the browser voice)', r.status >= 500 && r.headers.get('x-speech-engine') !== 'azure' && !calls.some(u => u.includes('microsoft')), calls.join() + ' ' + r.status);
+calls = [];
+r = await say({ cookie: OWNER }, '{"text":"la porte est fermée","lang":"fr"}');
+ok('computer down, the owner: Microsoft\'s voice', r.status === 200 && r.headers.get('x-speech-engine') === 'azure', calls.join());
+const health = headers => speech.onRequest({ request: new Request(O + '/api/speech/health', { headers: { origin: O, ...headers } }),
+    env: { SPEECH_TUNNEL_URL: 'https://tunnel.example', SPEECH_TOKEN: 't', OWNER_KEY, AZURE_SPEECH_KEY: 'k', AZURE_SPEECH_REGION: 'westeurope' }, params: { path: ['health'] } });
+r = await health({});
+ok('health with the computer down, a visitor: not ok (so the app does not wait for a server voice)', r.status >= 500, String(r.status));
+r = await health({ cookie: OWNER });
+ok('... the owner: ok through Microsoft', r.status === 200 && (await r.json()).device === 'azure');
+const onlyAzure = headers => speech.onRequest({ request: new Request(O + '/api/speech/speak', { method: 'POST', headers: { origin: O, 'content-type': 'application/json', ...headers }, body: '{"text":"bonsoir","lang":"fr"}' }),
+    env: { OWNER_KEY, AZURE_SPEECH_KEY: 'k', AZURE_SPEECH_REGION: 'westeurope' }, params: { path: ['speak'] } });
+r = await onlyAzure({});
+ok('no computer configured at all, a visitor: 503 (browser voice), never Microsoft', r.status === 503);
+globalThis.fetch = async (url) => { calls.push(String(url)); return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'audio/mpeg' } }); };
 calls = [];
 globalThis.fetch = async (url) => { calls.push(String(url)); return String(url).includes('microsoft') ? new Response('quota', { status: 429 }) : new Response(new Uint8Array([1]), { headers: { 'content-type': 'audio/wav' } }); };
 r = await say({ cookie: OWNER }, '{"text":"une phrase nouvelle","lang":"fr","engine":"azure"}');
