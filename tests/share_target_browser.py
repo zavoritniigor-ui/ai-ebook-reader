@@ -69,6 +69,9 @@ check('10 a file the fallback could not pass on: the reader is asked to share it
 check('11 the manifest also takes photos (images go to the scanner)',
       """fetch('manifest.webmanifest').then(r => r.json()).then(m => { const p = m.share_target.params.files.find(f => f.name === 'photos');
          return !!p && p.accept.includes('image/*') || JSON.stringify(m.share_target.params.files); })""")
+# Background recognition would download the OCR model (~21 MB, cache «reader-scan-ocr») and leave it for the next suites
+# in the same browser (game_listen_browser counts the cache group): recognition stays off here, and the end cleans up.
+c.js("localStorage.setItem('reader_scan_ocr', '0'); 1")
 go(URL)
 PHOTOS = """(async (n, field) => { const fd = new FormData();
   for (let i = 0; i < n; i++) { const cv = document.createElement('canvas'); cv.width = 600; cv.height = 800;
@@ -82,9 +85,11 @@ go(BASE + '?shared=1')
 check('14 shared photos open straight in the scanner window, each as a page, in the order sent',
       "scanIsOpen() && !scanState.busy && scanState.pages.length === 2 && scanState.pages.map(p => p.file.name).join() === 'photo0.jpg,photo1.jpg' || [scanIsOpen(), scanState.pages.length, scanState.busy].join()", timeout=30)
 check('15 …and are forgotten: clean address, no «reader-share» cache', "location.search === '' && caches.has('reader-share').then(h => !h)")
-c.js("closeScanner(true); scanClearAll && 0; 1")
+c.js("closeScanner(true); 1")
 go(URL)
 check('16 an image that Android put into the book field goes to the scanner too', "%s(1, 'book').then(u => u.endsWith('?shared=1') || u)" % PHOTOS)
 go(BASE + '?shared=1')
 check('17 …it is a scanner page, not a book', "scanIsOpen() && !scanState.busy && scanState.pages.length === 1 && !state.format || [scanIsOpen(), scanState.pages.length, state.format].join()", timeout=30)
+c.js("closeScanner(true); scanBgOcrStop(true); 1"); time.sleep(0.3)
+check('18 nothing left behind: no OCR model cache, no shared files', "(async () => { await caches.delete('reader-scan-ocr'); localStorage.removeItem('reader_scan_ocr'); return !(await caches.has('reader-share')); })()")
 print('ALL PASS')
