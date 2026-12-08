@@ -25,6 +25,10 @@ needed = set(manifest['content_scripts'][0]['js'] + manifest['background']['scri
              + list(manifest['icons'].values()) + ['manifest.json', 'dict/fr-uk.json'])
 assert needed <= names, ('the built extension misses', needed - names)
 assert manifest['content_scripts'][0]['matches'] == ['https://app.mauril.ca/*', 'https://*.banq.qc.ca/*'], 'by itself the extension runs on Mauril and BAnQ only'
+# Chrome/Firefox match patterns: «*.» takes any depth of subdomain, so the library's own sign-in gateway is covered too
+# (owner, 2026-12-08: PressReader at www-pressreader-com.res.banq.qc.ca, reachable only through the library).
+import fnmatch
+assert fnmatch.fnmatch('https://www-pressreader-com.res.banq.qc.ca/fr/magazines', 'https://*.banq.qc.ca/*')
 print('PASS 0 the build packs every file the manifest names; content scripts by themselves only on Mauril and BAnQ', flush=True)
 
 read = lambda *p: open(os.path.join(ROOT, *p), encoding='utf-8').read()
