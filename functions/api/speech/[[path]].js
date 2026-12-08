@@ -85,7 +85,10 @@ export async function onRequest({ request, env, params }) {
     if (!sameOrigin(request, url)) return new Response('forbidden', { status: 403 });
     const base = String(env.SPEECH_TUNNEL_URL || '').trim().replace(/\/+$/, '');
     const token = String(env.SPEECH_TOKEN || '').trim();
-    const azure = azureConfig(env);
+    // Microsoft's voices are the owner's only (owner, 2026-12-08: «найкраще озвучення … від Azure … доступні тільки власнику»):
+    // anyone else gets the computer's voice (Kokoro / Piper) or, when it is down, the browser's own voice in the app.
+    const owner = await isOwner(request, env);
+    const azure = owner ? azureConfig(env) : null;
     if ((!base || !token) && !azure) return new Response('local speech is not configured', { status: 503 });
     if (request.method === 'POST' && Number(request.headers.get('content-length') || 0) > MAX_BODY_BYTES) {
         return new Response('too large', { status: 413 });
@@ -97,7 +100,7 @@ export async function onRequest({ request, env, params }) {
     // Azure refusing (the month's characters used up, 429) falls through to the computer as usual.
     let parsed = null;
     try { parsed = body ? JSON.parse(new TextDecoder().decode(body)) : null; } catch (e) {}
-    if (path === 'speak' && azure && parsed && parsed.engine === 'azure' && await isOwner(request, env)) {
+    if (path === 'speak' && azure && parsed && parsed.engine === 'azure') {
         const first = await azureSpeak(azure, parsed.text, parsed.lang, parsed.accent, parsed.slow === true);
         if (first) return finish(first, { 'x-speech-engine': 'azure', 'x-speech-voice': first.headers.get('x-speech-voice') || '' });
     }
@@ -107,7 +110,7 @@ export async function onRequest({ request, env, params }) {
             const upstream = await fetch(base + '/' + path, {
                 method: request.method,
                 headers: { 'Content-Type': 'application/json', 'X-Speech-Token': token, 'X-Client-IP': request.headers.get('cf-connecting-ip') || 'unknown',
-                    ...(await isOwner(request, env) ? { 'X-Speech-Owner': '1' } : {}) },
+                    ...(owner ? { 'X-Speech-Owner': '1' } : {}) },
                 body,
                 // health: the app waits 1.5 s for it (js/local-speech.js), so the computer gets 1 s and Azure the rest.
                 signal: AbortSignal.timeout(path === 'health' ? 1000 : TUNNEL_WAIT_MS),
