@@ -81,6 +81,7 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             'Palabras de inicio: toca palabras en un libro y el juego usará las tuyas', 'كلمات البداية: المس كلمات في كتاب وستستخدمها اللعبة'),
         gpWin: L('Усі пари знайдено!', 'All pairs found!', 'Toutes les paires trouvées !', 'Все пары найдены!', '全部配对成功！',
             '모든 짝을 찾았어요!', 'सारी जोड़ियाँ मिल गईं!', 'Fuarthas na péirí go léir!', '¡Todas las parejas encontradas!', 'وجدت كل الأزواج!'),
+        gpList: L('Ваші пари', 'Your pairs', 'Vos paires', 'Ваши пары', '你的配对', '찾은 짝', 'आपकी जोड़ियाँ', 'Do phéirí', 'Tus parejas', 'أزواجك'),
         gpBest: L('Найкраще', 'Best', 'Record', 'Лучший', '最佳', '최고', 'सर्वश्रेष्ठ', 'Is fearr', 'Mejor', 'الأفضل'),
         gpAgain: L('Ще раз', 'Play again', 'Rejouer', 'Ещё раз', '再玩一次', '다시 하기', 'फिर से', 'Arís', 'Otra vez', 'مرة أخرى'),
         gpLang: L('Мова слів', 'Word language', 'Langue des mots', 'Язык слов', '单词语言', '단어 언어', 'शब्दों की भाषा', 'Teanga na bhfocal', 'Idioma de las palabras', 'لغة الكلمات'),
@@ -98,7 +99,9 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
     const GP_POOL = 60;                       // the newest this many own words are the pool a game draws from
     const GP_SIZE_KEY = 'reader_game_pairs_size', GP_BEST_KEY = 'reader_game_pairs_best';
     const GP_LANG_KEY = 'reader_game_pairs_lang', GP_SOUND_KEY = 'reader_game_pairs_sound';   // sound: '0' = off
-    const cfg = { mismatchMs: 950, goneMs: 750 };
+    // mismatchMs 0: a wrong pair stays open until the next tap (owner, 2026-12-08: the words closed «тут же», too fast to read
+    // and remember); a number > 0 turns it back by itself after that many ms. winMs: the pause before the result shows.
+    const cfg = { mismatchMs: 0, winMs: 700 };
     // Card backs (owner, 2026-12-08: «кольори, щоб допомагало запам'ятовувати рамки із словом, які закрилися»): each place on the
     // table has its own colour and sign, unrelated to the word under it, so «the word was on the orange star» is easy to remember.
     // Colour and sign are chosen apart: no two of the 24 places share both, and neighbours (left/right, up/down) never share
@@ -260,7 +263,7 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
     function startPairs(body) {
         const root = document.createElement('div');
         root.className = 'gp';
-        root.innerHTML = `<div class="gp-bar gp-bar-top"><div class="gp-langs gp-seg" role="radiogroup"></div><button type="button" class="gp-sound" aria-pressed="true"></button></div><div class="gp-bar"><div class="gp-sizes gp-seg" role="radiogroup"></div><div class="gp-stats"><span class="gp-stat"><span class="gp-k gp-k-moves"></span> <b class="gp-moves">0</b></span><span class="gp-stat"><span class="gp-k gp-k-time"></span> <b class="gp-time">0:00</b></span></div></div><p class="gp-source"></p><div class="gp-progress" aria-hidden="true"><span class="gp-progress-bar"></span></div><div class="gp-grid"></div><div class="gp-confetti" aria-hidden="true"></div><div class="gp-win" hidden><p class="gp-win-title"></p><p class="gp-win-line"></p><button type="button" class="gp-again"></button></div><p class="gm-sr gp-live" aria-live="polite"></p>`;
+        root.innerHTML = `<div class="gp-bar gp-bar-top"><div class="gp-langs gp-seg" role="radiogroup"></div><button type="button" class="gp-sound" aria-pressed="true"></button></div><div class="gp-bar"><div class="gp-sizes gp-seg" role="radiogroup"></div><div class="gp-stats"><span class="gp-stat"><span class="gp-k gp-k-moves"></span> <b class="gp-moves">0</b></span><span class="gp-stat"><span class="gp-k gp-k-time"></span> <b class="gp-time">0:00</b></span></div></div><p class="gp-source"></p><div class="gp-progress" aria-hidden="true"><span class="gp-progress-bar"></span></div><div class="gp-grid"></div><div class="gp-confetti" aria-hidden="true"></div><div class="gp-win" hidden><p class="gp-win-title"></p><p class="gp-win-line"></p><p class="gp-list-title"></p><ol class="gp-list"></ol><button type="button" class="gp-again"></button></div><p class="gm-sr gp-live" aria-live="polite"></p>`;
         body.appendChild(root);
         const $ = s => root.querySelector(s);
         $('.gp-sizes').setAttribute('aria-label', t('gpPairs'));
@@ -307,7 +310,7 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             const chosen = own.slice(0, n).concat(extra.slice(0, Math.max(0, n - own.length)));
             $('.gp-source').textContent = ownCount ? `${t('gpOwn')}: ${ownCount}` + (ownCount < n ? ` · ${t('gpTopUp')}` : '') : t('gpStarter');
             const cards = shuffle(chosen.flatMap((p, i) => [{ pair: i, kind: 'word', text: p.word, lang: p.src }, { pair: i, kind: 'tr', text: p.tr, lang: p.tgt || state.targetLang }]));
-            game = { size: n, lang, pairs: chosen, cards, open: [], matched: new Set(), moves: 0, startedAt: 0, endedAt: 0, flipBack: 0,
+            game = { size: n, lang, pairs: chosen, cards, open: [], matched: new Set(), found: [], moves: 0, startedAt: 0, endedAt: 0, flipBack: 0,
                 own: chosen.filter(p => !p.starter).length };
             const grid = $('.gp-grid');
             grid.replaceChildren();
@@ -345,9 +348,11 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
         }
         function flip(i) {
             const g = game, c = g && g.cards[i];
-            if (!c || g.matched.has(c.pair)) return;
-            // A tap does not wait for a wrong pair to turn back: both close now, and the tapped card opens (even one of the two).
-            if (g.open.length === 2) { clearTimeout(g.flipBack); g.open.forEach(j => { setUp(g.cards[j], false); g.cards[j].el.classList.remove('is-miss'); }); g.open = []; }
+            if (!c) return;
+            // A found pair stays open on the table; a tap on it only says the word again.
+            if (g.matched.has(c.pair)) { sayWord(c); return; }
+            // A wrong pair stays open until the next tap: then both close, and the tapped card opens (even one of the two).
+            if (g.open.length === 2) closeMiss(g);
             if (g.open.includes(i)) return;
             if (!g.startedAt) { g.startedAt = Date.now(); tick = setInterval(showTime, 1000); }
             setUp(c, true);
@@ -359,18 +364,29 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             const [a, b] = g.open.map(j => g.cards[j]);
             if (a.pair === b.pair && a.kind !== b.kind) {
                 g.matched.add(a.pair); g.open = [];
-                [a, b].forEach(x => { x.el.classList.add('is-done'); x.el.setAttribute('aria-disabled', 'true'); });
-                // The found pair glows for a moment, then leaves the table: only the cards still in play stay (owner, 2026-12-08:
-                // two open words at once looked wrong).
-                setTimeout(() => { if (game === g) [a, b].forEach(x => { x.el.classList.add('is-gone'); x.el.tabIndex = -1; }); }, cfg.goneMs);
+                g.found.push(a.pair);
+                // The found pair stays open and both cards wear the same mark (owner, 2026-12-08: «щоб квадратики не зникали, а
+                // залишалися відкритими, але якось позначали, що вони з однієї пари»): the pair's colour around the card and its
+                // number in the corner (1 = found first). 12 pairs share 8 colours, so the number tells two pairs of one colour apart.
+                const mark = g.found.length, color = GP_COLORS[(mark - 1) % GP_COLORS.length];
+                [a, b].forEach(x => {
+                    x.el.classList.add('is-done'); x.el.setAttribute('aria-disabled', 'true');
+                    x.el.style.setProperty('--gp-pair', color); x.el.dataset.mark = String(mark);
+                    x.el.setAttribute('aria-label', `${x.text} (${mark})`);
+                });
                 progress();
                 const p = g.pairs[a.pair];
                 $('.gp-live').textContent = `${t('gpMatch')}: ${p.word} — ${p.tr}`;
                 if (g.matched.size === g.pairs.length) win();
             } else {
                 [a, b].forEach(x => x.el.classList.add('is-miss'));
-                g.flipBack = setTimeout(() => { if (game !== g) return; g.open.forEach(j => { setUp(g.cards[j], false); g.cards[j].el.classList.remove('is-miss'); }); g.open = []; }, cfg.mismatchMs);
+                if (cfg.mismatchMs > 0) g.flipBack = setTimeout(() => { if (game === g) closeMiss(g); }, cfg.mismatchMs);
             }
+        }
+        function closeMiss(g) {
+            clearTimeout(g.flipBack);
+            g.open.forEach(j => { setUp(g.cards[j], false); g.cards[j].el.classList.remove('is-miss'); });
+            g.open = [];
         }
         function win() {
             const g = game;
@@ -380,7 +396,21 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             const b = best[key];
             $('.gp-win-title').textContent = t('gpWin');
             $('.gp-win-line').textContent = `${t('gpMoves')}: ${g.moves} · ${t('gpTime')}: ${fmtTime(ms)}` + (b ? ` · ${t('gpBest')}: ${b.moves} / ${fmtTime(b.ms)}` : '');
-            setTimeout(() => { if (game === g && alive) { $('.gp-win').hidden = false; confetti(); $('.gp-again').focus({ preventScroll: true }); } }, cfg.goneMs + 150);
+            // Every pair once more, in the order found, with the mark it wore on the table: the word, then its translation.
+            const list = $('.gp-list');
+            list.replaceChildren(...g.found.map((pi, k) => {
+                const p = g.pairs[pi], li = document.createElement('li');
+                li.style.setProperty('--gp-pair', GP_COLORS[k % GP_COLORS.length]);
+                const num = document.createElement('span'), w = document.createElement('button'), tr = document.createElement('span');
+                num.className = 'gp-list-n'; num.textContent = String(k + 1);
+                w.type = 'button'; w.className = 'gp-list-w'; w.textContent = p.word; w.lang = p.src;
+                w.addEventListener('click', () => sayWord({ kind: 'word', text: p.word, lang: p.src }));
+                tr.className = 'gp-list-t'; tr.textContent = p.tr; tr.lang = p.tgt || state.targetLang;
+                li.append(num, w, document.createTextNode(' — '), tr);
+                return li;
+            }));
+            $('.gp-list-title').textContent = t('gpList');
+            setTimeout(() => { if (game === g && alive) { $('.gp-win').hidden = false; confetti(); $('.gp-again').focus({ preventScroll: true }); } }, cfg.winMs);
         }
         // A short burst of coloured pieces over the table at the end (none with «reduce motion»).
         function confetti() {
@@ -420,7 +450,7 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
         pairs: () => game && { size: game.size, lang: game.lang, own: game.own, moves: game.moves, matched: game.matched.size,
             open: game.open.slice(), ended: !!game.endedAt,
             cards: game.cards.map(c => ({ pair: c.pair, kind: c.kind, text: c.text, up: c.el.classList.contains('is-up'), done: c.el.classList.contains('is-done'),
-                gone: c.el.classList.contains('is-gone'), miss: c.el.classList.contains('is-miss'), back: c.el.querySelector('.gp-back').style.getPropertyValue('--gp-back') })) },
+                mark: c.el.dataset.mark || '', pairColor: c.el.style.getPropertyValue('--gp-pair'), miss: c.el.classList.contains('is-miss'), back: c.el.querySelector('.gp-back').style.getPropertyValue('--gp-back') })) },
         shortTranslation, parseKey
     };
 })();
