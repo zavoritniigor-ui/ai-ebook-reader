@@ -385,6 +385,8 @@ const I18N_AR = {
     "mExit": "إنهاء التطبيق",
     "bookLangLabel": "📖 لغة الكتاب",
     "bookLangAuto": "تلقائي",
+    "mAutoSpeak": "نطق الترجمة",
+    "mAutoSpeakDesc": "تُقرأ الكلمة بصوت عالٍ فورًا؛ عند الإيقاف لا يُسمع الصوت إلا بعد 🔊",
     "mLocalSpeech": "الصوت المحلي",
     "mLocalSpeechDesc": "النطق من خادمك؛ وبدونه يُستخدم صوت المتصفح",
     "ttsNoSound": "لا يبدأ النطق. تحقّق من مستوى صوت الوسائط ومن Text-to-speech في إعدادات Android (محرك Google، واللغة مثبّتة).",

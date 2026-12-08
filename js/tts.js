@@ -651,3 +651,23 @@ onI18nApplied(() => { updateAltVoicesBtn(); updateTtsButtons(); });   // нап�
 
 // The reader picked another language for the book (js/lang-detect.js): reading on in the old voice would be wrong.
 onBookLangChosen(() => { if (isSpeakingGlobal) stopGlobalTTS(); });
+
+// «Озвучувати переклад» in «Налаштування» → «Голос» (owner, 2026-12-08: «якщо вимкнено звук не посилати запит до азур для
+// озвучення перекладу»). A web page cannot read the device's volume or mute switch, so this switch is the way to say
+// "no sound": a tapped word or its translation is then not read aloud by itself and no voice (Kokoro, Azure, browser)
+// is asked for; the popup's 🔊 still reads on demand.
+Object.assign(I18N, {
+    mAutoSpeak: { uk: 'Озвучувати переклад', en: 'Read translations aloud', fr: 'Lire les traductions à voix haute', ru: 'Озвучивать перевод', zh: '朗读翻译', ko: '번역 소리 내어 읽기', hi: 'अनुवाद बोलकर पढ़ें', ga: 'Léigh aistriúcháin os ard', es: 'Leer las traducciones en voz alta' },
+    mAutoSpeakDesc: { uk: 'Слово читається вголос одразу; вимкніть — і голос звучить лише після 🔊', en: 'A tapped word is read aloud at once; off: the voice only plays after 🔊', fr: 'Le mot touché est lu tout de suite ; désactivé : la voix seulement après 🔊', ru: 'Слово сразу читается вслух; выключите — и голос звучит только после 🔊', zh: '点按的词会立即朗读；关闭后仅在点 🔊 时发声', ko: '누른 단어를 바로 읽습니다. 끄면 🔊를 눌러야만 소리가 납니다', hi: 'छुआ गया शब्द तुरंत पढ़ा जाता है; बंद करने पर आवाज़ सिर्फ़ 🔊 के बाद', ga: 'Léitear an focal láithreach; as: ní sheinntear an guth ach tar éis 🔊', es: 'La palabra tocada se lee enseguida; desactivado: la voz solo suena tras 🔊' }
+});
+(function initAutoSpeakSwitch() {
+    const btn = document.getElementById('btn-auto-speak');
+    if (!btn) return;
+    btn.onclick = () => {
+        state.autoSpeak = !state.autoSpeak;
+        writeStored('reader_auto_speak', state.autoSpeak ? '1' : '0');
+        if (!state.autoSpeak && state.speakingSide) stopTooltipSpeech();
+        setMenuSwitch(btn, state.autoSpeak);
+    };
+    setMenuSwitch(btn, state.autoSpeak);
+})();

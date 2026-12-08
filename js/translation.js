@@ -208,7 +208,7 @@ async function handleWordOrSelection(text, clientX, clientY, anchorRect, helpCon
     state.bookSpeechTap = false;
     // ...and its 🔊 plays that narration again (the same word said alone, the same passage), not the system voice.
     const bookReplay = bookSpeaks && typeof bsTakeReplay === 'function' ? bsTakeReplay() : null;
-    if (state.speakSide === 'original' && !bookSpeaks) speakText(cleanText, 'orig');
+    if (state.autoSpeak && state.speakSide === 'original' && !bookSpeaks) speakText(cleanText, 'orig');
     updateSpeakSideUI();
     
     // Спочатку заповнюємо вміст, і ЛИШЕ ПОТІМ міряємо. Раніше розмір знімався, поки
@@ -464,7 +464,7 @@ async function handleWordOrSelection(text, clientX, clientY, anchorRect, helpCon
     if (task.current() && alignmentResult) installAlignment(cleanText, alignmentResult, lookupRoot);
     // Якщо активна сторона — переклад, озвучуємо його саме зараз: раніше тексту
     // ще не існувало, бо він приходить із мережі.
-    if (task.current() && els.tooltip.style.display !== 'none' && state.speakSide === 'translation') speakInLang(mainTranslationText(), targetLang, 'tr');
+    if (state.autoSpeak && task.current() && els.tooltip.style.display !== 'none' && state.speakSide === 'translation') speakInLang(mainTranslationText(), targetLang, 'tr');
     // Переклад прийшов і змінив розмір вікна — розміщуємо його заново вже за
     // фактичними розмірами, інакше довгий текст виштовхував би вікно за край.
     const a = state.tooltipAnchor;
