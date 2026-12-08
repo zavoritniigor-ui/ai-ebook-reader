@@ -33,8 +33,16 @@ function stopTooltipSpeech() {
 }
 function updateSpeakerIcons() {
     // The popup's speakers are line icons (data-icon = what the press will do: 'speak', or 'stop' while that side is being read).
-    if (els.ttReplayBtn) setIconButton(els.ttReplayBtn, state.speakingSide === 'orig' ? 'stop' : 'speak');
-    if (els.ttSpeakTranslation) setIconButton(els.ttSpeakTranslation, state.speakingSide === 'tr' ? 'stop' : 'speak');
+    // Sound off («Озвучувати переклад», owner 2026-12-08): both speakers crossed out; a tap turns it back on and reads.
+    const idle = state.autoSpeak ? 'speak' : 'speak-off';
+    if (els.ttReplayBtn) setIconButton(els.ttReplayBtn, state.speakingSide === 'orig' ? 'stop' : idle);
+    if (els.ttSpeakTranslation) setIconButton(els.ttSpeakTranslation, state.speakingSide === 'tr' ? 'stop' : idle);
+    [[els.ttReplayBtn, 'tSpeakOrig'], [els.ttSpeakTranslation, 'tSpeakTr']].forEach(([b, key]) => {
+        if (!b) return;
+        const k = state.autoSpeak ? key : 'tSpeakMuted';
+        b.dataset.i18nTitle = k; b.dataset.i18nAria = k;
+        if (typeof t === 'function') { b.title = t(k); b.setAttribute('aria-label', t(k)); }
+    });
     const origEl = document.getElementById('tt-original');
     if (origEl) {
         if (state.speakingSide === 'orig' && origEl.parentElement) {
@@ -660,14 +668,20 @@ Object.assign(I18N, {
     mAutoSpeak: { uk: 'Озвучувати переклад', en: 'Read translations aloud', fr: 'Lire les traductions à voix haute', ru: 'Озвучивать перевод', zh: '朗读翻译', ko: '번역 소리 내어 읽기', hi: 'अनुवाद बोलकर पढ़ें', ga: 'Léigh aistriúcháin os ard', es: 'Leer las traducciones en voz alta' },
     mAutoSpeakDesc: { uk: 'Слово читається вголос одразу; вимкніть — і голос звучить лише після 🔊', en: 'A tapped word is read aloud at once; off: the voice only plays after 🔊', fr: 'Le mot touché est lu tout de suite ; désactivé : la voix seulement après 🔊', ru: 'Слово сразу читается вслух; выключите — и голос звучит только после 🔊', zh: '点按的词会立即朗读；关闭后仅在点 🔊 时发声', ko: '누른 단어를 바로 읽습니다. 끄면 🔊를 눌러야만 소리가 납니다', hi: 'छुआ गया शब्द तुरंत पढ़ा जाता है; बंद करने पर आवाज़ सिर्फ़ 🔊 के बाद', ga: 'Léitear an focal láithreach; as: ní sheinntear an guth ach tar éis 🔊', es: 'La palabra tocada se lee enseguida; desactivado: la voz solo suena tras 🔊' }
 });
+Object.assign(I18N, {
+    tSpeakMuted: { uk: 'Звук вимкнено: торкніться, щоб увімкнути й озвучити', en: 'Sound off: tap to turn it on and speak', fr: 'Son coupé : touchez pour le réactiver et lire', ru: 'Звук выключен: нажмите, чтобы включить и озвучить', zh: '声音已关闭：点按以开启并朗读', ko: '소리 꺼짐: 눌러서 켜고 읽기', hi: 'आवाज़ बंद: चालू करके सुनने के लिए टैप करें', ga: 'Fuaim as: tapáil chun í a chur ar siúl agus léamh', es: 'Sonido apagado: toca para activarlo y leer' }
+});
+// One state, two places: the switch in «Налаштування» → «Голос» and the popup's speakers (crossed out when off).
+function setAutoSpeak(on) {
+    state.autoSpeak = !!on;
+    writeStored('reader_auto_speak', state.autoSpeak ? '1' : '0');
+    if (!state.autoSpeak && state.speakingSide) stopTooltipSpeech();
+    const btn = document.getElementById('btn-auto-speak');
+    if (btn) setMenuSwitch(btn, state.autoSpeak);
+    updateSpeakerIcons();
+}
 (function initAutoSpeakSwitch() {
     const btn = document.getElementById('btn-auto-speak');
-    if (!btn) return;
-    btn.onclick = () => {
-        state.autoSpeak = !state.autoSpeak;
-        writeStored('reader_auto_speak', state.autoSpeak ? '1' : '0');
-        if (!state.autoSpeak && state.speakingSide) stopTooltipSpeech();
-        setMenuSwitch(btn, state.autoSpeak);
-    };
-    setMenuSwitch(btn, state.autoSpeak);
+    if (btn) btn.onclick = () => setAutoSpeak(!state.autoSpeak);
+    setAutoSpeak(state.autoSpeak);
 })();

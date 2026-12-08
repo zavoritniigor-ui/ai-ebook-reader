@@ -233,14 +233,27 @@ async function handleWordOrSelection(text, clientX, clientY, anchorRect, helpCon
     // Динамік оригіналу: озвучує оригінал і робить його активною стороною.
     // Динамік оригіналу — перемикач: клац читає, повторний клац зупиняє, наступний
     // продовжує з місця зупинки.
+    // Sound on/off lives on these speakers too (owner, 2026-12-08: «вимикати у вікні перекладу кнопкою динаміка … перекреслено»):
+    // crossed out = off, a tap turns it on and reads; a tap on the active side's speaker while nothing is playing turns it
+    // off (crossed out). While off, a tapped word asks no voice at all (state.autoSpeak above).
+    const speakerTap = (side, speakingKey) => {
+        if (!state.autoSpeak) { setAutoSpeak(true); return 'read'; }
+        if (state.speakingSide === speakingKey) return 'stop';
+        if (state.speakSide === side) { setAutoSpeak(false); return 'muted'; }
+        return 'read';
+    };
     els.ttReplayBtn.onclick = (e) => {
         e.stopPropagation();
         cancelTooltipHide();
+        // The book's own narration (a local file, no request) keeps 🔊 as its replay button; a crossed-out 🔊 turns sound on first.
         if (bookReplay) {
+            if (!state.autoSpeak) setAutoSpeak(true);
             if (state.speakingSide) stopTooltipSpeech();   // the translation being read by the system voice
             if (bsReplay(bookReplay)) return;
         }
-        if (state.speakingSide === 'orig') { stopTooltipSpeech(); return; }
+        const tap = speakerTap('original', 'orig');
+        if (tap === 'muted') return;
+        if (tap === 'stop') { stopTooltipSpeech(); return; }
         setSpeakSide('original');
         const r = state.speakResume;
         const from = (r && r.side === 'orig' && r.pos < cleanText.length - 1) ? r.pos : 0;
@@ -251,7 +264,9 @@ async function handleWordOrSelection(text, clientX, clientY, anchorRect, helpCon
     els.ttSpeakTranslation.onclick = (e) => {
         e.stopPropagation();
         cancelTooltipHide();
-        if (state.speakingSide === 'tr') { stopTooltipSpeech(); return; }
+        const tap = speakerTap('translation', 'tr');
+        if (tap === 'muted') return;
+        if (tap === 'stop') { stopTooltipSpeech(); return; }
         setSpeakSide('translation');
         const txt = mainTranslationText();
         const r2 = state.speakResume;
