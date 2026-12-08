@@ -8,6 +8,7 @@
 //   notes       IndexedDB reader-translations, reader-ink, reader-text-ink, reader-books-folder (the reader's own work)
 //   deviceAi    Cache Storage reader-device-llm (the on-device AI model, js/device-llm.js)
 //   offlineTr   Cache Storage reader-offline-translation (offline translation packages, js/offline-translate.js)
+//   listen      Cache Storage reader-listen-review (the one audio file of «Повторення в навушниках», js/game-listen.js)
 //   app         Cache Storage ai-reader-shell-* (the offline copy of the app itself; sw.js keeps only the current one)
 //   cache       everything else in Cache Storage (scanner OCR models, a shared file, caches of older versions) + OPFS
 //   other       what the browser counts and the parts above do not explain
@@ -76,9 +77,9 @@
 
 const STORAGE_KNOWN_IDB = { 'reader-books': 'books', 'reader-book-audio': 'audio', 'reader-translations': 'notes', 'reader-ink': 'notes',
     'reader-text-ink': 'notes', 'reader-books-folder': 'notes' };
-const STORAGE_KEPT_CACHES = { 'reader-device-llm': 'deviceAi', 'reader-offline-translation': 'offlineTr' };
-const STORAGE_GROUPS = ['books', 'audio', 'notes', 'deviceAi', 'offlineTr', 'app', 'cache', 'other'];
-const STORAGE_TITLES = { books: 'stBooks', audio: 'stAudio', notes: 'stNotes', deviceAi: 'stDeviceAi', offlineTr: 'stOfflineTr', app: 'stApp', cache: 'stCache', other: 'stOther' };
+const STORAGE_KEPT_CACHES = { 'reader-device-llm': 'deviceAi', 'reader-offline-translation': 'offlineTr', 'reader-listen-review': 'listen' };
+const STORAGE_GROUPS = ['books', 'audio', 'notes', 'deviceAi', 'offlineTr', 'listen', 'app', 'cache', 'other'];
+const STORAGE_TITLES = { books: 'stBooks', audio: 'stAudio', notes: 'stNotes', deviceAi: 'stDeviceAi', offlineTr: 'stOfflineTr', listen: 'stListen', app: 'stApp', cache: 'stCache', other: 'stOther' };
 const storageCacheGroup = name => STORAGE_KEPT_CACHES[name] || (name.startsWith('ai-reader-shell-') ? 'app' : 'cache');
 
 // Bytes a stored value takes, roughly: Blobs and buffers by their size, text by its length, objects by their parts.
@@ -287,7 +288,7 @@ function storageDialog() {
     });
     return d;
 }
-const STORAGE_COLORS = { books: '#2f6fed', audio: '#e2640f', notes: '#1e9450', deviceAi: '#7c5cfa', offlineTr: '#0e9488', app: '#5b6472', cache: '#d97f00', other: '#9aa0a6' };
+const STORAGE_COLORS = { books: '#2f6fed', audio: '#e2640f', notes: '#1e9450', deviceAi: '#7c5cfa', offlineTr: '#0e9488', listen: '#c2410c', app: '#5b6472', cache: '#d97f00', other: '#9aa0a6' };
 // A delete that cannot be undone asks for a second tap on the same button (no browser confirm()).
 function storageTwoTap(label, run) {
     const b = document.createElement('button');
@@ -323,6 +324,7 @@ function storageRender(m, done = '') {
         head.append(dot, name, size);
         if (g === 'deviceAi' && typeof deviceLlmRemove === 'function') head.append(storageTwoTap(t('stRemove'), async () => { await deviceLlmRemove(); return bytes; }));
         if (g === 'offlineTr' && typeof offlineTrForget === 'function') head.append(storageTwoTap(t('stRemove'), async () => { await offlineTrForget(); return bytes; }));
+        if (g === 'listen' && typeof listenReviewForget === 'function') head.append(storageTwoTap(t('stRemove'), async () => { await listenReviewForget(); return bytes; }));
         li.append(head);
         if (g === 'app') { const p = document.createElement('p'); p.className = 'st-note'; p.textContent = t('stAppHint'); li.append(p); }
         if (g === 'audio' && m.audioDupes.bytes > 0) {
