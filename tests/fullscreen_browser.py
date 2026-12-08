@@ -62,5 +62,11 @@ gesture("document.getElementById('btn-fullscreen').click()")
 check('8 the switch then turns it off (stores 0)', "localStorage.getItem('reader_fullscreen') === '0' && !document.fullscreenElement", timeout=3)
 gesture("document.getElementById('btn-fullscreen').click()")
 check('9 the switch on enters at once (its click is the gesture) and stores 1', "!!document.fullscreenElement && localStorage.getItem('reader_fullscreen') === '1'", timeout=3)
+gesture("document.getElementById('btn-fullscreen').click()")   # off, then on again: a fresh entry
+c.js("document.body.classList.remove('fs-notice'); 1")
+gesture("document.getElementById('btn-fullscreen').click()")
+check('9b entering full screen lifts the bottom controls above Chrome\'s exit notice for a few seconds',
+      "!!document.fullscreenElement && document.body.classList.contains('fs-notice') && getComputedStyle(document.getElementById('app-footer')).translate.includes('-112')", timeout=3)
+check('9c ... and puts them back after', "!document.body.classList.contains('fs-notice') && getComputedStyle(document.getElementById('app-footer')).translate === 'none'", timeout=8)
 check('10 the texts exist in every menu language', "['mFullscreen', 'mFullscreenDesc'].every(k => ['uk','en','fr','ru','zh','ko','hi','ga'].every(l => I18N[k][l]))")
 print('ALL FULLSCREEN CHECKS PASSED')

@@ -472,6 +472,19 @@ fullscreenBtn?.addEventListener('click', () => {
 });
 document.addEventListener('fullscreenchange', syncFullscreenSwitch);
 document.addEventListener('webkitfullscreenchange', syncFullscreenSwitch);
+// Entering full screen, Chrome on Android shows its own «swipe to exit» notice at the bottom for a few seconds, over the
+// reader's bottom row (page arrows, menu). The page cannot shorten or move that notice, so for those seconds the bottom
+// controls step up above it (body.fs-notice, index.html) and come back down after (owner, 2026-12-08).
+const FS_NOTICE_MS = 5000;
+let fsNoticeTimer = 0;
+function liftForFullscreenNotice() {
+    clearTimeout(fsNoticeTimer);
+    const on = fullscreenActive();
+    document.body.classList.toggle('fs-notice', on);
+    if (on) fsNoticeTimer = setTimeout(() => document.body.classList.remove('fs-notice'), FS_NOTICE_MS);
+}
+document.addEventListener('fullscreenchange', liftForFullscreenNotice);
+document.addEventListener('webkitfullscreenchange', liftForFullscreenNotice);
 syncFullscreenSwitch();
 Object.assign(I18N, {
     mFullscreen: { uk: 'На весь екран', en: 'Full screen', fr: 'Plein écran', ru: 'На весь экран', zh: '全屏', ko: '전체 화면', hi: 'पूर्ण स्क्रीन', ga: 'Lánscáileán' },
