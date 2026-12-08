@@ -297,6 +297,25 @@ c.js("""(async () => { const n = 48000, x = new Float32Array(n); for (let i = 0;
   const y = await window.__say.resample16k(x, 48000); let p = 0; for (let i = 2000; i < 14000; i++) p = Math.max(p, Math.abs(y[i]));
   window.__rs = [y.length, Math.round(p * 100) / 100]; })(); 1""")
 check('16c 48 kHz → 16 kHz by the browser\'s resampler: one second is 16000 samples, a 440 Hz tone keeps its level', "!!window.__rs && window.__rs[0] === 16000 && window.__rs[1] >= 0.45 && window.__rs[1] <= 0.55 || JSON.stringify(window.__rs)", timeout=5)
+# owner's 📋 report 2026-12-08: fast taps on 🔊 played over each other, a voice arriving after 🎤 went into the take, a 0.9 s take scored 0
+c.js("""window.__say.open('Tu as peut-être rempli le mauvais formulaire.', 'fr'); window.__say.cfg.live = false; window.__said = [];
+  const f0 = window.__say.cfg.fetch; window.__f0 = f0;
+  window.__say.cfg.fetch = async (url, init = {}) => { if (String(url).startsWith('/api/speech/speak')) { await new Promise(r => setTimeout(r, 300)); return new Response('no', { status: 503 }); } return f0(url, init); };
+  const b = document.querySelector('#say-panel .gs-listen'); b.click(); b.click(); b.click(); 1""")
+check('V1 three fast taps on 🔊: the sentence is said once, not three voices at once', "window.__said.length === 1 || JSON.stringify(window.__said)", timeout=3)
+time.sleep(0.5)
+check('V1b ... and no more after a moment', "window.__said.length === 1 || JSON.stringify(window.__said)")
+c.js("""window.__said = []; window.__net = []; window.__reply = window.__final;
+  window.__say.cfg.recorder = () => new Promise(r => setTimeout(() => r(window.__say.encodeWav(new Float32Array(32000), 16000)), 600));
+  document.querySelector('#say-panel .gs-listen').click(); document.querySelector('#say-panel .gs-mic').click(); 1""")
+check('V2 🔊 then 🎤 at once: the model voice never plays into the recording', "window.__net.some(n => n.method === 'POST') && window.__said.length === 0 || JSON.stringify([window.__said, window.__net.map(n => n.u)])", timeout=4)
+c.js("""window.__say.cfg.fetch = window.__f0; window.__net = [];
+  window.__say.cfg.recorder = async () => window.__say.encodeWav(new Float32Array(14400), 16000);
+  document.querySelector('#say-panel .gs-mic').click(); 1""")
+check('V3 a 0.9 s take is not sent (Azure would give 0%) and the window says how to record', """(() => { const st = document.querySelector('#say-panel .gs-status').textContent;
+  return st.includes('закороткий') && !window.__net.some(n => n.method === 'POST') && !document.querySelector('#say-panel .gs-mic').disabled || st; })()""", timeout=3)
+check('V4 the speech detector has its settings (a comment had swallowed them: no pause, no auto-stop, no live check)', "window.__say.cfg.silenceRms === 0.012 && window.__say.cfg.minSpeechMs === 400")
+c.js("window.__say.cfg.recorder = async () => window.__say.encodeWav(new Float32Array(16000), 16000); window.__say.close(); 1")
 check('R1 the 📋 report carries «Вимова»: status, the button, and the steps (open, taps, the check)', """(() => { const r = window.sayReport(), w = r.steps.map(x => x[1]);
   return r.status.available === true && ['shown', 'hidden'].includes(r.button) && w.includes('open') && w.includes('tap') && w.includes('mic start') && (w.includes('mic failed') || w.includes('check')) || JSON.stringify(r); })()""")
 check('15 no console error', "window.__gErrors.length === 0 || JSON.stringify(window.__gErrors)")
