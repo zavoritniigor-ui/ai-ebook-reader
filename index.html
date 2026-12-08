@@ -2472,7 +2472,7 @@
         #ants-layer .ant-zzz span { position: absolute; left: 0; top: 0; font: 600 13px/1 system-ui, sans-serif; color: #6d7f9a; }
         .reader-ant.ant-queen { color: #5a2a14; }
         .reader-ant .ant-wings { fill: #cfe3f5; fill-opacity: .55; stroke: #9db7cf; stroke-width: .3; }
-        /* the ladybug (js/ladybug.js): 48 px touch area, the bug 30 × 24 px, head to +x; the wing cases swing out from their
+        /* the ladybug (js/ladybug.js, its own switch «Сонечко»): 48 px touch area, the bug 30 × 24 px, head to +x; the wing cases swing out from their
            front corners, the see-through hind wings unfold under them */
         .ladybug { position: absolute; left: 0; top: 0; width: 48px; height: 48px; display: grid; place-items: center;
             pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
@@ -2485,6 +2485,7 @@
         .ladybug .lb-legs { transform-origin: 17px 16px; }
         .ladybug .lb-hw { transform-origin: 22px 16px; opacity: 0; }
         .ladybug .lb-antennae { transform-origin: 32.5px 16px; }
+        .ladybug .lb-drops { transition: opacity .3s; }
         .reader-ant .ant-loot { position: absolute; left: 31px; top: 24px; transform: translate(0, -52%); line-height: 1; pointer-events: none; white-space: pre; }
         #app-welcome { position: fixed; inset: 0; z-index: 2147483000; background: #01040a; display: flex; align-items: center; justify-content: center; overflow: hidden; transition: opacity .35s ease; }
         #app-welcome[hidden] { display: none; }
@@ -2729,6 +2730,7 @@
                 <section class="menu-section" aria-labelledby="ms-settings">
                     <h3 class="menu-section-title" id="ms-settings" data-i18n="mSecApp">Застосунок</h3>
                     <button type="button" class="menu-row" id="btn-ants" role="switch" aria-checked="true" aria-labelledby="mr-ants-t" aria-describedby="mr-ants-d"><span class="mi-chip mi-chip-emoji" style="--chip:#f1e4cf" aria-hidden="true">🐜</span><span class="mr-text"><span class="mr-title" id="mr-ants-t" data-i18n="mAnts">Мурашки</span><span class="mr-desc" id="mr-ants-d" data-i18n="mAntsDesc">Після перерви по сторінці бігають мурашки; торкніться — завмре</span></span><span class="mr-switch" aria-hidden="true"></span></button>
+                    <button type="button" class="menu-row" id="btn-ladybug" role="switch" aria-checked="true" aria-labelledby="mr-ladybug-t" aria-describedby="mr-ladybug-d"><span class="mi-chip mi-chip-emoji" style="--chip:#f8dcd6" aria-hidden="true">🐞</span><span class="mr-text"><span class="mr-title" id="mr-ladybug-t" data-i18n="mLadybug">Сонечко</span><span class="mr-desc" id="mr-ladybug-d" data-i18n="mLadybugDesc">Після перерви на сторінку сідає сонечко; торкніться — втече, змахніть — перелетить, потримайте — завмре</span></span><span class="mr-switch" aria-hidden="true"></span></button>
                     <button type="button" class="menu-row" id="btn-update-app" aria-labelledby="mr-upd-t" aria-describedby="mr-upd-d" data-i18n-title="tUpdateApp"><span class="mi-chip" style="--chip:#0e9488"><svg class="mi" aria-hidden="true"><use href="#i-update"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-upd-t" data-i18n="mUpdate">Оновити застосунок</span><span class="mr-desc" id="mr-upd-d" data-i18n="mUpdateDesc">Перевірити й встановити нову версію</span></span></button>
                     <button type="button" class="menu-row" id="btn-developer" aria-labelledby="mr-dev-t" aria-describedby="mr-dev-d"><span class="mi-chip" style="--chip:#d97f00"><svg class="mi" aria-hidden="true"><use href="#i-sparkle"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-dev-t" data-i18n="mDev">Від розробника</span><span class="mr-desc" id="mr-dev-d" data-i18n="mDevDesc">Безкоштовно, ключі AI, ваші тексти, написати листа</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
                     <button type="button" class="menu-row" id="btn-exit-app" style="display:none;" aria-labelledby="mr-exit-t" data-i18n-title="tExitApp"><span class="mi-chip" style="--chip:#5b6472"><svg class="mi" aria-hidden="true"><use href="#i-exit"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-exit-t" data-i18n="mExit">Вийти із застосунку</span></span></button>
@@ -3127,9 +3129,9 @@
     <script src="js/sync.js?v=01fd5d86deb6"></script>
     <script src="js/quick-wheel.js?v=ae3ff34b7289"></script>
     <script src="js/developer.js?v=65fa7800eb18"></script>
-    <script src="js/ants.js?v=9033bc4f5ed9"></script>
+    <script src="js/ants.js?v=fc8ca3e20d52"></script>
     <script src="js/ants-acts.js?v=7dc84a91a77b"></script>
-    <script src="js/ladybug.js?v=99c98da53a30"></script>
+    <script src="js/ladybug.js?v=b376f1c90fa8"></script>
     <script src="js/games.js?v=3f21abfc7f3f"></script>
     <script src="js/game-say.js?v=251a109765f3"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
