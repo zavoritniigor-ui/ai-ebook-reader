@@ -24,8 +24,8 @@ with zipfile.ZipFile(os.path.join(ROOT, 'build', 'mauril-extension.zip')) as z:
 needed = set(manifest['content_scripts'][0]['js'] + manifest['background']['scripts'] + [manifest['background']['service_worker']]
              + list(manifest['icons'].values()) + ['manifest.json', 'dict/fr-uk.json'])
 assert needed <= names, ('the built extension misses', needed - names)
-assert manifest['content_scripts'][0]['matches'] == ['https://app.mauril.ca/*'], 'the extension runs on Mauril only'
-print('PASS 0 the build packs every file the manifest names; content scripts only on app.mauril.ca', flush=True)
+assert manifest['content_scripts'][0]['matches'] == ['https://app.mauril.ca/*', 'https://*.banq.qc.ca/*'], 'by itself the extension runs on Mauril and BAnQ only'
+print('PASS 0 the build packs every file the manifest names; content scripts by themselves only on Mauril and BAnQ', flush=True)
 
 read = lambda *p: open(os.path.join(ROOT, *p), encoding='utf-8').read()
 content = '\n;\n'.join(read(*p) for p in [('extensions', 'mauril', 'bridge.js'), ('proxy-assets', 'translate.js'), ('extensions', 'mauril', 'captions.js')])

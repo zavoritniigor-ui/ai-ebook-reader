@@ -16,7 +16,8 @@
 // proxy-assets/translate.js (select a word or a sentence → translation, 🔊) — injected first in <head>.
 // The H5P CDNs too: their stylesheets name icon fonts the CDN gives only to H5P's own sites (CORS), so the exercise's
 // buttons lost their icons when the CSS came straight from the CDN.
-export const PROXY_HOSTS = new Set(['francaisfacile.rfi.fr', 's.francaisfacile.rfi.fr', 'fle-rfi.h5p.com', 'c.h5p.io', 'eu-west-1.cdn.h5p.com', 'www.francaisfacile.com']);
+// BAnQ (Bibliothèque et Archives nationales du Québec, owner 2026-12-08): the site, its digital collections and their documents.
+export const PROXY_HOSTS = new Set(['francaisfacile.rfi.fr', 's.francaisfacile.rfi.fr', 'fle-rfi.h5p.com', 'c.h5p.io', 'eu-west-1.cdn.h5p.com', 'www.francaisfacile.com', 'www.banq.qc.ca', 'numerique.banq.qc.ca', 'collections.banq.qc.ca']);
 export const PROXY_SERVING_HOST = 'web.ai-ebook-reader.uk';
 export const proxyServedHere = hostname => hostname === PROXY_SERVING_HOST || /^[a-z0-9-]+\.ai-ebook-reader\.pages\.dev$/.test(hostname);
 const UA = 'AI-Ebook-Reader/1.0 (reading proxy; +https://ai-ebook-reader.pages.dev)';

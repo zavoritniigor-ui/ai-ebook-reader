@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "AI E-book Reader: переклад слів",
   "short_name": "Переклад слів",
-  "version": "1.1.0",
-  "description": "Торкніться слова на сторінці: переклад, озвучення і речення цілком, субтитри відео теж. На Mauril вмикається само, на інших сайтах кнопкою.",
+  "version": "1.2.0",
+  "description": "Торкніться слова на сторінці: переклад, озвучення і речення цілком, субтитри відео теж. На Mauril і BAnQ вмикається само, на інших сайтах кнопкою.",
   "icons": {
     "192": "icons/icon-192.png",
     "512": "icons/icon-512.png"
@@ -22,7 +22,8 @@
   "content_scripts": [
     {
       "matches": [
-        "https://app.mauril.ca/*"
+        "https://app.mauril.ca/*",
+        "https://*.banq.qc.ca/*"
       ],
       "js": [
         "bridge.js",
@@ -42,6 +43,7 @@
   },
   "host_permissions": [
     "https://app.mauril.ca/*",
+    "https://*.banq.qc.ca/*",
     "https://translate.googleapis.com/*"
   ],
   "optional_host_permissions": [
