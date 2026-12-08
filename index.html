@@ -696,13 +696,15 @@
         .gp-card[data-kind="tr"] .gp-front { font-weight: 500; font-style: italic; }
         .gp-card.is-done { cursor: default; }
         .gp-front { box-shadow: 0 6px 14px -8px rgba(0,0,0,.45); }
-        .gp-card.is-done .gp-front { border-color: var(--gp-ok); background: color-mix(in srgb, var(--gp-ok) 18%, var(--panel-bg)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gp-ok) 35%, transparent); }
+        /* Знайдена пара лишається відкритою: обидві картки в кольорі пари і з її номером у куточку. */
+        .gp-card.is-done .gp-front { border: 3px solid var(--gp-pair, var(--gp-ok)); background: color-mix(in srgb, var(--gp-pair, var(--gp-ok)) 16%, var(--panel-bg)); }
         .gp-card.is-done .gp-inner { animation: gp-pop .45s ease; }
-        .gp-card.is-gone { opacity: 0; transform: scale(.6); pointer-events: none; }
-        .gp-card.is-miss .gp-front { border-color: #e5484d; background: color-mix(in srgb, #e5484d 12%, var(--panel-bg)); }
-        .gp-card.is-miss .gp-inner { animation: gp-shake .4s ease .25s; }
+        .gp-card.is-done::after { content: attr(data-mark); position: absolute; top: -6px; right: -6px; z-index: 2; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box;
+            border-radius: 999px; background: var(--gp-pair, var(--gp-ok)); color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,.3); pointer-events: none; }
+        /* Неправильна пара: лише спокійна позначка, без «помилки», що блимає; картки відкриті до наступного дотику. */
+        .gp-card.is-miss .gp-front { border-style: dashed; border-color: color-mix(in srgb, #e58a3a 80%, var(--text-color)); }
         @keyframes gp-pop { 0% { scale: 1; } 45% { scale: 1.1; } 100% { scale: 1; } }
-        @keyframes gp-shake { 0%, 100% { translate: 0; } 20% { translate: -5px; } 40% { translate: 5px; } 60% { translate: -3px; } 80% { translate: 3px; } }
         .gp-progress { height: 6px; margin: 0 2px 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border-color); overflow: hidden; }
         .gp-progress-bar { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--gp-tr), var(--gp-ok)); transition: width .4s ease; }
         .gp { position: relative; }
@@ -714,6 +716,12 @@
         .gp-win[hidden] { display: none; }
         .gp-win-title { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
         .gp-win-line { margin: 0 0 12px; font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .gp-list-title { margin: 4px 0 6px; font-size: 14px; font-weight: 700; }
+        .gp-list { list-style: none; margin: 0 auto 14px; padding: 0; max-width: 420px; text-align: start; display: grid; gap: 4px; }
+        .gp-list > li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 5px 8px; border-radius: 10px; border-inline-start: 4px solid var(--gp-pair); background: var(--panel-bg); font-size: 15px; }
+        .gp-list-n { min-width: 20px; height: 20px; border-radius: 999px; background: var(--gp-pair); color: #fff; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+        .gp-list-w { padding: 0; border: 0; background: none; color: var(--gp-word); font: inherit; font-weight: 700; cursor: pointer; min-height: 0; height: auto; }
+        .gp-list-t { font-style: italic; }
         /* «Вимова» (js/game-say.js): маленьке віконце біля краю екрана; слова в кольорах оцінки — і в ньому, і в самій книзі. */
         .gs { --gs-good: #1e9e5a; --gs-fair: #c98a00; --gs-bad: #d6453a; }
         [data-theme="dark"] .gs { --gs-good: #4fd08b; --gs-fair: #f0b429; --gs-bad: #ff7a6e; }
@@ -3157,7 +3165,7 @@
     <script src="js/developer.js?v=65fa7800eb18"></script>
     <script src="js/ants.js?v=3bc323f53004"></script>
     <script src="js/ants-acts.js?v=7dc84a91a77b"></script>
-    <script src="js/games.js?v=018e5484fbc7"></script>
+    <script src="js/games.js?v=c16828e4cbbf"></script>
     <script src="js/game-say.js?v=0ebca6c6e7c8"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>

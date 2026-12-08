@@ -94,7 +94,6 @@ check('2d the cards fit the phone screen width in 4 columns, each at least 64 px
       "(() => { const cs = [...document.querySelectorAll('.gp-card')].map(e => e.getBoundingClientRect()); return cs.every(r => r.left >= 0 && r.right <= innerWidth && r.height >= 64) && new Set(cs.map(r => Math.round(r.left))).size === 4; })()")
 
 # ---------------------------------------------------------------- play
-c.js("window.__games.cfg.mismatchMs = 300; 1")
 cards = c.js(P)['cards']
 w = next(i for i, x in enumerate(cards) if x['kind'] == 'word'); tr = next(i for i, x in enumerate(cards) if x['kind'] == 'tr' and x['pair'] != cards[w]['pair'])
 c.js(f"window.__said = []; document.querySelectorAll('.gp-card')[{w}].click(); 1")
@@ -111,24 +110,38 @@ cards = c.js(P)['cards']
 b = next(i for i, x in enumerate(cards) if x['pair'] != cards[0]['pair'])
 c.js(f"document.querySelectorAll('.gp-card')[0].click(); document.querySelectorAll('.gp-card')[{b}].click(); 1")
 check('3 two cards of different pairs: both open, one move counted', f"(p => p.cards[0].up && p.cards[{b}].up && p.moves === 1 && p.matched === 0)({P}) && document.querySelector('.gp-moves').textContent === '1'")
-check('3a ... marked as a wrong pair (red) while they are open', f"(p => p.cards[0].miss && p.cards[{b}].miss)({P})")
-check('3b ... then they turn back, the red mark gone', f"(p => !p.cards[0].up && !p.cards[{b}].up && !p.cards[0].miss && p.open.length === 0)({P})", timeout=3)
-check('3c the open card shows its text to screen readers, a closed one does not', "(() => { const e = document.querySelectorAll('.gp-card')[0]; e.click(); const up = e.getAttribute('aria-label'); e.click(); return up === window.__games.pairs().cards[0].text; })()")
-c.js("window.__games.cfg.mismatchMs = 60000; 1")
-c.js(f"document.querySelectorAll('.gp-card')[0].click(); document.querySelectorAll('.gp-card')[{b}].click(); document.querySelectorAll('.gp-card')[0].click(); 1")
-check('3d a tap on one of a wrong pair before it turns back: the pair closes and that card opens again', f"(p => p.cards[0].up && !p.cards[{b}].up && JSON.stringify(p.open) === '[0]' && p.moves === 2)({P})")
+check('3a ... marked as a wrong pair while they are open', f"(p => p.cards[0].miss && p.cards[{b}].miss)({P})")
+time.sleep(1.5)
+check('3b ... and they stay open (owner: they closed «тут же», too fast to read) until the next tap', f"(p => p.cards[0].up && p.cards[{b}].up && p.cards[0].miss && p.open.length === 2)({P})")
+check('3c the open card shows its text to screen readers, a closed one does not', f"(p => {{ const e = document.querySelectorAll('.gp-card'); const k = p.cards.findIndex(x => !x.up); return e[0].getAttribute('aria-label') === p.cards[0].text && e[k].getAttribute('aria-label') !== p.cards[k].text; }})({P})")
+x = next(i for i, y in enumerate(cards) if i not in (0, b) and y['pair'] != cards[0]['pair'])
+c.js(f"document.querySelectorAll('.gp-card')[{x}].click(); 1")
+check('3c2 the next tap: the wrong pair turns back, the mark gone, and the tapped card opens; no move counted yet', f"(p => !p.cards[0].up && !p.cards[{b}].up && !p.cards[0].miss && !p.cards[{b}].miss && p.cards[{x}].up && JSON.stringify(p.open) === '[{x}]' && p.moves === 1)({P})")
+c.js(f"document.querySelectorAll('.gp-card')[0].click(); document.querySelectorAll('.gp-card')[0].click(); 1")
+check('3d a tap on one of a wrong pair: the pair closes and that card opens again', f"(p => p.cards[0].up && !p.cards[{x}].up && JSON.stringify(p.open) === '[0]' && p.moves === 2)({P})")
 c.js("window.__games.cfg.mismatchMs = 300; 1")
-mate = next(i for i, x in enumerate(cards) if i != 0 and x['pair'] == cards[0]['pair'])
-c.js(f"document.querySelectorAll('.gp-card')[{mate}].click(); 1")
+c.js(f"document.querySelectorAll('.gp-card')[{x}].click(); 1")
+check('3e with cfg.mismatchMs > 0 a wrong pair turns back by itself', f"(p => !p.cards[0].up && !p.cards[{x}].up && p.open.length === 0 && p.moves === 3)({P})", timeout=3)
+c.js("window.__games.cfg.mismatchMs = 0; 1")
+mate = next(i for i, y in enumerate(cards) if i != 0 and y['pair'] == cards[0]['pair'])
+c.js(f"document.querySelectorAll('.gp-card')[0].click(); document.querySelectorAll('.gp-card')[{mate}].click(); 1")
 check('4 a word and its own translation stay open as a found pair', f"(p => p.cards[0].done && p.cards[{mate}].done && p.matched === 1)({P})")
-time.sleep(0.5)
+time.sleep(1.2)
 check('4a the progress bar shows one pair found', f"(p => Math.abs(parseFloat(document.querySelector('.gp-progress-bar').style.width) - 100 / p.size) < 0.01)({P})")
-check('4b a moment later the found pair leaves the table (owner: never two open words at once): invisible, not tappable, the other cards stay in place',
-      f"""(p => p.cards[0].gone && p.cards[{mate}].gone && p.cards.filter(x => x.gone).length === 2
-          && (e => getComputedStyle(e).opacity === '0' && getComputedStyle(e).pointerEvents === 'none')(document.querySelectorAll('.gp-card')[0]))({P})""", timeout=3)
-check('4c a tap on a found card does nothing', f"(() => {{ document.querySelectorAll('.gp-card')[0].click(); const p = {P}; return p.open.length === 0 && p.moves === 3; }})()")
+check('4b the found pair stays open on the table, both cards in one colour with the number 1 (owner: «позначали, що вони з однієї пари»)',
+      f"""(p => p.cards[0].up && p.cards[{mate}].up && p.cards[0].mark === '1' && p.cards[{mate}].mark === '1' && p.cards[0].pairColor && p.cards[0].pairColor === p.cards[{mate}].pairColor
+          && p.cards.filter(x => x.mark).length === 2
+          && (e => getComputedStyle(e).opacity === '1' && getComputedStyle(e, '::after').content === '"1"')(document.querySelectorAll('.gp-card')[0]))({P})""")
+check('4c a tap on a found card opens nothing and counts no move', f"(() => {{ document.querySelectorAll('.gp-card')[0].click(); const p = {P}; return p.open.length === 0 && p.moves === 4 && p.cards[0].up; }})()")
 solve()
 check('5 all pairs found: the result shows moves and time, and «Play again»', f"(p => p.ended && p.matched === p.size)({P}) && !document.querySelector('.gp-win').hidden && /\\d+:\\d\\d/.test(document.querySelector('.gp-win-line').textContent)", timeout=3)
+check('5a every card is still open at the end, each pair with its own number', f"(p => p.cards.every(x => x.up && x.done) && new Set(p.cards.map(x => x.mark)).size === p.size)({P})")
+check('5c the result lists every pair: number, word and translation, in the order found', f"""(p => {{ const li = [...document.querySelectorAll('.gp-list > li')];
+          return li.length === p.size && li.every((e, k) => {{ const n = e.querySelector('.gp-list-n').textContent, w = e.querySelector('.gp-list-w').textContent, t = e.querySelector('.gp-list-t').textContent;
+            const word = p.cards.find(x => x.kind === 'word' && x.mark === n), tr = p.cards.find(x => x.kind === 'tr' && x.mark === n);
+            return n === String(k + 1) && word && tr && word.text === w && tr.text === t; }}) && document.querySelector('.gp-list-title').textContent.length > 0; }})({P})""")
+c.js("window.__said = []; document.querySelector('.gp-list-w').click(); 1")
+check('5d a word in the list says itself aloud', "window.__said.length === 1 && window.__said[0][1] === 'fr'")
 check('5b the best result is kept per language and pair count', "(b => b && b['fr:8'] && b['fr:8'].moves >= 8)(JSON.parse(localStorage.getItem('reader_game_pairs_best')))")
 c.js("document.querySelector('.gp-again').click(); 1")
 check('6 «Play again» deals a new face-down table', f"(p => !p.ended && p.moves === 0 && p.cards.every(x => !x.up))({P}) && document.querySelector('.gp-win').hidden")
