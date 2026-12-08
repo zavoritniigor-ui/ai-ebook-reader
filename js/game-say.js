@@ -16,7 +16,7 @@
 //     take their colour, the next one is underlined.
 //   - A passage longer than one recording (Azure: 30 s, the server: 400 characters) is cut at sentence ends into parts.
 // Who checks: the server says (GET /api/pronounce → available): the owner (signed in under «Від розробника») always;
-// others only while a trial is switched on in Cloudflare. Without a check the button is not shown at all.
+// the owner only (the server refuses everyone else). Without a check the button is not shown at all.
 // Recording: getUserMedia without the browser's voice filters (noise suppression, echo cancellation and auto gain made the
 // owner's take sound muffled and metallic on a good microphone, 2026-12-07) → 16 kHz mono WAV for Azure (resampled with
 // an OfflineAudioContext), and the take at the microphone's own rate for «Мій запис» (no SDK). window.__say is the test hook (cfg.recorder /

@@ -96,7 +96,7 @@ const { createHash } = await import('node:crypto');
 const scriptHash = createHash('sha256').update(readFileSync(join(root, 'proxy-assets', 'translate.js'))).update(readFileSync(join(root, 'proxy-assets', 'dict-worker.js'))).digest('hex').slice(0, 12);
 ok('the injected script address carries the version of proxy-assets/translate.js + dict-worker.js (update TRANSLATE_JS_VERSION after editing them)', TRANSLATE_JS_VERSION === scriptHash, TRANSLATE_JS_VERSION + ' != ' + scriptHash);
 // The owner's speech server (functions/api/speech/[[path]].js) answers the proxy's host too, and still no other site.
-const { loadFunction } = await import('./functions_loader.mjs');   // the whole functions/ folder: it imports functions/_owner.js
+const { loadFunction, OWNER_KEY, ownerCookie } = await import('./functions_loader.mjs');   // the whole functions/ folder: it imports functions/_owner.js
 const speech = await loadFunction('api/speech/[[path]].js');
 const speak = (host, origin) => speech.onRequest({ request: new Request(`https://${host}/api/speech/speak`, { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: '{"text":"chat","lang":"fr"}' }), env: {}, params: { path: ['speak'] } });
 let sr = await speak('web.ai-ebook-reader.uk', 'https://web.ai-ebook-reader.uk');
@@ -116,8 +116,12 @@ ok('... but not another site\'s page', sr.status === 403, String(sr.status));
         throw new Error('unexpected ' + u);
     };
     const env = { SPEECH_TUNNEL_URL: 'https://tunnel.example', SPEECH_TOKEN: 't', AZURE_SPEECH_KEY: 'k', AZURE_SPEECH_REGION: 'westeurope' };
-    const say = (body, e = env, path = 'speak') => speech.onRequest({ request: new Request('https://ai-ebook-reader.pages.dev/api/speech/' + path, { method: path === 'speak' ? 'POST' : 'GET', headers: { origin: 'https://ai-ebook-reader.pages.dev', 'content-type': 'application/json' }, body: path === 'speak' ? JSON.stringify(body) : undefined }), env: e, params: { path: [path] } });
-    let r = await say({ text: "l'école <b>", lang: 'fr' });
+    // Microsoft's voices are the owner's only (2026-12-08): these checks run with the owner's cookie; visitors are checked in tests/pronounce_proxy_test.mjs.
+    const OWNER = await ownerCookie();
+    const say = (body, e = env, path = 'speak', owner = true) => speech.onRequest({ request: new Request('https://ai-ebook-reader.pages.dev/api/speech/' + path, { method: path === 'speak' ? 'POST' : 'GET', headers: { origin: 'https://ai-ebook-reader.pages.dev', 'content-type': 'application/json', ...(owner ? { cookie: OWNER } : {}) }, body: path === 'speak' ? JSON.stringify(body) : undefined }), env: { OWNER_KEY, ...e }, params: { path: [path] } });
+    calls.length = 0; let r = await say({ text: 'bonjour visiteur', lang: 'fr' }, env, 'speak', false);
+    ok('the computer down, not the owner: no Microsoft voice (the app uses the browser voice)', r.status >= 500 && !calls.some(c => c.u.includes('microsoft')), String(r.status));
+    calls.length = 0; r = await say({ text: "l'école <b>", lang: 'fr' });
     const az = calls.find(c => c.u.includes('tts.speech.microsoft.com'));
     ok('the computer down (530): Microsoft\'s voice answers with MP3', r.status === 200 && r.headers.get('content-type') === 'audio/mpeg' && r.headers.get('x-speech-engine') === 'azure');
     ok('... asked officially (Azure key header, SSML with the books\' French voice, the text escaped)', az && new Headers(az.init.headers).get('ocp-apim-subscription-key') === 'k'
