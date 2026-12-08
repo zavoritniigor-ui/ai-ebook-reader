@@ -132,6 +132,15 @@
     let status = { checked: false };
     let statusAsk = null;
     let current = null;   // the open window (the test hook reads it)
+    // The 📋 report (js/dictation.js → sayReport): the last 60 steps, each with the time since the window opened.
+    const trace = [];
+    let traceT0 = Date.now();
+    function say(what, extra) {
+        const e = [Math.round((Date.now() - traceT0) / 100) / 10, what];
+        if (extra !== undefined) e.push(typeof extra === 'string' ? extra.slice(0, 160) : extra);
+        trace.push(e); if (trace.length > 60) trace.shift();
+    }
+    window.addEventListener('error', e => { if (current) say('page error', String(e.message || e.error)); });
 
     // ---- who may check: the server decides (asked once, again after the owner signs in or out)
     function refreshSayAvailability() {
@@ -140,6 +149,7 @@
                 const res = await net(cfg.statusUrl, { cache: 'no-store' });
                 status = res.ok ? { ...(await res.json()), checked: true } : { checked: true, error: true };
             } catch (e) { status = { checked: true, error: true }; }
+            say('status', { available: !!status.available, owner: !!status.owner, error: !!status.error, live: !!status.live });
             updateSayButton();
             if (current) current.showNote();
             return status;
@@ -172,10 +182,11 @@
                 const a = new Audio(url); audioEl = a;
                 a.onended = () => URL.revokeObjectURL(url);
                 await a.play();
+                say('voice', 'microsoft');
                 return 'server';
             }
-        } catch (e) {}
-        if (typeof speakInLang === 'function') { try { speakInLang(text, lang); return 'browser'; } catch (e) {} }
+        } catch (e) { say('voice failed', String(e && (e.name || e.message) || e)); }
+        if (typeof speakInLang === 'function') { try { speakInLang(text, lang); say('voice', 'browser'); return 'browser'; } catch (e) { say('browser voice failed', String(e)); } }
         return '';
     }
 
@@ -417,6 +428,8 @@
         if (b) b.onclick = e => {
             e.stopPropagation();
             const p = pending;
+            traceT0 = Date.now(); trace.length = 0;
+            say('🎤 popup', p ? { lang: p.lang, chars: p.text.length, range: !!p.range, pdf: !!(p.range && p.range._pdfPieces) } : 'nothing pending');
             if (!p) return;
             const anchor = anchorRange(p.range);
             const rect = p.range ? p.range.getBoundingClientRect() : null;
@@ -436,6 +449,7 @@
         const parts = splitPassage(source);
         if (!parts.length) return null;
         const pieces = parts.map(p => ({ ...p, ...tokenize(p.text), extra: [], ref: p.text.replace(/\s+/g, ' ').trim(), done: false, scores: null, upTo: '' }));
+        say('open', { book: !!flat, parts: pieces.length, words: pieces.reduce((n, p) => n + p.tokens.length, 0), highlight: canHighlight() });
         const wordRanges = new Map();   // token → its range in the book
         const tokenRange = (piece, tk) => {
             if (!flat) return null;
@@ -470,6 +484,7 @@
         const mid = rect && rect.height ? rect.top + rect.height / 2 : window.innerHeight * 0.4;
         root.classList.add(mid > window.innerHeight * 0.5 ? 'at-top' : 'at-bottom');
         document.body.appendChild(root);
+        root.addEventListener('click', e => { const b = e.target.closest('button'); if (b) say('tap', (b.className || '').split(' ')[0] + (b.disabled ? ' (disabled)' : '')); }, true);
 
         let accent = readAccent(), idx = 0, alive = true, rec = null, busy = false, player = null, liveSeq = 0;
         let word = null;   // re-reading one word: { piece, tk, tokens, extra }
@@ -726,6 +741,7 @@
             lastWav = null;
             // Live: at each pause the audio so far is checked, one request at a time (Azure's free tier takes one at once).
             const live = !!(cfg.live && status.live), seq = ++liveSeq;
+            say('mic start', { live, ref: refText() });
             let liveBusy = null, liveSent = 0;
             const onPause = snap => {
                 if (!live || liveBusy || liveSent >= cfg.liveMax || seq !== liveSeq || g.state !== 'recording') return false;
@@ -747,21 +763,25 @@
                     take = await rec.done;
                 }
             } catch (e) {
+                say('mic failed', String(e && (e.name || e.message) || e));
                 rec = null; busy = false; restore(); setMic(false);
                 $('.gs-status').textContent = t('gsMicDenied'); return;
             }
             rec = null; if (!alive) return;
             const wav = take && take.wav ? take.wav : take, playTake = take && take.play ? take.play : wav;
+            say('mic stop', { bytes: wav && wav.byteLength, seconds: wav ? Math.round((wav.byteLength - 44) / 3200) / 10 : 0 });
             g.state = 'checking'; setMic(false); $('.gs-mic').disabled = true;
             $('.gs-status').textContent = t('gsChecking');
             if (liveBusy) await liveBusy;   // the last live check first: the free tier would refuse two at once
             liveSeq++;
             try {
                 const r = await assess(wav);
+                say('check', r.ok ? { pron: r.scores && r.scores.pron, words: (r.words || []).length, seconds: r.seconds } : { ok: false, status: r.status });
                 if (!alive) return;
                 if (!r.ok) { restore(); $('.gs-status').textContent = t('gsNoMatch'); }
                 else { lastWav = playTake; busy = false; showResult(r); }
             } catch (e) {
+                say('check failed', String(e && (e.code || e.message) || e));
                 if (!alive) return;
                 restore();
                 $('.gs-status').textContent = t(e.code === 'quota' ? 'gsQuota' : e.code === 'trial_over' ? 'gsTrialOver' : 'gsFail');
@@ -772,6 +792,7 @@
         function onKey(e) { if (e.key === 'Escape' && !e.defaultPrevented) close(); }
         function close() {
             if (!alive) return;
+            say('close');
             alive = false; liveSeq++; if (rec) rec.stop(); stopVoice(); stopPlayer();
             clearBookColours(); root.remove();
             document.removeEventListener('keydown', onKey);
@@ -792,6 +813,14 @@
         return g;
     }
 
+    window.sayReport = () => ({
+        status: status.checked ? { available: !!status.available, owner: !!status.owner, configured: !!status.configured, error: !!status.error, live: !!status.live } : 'not asked',
+        button: (() => { const b = sayButton(); return b ? (b.hidden ? 'hidden' : 'shown') : 'missing'; })(),
+        pending: pending ? { lang: pending.lang, chars: pending.text.length, range: !!pending.range } : null,
+        open: current ? { lang: current.lang, accent: current.accent, part: current.part, parts: current.parts, state: current.state, book: current.book,
+            word: current.word, shown: current.shown, highlights: canHighlight() ? HL_NAMES.filter(n => CSS.highlights.has(n)).map(n => n + ':' + CSS.highlights.get(n).size) : 'unsupported' } : null,
+        mic: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia), steps: trace.slice()
+    });
     window.sayBindTooltip = sayBindTooltip;
     window.addEventListener('reader-owner-changed', refreshSayAvailability);
 

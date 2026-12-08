@@ -297,5 +297,7 @@ c.js("""(async () => { const n = 48000, x = new Float32Array(n); for (let i = 0;
   const y = await window.__say.resample16k(x, 48000); let p = 0; for (let i = 2000; i < 14000; i++) p = Math.max(p, Math.abs(y[i]));
   window.__rs = [y.length, Math.round(p * 100) / 100]; })(); 1""")
 check('16c 48 kHz → 16 kHz by the browser\'s resampler: one second is 16000 samples, a 440 Hz tone keeps its level', "!!window.__rs && window.__rs[0] === 16000 && window.__rs[1] >= 0.45 && window.__rs[1] <= 0.55 || JSON.stringify(window.__rs)", timeout=5)
+check('R1 the 📋 report carries «Вимова»: status, the button, and the steps (open, taps, the check)', """(() => { const r = window.sayReport(), w = r.steps.map(x => x[1]);
+  return r.status.available === true && ['shown', 'hidden'].includes(r.button) && w.includes('open') && w.includes('tap') && w.includes('mic start') && (w.includes('mic failed') || w.includes('check')) || JSON.stringify(r); })()""")
 check('15 no console error', "window.__gErrors.length === 0 || JSON.stringify(window.__gErrors)")
 print('ALL GAME SAY CHECKS PASSED')
