@@ -714,15 +714,50 @@
         .gp-win[hidden] { display: none; }
         .gp-win-title { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
         .gp-win-line { margin: 0 0 12px; font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-        /* «Вимова» (js/game-say.js): речення, слова в кольорах оцінки, звуки слова. */
+        /* «Вимова» (js/game-say.js): маленьке віконце біля краю екрана; слова в кольорах оцінки — і в ньому, і в самій книзі. */
         .gs { --gs-good: #1e9e5a; --gs-fair: #c98a00; --gs-bad: #d6453a; }
         [data-theme="dark"] .gs { --gs-good: #4fd08b; --gs-fair: #f0b429; --gs-bad: #ff7a6e; }
-        .gs .gp-bar-top { gap: 8px; }
-        .gs-srcs > button { padding: 0 10px; font-size: 14px; }
+        .say-panel { position: fixed; left: 50%; transform: translateX(-50%); z-index: 25500; box-sizing: border-box;
+            width: min(440px, calc(100vw - 20px)); max-height: min(62dvh, 560px); overflow-y: auto; overscroll-behavior: contain;
+            padding: 10px 14px 12px; border-radius: 18px; background: var(--panel-bg); color: var(--text-color);
+            border: 1px solid var(--border-color); box-shadow: 0 18px 40px -12px rgba(var(--shadow-color), .45), 0 2px 8px rgba(var(--shadow-color), .18); }
+        .say-panel.at-bottom { bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); }
+        .say-panel.at-top { top: calc(env(safe-area-inset-top, 0px) + 12px); }
+        .sp-head { display: flex; align-items: center; gap: 8px; }
+        .sp-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 16px; color: #e2574c; margin-right: auto; }
+        .sp-title svg.mi { width: 18px; height: 18px; }
+        .sp-title span { color: var(--text-color); }
+        .sp-accent[hidden], .sp-back[hidden], .gs-nav[hidden] { display: none; }
+        .sp-accent > button { min-width: 0; height: 32px; padding: 0 10px; font-size: 13px; }
+        .sp-close { width: 36px; height: 36px; flex: 0 0 36px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--text-muted); cursor: pointer; }
+        .sp-close:hover { background: var(--hover-color); color: var(--text-color); }
+        .sp-close svg.mi { width: 18px; height: 18px; }
+        .say-panel .gs-nav { margin-top: 4px; }
+        .sp-back { margin-top: 6px; padding: 4px 10px; border: 0; border-radius: 999px; background: var(--surface-2); color: var(--accent-color); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+        .say-panel .sp-text { max-height: 7.5em; overflow-y: auto; margin: 8px 0 0; font-size: 17px; line-height: 1.55; }
+        .say-panel .sp-text.is-word { font-size: 26px; font-weight: 650; text-align: center; max-height: none; }
+        .say-panel .gs-actions { gap: 8px; margin-top: 10px; }
+        .say-panel .gs-actions button { flex: 1 1 0; min-width: 0; min-height: 46px; border-radius: 12px; }
+        .say-panel .gs-status { margin-top: 8px; font-size: 13px; }
+        .say-panel .gs-status:empty { display: none; }
+        .say-panel .gs-sc { flex: 1 1 54px; padding: 6px 4px; }
+        .say-panel .gs-sc b { font-size: 18px; } .say-panel .gs-sc-main b { font-size: 22px; }
+        .say-panel .gs-sc span { font-size: 11px; }
+        .say-panel .gs-note { margin: 8px 2px 0; font-size: 12px; }
+        .say-panel .gs-word[data-score]::after { content: attr(data-score) "%"; margin-left: 2px; font-size: .58em; font-weight: 700; vertical-align: super; line-height: 0; }
+        #tt-say-btn[hidden] { display: none; }
+        #tt-say-btn { color: #ff8a7f; }
+        /* the words read, in the book itself: a tint under each word, the colour of its score */
+        ::highlight(say-good) { background-color: rgba(30,158,90,.30); }
+        ::highlight(say-fair) { background-color: rgba(214,160,0,.38); }
+        ::highlight(say-bad) { background-color: rgba(214,69,58,.36); }
+        ::highlight(say-omit) { background-color: rgba(214,69,58,.22); text-decoration: line-through; text-decoration-color: #d6453a; text-decoration-thickness: 2px; }
+        ::highlight(say-next) { text-decoration: underline; text-decoration-color: var(--accent-color); text-decoration-thickness: 3px; text-underline-offset: 3px; }
+        ::highlight(say-play) { background-color: rgba(47,111,237,.38); }
+        ::highlight(say-sel) { text-decoration: underline; text-decoration-color: #e2574c; text-decoration-thickness: 3px; text-underline-offset: 3px; }
         .gs-note { margin: 0 2px 10px; font-size: 13px; color: var(--text-muted); }
         .gs-note.is-over { color: var(--gs-bad); font-weight: 600; }
-        .gs-note[hidden], .gs-empty[hidden], .gs-result[hidden], .gs-detail[hidden], .gs-extra[hidden], .gs-level[hidden] { display: none; }
-        .gs-card { padding: 12px 14px 16px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border-color); }
+        .gs-note[hidden], .gs-result[hidden], .gs-detail[hidden], .gs-extra[hidden], .gs-level[hidden] { display: none; }
         .gs-nav { display: flex; align-items: center; justify-content: space-between; color: var(--text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
         .gs-nav button { width: 40px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--text-color); font-size: 24px; line-height: 1; cursor: pointer; }
         .gs-nav button:disabled { opacity: .3; cursor: default; }
@@ -734,7 +769,6 @@
         .gs-word[data-band="bad"] { color: var(--gs-bad); border-bottom-color: var(--gs-bad); }
         .gs-word.is-omitted { text-decoration: line-through; text-decoration-thickness: 2px; }
         .gs-word.is-sel { background: color-mix(in srgb, var(--accent-color) 18%, transparent); }
-        .gs-empty { margin: 8px 0 0; color: var(--text-muted); font-size: 14px; }
         .gs-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
         .gs-actions button { flex: 1 1 130px; min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--surface-2); color: var(--text-color); font: inherit; font-weight: 650; cursor: pointer; }
         .gs-actions .gs-mic { background: var(--accent-color); color: var(--accent-contrast); border-color: transparent; }
@@ -758,14 +792,12 @@
         .gs-phone { padding: 4px 8px; border-radius: 8px; border: 2px solid var(--border-color); font-size: 14px; font-variant-numeric: tabular-nums; }
         .gs-phone[data-band="good"] { border-color: var(--gs-good); } .gs-phone[data-band="fair"] { border-color: var(--gs-fair); } .gs-phone[data-band="bad"] { border-color: var(--gs-bad); }
         .gs-detail-note { margin: 8px 0 0; font-size: 12px; color: var(--text-muted); }
-        /* live cursor, replay light, the word to drill, the colour key, the words to practise */
+        /* live cursor, replay light, the colour key, the words to practise */
         .gs-word.is-next { border-bottom-color: var(--accent-color); animation: gs-next 1s ease-in-out infinite; }
         @keyframes gs-next { 50% { border-bottom-color: transparent; } }
         .gs-word[data-band] { transition: color .25s, border-color .25s; }
         .gs-word.is-playing { background: color-mix(in srgb, currentColor 22%, transparent); }
-        .gs-sentence.is-word { font-size: clamp(26px, 7vw, 34px); font-weight: 650; text-align: center; }
-        .gs-ctx { margin: 6px 0 0; font-size: 13px; color: var(--text-muted); text-align: center; }
-        .gs-ctx[hidden], .gs-replay[hidden], .gs-train[hidden] { display: none; }
+        .gs-replay[hidden] { display: none; }
         .gs-actions .gs-replay.is-playing { border-color: var(--accent-color); color: var(--accent-color); }
         .gs-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 2px 0; font-size: 12px; color: var(--text-muted); }
         .gs-legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: var(--gs-bad); }
@@ -777,7 +809,6 @@
         .gs-chip { min-height: 36px; padding: 0 10px; border-radius: 18px; border: 2px solid var(--gs-bad); background: transparent; color: var(--text-color); font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; }
         .gs-chip[data-band="fair"] { border-color: var(--gs-fair); }
         .gs-chip.is-omitted { text-decoration: line-through; text-decoration-thickness: 2px; }
-        .gs-train { margin-top: 10px; min-height: 44px; width: 100%; border: 0; border-radius: 12px; background: var(--accent-color); color: var(--accent-contrast); font: inherit; font-weight: 650; cursor: pointer; }
         .gs-detail-acts { display: flex; gap: 8px; margin: 0 0 8px; }
         .gs-detail-acts button { flex: 1; min-height: 40px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-color, transparent); color: var(--text-color); font: inherit; font-size: 14px; cursor: pointer; }
         @media (prefers-reduced-motion: reduce) { .gs-word.is-next { animation: none; } .gs-actions .gs-mic.is-rec { animation: none; } }
@@ -2813,6 +2844,7 @@
                             <span class="tt-original" id="tt-original">word</span>
                         </div>
                         <div class="tt-header-tools">
+                            <button type="button" class="tt-replay-btn" id="tt-say-btn" hidden data-i18n-title="tSay" data-i18n-aria="tSay" aria-label="Вимова"><svg class="mi" aria-hidden="true"><use href="#i-mic"/></svg></button>
                             <button class="tt-replay-btn" id="tt-expand-btn" data-i18n-title="tExpand" data-i18n="btnSentence">речення ⤢</button>
                             <button type="button" class="tt-replay-btn" id="tt-web-search-btn" data-i18n-title="tWebSearch" data-i18n-aria="tWebSearch" aria-label="Пошук в інтернеті"><svg class="mi" aria-hidden="true"><use href="#i-search"/></svg></button>
                             <button class="tt-replay-btn" id="tt-close-btn" data-i18n-title="tClose" data-i18n-aria="tClose" aria-label="Close"><svg class="mi" aria-hidden="true"><use href="#i-close"/></svg></button>
@@ -3080,7 +3112,7 @@
     <script src="js/navigation.js?v=31d62f45bd34"></script>
     <script src="js/pdf-zoom-pan.js?v=bca507a964d2"></script>
     <script src="js/ui-tooltip.js?v=98b472172f96"></script>
-    <script src="js/translation.js?v=2fa092ba3e72"></script>
+    <script src="js/translation.js?v=175a0d892749"></script>
     <script src="js/dictionaries.js?v=80ede6109a70"></script>
     <script src="js/sentence-structure.js?v=39d7f6a1449a"></script>
     <script src="js/grammar-svo.js?v=df7918025828"></script>
@@ -3134,7 +3166,7 @@
     <script src="js/ants.js?v=3bc323f53004"></script>
     <script src="js/ants-acts.js?v=7dc84a91a77b"></script>
     <script src="js/games.js?v=018e5484fbc7"></script>
-    <script src="js/game-say.js?v=251a109765f3"></script>
+    <script src="js/game-say.js?v=8724e835ce9f"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
     <script src="js/pwa-lifecycle.js?v=6ecc836e189a"></script>

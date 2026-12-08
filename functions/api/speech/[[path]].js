@@ -48,8 +48,11 @@ function azureConfig(env) {
     }
     return { key, region, voices };
 }
-export async function azureSpeak(cfg, text, lang) {
-    const code = String(lang || '').slice(0, 2).toLowerCase(), voice = cfg.voices[code];
+// accent 'CA' with French: a Québec voice («Вимова», js/game-say.js: the «Par ici» textbooks are Québec French).
+const AZURE_ACCENT_VOICES = { 'fr-CA': 'fr-CA-SylvieNeural' };
+export async function azureSpeak(cfg, text, lang, accent) {
+    const code = String(lang || '').slice(0, 2).toLowerCase();
+    const voice = (accent && AZURE_ACCENT_VOICES[`${code}-${String(accent).toUpperCase()}`]) || cfg.voices[code];
     const clean = String(text || '').replace(/\s+/g, ' ').trim();
     if (!voice || !clean || clean.length > AZURE_MAX_CHARS) return null;
     const cacheKey = new Request(`https://speech-cache.ai-ebook-reader.invalid/${voice}/${encodeURIComponent(clean)}`);
@@ -94,7 +97,7 @@ export async function onRequest({ request, env, params }) {
     let parsed = null;
     try { parsed = body ? JSON.parse(new TextDecoder().decode(body)) : null; } catch (e) {}
     if (path === 'speak' && azure && parsed && parsed.engine === 'azure' && await isOwner(request, env)) {
-        const first = await azureSpeak(azure, parsed.text, parsed.lang);
+        const first = await azureSpeak(azure, parsed.text, parsed.lang, parsed.accent);
         if (first) return finish(first, { 'x-speech-engine': 'azure', 'x-speech-voice': first.headers.get('x-speech-voice') || '' });
     }
     // The owner's computer first (Kokoro / Piper).

@@ -3,7 +3,7 @@
 // Cloudflare Pages Function: /api/pronounce — pronunciation check for the «Вимова» game (js/game-say.js).
 // Owner, 2026-12-07: «ця гра буде тільки для розробника … для інших щось пробне, щоб їх заінтересувати».
 //   GET                         -> { visible, available, live, owner, configured, trial: { perDay, left } | null, month: { usedSec, freeSec } | null }
-//   POST ?lang=fr-FR&ref=<text>[&partial=1]   body: WAV, PCM 16 kHz mono 16-bit, at most 30 s
+//   POST ?lang=fr|fr-ca|en&ref=<text>[&partial=1]   body: WAV, PCM 16 kHz mono 16-bit, at most 30 s (fr-ca: Québec French)
 //                               -> { ok, scores, words: [{ word, accuracy, error, offset, duration, phonemes: [{ p, score, said }] }], seconds, trial }
 // partial=1: the audio so far, sent by the game at each pause while the reader is still speaking, so the words light up
 // during the reading (live). Owner only (each one is billed by Azure, and it is not a trial «check»); offset/duration are
@@ -109,7 +109,9 @@ export async function onRequestPost({ request, env }) {
     if (!sameOrigin(request, url)) return json({ error: 'forbidden' }, 403);
     const azure = azureConfig(env);
     if (!azure) return json({ error: 'not_configured' }, 503);
-    const lang = LANGS[String(url.searchParams.get('lang') || '').slice(0, 2).toLowerCase()];
+    const rawLang = String(url.searchParams.get('lang') || '').toLowerCase();
+    // Québec French (owner, 2026-12-07: the «Par ici» textbooks): scored against Azure's fr-CA model.
+    const lang = rawLang === 'fr-ca' ? 'fr-CA' : LANGS[rawLang.slice(0, 2)];
     const ref = String(url.searchParams.get('ref') || '').replace(/\s+/g, ' ').trim();
     if (!lang || !ref || ref.length > MAX_REF_CHARS) return json({ error: 'bad_request' }, 400);
     if (Number(request.headers.get('content-length') || 0) > MAX_BODY) return json({ error: 'too_long' }, 413);
