@@ -5,9 +5,11 @@
 A tap on a word in the book opens the translation popup; its 🎤 is there only when the server says this device may check (the
 owner). «речення ⤢» grows the selection to the sentence; 🎤 closes the popup and opens a small window at the edge of the
 screen, away from the passage: 🔊 asks Microsoft's voice (Québec by default for French, {accent:'CA'}), 🎤 records (a stub
-here) and sends the WAV to /api/pronounce with lang=fr-ca and the passage; the answer colours every word in the window AND in
-the book (CSS Custom Highlight API, the page text untouched), a skipped word struck out; a tap on a word: its sounds, the model,
-the reader's own take and «Перечитати» (the word alone; its colour in the book follows the new score). Live: at a pause the
+here) and sends the WAV to /api/pronounce with lang=fr-ca and the passage; the answer colours every word in the book
+(CSS Custom Highlight API, the page text untouched), a skipped word struck out; the window has NO text (owner: «читати … на
+сторінках підручника, не в вікні … не насипом … по одному»): it steps through the words that need work one at a time (‹ word % ›,
+underlined in the book) with their sounds, the model, the reader's own take and «Перечитати» (the word alone; its colour in the
+book follows). Stopping early: the words after the last one heard are «not read», not skipped. Live: at a pause the
 words said so far take their colour, the next one is underlined in the book. Replay lights the word heard, in the book too.
 Québec / France switch (remembered, France → lang=fr, no accent). A long passage is cut into parts (‹ 1 / N ›). × or Esc closes
 the window and takes the colours off the book. The old menu game is gone, its stored lists are removed. No console error.
@@ -114,11 +116,11 @@ click_el('#tt-say-btn')
 check('2 🎤 opens the window for the sentence; the popup is gone', f"""(() => {{ const p = {P}; return !!p && p.ref === {json.dumps(SENT)} && p.lang === 'fr' && p.book === true
   && p.parts === 1 && els.tooltip.style.display === 'none' && !!document.getElementById('say-panel'); }})()""", timeout=3)
 check('2b French: Québec by default, the Québec / France switch is shown', f"{P}.accent === 'ca' && !document.querySelector('.sp-accent').hidden && document.querySelector('.sp-accent [aria-checked=\"true\"]').textContent === 'Квебек'")
-check('2c the window does not cover the passage (it sits on the other half of the screen) and is small',
-      """(() => { const r = document.getElementById('say-panel').getBoundingClientRect(); const w = [...document.querySelectorAll('#say-panel .gs-word')].length;
+check('2c the window does not cover the passage, is small and has no text of the passage in it',
+      """(() => { const r = document.getElementById('say-panel').getBoundingClientRect(); const w = document.querySelectorAll('#say-panel .gs-word, #say-panel .sp-text').length;
   let s = null; const walker = document.createTreeWalker(els.pages, NodeFilter.SHOW_TEXT); let n;
   while ((n = walker.nextNode())) { const i = n.nodeValue.indexOf('Bonjour'); if (i !== -1) { const x = document.createRange(); x.setStart(n, i); x.setEnd(n, i + 7); s = x.getBoundingClientRect(); break; } }
-  return !!s && (r.top >= s.bottom || r.bottom <= s.top) && r.width <= 440 && w === 4 || JSON.stringify([r, s, w]); })()""")
+  return !!s && (r.top >= s.bottom || r.bottom <= s.top) && r.width <= 440 && w === 0 || JSON.stringify([r, s, w]); })()""")
 check('2d the owner sees this month\'s minutes against the free 300', "document.querySelector('#say-panel .gs-note').textContent.includes('10 / 300')")
 c.js("document.querySelector('#say-panel .gs-listen').click(); 1")
 check('3 🔊 asks Microsoft\'s Québec voice first, then the browser voice when the server says no', """(() => { const s = window.__net.find(n => n.u === '/api/speech/speak');
@@ -134,44 +136,46 @@ c.js("window.__say.cfg.live = false; document.querySelector('#say-panel .gs-mic'
 check('4 🎤 sends the WAV with lang=fr-ca and the sentence', f"""(() => {{ const p = window.__net.find(n => n.method === 'POST' && n.u.startsWith('/api/pronounce'));
   if (!p) return false; const q = new URL(p.u, location.href).searchParams;
   return q.get('lang') === 'fr-ca' && q.get('ref') === {json.dumps(SENT)} && p.body instanceof ArrayBuffer && p.body.byteLength === 44 + 32000; }})()""", timeout=3)
-check('5 the window colours the words: green, yellow, struck-out red, red', """(() => { const w = [...document.querySelectorAll('#say-panel .gs-word')].map(b => (b.dataset.band || '') + (b.classList.contains('is-omitted') ? '-' : ''));
-  return JSON.stringify(w) === JSON.stringify(['good', 'fair', 'bad-', 'bad']) || JSON.stringify(w); })()""", timeout=3)
-check('5b ... and the BOOK: each word under its colour, the skipped one struck out', f"""(() => {{ const h = {HL};
+check('5 the window steps through the words that need work, one at a time, the first one shown', f"""(() => {{ const p = {P};
+  return p.state === 'done' && JSON.stringify(p.weak) === JSON.stringify(['comment 66%', 'allez', 'vous 40%']) && p.shown === 'comment'
+    && document.querySelector('#say-panel .sp-wtext').textContent === 'comment' && document.querySelector('#say-panel .sp-wscore').textContent === '66%'
+    && document.querySelector('#say-panel .sp-wcount').textContent === '1 / 3' || JSON.stringify(p); }})()""", timeout=3)
+check('5b the BOOK: each word under its colour, the skipped one struck out', f"""(() => {{ const h = {HL};
   return JSON.stringify([h('say-good'), h('say-fair'), h('say-omit'), h('say-bad')]) === JSON.stringify([['Bonjour'], ['comment'], ['allez'], ['vous']]) || JSON.stringify([h('say-good'), h('say-fair'), h('say-omit'), h('say-bad')]); }})()""")
 check('5c the book text itself is not rewrapped', "els.pages.textContent.includes(%s)" % json.dumps(SENT))
 check('5d the scores: pronunciation 58 first, no empty intonation box; the extra word listed', """(() => { const s = [...document.querySelectorAll('#say-panel .gs-sc')].map(x => x.dataset.k + ':' + x.querySelector('b').textContent);
   return JSON.stringify(s) === JSON.stringify(['pron:58%', 'accuracy:55%', 'fluency:80%', 'completeness:75%']) && document.querySelector('#say-panel .gs-extra').textContent.includes('euh') || JSON.stringify(s); })()""")
-check('5e each word in the window carries its percentage; the words to practise as chips', """JSON.stringify([...document.querySelectorAll('#say-panel .gs-word')].map(b => b.dataset.score || '')) === JSON.stringify(['92', '66', '', '40'])
-  && getComputedStyle(document.querySelector('#say-panel .gs-word[data-score]'), '::after').content.includes('%')""")
-check('5e2 the words to practise as chips', """JSON.stringify([...document.querySelectorAll('#say-panel .gs-chip')].map(x => x.textContent)) === JSON.stringify(['comment 66%', 'allez', 'vous 40%'])""")
+check('5e the word shown is underlined in the book', f"JSON.stringify({HL}('say-sel')) === JSON.stringify(['comment'])")
+c.js("document.querySelector('#say-panel .sp-wnext').click(); 1")
+check('5e2 › the next word: the skipped «allez», underlined in the book', f"{P}.shown === 'allez' && document.querySelector('#say-panel .sp-wscore').textContent === 'Пропущене слово' && JSON.stringify({HL}('say-sel')) === JSON.stringify(['allez'])")
+c.js("document.querySelector('#say-panel .sp-wprev').click(); document.querySelector('#say-panel .sp-wprev').click(); 1")
+check('5e3 ‹ back to the first; it cannot go before it', f"{P}.shown === 'comment' && document.querySelector('#say-panel .sp-wprev').disabled")
 check('5f the minutes used grow by the seconds Azure heard', "document.querySelector('#say-panel .gs-note').textContent.includes('10 / 300')")
 
 # a word: sounds, model, own take, re-read
 c.js("""window.__plays = []; window.__say.cfg.playWav = (wav, from, to, onTick) => { const p = { bytes: wav.byteLength, from, to, onTick }; window.__plays.push(p);
   let r; p.done = new Promise(x => { r = x; }); p.stop = () => { onTick && onTick(-1); r(); }; return p; }; 1""")
-c.js("document.querySelectorAll('#say-panel .gs-word')[0].click(); 1")
-check('6 a tap on a word shows its sounds; French sounds have no names, and it says so', """(() => { const d = document.querySelector('#say-panel .gs-detail');
-  return !d.hidden && d.querySelectorAll('.gs-phone').length === 2 && !!d.querySelector('.gs-detail-note') && !!d.querySelector('.gs-reread') && !!d.querySelector('.gs-say-mine'); })()""")
+check('6 under the word: its sounds (French: not named, and it says so), the model, my version, «Перечитати»', """(() => { const d = document.querySelector('#say-panel .gs-detail');
+  return !d.hidden && d.querySelectorAll('.gs-phone').length === 1 && d.querySelector('.gs-phone').textContent.includes('50%') && !!d.querySelector('.gs-detail-note')
+    && !!d.querySelector('.gs-reread') && !!d.querySelector('.gs-say-mine'); })()""")
 c.js("document.querySelector('#say-panel .gs-say-mine').click(); 1")
-check('6b the reader\'s own «Bonjour» (its stretch of the recording)', "window.__plays.length === 1 && window.__plays[0].from === 20 && window.__plays[0].to === 620")
+check('6b the reader\'s own «comment» (its stretch of the recording)', "window.__plays.length === 1 && window.__plays[0].from === 520 && window.__plays[0].to === 1020 || JSON.stringify(window.__plays.map(p => [p.from, p.to]))")
 c.js("window.__plays[0].stop(); 1"); time.sleep(0.2)
 c.js("document.querySelector('#say-panel .gs-replay').click(); window.__plays[1].onTick(700); 1")
-check('7 «My recording» lights the word heard at 0.7 s («comment») in the window and in the book', f"""(() => {{ const lit = [...document.querySelectorAll('#say-panel .gs-word.is-playing')].map(b => b.textContent);
-  return JSON.stringify(lit) === '["comment"]' && JSON.stringify({HL}('say-play')) === '["comment"]' || JSON.stringify([lit, {HL}('say-play')]); }})()""")
+check('7 «My recording» lights the word heard at 0.7 s («comment») in the book', f"JSON.stringify({HL}('say-play')) === JSON.stringify(['comment']) || JSON.stringify({HL}('say-play'))")
 c.js("window.__plays[1].stop(); 1")
-check('7b the light goes off at the end', f"document.querySelectorAll('#say-panel .gs-word.is-playing').length === 0 && {HL}('say-play').length === 0")
+check('7b the light goes off at the end', f"{HL}('say-play').length === 0")
 
-c.js("document.querySelectorAll('#say-panel .gs-word')[3].click(); document.querySelector('#say-panel .gs-reread').click(); 1")
+c.js("document.querySelector('#say-panel .sp-wnext').click(); document.querySelector('#say-panel .sp-wnext').click(); document.querySelector('#say-panel .gs-reread').click(); 1")
 check('8 «Перечитати»: the word alone, a way back to the passage, the word marked in the book', f"""(() => {{ const p = {P};
-  return p.word === 'vous' && p.ref === 'vous' && !document.querySelector('#say-panel .sp-back').hidden && document.querySelector('#say-panel .sp-text').classList.contains('is-word')
+  return p.word === 'vous' && p.ref === 'vous' && !document.querySelector('#say-panel .sp-word-mode').hidden && document.querySelector('#say-panel .sp-word-big').textContent === 'vous'
     && JSON.stringify({HL}('say-sel')) === '["vous"]'; }})()""")
 c.js("""window.__reply = { body: { ok: true, lang: 'fr-CA', seconds: 1, scores: { pron: 92, accuracy: 92 }, words: [ { word: 'vous', accuracy: 92, error: 'None', phonemes: [] } ] } };
   window.__net = []; document.querySelector('#say-panel .gs-mic').click(); 1""")
 check('8b the word alone goes to the check', """(() => { const p = window.__net.find(n => n.method === 'POST'); return !!p && new URL(p.u, location.href).searchParams.get('ref') === 'vous'; })()""", timeout=3)
 check('8c scored 92: «vous» turns green in the book', f"(() => {{ const h = {HL}; return h('say-good').includes('vous') && !h('say-bad').includes('vous') || JSON.stringify([h('say-good'), h('say-bad')]); }})()", timeout=3)
 c.js("document.querySelector('#say-panel .sp-back').click(); 1")
-check('8d back to the passage: «vous» green there too, the rest as before', """(() => { const w = [...document.querySelectorAll('#say-panel .gs-word')].map(b => b.dataset.band || '');
-  return document.querySelector('#say-panel .sp-back').hidden && JSON.stringify(w) === JSON.stringify(['good', 'fair', 'bad', 'good']) || JSON.stringify(w); })()""")
+check('8d back to the passage: «vous» no longer among the words to practise', f"(() => {{ const p = {P}; return document.querySelector('#say-panel .sp-word-mode').hidden && JSON.stringify(p.weak) === JSON.stringify(['comment 66%', 'allez']) || JSON.stringify(p.weak); }})()")
 
 # live: the words light up during the reading, in the book too
 c.js("""window.__liveReply = { body: { ok: true, lang: 'fr-CA', seconds: 1, scores: { pron: 70 }, words: [
@@ -182,7 +186,6 @@ c.js("""window.__liveReply = { body: { ok: true, lang: 'fr-CA', seconds: 1, scor
   window.__say.cfg.recorder = async ({ partial }) => {
     window.__cursor0 = """ + HL + """('say-next');
     await partial(window.__say.encodeWav(new Float32Array(8000), 16000));
-    window.__liveSeen = [...document.querySelectorAll('#say-panel .gs-word')].map(b => (b.dataset.band || '') + (b.classList.contains('is-omitted') ? '-' : '') + (b.classList.contains('is-next') ? '>' : ''));
     window.__liveBook = [""" + HL + """('say-good'), """ + HL + """('say-fair'), """ + HL + """('say-next'), """ + HL + """('say-omit')];
     window.__liveState = window.__say.panel().state;
     return window.__say.encodeWav(new Float32Array(16000), 16000); };
@@ -190,11 +193,19 @@ c.js("""window.__liveReply = { body: { ok: true, lang: 'fr-CA', seconds: 1, scor
 check('L1 recording: the cursor starts on the first word in the book', "JSON.stringify(window.__cursor0) === '[\"Bonjour\"]' || JSON.stringify(window.__cursor0)", timeout=3)
 check('L2 at a pause the audio so far is checked (partial=1), then the whole', """(() => { const p = window.__net.filter(n => n.method === 'POST');
   return p.length === 2 && p[0].u.includes('partial=1') && !p[1].u.includes('partial=1') || JSON.stringify(p.map(x => x.u)); })()""", timeout=3)
-check('L3 while still recording: words said coloured, the next one underlined, the rest not marked skipped (window and book)', """
-  window.__liveState === 'recording' && JSON.stringify(window.__liveSeen) === JSON.stringify(['good', 'fair', '>', ''])
-  && JSON.stringify(window.__liveBook) === JSON.stringify([['Bonjour'], ['comment'], ['allez'], []]) || JSON.stringify([window.__liveState, window.__liveSeen, window.__liveBook])""", timeout=3)
-check('L4 the final check replaces the live colours', f"""(() => {{ const w = [...document.querySelectorAll('#say-panel .gs-word')].map(b => (b.dataset.band || '') + (b.classList.contains('is-omitted') ? '-' : ''));
-  return {P}.state === 'done' && {P}.live === 1 && JSON.stringify(w) === JSON.stringify(['good', 'fair', 'bad-', 'bad']) && {HL}('say-next').length === 0 || JSON.stringify(w); }})()""", timeout=3)
+check('L3 while still recording: words said coloured in the book, the next one underlined, the rest not marked skipped', """
+  window.__liveState === 'recording'
+  && JSON.stringify(window.__liveBook) === JSON.stringify([['Bonjour'], ['comment'], ['allez'], []]) || JSON.stringify([window.__liveState, window.__liveBook])""", timeout=3)
+check('L4 the final check replaces the live colours', f"""(() => {{ const h = {HL};
+  return {P}.state === 'done' && {P}.live === 1 && JSON.stringify([h('say-good'), h('say-fair'), h('say-omit'), h('say-bad')]) === JSON.stringify([['Bonjour'], ['comment'], ['allez'], ['vous']]) && h('say-next').length === 0 || JSON.stringify(h('say-omit')); }})()""", timeout=3)
+# stopping early: the rest was not read, not skipped
+c.js("""window.__reply = { body: { ok: true, lang: 'fr-CA', seconds: 1, scores: { pron: 40, accuracy: 85, completeness: 40 }, words: [
+    { word: 'bonjour', accuracy: 90, error: 'None', phonemes: [] }, { word: 'comment', accuracy: 62, error: 'Mispronunciation', phonemes: [] },
+    { word: 'allez', accuracy: 0, error: 'Omission', phonemes: [] }, { word: 'vous', accuracy: 0, error: 'Omission', phonemes: [] } ] } };
+  window.__say.cfg.live = false; document.querySelector('#say-panel .gs-mic').click(); 1""")
+check('S1 stopped after «comment»: «allez vous» are not read (no strike, not to practise), the window says where it stopped', f"""(() => {{ const h = {HL}, p = {P};
+  return p.state === 'done' && h('say-omit').length === 0 && !h('say-bad').includes('vous') && JSON.stringify(p.weak) === JSON.stringify(['comment 62%'])
+    && document.querySelector('#say-panel .gs-weak-head').textContent.includes('Прочитано до «comment»') || JSON.stringify([h('say-omit'), p.weak]); }})()""", timeout=3)
 c.js("window.__say.cfg.recorder = async () => window.__say.encodeWav(new Float32Array(16000), 16000); window.__say.cfg.live = false; 1")
 
 # Québec / France
@@ -225,7 +236,8 @@ c.js("""window.__net = []; window.__reply = { body: { ok: true, lang: 'en-US', s
     phonemes: i === 1 ? [ { p: 'm', score: 98, said: 'm' }, { p: 'ɔ', score: 45, said: 'o' } ] : [] })) } };
   document.querySelector('#say-panel .gs-mic').click(); 1""")
 check('12b lang=en goes to the check', """(() => { const p = window.__net.find(n => n.method === 'POST'); return !!p && new URL(p.u, location.href).searchParams.get('lang') === 'en'; })()""", timeout=3)
-check('12c English sounds are named and show what was heard instead', """(() => { document.querySelectorAll('#say-panel .gs-word')[1].click(); const p = [...document.querySelectorAll('#say-panel .gs-phone')].map(x => x.textContent);
+check('12c English: the weak «morning» shown, its sounds named with what was heard instead', """(() => { const p = [...document.querySelectorAll('#say-panel .gs-phone')].map(x => x.textContent);
+  if (window.__say.panel().shown !== 'morning') return 'shown ' + window.__say.panel().shown;
   return p.length === 2 && p[0] === '/m/ 98%' && p[1].includes('/ɔ/ 45%') && p[1].includes('/o/') && !document.querySelector('#say-panel .gs-detail-note') || JSON.stringify(p); })()""", timeout=3)
 c.js("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); 1")
 check('12d Esc closes the window', "!document.getElementById('say-panel')")
@@ -238,9 +250,9 @@ check('13b one sentence longer than a part is cut at a comma or a space', """(()
   const parts = window.__say.splitPassage(s); return parts.length >= 2 && parts.every(p => p.text.length <= 220 && p.text.length > 0) || JSON.stringify(parts.map(p => p.text.length)); })()""")
 c.js("window.__say.open('Une phrase assez longue pour remplir une partie entière du texte. '.repeat(9).trim(), 'fr'); 1")
 check('13c the window shows ‹ 1 / N › and the first part goes to the check', f"""(() => {{ const p = {P}; return p.parts >= 3 && p.part === 0 && !document.querySelector('#say-panel .gs-nav').hidden
-  && document.querySelector('#say-panel .gs-count').textContent === '1 / ' + p.parts && p.book === false; }})()""")
+  && document.querySelector('#say-panel .gs-count').textContent === 'Частина 1 / ' + p.parts && p.book === false; }})()""")
 c.js("document.querySelector('#say-panel .gs-next').click(); 1")
-check('13d › goes to the next part', f"{P}.part === 1 && document.querySelector('#say-panel .gs-count').textContent.startsWith('2 / ')")
+check('13d › goes to the next part', f"{P}.part === 1 && document.querySelector('#say-panel .gs-count').textContent.startsWith('Частина 2 / ')")
 c.js("window.__say.close(); 1")
 
 # a phone

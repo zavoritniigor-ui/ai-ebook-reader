@@ -717,8 +717,6 @@
         .sp-close svg.mi { width: 18px; height: 18px; }
         .say-panel .gs-nav { margin-top: 4px; }
         .sp-back { margin-top: 6px; padding: 4px 10px; border: 0; border-radius: 999px; background: var(--surface-2); color: var(--accent-color); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
-        .say-panel .sp-text { max-height: 7.5em; overflow-y: auto; margin: 8px 0 0; font-size: 17px; line-height: 1.55; }
-        .say-panel .sp-text.is-word { font-size: 26px; font-weight: 650; text-align: center; max-height: none; }
         .say-panel .gs-actions { gap: 8px; margin-top: 10px; }
         .say-panel .gs-actions button { flex: 1 1 0; min-width: 0; min-height: 46px; border-radius: 12px; }
         .say-panel .gs-status { margin-top: 8px; font-size: 13px; }
@@ -727,7 +725,22 @@
         .say-panel .gs-sc b { font-size: 18px; } .say-panel .gs-sc-main b { font-size: 22px; }
         .say-panel .gs-sc span { font-size: 11px; }
         .say-panel .gs-note { margin: 8px 2px 0; font-size: 12px; }
-        .say-panel .gs-word[data-score]::after { content: attr(data-score) "%"; margin-left: 2px; font-size: .58em; font-weight: 700; vertical-align: super; line-height: 0; }
+        .say-panel .gs-nav { justify-content: center; gap: 10px; }
+        .sp-word-mode { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+        .sp-word-mode[hidden], .sp-step[hidden] { display: none; }
+        .sp-word-big { font-size: 22px; font-weight: 700; }
+        .say-panel .gs-scores { flex-wrap: nowrap; gap: 6px; margin-top: 8px; }
+        .say-panel .gs-weak-head { margin: 10px 2px 4px; font-size: 13px; }
+        .sp-step { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+        .sp-step > button { width: 44px; height: 44px; flex: 0 0 44px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--surface-2); color: var(--text-color); font-size: 24px; line-height: 1; cursor: pointer; }
+        .sp-step > button:disabled { opacity: .35; cursor: default; }
+        .sp-wcur { flex: 1; min-width: 0; text-align: center; font-size: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sp-wcur .sp-wtext { border-bottom: 3px solid currentColor; }
+        .sp-wcur[data-band="good"] { color: var(--gs-good); } .sp-wcur[data-band="fair"] { color: var(--gs-fair); } .sp-wcur[data-band="bad"] { color: var(--gs-bad); }
+        .sp-wcur.is-omitted .sp-wtext { text-decoration: line-through; }
+        .sp-wscore { font-size: 15px; font-weight: 700; }
+        .sp-wcount { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; min-width: 34px; text-align: center; }
+        .say-panel .gs-detail { margin-top: 6px; }
         #tt-say-btn[hidden] { display: none; }
         #tt-say-btn { color: #ff8a7f; }
         /* the words read, in the book itself: a tint under each word, the colour of its score */
@@ -744,14 +757,6 @@
         .gs-nav { display: flex; align-items: center; justify-content: space-between; color: var(--text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
         .gs-nav button { width: 40px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--text-color); font-size: 24px; line-height: 1; cursor: pointer; }
         .gs-nav button:disabled { opacity: .3; cursor: default; }
-        .gs-sentence { margin: 6px 0 0; font-size: clamp(18px, 4.6vw, 22px); line-height: 1.6; }
-        .gs-word { padding: 0 1px; margin: 0; border: 0; border-bottom: 3px solid transparent; border-radius: 3px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-        .gs-word:disabled { cursor: default; color: inherit; }
-        .gs-word[data-band="good"] { color: var(--gs-good); border-bottom-color: var(--gs-good); }
-        .gs-word[data-band="fair"] { color: var(--gs-fair); border-bottom-color: var(--gs-fair); }
-        .gs-word[data-band="bad"] { color: var(--gs-bad); border-bottom-color: var(--gs-bad); }
-        .gs-word.is-omitted { text-decoration: line-through; text-decoration-thickness: 2px; }
-        .gs-word.is-sel { background: color-mix(in srgb, var(--accent-color) 18%, transparent); }
         .gs-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
         .gs-actions button { flex: 1 1 130px; min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--surface-2); color: var(--text-color); font: inherit; font-weight: 650; cursor: pointer; }
         .gs-actions .gs-mic { background: var(--accent-color); color: var(--accent-contrast); border-color: transparent; }
@@ -768,33 +773,20 @@
         .gs-sc[data-band="good"] { border-color: var(--gs-good); } .gs-sc[data-band="fair"] { border-color: var(--gs-fair); } .gs-sc[data-band="bad"] { border-color: var(--gs-bad); }
         .gs-sc-main b { font-size: 28px; }
         .gs-extra { margin: 10px 2px 0; font-size: 14px; color: var(--gs-bad); }
-        .gs-hint { margin: 10px 2px 0; font-size: 13px; color: var(--text-muted); }
         .gs-detail { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
         .gs-detail-head { margin: 0 0 8px; font-weight: 700; }
         .gs-phones { display: flex; flex-wrap: wrap; gap: 6px; }
         .gs-phone { padding: 4px 8px; border-radius: 8px; border: 2px solid var(--border-color); font-size: 14px; font-variant-numeric: tabular-nums; }
         .gs-phone[data-band="good"] { border-color: var(--gs-good); } .gs-phone[data-band="fair"] { border-color: var(--gs-fair); } .gs-phone[data-band="bad"] { border-color: var(--gs-bad); }
         .gs-detail-note { margin: 8px 0 0; font-size: 12px; color: var(--text-muted); }
-        /* live cursor, replay light, the colour key, the words to practise */
-        .gs-word.is-next { border-bottom-color: var(--accent-color); animation: gs-next 1s ease-in-out infinite; }
-        @keyframes gs-next { 50% { border-bottom-color: transparent; } }
-        .gs-word[data-band] { transition: color .25s, border-color .25s; }
-        .gs-word.is-playing { background: color-mix(in srgb, currentColor 22%, transparent); }
+        /* the words to practise */
         .gs-replay[hidden] { display: none; }
         .gs-actions .gs-replay.is-playing { border-color: var(--accent-color); color: var(--accent-color); }
-        .gs-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 2px 0; font-size: 12px; color: var(--text-muted); }
-        .gs-legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: var(--gs-bad); }
-        .gs-legend span[data-band="good"]::before { background: var(--gs-good); } .gs-legend span[data-band="fair"]::before { background: var(--gs-fair); }
-        .gs-weak { margin-top: 12px; }
         .gs-weak-head { margin: 0 2px 6px; font-weight: 650; font-size: 14px; }
         .gs-weak-head.is-good { color: var(--gs-good); }
-        .gs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-        .gs-chip { min-height: 36px; padding: 0 10px; border-radius: 18px; border: 2px solid var(--gs-bad); background: transparent; color: var(--text-color); font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; }
-        .gs-chip[data-band="fair"] { border-color: var(--gs-fair); }
-        .gs-chip.is-omitted { text-decoration: line-through; text-decoration-thickness: 2px; }
         .gs-detail-acts { display: flex; gap: 8px; margin: 0 0 8px; }
         .gs-detail-acts button { flex: 1; min-height: 40px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-color, transparent); color: var(--text-color); font: inherit; font-size: 14px; cursor: pointer; }
-        @media (prefers-reduced-motion: reduce) { .gs-word.is-next { animation: none; } .gs-actions .gs-mic.is-rec { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .gs-actions .gs-mic.is-rec { animation: none; } }
         .gp-again { min-height: 44px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--accent-color); color: var(--accent-contrast); font: inherit; font-weight: 650; cursor: pointer; }
         @media (prefers-reduced-motion: reduce) { .gp-inner { transition: none; } }
         #book-audio-dialog::backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); }
@@ -3149,7 +3141,7 @@
     <script src="js/ants.js?v=3bc323f53004"></script>
     <script src="js/ants-acts.js?v=7dc84a91a77b"></script>
     <script src="js/games.js?v=3f21abfc7f3f"></script>
-    <script src="js/game-say.js?v=8724e835ce9f"></script>
+    <script src="js/game-say.js?v=86e514430085"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
     <script src="js/pwa-lifecycle.js?v=6ecc836e189a"></script>
