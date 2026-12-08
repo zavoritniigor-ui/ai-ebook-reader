@@ -674,14 +674,18 @@
         .gp-card { position: relative; width: 100%; min-width: 0; height: clamp(76px, 21vw, 112px); padding: 0; border: 0; background: transparent; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
         .gp-grid[data-count="16"] .gp-card { height: clamp(64px, 17vw, 96px); }
         .gp-grid[data-count="20"] .gp-card, .gp-grid[data-count="24"] .gp-card { height: clamp(56px, 14.5vw, 84px); }
-        .gp-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .35s ease; }
+        .gp-card { transition: opacity .35s ease, transform .35s ease; }
+        .gp-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .42s cubic-bezier(.2, .75, .3, 1.15); }
         .gp-card.is-up .gp-inner { transform: rotateY(180deg); }
+        .gp-card:active:not(.is-up) .gp-inner { transform: scale(.95); }
         .gp-face { position: absolute; inset: 0; display: grid; place-items: center; padding: 5px 4px; border-radius: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-        .gp-back { border: 1px solid color-mix(in srgb, var(--accent-color) 35%, var(--border-color));
-            background: radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--accent-color) 22%, transparent) 0 18%, transparent 19%),
-                        radial-gradient(circle at 70% 70%, color-mix(in srgb, var(--accent-color) 16%, transparent) 0 14%, transparent 15%),
-                        color-mix(in srgb, var(--accent-color) 9%, var(--panel-bg)); }
-        .gp-card:hover .gp-back { border-color: var(--accent-color); }
+        /* Сорочка: свій колір і знак для кожного місця на столі (js/games.js GP_BACKS) — легше запам'ятати, де яке слово. */
+        .gp-back { --gp-back: var(--accent-color); border: 2px solid color-mix(in srgb, var(--gp-back) 75%, #000);
+            background: radial-gradient(circle at 25% 20%, rgba(255,255,255,.35), transparent 45%),
+                        repeating-linear-gradient(45deg, rgba(255,255,255,.12) 0 6px, transparent 6px 12px), var(--gp-back);
+            box-shadow: 0 3px 0 color-mix(in srgb, var(--gp-back) 60%, #000), 0 6px 12px -6px rgba(0,0,0,.45); }
+        .gp-back::after { content: attr(data-sign); color: rgba(255,255,255,.92); font-size: clamp(18px, 6vw, 30px); line-height: 1; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+        .gp-card:hover .gp-back { filter: brightness(1.06); }
         .gp-front { transform: rotateY(180deg); background: var(--panel-bg); border: 2px solid var(--gp-c); color: var(--text-color);
             font-size: clamp(12.5px, 3.6vw, 16px); font-weight: 650; line-height: 1.15; text-align: center; overflow: hidden; }
         /* Слово не розривається посередині: js/games.js (fitText) зменшує шрифт, доки текст не вміститься в рамку. */
@@ -691,7 +695,20 @@
         .gp-card[data-kind="tr"] { --gp-c: var(--gp-tr); }
         .gp-card[data-kind="tr"] .gp-front { font-weight: 500; font-style: italic; }
         .gp-card.is-done { cursor: default; }
-        .gp-card.is-done .gp-front { border-color: var(--gp-ok); background: color-mix(in srgb, var(--gp-ok) 14%, var(--panel-bg)); }
+        .gp-front { box-shadow: 0 6px 14px -8px rgba(0,0,0,.45); }
+        .gp-card.is-done .gp-front { border-color: var(--gp-ok); background: color-mix(in srgb, var(--gp-ok) 18%, var(--panel-bg)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gp-ok) 35%, transparent); }
+        .gp-card.is-done .gp-inner { animation: gp-pop .45s ease; }
+        .gp-card.is-gone { opacity: 0; transform: scale(.6); pointer-events: none; }
+        .gp-card.is-miss .gp-front { border-color: #e5484d; background: color-mix(in srgb, #e5484d 12%, var(--panel-bg)); }
+        .gp-card.is-miss .gp-inner { animation: gp-shake .4s ease .25s; }
+        @keyframes gp-pop { 0% { scale: 1; } 45% { scale: 1.1; } 100% { scale: 1; } }
+        @keyframes gp-shake { 0%, 100% { translate: 0; } 20% { translate: -5px; } 40% { translate: 5px; } 60% { translate: -3px; } 80% { translate: 3px; } }
+        .gp-progress { height: 6px; margin: 0 2px 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border-color); overflow: hidden; }
+        .gp-progress-bar { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--gp-tr), var(--gp-ok)); transition: width .4s ease; }
+        .gp { position: relative; }
+        .gp-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+        .gp-confetti > i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: gp-fall 1.8s cubic-bezier(.25, .6, .4, 1) forwards; }
+        @keyframes gp-fall { to { transform: translate(var(--gp-dx), 520px) rotate(var(--gp-rot)); opacity: 0; } }
         .gp-card:focus-visible { outline: 3px solid var(--accent-color); outline-offset: 2px; border-radius: 12px; }
         .gp-win { margin-top: 14px; padding: 16px; border-radius: 14px; text-align: center; background: color-mix(in srgb, var(--gp-ok) 12%, var(--surface-2)); }
         .gp-win[hidden] { display: none; }
@@ -796,7 +813,7 @@
         .gs-detail-acts button { flex: 1; min-height: 40px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-color, transparent); color: var(--text-color); font: inherit; font-size: 14px; cursor: pointer; }
         @media (prefers-reduced-motion: reduce) { .gs-word.is-next { animation: none; } .gs-actions .gs-mic.is-rec { animation: none; } }
         .gp-again { min-height: 44px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--accent-color); color: var(--accent-contrast); font: inherit; font-weight: 650; cursor: pointer; }
-        @media (prefers-reduced-motion: reduce) { .gp-inner { transition: none; } }
+        @media (prefers-reduced-motion: reduce) { .gp-inner, .gp-card, .gp-progress-bar { transition: none; } .gp-card .gp-inner { animation: none !important; } }
         #book-audio-dialog::backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); }
         #book-audio-dialog .ba-head {
             display: flex; align-items: center; gap: 10px; padding: 14px 16px;
@@ -3148,7 +3165,7 @@
     <script src="js/developer.js?v=65fa7800eb18"></script>
     <script src="js/ants.js?v=3bc323f53004"></script>
     <script src="js/ants-acts.js?v=7dc84a91a77b"></script>
-    <script src="js/games.js?v=3f21abfc7f3f"></script>
+    <script src="js/games.js?v=018e5484fbc7"></script>
     <script src="js/game-say.js?v=8724e835ce9f"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
