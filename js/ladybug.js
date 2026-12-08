@@ -399,7 +399,7 @@
         put: (x, y) => { if (!lb) return false; lb.x = x; lb.y = y; lb.pause = 3; draw(lb, performance.now()); return true; },
         quiet: () => { if (lb) { lb.habitAt = Infinity; lb.nibbleAt = Infinity; lb.leaveAt = Infinity; } return !!lb; },
         state: () => lb ? { here: true, stage: lb.stage, x: lb.x, y: lb.y, scale: lb.scale, wings: lb.wings, tuck: lb.tuck, bites: lb.bites, taps: lb.taps,
-            why: lb.why, pressed: !!lb.press, deadUntil: lb.deadUntil, looping: !!raf, stages: lb.stages.slice(), counts: { ...counts } }
+            why: lb.why, looping: !!raf, stages: lb.stages.slice(), counts: { ...counts } }
             : { here: false, gone, looping: !!raf, counts: { ...counts } }
     };
 })();
