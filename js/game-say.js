@@ -48,6 +48,8 @@
         gsPart: L('Частина', 'Part', 'Partie', 'Часть', 'Parte'),
         gsPrevWord: L('Попереднє слово', 'Previous word', 'Mot précédent', 'Предыдущее слово', 'Palabra anterior'),
         gsNextWord: L('Наступне слово', 'Next word', 'Mot suivant', 'Следующее слово', 'Palabra siguiente'),
+        gsSlow: L('Повільно', 'Slowly', 'Lentement', 'Медленно', 'Despacio'),
+        gsPractised: L('виправлено', 'fixed', 'corrigés', 'исправлено', 'corregidas'),
         gsReadUpTo: L('Прочитано до', 'Read up to', 'Lu jusqu’à', 'Прочитано до', 'Leído hasta'),
         gsOmitted: L('Пропущене слово', 'Skipped word', 'Mot omis', 'Пропущенное слово', 'Palabra omitida'),
         gsExtra: L('Зайві слова', 'Extra words', 'Mots en trop', 'Лишние слова', 'Palabras de más'),
@@ -100,7 +102,7 @@
     const AR = { gSay: 'النطق', tSay: 'النطق: اقرأ بصوت عالٍ وتحقّق', gsListen: 'استمع', gsRecord: 'اقرأ بصوت عالٍ', gsStop: 'تم',
         gsRecording: 'اقرأ من الكتاب… (يتوقف وحده بعد وقفة)', gsRecordingLive: 'اقرأ من الكتاب… تضيء الكلمات أثناء القراءة',
         gsChecking: 'جارٍ التحقق…', gsPrev: 'الجزء السابق', gsNext: 'الجزء التالي', gsScore: 'النطق', gsAccuracy: 'الدقة', gsFluency: 'الطلاقة',
-        gsCompleteness: 'الاكتمال', gsProsody: 'التنغيم', gsBefore: 'المرة الماضية', gsPart: 'الجزء', gsPrevWord: 'الكلمة السابقة', gsNextWord: 'الكلمة التالية', gsReadUpTo: 'قُرئ حتى',
+        gsCompleteness: 'الاكتمال', gsProsody: 'التنغيم', gsBefore: 'المرة الماضية', gsPart: 'الجزء', gsPrevWord: 'الكلمة السابقة', gsNextWord: 'الكلمة التالية', gsReadUpTo: 'قُرئ حتى', gsSlow: 'ببطء', gsPractised: 'صُحّحت',
         gsOmitted: 'كلمة متروكة', gsExtra: 'كلمات زائدة', gsSaidAs: 'بدا مثل', gsNoNames: 'في الفرنسية تقيّم مايكروسوفت كل صوت لكنها لا تسمّيه',
         gsSound: 'صوت', gsNoMatch: 'لم نتمكن من الفهم. تحدّث أقرب إلى الميكروفون وبصوت أعلى قليلًا',
         gsMicDenied: 'لا وصول إلى الميكروفون: اسمح به في إعدادات المتصفح', gsQuota: 'انتهت ساعات التحقق المجانية لهذا الشهر',
@@ -114,7 +116,7 @@
 
     const SAY_LANGS = ['fr', 'en'];
     const SAY_ACCENT_KEY = 'reader_say_accent', SAY_LAST_KEY = 'reader_game_say_last';
-    const LAST_MAX = 300, PART_MAX = 220;   // a part: about 25 s of careful reading, well under the server's 400 characters
+    const LAST_MAX = 300, PART_MAX = 220, PRACTICE_MAX = 5, PRACTICE_BELOW = 70, PRACTICE_DONE = 80;   // a part: about 25 s of careful reading, well under the server's 400 characters
     // The menu game's own lists (sources, hard sentences, word bank) have no use any more.
     try { ['reader_game_say_lang', 'reader_game_say_src', 'reader_game_say_hard', 'reader_game_say_words'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
     const cfg = {
@@ -130,6 +132,15 @@
     let status = { checked: false };
     let statusAsk = null;
     let current = null;   // the open window (the test hook reads it)
+    // The 📋 report (js/dictation.js → sayReport): the last 60 steps, each with the time since the window opened.
+    const trace = [];
+    let traceT0 = Date.now();
+    function say(what, extra) {
+        const e = [Math.round((Date.now() - traceT0) / 100) / 10, what];
+        if (extra !== undefined) e.push(typeof extra === 'string' ? extra.slice(0, 160) : extra);
+        trace.push(e); if (trace.length > 60) trace.shift();
+    }
+    window.addEventListener('error', e => { if (current) say('page error', String(e.message || e.error)); });
 
     // ---- who may check: the server decides (asked once, again after the owner signs in or out)
     function refreshSayAvailability() {
@@ -138,6 +149,7 @@
                 const res = await net(cfg.statusUrl, { cache: 'no-store' });
                 status = res.ok ? { ...(await res.json()), checked: true } : { checked: true, error: true };
             } catch (e) { status = { checked: true, error: true }; }
+            say('status', { available: !!status.available, owner: !!status.owner, error: !!status.error, live: !!status.live });
             updateSayButton();
             if (current) current.showNote();
             return status;
@@ -158,21 +170,23 @@
     // ---- the model voice: Microsoft's first (Québec or France), then ours, then the browser's
     let audioEl = null;
     function stopVoice() { if (audioEl) { try { audioEl.pause(); } catch (e) {} audioEl = null; } if (typeof cancelSpeech === 'function') { try { cancelSpeech(); } catch (e) {} } }
-    async function playSentence(text, lang, accent) {
+    async function playSentence(text, lang, accent, slow) {
         stopVoice();
         try {
             const body = { text, lang, engine: 'azure' };
             if (lang === 'fr' && accent === 'ca') body.accent = 'CA';
+            if (slow) body.slow = true;   // Microsoft's voice at about two thirds of its speed (Reading Coach's «hear it slowly»)
             const res = await net(cfg.speakUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20000) });
             if (res.ok && /audio/.test(res.headers.get('content-type') || '')) {
                 const url = URL.createObjectURL(await res.blob());
                 const a = new Audio(url); audioEl = a;
                 a.onended = () => URL.revokeObjectURL(url);
                 await a.play();
+                say('voice', 'microsoft');
                 return 'server';
             }
-        } catch (e) {}
-        if (typeof speakInLang === 'function') { try { speakInLang(text, lang); return 'browser'; } catch (e) {} }
+        } catch (e) { say('voice failed', String(e && (e.name || e.message) || e)); }
+        if (typeof speakInLang === 'function') { try { speakInLang(text, lang); say('voice', 'browser'); return 'browser'; } catch (e) { say('browser voice failed', String(e)); } }
         return '';
     }
 
@@ -414,6 +428,8 @@
         if (b) b.onclick = e => {
             e.stopPropagation();
             const p = pending;
+            traceT0 = Date.now(); trace.length = 0;
+            say('🎤 popup', p ? { lang: p.lang, chars: p.text.length, range: !!p.range, pdf: !!(p.range && p.range._pdfPieces) } : 'nothing pending');
             if (!p) return;
             const anchor = anchorRange(p.range);
             const rect = p.range ? p.range.getBoundingClientRect() : null;
@@ -433,6 +449,7 @@
         const parts = splitPassage(source);
         if (!parts.length) return null;
         const pieces = parts.map(p => ({ ...p, ...tokenize(p.text), extra: [], ref: p.text.replace(/\s+/g, ' ').trim(), done: false, scores: null, upTo: '' }));
+        say('open', { book: !!flat, parts: pieces.length, words: pieces.reduce((n, p) => n + p.tokens.length, 0), highlight: canHighlight() });
         const wordRanges = new Map();   // token → its range in the book
         const tokenRange = (piece, tk) => {
             if (!flat) return null;
@@ -467,6 +484,7 @@
         const mid = rect && rect.height ? rect.top + rect.height / 2 : window.innerHeight * 0.4;
         root.classList.add(mid > window.innerHeight * 0.5 ? 'at-top' : 'at-bottom');
         document.body.appendChild(root);
+        root.addEventListener('click', e => { const b = e.target.closest('button'); if (b) say('tap', (b.className || '').split(' ')[0] + (b.disabled ? ' (disabled)' : '')); }, true);
 
         let accent = readAccent(), idx = 0, alive = true, rec = null, busy = false, player = null, liveSeq = 0;
         let word = null;   // re-reading one word: { piece, tk, tokens, extra }
@@ -585,6 +603,7 @@
             const acts = document.createElement('div'); acts.className = 'gs-detail-acts';
             const act = (cls, label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.addEventListener('click', fn); acts.appendChild(b); };
             act('gs-say-model', `🔊 ${t('gsModel')}`, () => { stopPlayer(); playSentence(tk.text, lang, accent); });
+            act('gs-say-slow', `🐢 ${t('gsSlow')}`, () => { stopPlayer(); playSentence(tk.text, lang, accent, true); });
             const own = word ? word.tokens[0] : tk;
             if (lastWav && own && own.start != null) act('gs-say-mine', `▶ ${t('gsMyVersion')}`, () => replay(Math.max(0, own.start - 80), own.end + 120, false));
             if (!word && status.available) act('gs-reread', `🎤 ${t('gsReread')}`, () => reread(tk));
@@ -612,8 +631,9 @@
             if (tk) {
                 $('.sp-wtext').textContent = tk.text;
                 const sc = $('.sp-wscore');
-                sc.textContent = tk.omitted ? t('gsOmitted') : `${tk.score}%`;
+                sc.textContent = (tk.omitted ? t('gsOmitted') : `${tk.score}%`) + (practised(tk) ? ' ✓' : '');
                 $('.sp-wcur').dataset.band = tk.omitted ? 'bad' : band(tk.score);
+                $('.sp-wcur').classList.toggle('is-practised', practised(tk));
                 $('.sp-wcur').classList.toggle('is-omitted', !!tk.omitted);
                 $('.sp-wcount').textContent = weak.length > 1 ? `${wi + 1} / ${weak.length}` : '';
                 $('.sp-wprev').disabled = wi <= 0; $('.sp-wnext').disabled = wi >= weak.length - 1;
@@ -632,13 +652,28 @@
             word = null; show();
             const i = weak.indexOf(tk); if (i >= 0) { wi = i; step(); }
         }
+        // The words to practise (Microsoft Reading Coach's way): the five hardest of the reading, the worst first; chosen
+        // once per reading, so a word re-read to green stays in the list with its ✓ until the next reading.
+        const practised = tk => !tk.omitted && tk.score != null && tk.score >= PRACTICE_DONE;
+        function pickWeak(pc) {
+            return pc.tokens.map((tk, i) => ({ tk, i })).filter(x => x.tk.omitted || (x.tk.score != null && x.tk.score < PRACTICE_BELOW))
+                .sort((a, b) => (a.tk.omitted ? 0 : a.tk.score) - (b.tk.omitted ? 0 : b.tk.score) || a.i - b.i)
+                .slice(0, PRACTICE_MAX).map(x => x.tk);
+        }
+        function headText(pc) {
+            const fixed = weak.filter(practised).length;
+            let s = pc.upTo ? `${t('gsReadUpTo')} «${pc.upTo}»` : weak.length ? t('gsWeak') : t('gsAllGood');
+            if (pc.upTo && weak.length) s += ` · ${t('gsWeak')}`;
+            if (fixed) s += ` · ✓ ${t('gsPractised')} ${fixed} / ${weak.length}`;
+            return s;
+        }
         function showWeak() {
             const pc = piece();
-            weak = pc.tokens.filter(tk => tk.omitted || (tk.score != null && tk.score < 70));
+            if (!pc.weak) pc.weak = pickWeak(pc);
+            weak = pc.weak;
             wi = Math.min(wi, Math.max(0, weak.length - 1));
             const head = $('.gs-weak-head');
-            head.textContent = pc.upTo ? `${t('gsReadUpTo')} «${pc.upTo}»` : weak.length ? t('gsWeak') : t('gsAllGood');
-            if (pc.upTo && weak.length) head.textContent += ` · ${t('gsWeak')}`;
+            head.textContent = headText(pc);
             head.classList.toggle('is-good', !weak.length && !pc.upTo);
             const ex = $('.gs-extra');
             ex.hidden = !pc.extra.length; ex.textContent = pc.extra.length ? `${t('gsExtra')}: ${pc.extra.join(', ')}` : '';
@@ -678,7 +713,7 @@
                     upTo = list[last].text;
                 }
                 const pc = piece();
-                Object.assign(pc, { extra, done: true, scores: sc, upTo });
+                Object.assign(pc, { extra, done: true, scores: sc, upTo, weak: null });
                 wi = 0;
                 renderScores(sc);
                 showWeak();
@@ -706,6 +741,7 @@
             lastWav = null;
             // Live: at each pause the audio so far is checked, one request at a time (Azure's free tier takes one at once).
             const live = !!(cfg.live && status.live), seq = ++liveSeq;
+            say('mic start', { live, ref: refText() });
             let liveBusy = null, liveSent = 0;
             const onPause = snap => {
                 if (!live || liveBusy || liveSent >= cfg.liveMax || seq !== liveSeq || g.state !== 'recording') return false;
@@ -715,7 +751,7 @@
                     .catch(() => {}).finally(() => { liveBusy = null; });
                 return true;
             };
-            resetScores(tokens()); if (!word) piece().done = false;
+            resetScores(tokens()); if (!word) { piece().done = false; piece().weak = null; }
             weak = []; g.state = 'recording';
             paintBook(live && !word ? 0 : -1);
             let take;
@@ -727,21 +763,25 @@
                     take = await rec.done;
                 }
             } catch (e) {
+                say('mic failed', String(e && (e.name || e.message) || e));
                 rec = null; busy = false; restore(); setMic(false);
                 $('.gs-status').textContent = t('gsMicDenied'); return;
             }
             rec = null; if (!alive) return;
             const wav = take && take.wav ? take.wav : take, playTake = take && take.play ? take.play : wav;
+            say('mic stop', { bytes: wav && wav.byteLength, seconds: wav ? Math.round((wav.byteLength - 44) / 3200) / 10 : 0 });
             g.state = 'checking'; setMic(false); $('.gs-mic').disabled = true;
             $('.gs-status').textContent = t('gsChecking');
             if (liveBusy) await liveBusy;   // the last live check first: the free tier would refuse two at once
             liveSeq++;
             try {
                 const r = await assess(wav);
+                say('check', r.ok ? { pron: r.scores && r.scores.pron, words: (r.words || []).length, seconds: r.seconds } : { ok: false, status: r.status });
                 if (!alive) return;
                 if (!r.ok) { restore(); $('.gs-status').textContent = t('gsNoMatch'); }
                 else { lastWav = playTake; busy = false; showResult(r); }
             } catch (e) {
+                say('check failed', String(e && (e.code || e.message) || e));
                 if (!alive) return;
                 restore();
                 $('.gs-status').textContent = t(e.code === 'quota' ? 'gsQuota' : e.code === 'trial_over' ? 'gsTrialOver' : 'gsFail');
@@ -752,6 +792,7 @@
         function onKey(e) { if (e.key === 'Escape' && !e.defaultPrevented) close(); }
         function close() {
             if (!alive) return;
+            say('close');
             alive = false; liveSeq++; if (rec) rec.stop(); stopVoice(); stopPlayer();
             clearBookColours(); root.remove();
             document.removeEventListener('keydown', onKey);
@@ -772,6 +813,14 @@
         return g;
     }
 
+    window.sayReport = () => ({
+        status: status.checked ? { available: !!status.available, owner: !!status.owner, configured: !!status.configured, error: !!status.error, live: !!status.live } : 'not asked',
+        button: (() => { const b = sayButton(); return b ? (b.hidden ? 'hidden' : 'shown') : 'missing'; })(),
+        pending: pending ? { lang: pending.lang, chars: pending.text.length, range: !!pending.range } : null,
+        open: current ? { lang: current.lang, accent: current.accent, part: current.part, parts: current.parts, state: current.state, book: current.book,
+            word: current.word, shown: current.shown, highlights: canHighlight() ? HL_NAMES.filter(n => CSS.highlights.has(n)).map(n => n + ':' + CSS.highlights.get(n).size) : 'unsupported' } : null,
+        mic: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia), steps: trace.slice()
+    });
     window.sayBindTooltip = sayBindTooltip;
     window.addEventListener('reader-owner-changed', refreshSayAvailability);
 
