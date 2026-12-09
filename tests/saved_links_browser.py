@@ -128,6 +128,12 @@ check('6f3 an exercise site of the reading proxy opens through it, «з пере
    return rfi.querySelector('a.saved-link-main').href === 'https://web.ai-ebook-reader.uk/p/francaisfacile.rfi.fr/fr/exercices/passe-compose-2'
      && rfi.querySelector('.saved-link-host').textContent === 'francaisfacile.rfi.fr · 🌐 ' + t('linksTranslated')
      && other.querySelector('a.saved-link-main').href === 'https://example.com/qr-test?a=1' && !other.querySelector('.saved-link-host').textContent.includes('🌐'); })([...document.querySelectorAll('#library-list .saved-link')])""")
+check('6f4 a library resource (*.banq.qc.ca behind its sign-in) opens through the proxy in this same window, the rest in a new tab', """(() => {
+   const lib = savedLinkCard({ url: 'https://www-eni-training-com.res.banq.qc.ca/client_net/', title: 'ENI' }).querySelector('a.saved-link-main');
+   const pub = savedLinkCard({ url: 'https://www.banq.qc.ca/', title: 'BAnQ' }).querySelector('a.saved-link-main');
+   const rfi = document.querySelector('#library-list a.saved-link-main');
+   return lib.href === 'https://web.ai-ebook-reader.uk/p/www-eni-training-com.res.banq.qc.ca/client_net/' && !lib.target
+     && pub.target === '_blank' && rfi.target === '_blank'; })()""")
 click_at('#library-status .links-add-btn'); click_at('#library-status .links-cancel')
 check('6g Cancel closes the form without saving', "getComputedStyle(document.querySelector('#library-status .links-form')).display === 'none' && getComputedStyle(document.querySelector('#library-status .links-add-btn')).display !== 'none' && listSavedLinks().length === 2")
 check('6h names from addresses', """(() => { const cases = {

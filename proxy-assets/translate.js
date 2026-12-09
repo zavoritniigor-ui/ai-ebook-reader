@@ -61,6 +61,9 @@
         };
         const open = XMLHttpRequest.prototype.open;
         XMLHttpRequest.prototype.open = function (method, url, ...rest) { return open.call(this, method, map(url instanceof URL ? url.href : url), ...rest); };
+        // a window the site opens itself (the library's resources open their reader that way) stays on the proxy too
+        const winOpen = window.open;
+        window.open = function (url, ...rest) { return winOpen.call(this, url instanceof URL ? map(url.href) : map(url), ...rest); };
         // Addresses set by the site's scripts (webpack loads its chunks with script.src = '/build/…'): mapped at the moment
         // they are set, before the browser starts loading — fixing them after insertion is too late for a script.
         const wrapUrlProp = (proto, prop) => {

@@ -23,15 +23,15 @@ const call = (path, init = {}, e = env) => {
 // ---- who gets the library
 asked = []; let r = await call(`/p/${PR}/fr/magazines`);
 let body = await r.text();
-ok('a visitor: the owner sign-in page, nothing asked of the library', r.status === 401 && asked.length === 0 && body.includes('/proxy-assets/owner-gate.js') && body.includes(`/p/${PR}/fr/magazines`));
+ok('a visitor: the owner sign-in page, nothing asked of the library', r.status === 200 && asked.length === 0 && body.includes('/proxy-assets/owner-gate.js') && body.includes(`/p/${PR}/fr/magazines`));
 ok('... with the direct link to the library (opens without translation)', body.includes(`https://${PR}/fr/magazines`));
 ok('... no inline script (the site CSP allows only its own files)', !/<script>(?!<\/)/.test(body) && !/<script(?![^>]*src=)[^>]*>/.test(body));
 asked = []; r = await call(`/p/${PR}/x`, { method: 'POST', body: 'a=1' });
 ok('a visitor\'s POST: 403, nothing sent', r.status === 403 && asked.length === 0);
 asked = []; r = await call(`/p/${PR}/x`, { headers: { cookie: 'reader_owner=wrong' } });
-ok('a wrong owner cookie: still the sign-in page', r.status === 401 && asked.length === 0);
+ok('a wrong owner cookie: still the sign-in page', r.status === 200 && (await r.text()).includes('owner-gate.js') && asked.length === 0);
 asked = []; r = await call(`/p/${PR}/x`, { headers: { cookie: OWNER } }, {});
-ok('no OWNER_KEY on the server: nobody gets the library', r.status === 401 && asked.length === 0);
+ok('no OWNER_KEY on the server: nobody gets the library', r.status === 200 && asked.length === 0);
 asked = []; r = await call('/p/evil.example/x', { headers: { cookie: OWNER } });
 ok('the owner on a site not on the list: 403 as before', r.status === 403 && asked.length === 0);
 asked = []; r = await call('/p/banq.qc.ca.evil.example/x', { headers: { cookie: OWNER } });
@@ -93,4 +93,9 @@ ok('inline scripts: library addresses (plain and JSON-escaped) → /p/<host>/', 
 ok('a cookie for the parent domain banq.qc.ca from a res host is taken', !!lib.downstreamCookie('a=1; Domain=banq.qc.ca', PR));
 ok('a Domain=qc.ca cookie (wider than the library) is not', lib.downstreamCookie('a=1; Domain=qc.ca', PR) === null);
 ok('a cookie never comes from a host that is not the library', lib.downstreamCookie('a=1', 'www.pressreader.com') === null);
+// ---- the app's service worker never answers for the proxy (it put the app's start screen in place of the library)
+const { readFileSync } = await import('node:fs');
+const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+ok('sw.js leaves /p/ and /proxy-assets/ to the network, before its navigation fallback', /pathname\.startsWith\('\/p\/'\)[^\n]*return;/.test(sw)
+    && sw.indexOf("startsWith('/p/')") < sw.indexOf("req.mode === 'navigate'"));
 console.log('ALL PASS');
