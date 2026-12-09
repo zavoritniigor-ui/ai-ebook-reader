@@ -30,7 +30,7 @@ export const proxyServedHere = hostname => hostname === PROXY_SERVING_HOST || /^
 const UA = 'AI-Ebook-Reader/1.0 (reading proxy; +https://ai-ebook-reader.pages.dev)';
 // The first 12 hex of the SHA-256 of proxy-assets/translate.js + proxy-assets/dict-worker.js, in their addresses: the domain's browser cache keeps static files
 // for hours, so without it a phone kept an old script (tests/reading_proxy_test.mjs checks it matches the file).
-export const TRANSLATE_JS_VERSION = 'c436782ed825';
+export const TRANSLATE_JS_VERSION = 'cfbda916301d';
 const DROP_HEADERS = ['content-security-policy', 'content-security-policy-report-only', 'x-frame-options', 'set-cookie', 'clear-site-data',
     'cross-origin-embedder-policy', 'cross-origin-opener-policy', 'cross-origin-resource-policy', 'content-length', 'content-encoding',
     'strict-transport-security', 'report-to', 'nel', 'permissions-policy', 'alt-svc'];
@@ -105,10 +105,12 @@ export async function onRequest({ request, params, env }) {
     }
     if (!proxiedHost(host)) return new Response('This site is not on the list', { status: 403 });
     // The library's session: the owner's alone; anyone else gets the sign-in page and nothing is asked of the library.
+    // 200, not 401: an app service worker installed on this domain before sw.js left /p/ alone swapped any non-ok page
+    // for the app's start screen.
     const session = isSessionHost(host) && await isOwner(request, env);
     if (!PROXY_HOSTS.has(host) && !session) {
         const direct = `https://${host}${here.pathname.slice(`/p/${host}`.length) || '/'}${here.search}`;
-        return request.method === 'GET' ? html(ownerGatePage(here.pathname + here.search, direct), 401) : new Response('Owner only', { status: 403 });
+        return request.method === 'GET' ? html(ownerGatePage(here.pathname + here.search, direct), 200) : new Response('Owner only', { status: 403 });
     }
     // The path exactly as the browser sent it (already percent-encoded: «actualit%C3%A9»); params.path is decoded, and
     // encoding it again turned é into %25C3%25A9 — a 404 on every accented address.
