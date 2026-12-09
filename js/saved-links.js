@@ -40,9 +40,6 @@ const READING_PROXY_HOSTS = ['francaisfacile.rfi.fr', 's.francaisfacile.rfi.fr',
 // only the owner's devices open them with the library's session (functions/_library_session.js SESSION_SUFFIX); anyone
 // else gets a page with the direct link.
 const READING_PROXY_SESSION_SUFFIX = 'banq.qc.ca';
-function savedLinkInLibrary(url) {
-    try { const u = new URL(url); return u.host.endsWith('.' + READING_PROXY_SESSION_SUFFIX) && !READING_PROXY_HOSTS.includes(u.host); } catch (e) { return false; }
-}
 function readingProxyUrl(url) {
     try { const u = new URL(url); if (u.protocol === 'https:' && (READING_PROXY_HOSTS.includes(u.host) || u.host.endsWith('.' + READING_PROXY_SESSION_SUFFIX))) return `${READING_PROXY_ORIGIN}/p/${u.host}${u.pathname}${u.search}${u.hash}`; } catch (e) {}
     return '';
@@ -185,10 +182,9 @@ function savedLinkCard(link, preview = false) {
     const card = document.createElement('div'); card.className = 'saved-link';
     const main = document.createElement(preview ? 'div' : 'a'); main.className = 'saved-link-main';
     if (!preview) {
-        main.href = readingProxyUrl(link.url) || link.url; main.rel = 'noopener noreferrer';
-        // The library's resources open in this same window (owner, 2026-12-09: on the tablet the new tab was blocked as
-        // «3 спливаючі вікна заблоковано»); Back returns to the app. Everything else keeps its own tab.
-        if (!savedLinkInLibrary(link.url)) main.target = '_blank';
+        // A tab of its own, the library's resources too: opened in the app's own window (installed app on the tablet) the
+        // library page closed at once with «недійсний …» (owner, 2026-12-09).
+        main.href = readingProxyUrl(link.url) || link.url; main.target = '_blank'; main.rel = 'noopener noreferrer';
         main.addEventListener('click', () => { if (typeof rememberReadingSpot === 'function') rememberReadingSpot(); });
     }
     const text = document.createElement('span'); text.className = 'saved-link-text';
