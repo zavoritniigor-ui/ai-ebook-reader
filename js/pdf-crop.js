@@ -29,6 +29,7 @@ document.getElementById('btn-region').onclick = () => {
     document.getElementById('region-hint').textContent = t(state.format === 'pdf' ? 'regionHint' : 'regionHintText');
     state.inkMode = false; document.body.classList.remove('ink-mode');
     document.body.classList.add('region-mode');
+    if (state.format === 'pdf') probeCropLens();
     document.body.classList.add('immersive-mode');   // прибираємо меню з дороги
 };
 function exitRegionMode() {
@@ -152,6 +153,8 @@ Object.assign(I18N, {
     cropImageSearchPaste: { uk: 'Google шукатиме за всім фрагментом. Зображення скопійовано: у вкладці Google вставте його в рядок пошуку (Ctrl+V) і, якщо треба, допишіть запитання.', en: 'Google will search with the whole crop. The image is copied: paste it into the search box in the Google tab (Ctrl+V) and add a question if you like.', fr: "Google cherchera avec tout l'extrait. L'image est copiée : collez-la dans la barre de recherche de l'onglet Google (Ctrl+V) et ajoutez une question si besoin.", ru: 'Google будет искать по всему фрагменту. Изображение скопировано: во вкладке Google вставьте его в строку поиска (Ctrl+V) и при желании допишите вопрос.', zh: 'Google 将按整个片段搜索。图片已复制：在 Google 标签页的搜索框中粘贴（Ctrl+V），需要时再补充问题。', ko: 'Google이 조각 전체로 검색합니다. 이미지를 복사했습니다: Google 탭의 검색창에 붙여넣고(Ctrl+V) 필요하면 질문을 덧붙이세요.', hi: 'Google पूरे अंश से खोजेगा। छवि कॉपी हो गई: Google टैब के खोज बॉक्स में चिपकाएँ (Ctrl+V) और चाहें तो प्रश्न जोड़ें।', ga: 'Cuardóidh Google leis an mblúire ar fad. Tá an íomhá cóipeáilte: greamaigh i mbosca cuardaigh an chluaisín Google í (Ctrl+V) agus cuir ceist leis más mian leat.', es: 'Google buscará con todo el fragmento. La imagen está copiada: pégala en el cuadro de búsqueda de la pestaña de Google (Ctrl+V) y añade una pregunta si quieres.' },
     cropImageSearchShare: { uk: 'Google шукатиме за всім фрагментом. Відкриваємо «Поділитися»: виберіть у ньому Google або Google Lens, там можна дописати запитання.', en: 'Google will search with the whole crop. Opening Share: choose Google or Google Lens there; you can add a question in it.', fr: "Google cherchera avec tout l'extrait. Ouverture du partage : choisissez Google ou Google Lens ; vous pourrez y ajouter une question.", ru: 'Google будет искать по всему фрагменту. Открываем «Поделиться»: выберите в нём Google или Google Lens, там можно дописать вопрос.', zh: 'Google 将按整个片段搜索。正在打开分享：请选择 Google 或 Google 智能镜头，可在其中补充问题。', ko: 'Google이 조각 전체로 검색합니다. 공유를 엽니다: Google 또는 Google 렌즈를 선택하세요. 거기서 질문을 덧붙일 수 있습니다.', hi: 'Google पूरे अंश से खोजेगा। शेयर खुल रहा है: वहाँ Google या Google Lens चुनें, उसमें प्रश्न जोड़ सकते हैं।', ga: 'Cuardóidh Google leis an mblúire ar fad. Osclaítear Roinn: roghnaigh Google nó Google Lens ann; is féidir ceist a chur leis ansin.', es: 'Google buscará con todo el fragmento. Se abre Compartir: elige Google o Google Lens; allí puedes añadir una pregunta.' },
     cropImageSearchNoClipboard: { uk: 'У фрагменті немає тексту, а цей браузер не копіює зображення. Збережіть PNG і завантажте його в Google Lens.', en: 'The crop has no text and this browser cannot copy an image. Save the PNG and upload it to Google Lens.', fr: "L'extrait n'a pas de texte et ce navigateur ne copie pas les images. Enregistrez le PNG et chargez-le dans Google Lens.", ru: 'Во фрагменте нет текста, а этот браузер не копирует изображения. Сохраните PNG и загрузите его в Google Lens.', zh: '片段中没有文字，且此浏览器无法复制图片。请保存 PNG 并上传到 Google 智能镜头。', ko: '조각에 텍스트가 없고 이 브라우저는 이미지를 복사하지 못합니다. PNG를 저장해 Google 렌즈에 올리세요.', hi: 'अंश में पाठ नहीं है और यह ब्राउज़र छवि कॉपी नहीं करता। PNG सहेजें और Google Lens में अपलोड करें।', ga: 'Níl téacs sa bhlúire agus ní féidir leis an mbrabhsálaí seo íomhá a chóipeáil. Sábháil an PNG agus uaslódáil go Google Lens é.', es: 'El fragmento no tiene texto y este navegador no copia imágenes. Guarda el PNG y súbelo a Google Lens.' },
+    cropLensOpening: { uk: "Відкриваємо Google Lens з усім фрагментом…", en: "Opening Google Lens with the whole crop…", fr: "Ouverture de Google Lens avec tout l'extrait…", ru: "Открываем Google Lens со всем фрагментом…", zh: "正在用整个片段打开 Google 智能镜头…", ko: "조각 전체로 Google 렌즈를 엽니다…", hi: "पूरे अंश के साथ Google Lens खोल रहे हैं…", ga: "Google Lens á oscailt leis an mblúire ar fad…", es: "Abriendo Google Lens con todo el fragmento…" },
+    cropLensFailed: { uk: "Не вдалося передати фрагмент у Google Lens. Спробуйте ще раз.", en: "Could not send the crop to Google Lens. Try again.", fr: "Impossible d'envoyer l'extrait à Google Lens. Réessayez.", ru: "Не удалось передать фрагмент в Google Lens. Попробуйте ещё раз.", zh: "无法将片段发送到 Google 智能镜头。请重试。", ko: "조각을 Google 렌즈로 보내지 못했습니다. 다시 시도하세요.", hi: "अंश Google Lens को नहीं भेजा जा सका। फिर से कोशिश करें।", ga: "Níorbh fhéidir an blúire a sheoladh chuig Google Lens. Bain triail eile as.", es: "No se pudo enviar el fragmento a Google Lens. Inténtalo de nuevo." },
     cropQrFound: { uk: 'QR-код у фрагменті:', en: 'QR code in the crop:', fr: "Code QR dans l'extrait :", ru: 'QR-код во фрагменте:', zh: '片段中的二维码：', ko: '조각의 QR 코드:', hi: 'अंश में QR कोड:', ga: 'Cód QR sa bhlúire:', es: 'Código QR en el fragmento:' },
     webSearchBlocked: { uk: 'Браузер заблокував нову вкладку. Дозвольте спливні вікна для цього сайту.', en: 'The browser blocked the new tab. Allow pop-ups for this site.', fr: "Le navigateur a bloqué le nouvel onglet. Autorisez les pop-ups pour ce site.", ru: 'Браузер заблокировал новую вкладку. Разрешите всплывающие окна для этого сайта.', zh: '浏览器拦截了新标签页。请允许此网站的弹出窗口。', ko: '브라우저가 새 탭을 막았습니다. 이 사이트의 팝업을 허용하세요.', hi: 'ब्राउज़र ने नया टैब रोका। इस साइट के लिए पॉप-अप की अनुमति दें।', ga: 'Chuir an brabhsálaí bac ar an gcluaisín nua. Ceadaigh preabfhuinneoga don suíomh seo.', es: 'El navegador bloqueó la pestaña nueva. Permite las ventanas emergentes para este sitio.' },
     shareFailed: { uk: 'Не вдалося поділитися', en: 'Sharing failed', fr: 'Échec du partage', ru: 'Не удалось поделиться', zh: '分享失败', ko: '공유하지 못했습니다', hi: 'साझा नहीं हो सका', ga: 'Theip ar an gcomhroinnt' },
@@ -166,6 +169,7 @@ function openCropPreview(dataUrl, text = '') {
     const bytes = Uint8Array.from(atob(dataUrl.split(',')[1]), c => c.charCodeAt(0));
     cropBlob = new Blob([bytes], { type: 'image/png' });
     cropScan = scanCropCode(cropBlob);   // read a QR code in the background while the reader looks at the preview
+    probeCropLens();
     document.getElementById('crop-preview').src = dataUrl;
     document.getElementById('crop-status').textContent = '';
     cropDialog.showModal();
@@ -251,6 +255,25 @@ function scanCropCode(blob) {
     scan.promise = readCropCode(blob).catch(() => '').then(code => { scan.code = String(code || '').trim(); scan.done = true; });
     return scan;
 }
+// One tap, the whole picture (owner, 2026-12-10, functions/api/crop-image.js): for the owner the crop is kept on our
+// server for a few minutes and Google Lens opens it by its address. Whether this browser may do that is asked once,
+// when the crop tool is first used, so the tap itself stays synchronous (the tab is opened inside it).
+let cropLens = null;   // null: not asked yet; false / true
+function probeCropLens() {
+    if (cropLens !== null) return;
+    cropLens = false;
+    fetch('/api/crop-image', { cache: 'no-store', credentials: 'same-origin' })
+        .then(r => r.ok ? r.json() : null).then(j => { cropLens = !!j?.available; }).catch(() => {});
+}
+function cropLensId() { return [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); }
+function searchCropInLens(blob, say) {
+    const id = cropLensId();
+    if (!openSearchTab(`/api/crop-image?go=${id}&hl=${encodeURIComponent(state.uiLang || 'uk')}`)) { say(t('webSearchBlocked')); return; }
+    say(t('cropLensOpening'));
+    fetch(`/api/crop-image?id=${id}`, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': blob.type || 'image/png' }, body: blob })
+        .then(r => { if (!r.ok) throw new Error(String(r.status)); })
+        .catch(() => say(t('cropLensFailed')));
+}
 function openSearchTab(url) {
     if (typeof rememberReadingSpot === 'function') rememberReadingSpot();   // back to this page even if the tab is reloaded (js/book-shelf.js)
     const tab = window.open(url, '_blank');
@@ -280,6 +303,7 @@ function searchCropOnWeb(text, blob, say, scan) {
     // handed over (no share sheet with files and no image clipboard).
     // A phone or tablet has no «paste an image» on google.com, but its share sheet has Google Lens («Search image»):
     // a touch screen goes there first (by the pointer, not the user agent — the owner's phone runs in desktop mode).
+    if (blob && cropLens === true) { searchCropInLens(blob, say); return; }
     const query = webSearchQuery(text);
     const files = blob ? [new File([blob], `pdf-page-${state.currentIndex}.png`, { type: 'image/png' })] : [];
     const canShareImage = !!blob && window.isSecureContext && !!navigator.share && !!navigator.canShare?.({ files });

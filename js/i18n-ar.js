@@ -496,6 +496,8 @@ const I18N_AR = {
     "shareUnsupported": "لا يحتوي هذا المتصفح على قائمة المشاركة الخاصة بالنظام. استخدم Save PNG أو Copy image.",
     "shareFilesUnsupported": "لا يمكن لهذا المتصفح مشاركة الصور. استخدم Save PNG أو Copy image.",
     "cropWebSearch": "ابحث في الويب",
+    "cropLensOpening": "جارٍ فتح Google Lens بالمقتطف كاملاً…",
+    "cropLensFailed": "تعذّر إرسال المقتطف إلى Google Lens. حاول مرة أخرى.",
     "cropImageSearchPaste": "سيبحث Google بالمقتطف كاملاً. تم نسخ الصورة: الصقها في مربع البحث في علامة تبويب Google ‏(Ctrl+V) وأضف سؤالاً إن شئت.",
     "cropExplainQuery": "اشرح ما معنى هذا:",
     "cropImageSearchShare": "سيبحث Google بالمقتطف كاملاً. جارٍ فتح المشاركة: اختر هناك Google أو Google Lens، ويمكنك إضافة سؤال فيه.",

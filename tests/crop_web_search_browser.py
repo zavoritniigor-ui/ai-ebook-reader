@@ -13,9 +13,15 @@ earlier text, and after the answer it still does.
 
 Real PDF, real region drags; window.open, the clipboard and the share sheet are stubbed. Nothing is sent anywhere.
 """
-import base64, json, os, time
+import base64, json, os, subprocess, sys, time
 from urllib.parse import urlparse, parse_qs
 from browser_cdp import CDP, pdf_bytes
+
+# The server side first (functions/api/crop-image.js): CI runs this suite, and .github/ may not be changed by a PR.
+_unit = subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crop_image_proxy_test.mjs')], capture_output=True, text=True)
+print(_unit.stdout[-600:], flush=True)
+if _unit.returncode != 0:
+    print(_unit.stderr[-2000:], file=sys.stderr); raise SystemExit('crop_image_proxy_test.mjs failed')
 
 URL = os.environ.get('READER_TEST_URL', 'http://127.0.0.1:8765/index.html')
 c = CDP(); c.sock.settimeout(90)
@@ -30,7 +36,10 @@ window.__openResult = 'tab'; window.__noClipboard = false; window.__canShareFile
 window.open = (url, target, features) => { __order.push('open'); __opened.push({url: String(url), target, features: features || ''});
   return __openResult === 'blocked' ? null : {opener: window}; };
 const realFetch = window.fetch;
+window.__lensPosts = []; window.__lensFail = false;
 window.fetch = (url, opts = {}) => { const u = String(url);
+  if (/\/api\/crop-image\?id=/.test(u) && String(opts.method).toUpperCase() === 'POST') { __lensPosts.push({ url: u, type: opts.headers['content-type'], size: opts.body.size });
+    return Promise.resolve(new Response(JSON.stringify(__lensFail ? {error: 'owner_only'} : {ok: true}), {status: __lensFail ? 403 : 200})); }
   if (String(opts.method || 'GET').toUpperCase() === 'POST' && /generativelanguage|api\.groq\.com|api\.openai\.com|\/api\/ai/.test(u)) { __ai.push(u);
     const answer = 'Answer about the crop';
     return Promise.resolve(new Response(JSON.stringify({candidates: [{content: {parts: [{text: answer}]}, finishReason: 'STOP'}]}), {status: 200, headers: {'content-type': 'application/json'}})); }
@@ -250,6 +259,22 @@ check('11b one Google tab, noopener', "__opened.length === 1 && /noopener/.test(
 assert query_of() == shown.strip(), (query_of(), shown)
 print('PASS 11c it searches exactly what the popup shows:', shown)
 check('11d tapping 🔎 is not read as a tapped word (popup text unchanged)', "els.ttOriginal.textContent === %s" % json.dumps(shown))
+
+# ---------------------------------------------------------------- the owner: ONE tap, Google Lens gets the whole picture
+# (owner, 2026-12-10: «щоб це працювало з кнопкою пошук в інтернеті, оскільки це швидко»; functions/api/crop-image.js)
+check('16 on the test server (no /api) the one-tap Lens route is off', "cropLens === false")
+c.js("cropLens = true; 1")
+stub()
+crop(7, 30, 25, 420, 105)
+press('#crop-web-search')
+check('16b one tap: a tab opens at once on our /api/crop-image?go=<id> (it waits there and goes on to Lens)',
+      "__opened.length === 1 && /^\\/api\\/crop-image\\?go=[0-9a-f]{32}&hl=[a-z]{2}$/.test(__opened[0].url) && __opened[0].target === '_blank'", timeout=3)
+check('16c ... and the whole crop (the PNG, not its text) is uploaded under the same id; nothing copied, no share sheet',
+      "__lensPosts.length === 1 && __lensPosts[0].url === '/api/crop-image?id=' + __opened[0].url.match(/go=([0-9a-f]{32})/)[1] && __lensPosts[0].type === 'image/png' && __lensPosts[0].size > 200 && __copied.length === 0 && __shared.length === 0", timeout=3)
+check('16d the reader is told Lens is opening', "document.getElementById('crop-status').textContent === t('cropLensOpening')")
+c.js("__lensPosts.length = 0; __lensFail = true; 1"); stub(); press('#crop-web-search')
+check('16e a refused upload is reported', "__lensPosts.length === 1 && document.getElementById('crop-status').textContent === t('cropLensFailed')", timeout=3)
+c.js("__lensFail = false; closeCropPreview(); cropLens = false; 1")
 
 check('10 nothing threw', "__errors.length === 0 || JSON.stringify(__errors)")
 print('ALL CROP WEB SEARCH CHECKS PASSED')
