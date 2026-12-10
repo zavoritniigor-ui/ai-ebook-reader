@@ -70,16 +70,91 @@ function clearAlignmentFlash() {
     els.ttTranslation.querySelectorAll('.alignment-active').forEach(el => el.classList.remove('alignment-active'));
 }
 function clearAlignment() { activeAlignment = null; clearAlignmentFlash(); }
+// Where each letter of the translated source stands on the page. The source is the text the reader picked, and it is
+// not always a copy of the page's text: a PDF selection joins its text-layer pieces with spaces (js/selection-highlight.js),
+// while the page has no space between two lines or two OCR words; the same sentence can also stand twice on the page.
+// So letters are matched, not spaces, and the occurrence the reader picked wins over the others.
+const alignmentSkip = ch => /[\s\u00ad\u200b]/u.test(ch);
+function alignmentLetters(segments) {
+    const text = [], pos = [];
+    for (const { node, start, end } of segments) {
+        const value = node.nodeValue || '';
+        for (let i = Math.max(0, start); i < Math.min(end, value.length); i++) if (!alignmentSkip(value[i])) { text.push(value[i]); pos.push({ node, offset: i }); }
+    }
+    return { text: text.join(''), pos };
+}
+function alignmentTextSegments(root, range = null) {
+    const segments = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let node;
+    while (node = walker.nextNode()) {
+        if (range) {
+            try { if (!range.intersectsNode(node)) continue; } catch (e) { continue; }
+            segments.push({ node, start: node === range.startContainer ? range.startOffset : 0, end: node === range.endContainer ? range.endOffset : node.length });
+        } else segments.push({ node, start: 0, end: node.length });
+    }
+    return segments;
+}
+// One page position per source character (null for spaces), or null when the source's letters are not there.
+function alignmentSourceMap(source, root, picked = null, near = null) {
+    const letters = [], index = [];
+    for (let i = 0; i < source.length; i++) if (!alignmentSkip(source[i])) { index[i] = letters.length; letters.push(source[i]); }
+    const wanted = letters.join('');
+    if (!wanted || !root?.isConnected) return null;
+    const build = (found, at) => [...source].map((ch, i) => index[i] === undefined ? null : found.pos[at + index[i]]);
+    // 1. The reader's own selection: its PDF pieces, or the text nodes of its range.
+    const pieces = picked?._pdfPieces?.filter(p => p.node?.isConnected && root.contains(p.node));
+    const own = [];
+    if (pieces?.length) own.push(pieces);
+    try { if (picked && root.contains(picked.startContainer) && !picked.collapsed) own.push(alignmentTextSegments(picked.commonAncestorContainer.nodeType === Node.TEXT_NODE ? picked.commonAncestorContainer.parentNode : picked.commonAncestorContainer, picked)); } catch (e) {}
+    const found = alignmentLetters(alignmentTextSegments(root));
+    const hits = []; for (let at = found.text.indexOf(wanted); at >= 0 && hits.length < 50; at = found.text.indexOf(wanted, at + 1)) hits.push(at);
+    for (const segments of own) {
+        const mine = alignmentLetters(segments), at = mine.text.indexOf(wanted);
+        if (at < 0) continue;
+        const map = build(mine, at), first = map.find(Boolean);
+        // Where it stands among the page's letters: after a redraw, the copy nearest to it is the one.
+        map.at = hits.find(h => found.pos.slice(h, h + wanted.length).some(p => p.node === first?.node && p.offset === first.offset));
+        return map;
+    }
+    // 2. The whole page: the occurrence that holds the tapped word, else the one nearest to where it was, else the only one.
+    if (!hits.length) return null;
+    const anchor = picked?.startContainer?.nodeType === Node.TEXT_NODE ? picked.startContainer : near?.node || null;
+    let best = hits.find(at => found.pos.slice(at, at + wanted.length).some(p => p.node === anchor || anchor?.contains?.(p.node)));
+    if (best === undefined && hits.length === 1) best = hits[0];
+    if (best === undefined && Number.isFinite(near?.at)) best = hits.reduce((a, b) => Math.abs(b - near.at) < Math.abs(a - near.at) ? b : a);
+    if (best === undefined) return null;
+    const map = build(found, best); map.at = best;
+    return map;
+}
+// The map is still true when every mapped letter is still the same letter in the same, still attached, text node.
+function alignmentMapLive(map, source) {
+    return !!map && map.every((p, i) => !p || (p.node.isConnected && p.node.nodeValue?.[p.offset] === source[i]));
+}
 function sourceAlignmentRanges(link) {
     if (!activeAlignment?.root.isConnected) return [];
-    const { root, source } = activeAlignment;
-    const location = exactSpan(root.textContent, source);
-    if (!location) return [];
-    return link.source.map(span => rangeAtTextOffsets(root, location.start+span.start, location.start+span.end)).filter(Boolean);
+    const a = activeAlignment;
+    if (!alignmentMapLive(a.map, a.source)) {
+        // The page was redrawn (zoom, a new text layer) or the selection mark was taken off: find the same words again.
+        const first = a.map?.find(Boolean);
+        a.map = alignmentSourceMap(a.source, a.root, null, { node: first?.node?.isConnected ? first.node : null, at: a.map?.at });
+        if (!a.map) return [];
+    }
+    return link.source.map(span => {
+        const inside = a.map.slice(span.start, span.end).filter(Boolean);
+        if (!inside.length) return null;
+        try {
+            const range = document.createRange();
+            range.setStart(inside[0].node, inside[0].offset);
+            range.setEnd(inside.at(-1).node, inside.at(-1).offset + 1);
+            return range;
+        } catch (e) { return null; }
+    }).filter(Boolean);
 }
 function installAlignment(source, result, root) {
-    if (!result.alignment?.length || !root?.isConnected || !exactSpan(root.textContent, source)) return;
-    activeAlignment = { source, root, links: result.alignment };
+    if (!result.alignment?.length || !root?.isConnected) return;
+    const picked = state.lastSelectedRange || null;
+    const map = alignmentSourceMap(source, root, picked, { node: state.lastWordNode || null });
+    if (!map) return;
+    activeAlignment = { source, root, links: result.alignment, map };
     const fragment = document.createDocumentFragment(); let cursor = 0;
     const ordered = result.alignment.map((link,index) => ({ ...link, index })).sort((a,b) => a.target.start-b.target.start);
     for (const link of ordered) {
@@ -97,7 +172,7 @@ function installAlignment(source, result, root) {
 }
 function flashAlignment(index) {
     const link = activeAlignment?.links[index]; if (!link) return;
-    const ranges = sourceAlignmentRanges(link); if (ranges.length !== link.source.length) return;
+    const ranges = sourceAlignmentRanges(link); if (!ranges.length) return;
     clearAlignmentFlash(); cancelTooltipHide();
     const button = els.ttTranslation.querySelector(`[data-alignment="${index}"]`);
     button?.classList.add('alignment-active');
