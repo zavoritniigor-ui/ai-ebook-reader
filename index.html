@@ -2613,6 +2613,14 @@
         .ladybug .lb-hw { transform-origin: 22px 16px; opacity: 0; }
         .ladybug .lb-antennae { transform-origin: 32.5px 16px; }
         .ladybug .lb-drops { transition: opacity .3s; }
+        /* the butterfly (js/butterfly.js, its own switch «Метелик»): 56 px touch area, the drawing 74 px (wings past the touch area),
+           head to +x; the wings of each side tilt about the body (scaleY in the script), its blurred shadow flaps with them */
+        .butterfly { position: absolute; left: 0; top: 0; width: 56px; height: 56px; display: grid; place-items: center;
+            pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent; will-change: transform; }
+        .butterfly .bf-svg { grid-area: 1 / 1; overflow: visible; pointer-events: none; transform-origin: 50% 50%; }
+        .butterfly .bf-shadow { grid-area: 1 / 1; pointer-events: none; opacity: .25; transform-origin: 50% 50%; }
+        .butterfly .bf-shadow-svg { display: block; overflow: visible; }
         .reader-ant .ant-loot { position: absolute; left: 31px; top: 24px; transform: translate(0, -52%); line-height: 1; pointer-events: none; white-space: pre; }
         #app-welcome { position: fixed; inset: 0; z-index: 2147483000; background: #01040a; display: flex; align-items: center; justify-content: center; overflow: hidden; transition: opacity .35s ease; }
         #app-welcome[hidden] { display: none; }
@@ -2861,6 +2869,7 @@
                     <h3 class="menu-section-title" id="ms-settings" data-i18n="mSecApp">Застосунок</h3>
                     <button type="button" class="menu-row" id="btn-ants" role="switch" aria-checked="true" aria-labelledby="mr-ants-t" aria-describedby="mr-ants-d"><span class="mi-chip mi-chip-emoji" style="--chip:#f1e4cf" aria-hidden="true">🐜</span><span class="mr-text"><span class="mr-title" id="mr-ants-t" data-i18n="mAnts">Мурашки</span><span class="mr-desc" id="mr-ants-d" data-i18n="mAntsDesc">Після перерви по сторінці бігають мурашки; торкніться — завмре</span></span><span class="mr-switch" aria-hidden="true"></span></button>
                     <button type="button" class="menu-row" id="btn-ladybug" role="switch" aria-checked="true" aria-labelledby="mr-ladybug-t" aria-describedby="mr-ladybug-d"><span class="mi-chip mi-chip-emoji" style="--chip:#f8dcd6" aria-hidden="true">🐞</span><span class="mr-text"><span class="mr-title" id="mr-ladybug-t" data-i18n="mLadybug">Сонечко</span><span class="mr-desc" id="mr-ladybug-d" data-i18n="mLadybugDesc">Після перерви на сторінку сідає сонечко; торкніться — втече, змахніть — перелетить, потримайте — завмре</span></span><span class="mr-switch" aria-hidden="true"></span></button>
+                    <button type="button" class="menu-row" id="btn-butterfly" role="switch" aria-checked="true" aria-labelledby="mr-butterfly-t" aria-describedby="mr-butterfly-d"><span class="mi-chip mi-chip-emoji" style="--chip:#fbe6c8" aria-hidden="true">🦋</span><span class="mr-text"><span class="mr-title" id="mr-butterfly-t" data-i18n="mButterfly">Метелик</span><span class="mr-desc" id="mr-butterfly-d" data-i18n="mButterflyDesc">Після перерви на сторінку сідає метелик; торкніться — злетить, потримайте палець — сяде на нього</span></span><span class="mr-switch" aria-hidden="true"></span></button>
                     <button type="button" class="menu-row" id="btn-update-app" aria-labelledby="mr-upd-t" aria-describedby="mr-upd-d" data-i18n-title="tUpdateApp"><span class="mi-chip" style="--chip:#0e9488"><svg class="mi" aria-hidden="true"><use href="#i-update"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-upd-t" data-i18n="mUpdate">Оновити застосунок</span><span class="mr-desc" id="mr-upd-d" data-i18n="mUpdateDesc">Перевірити й встановити нову версію</span></span></button>
                     <button type="button" class="menu-row" id="btn-storage" aria-labelledby="mr-storage-t" aria-describedby="mr-storage-d"><span class="mi-chip mi-chip-emoji" style="--chip:#e3e7ee" aria-hidden="true">💾</span><span class="mr-text"><span class="mr-title" id="mr-storage-t" data-i18n="mStorage">Пам'ять на пристрої</span><span class="mr-desc" id="mr-storage-d" data-i18n="mStorageDesc">Що і скільки місця займає, очистити кеш</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
                     <button type="button" class="menu-row" id="btn-developer" aria-labelledby="mr-dev-t" aria-describedby="mr-dev-d"><span class="mi-chip" style="--chip:#d97f00"><svg class="mi" aria-hidden="true"><use href="#i-sparkle"/></svg></span><span class="mr-text"><span class="mr-title" id="mr-dev-t" data-i18n="mDev">Від розробника</span><span class="mr-desc" id="mr-dev-d" data-i18n="mDevDesc">Безкоштовно, ключі AI, ваші тексти, написати листа</span></span><svg class="mi-chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
@@ -3265,6 +3274,7 @@
     <script src="js/ants.js?v=fc8ca3e20d52"></script>
     <script src="js/ants-acts.js?v=b59b1af4fe6a"></script>
     <script src="js/ladybug.js?v=c39bcf872d24"></script>
+    <script src="js/butterfly.js?v=950bcd1ade4f"></script>
     <script src="js/games.js?v=284d0188fdf8"></script>
     <script src="js/game-say.js?v=c87c2d76ecfa"></script>
     <script src="js/game-spell.js?v=19e2d6d25ace"></script>
