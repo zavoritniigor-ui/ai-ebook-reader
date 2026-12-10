@@ -278,4 +278,7 @@ c.js("scanBg.paused = false; (o => { o.checked = false; o.dispatchEvent(new Even
 check('14d with «Recognise text» off there is no light', "document.getElementById('scan-ocr-led').hidden")
 c.js("(o => { o.checked = true; o.dispatchEvent(new Event('change')); })(document.getElementById('scan-ocr')); 1")
 c.js("scanSaveFile = __realSave; closeScanner(true); 1")
+# Suites of one CI shard share the browser profile: leave no ~21 MB of OCR models behind for a later suite that measures
+# storage (game_listen_browser.py 5c expects an empty «cache» group; red on PR #565 when the shards shifted).
+c.js("window.__ocrGone = 0; caches.delete('reader-scan-ocr').then(() => { window.__ocrGone = 1; }); 1"); c.wait("window.__ocrGone === 1", timeout=10)
 print('ALL SCANNER OCR CHECKS PASSED')
