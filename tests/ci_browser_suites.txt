@@ -206,3 +206,4 @@ tests/game_say_browser.py
 tests/storage_usage_browser.py
 tests/games_spell_browser.py
 tests/game_listen_browser.py
+tests/alignment_page_text_browser.py
