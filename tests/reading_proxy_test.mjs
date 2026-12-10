@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-// the whole functions/ folder: the proxy imports functions/_library_session.js and functions/_owner.js
+// the whole functions/ folder (functions_loader.mjs)
 const { loadFunction: loadFn } = await import('./functions_loader.mjs');
 const { onRequest, proxiedUrl, InlineScriptRewriter, HeadInjector, PROXY_HOSTS, proxyServedHere, TRANSLATE_JS_VERSION } = await loadFn('p/[[path]].js');
 function ok(name, cond, extra = '') { if (!cond) { console.error('FAIL', name, extra); process.exit(1); } console.log('PASS', name); }
@@ -89,9 +89,17 @@ ok('inline scripts: an address split across chunks is rewritten (JSON-escaped an
 // The app opens these hosts through the proxy (js/saved-links.js READING_PROXY_HOSTS): the two lists must be the same.
 const appHosts = JSON.parse(readFileSync(join(root, 'js', 'saved-links.js'), 'utf8').match(/READING_PROXY_HOSTS = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
 ok('the app opens through the proxy exactly the sites the proxy serves', appHosts.slice().sort().join(' ') === [...PROXY_HOSTS].sort().join(' '), appHosts.join(' '));
-const appSuffix = readFileSync(join(root, 'js', 'saved-links.js'), 'utf8').match(/READING_PROXY_SESSION_SUFFIX = '([^']+)'/)[1];
-const { SESSION_SUFFIX } = await loadFn('_library_session.js');
-ok('the app sends the library\'s hosts to the proxy, the same ones it serves for the owner', appSuffix === SESSION_SUFFIX, appSuffix);
+// The library's sign-in resources are not proxied (their sign-in server stops a server with a bot check): links to them
+// stay direct, and an old /p/ address of one is sent straight to the library, nothing fetched.
+{
+    const eni = 'https://www-eni-training-com.res.banq.qc.ca/portal/client/home';
+    ok('links to the library\'s sign-in resources stay direct', proxiedUrl(eni, 'www.banq.qc.ca') === eni && proxiedUrl('https://idp.banq.qc.ca/idp/x', 'www.banq.qc.ca') === 'https://idp.banq.qc.ca/idp/x');
+    asked = []; const rr = await call('/p/www-eni-training-com.res.banq.qc.ca/portal/client/home?a=1');
+    ok('an old /p/ address of a library resource -> 302 to the library itself, nothing fetched', rr.status === 302 && rr.headers.get('location') === eni + '?a=1' && asked.length === 0, rr.status + ' ' + rr.headers.get('location'));
+    asked = []; const rp = await call('/p/www-eni-training-com.res.banq.qc.ca/login', { method: 'POST', body: 'x=1' });
+    ok('a form posted to one -> 403, nothing fetched', rp.status === 403 && asked.length === 0);
+    ok('the panel script is not told about library hosts any more', (() => { let s = ''; new HeadInjector('www.banq.qc.ca').element({ prepend(h) { s = h; } }); return !s.includes('data-session'); })());
+}
 const appOrigin = readFileSync(join(root, 'js', 'saved-links.js'), 'utf8').match(/READING_PROXY_ORIGIN = '([^']+)'/)[1];
 ok('the app sends them to the host the proxy serves on', proxyServedHere(new URL(appOrigin).hostname), appOrigin);
 const { createHash } = await import('node:crypto');

@@ -128,12 +128,14 @@ check('6f3 an exercise site of the reading proxy opens through it, «з пере
    return rfi.querySelector('a.saved-link-main').href === 'https://web.ai-ebook-reader.uk/p/francaisfacile.rfi.fr/fr/exercices/passe-compose-2'
      && rfi.querySelector('.saved-link-host').textContent === 'francaisfacile.rfi.fr · 🌐 ' + t('linksTranslated')
      && other.querySelector('a.saved-link-main').href === 'https://example.com/qr-test?a=1' && !other.querySelector('.saved-link-host').textContent.includes('🌐'); })([...document.querySelectorAll('#library-list .saved-link')])""")
-check('6f4 a library resource (*.banq.qc.ca behind its sign-in) opens through the proxy in a tab of its own, like the rest', """(() => {
-   const lib = savedLinkCard({ url: 'https://www-eni-training-com.res.banq.qc.ca/client_net/', title: 'ENI' }).querySelector('a.saved-link-main');
+check('6f4 a library resource behind its sign-in (*.res.banq.qc.ca) opens directly, without «з перекладом», in a tab of its own; the public BAnQ site still through the proxy', """(() => {
+   const libCard = savedLinkCard({ url: 'https://www-eni-training-com.res.banq.qc.ca/portal/client/home', title: 'ENI' });
+   const lib = libCard.querySelector('a.saved-link-main');
    const pub = savedLinkCard({ url: 'https://www.banq.qc.ca/', title: 'BAnQ' }).querySelector('a.saved-link-main');
    const rfi = document.querySelector('#library-list a.saved-link-main');
-   return lib.href === 'https://web.ai-ebook-reader.uk/p/www-eni-training-com.res.banq.qc.ca/client_net/' && lib.target === '_blank'
-     && pub.target === '_blank' && rfi.target === '_blank'; })()""")
+   return lib.href === 'https://www-eni-training-com.res.banq.qc.ca/portal/client/home' && lib.target === '_blank'
+     && !libCard.querySelector('.saved-link-host').textContent.includes('🌐')
+     && pub.href === 'https://web.ai-ebook-reader.uk/p/www.banq.qc.ca/' && pub.target === '_blank' && rfi.target === '_blank'; })()""")
 click_at('#library-status .links-add-btn'); click_at('#library-status .links-cancel')
 check('6g Cancel closes the form without saving', "getComputedStyle(document.querySelector('#library-status .links-form')).display === 'none' && getComputedStyle(document.querySelector('#library-status .links-add-btn')).display !== 'none' && listSavedLinks().length === 2")
 check('6h names from addresses', """(() => { const cases = {

@@ -36,12 +36,11 @@ const SAVED_LINKS_KEY = 'reader_saved_links', SAVED_LINKS_MAX = 300;
 const READING_PROXY_ORIGIN = 'https://web.ai-ebook-reader.uk';
 // BAnQ (Bibliothèque et Archives nationales du Québec, owner 2026-12-08): the site, its digital collections and their documents.
 const READING_PROXY_HOSTS = ['francaisfacile.rfi.fr', 's.francaisfacile.rfi.fr', 'fle-rfi.h5p.com', 'c.h5p.io', 'eu-west-1.cdn.h5p.com', 'www.francaisfacile.com', 'www.banq.qc.ca', 'numerique.banq.qc.ca', 'collections.banq.qc.ca'];
-// The library's resources behind its sign-in (www-pressreader-com.res.banq.qc.ca …): through the proxy as well, where
-// only the owner's devices open them with the library's session (functions/_library_session.js SESSION_SUFFIX); anyone
-// else gets a page with the direct link.
-const READING_PROXY_SESSION_SUFFIX = 'banq.qc.ca';
+// The library's resources behind its sign-in (www-eni-training-com.res.banq.qc.ca, PressReader …) open DIRECTLY (owner,
+// 2026-12-09): the library's sign-in server is behind a bot check that stops the proxy («Erreur technique - page
+// demandée»); in the browser the sign-in works, and the «Переклад» bookmark or the extension puts the panel there.
 function readingProxyUrl(url) {
-    try { const u = new URL(url); if (u.protocol === 'https:' && (READING_PROXY_HOSTS.includes(u.host) || u.host.endsWith('.' + READING_PROXY_SESSION_SUFFIX))) return `${READING_PROXY_ORIGIN}/p/${u.host}${u.pathname}${u.search}${u.hash}`; } catch (e) {}
+    try { const u = new URL(url); if (u.protocol === 'https:' && READING_PROXY_HOSTS.includes(u.host)) return `${READING_PROXY_ORIGIN}/p/${u.host}${u.pathname}${u.search}${u.hash}`; } catch (e) {}
     return '';
 }
 
@@ -182,8 +181,8 @@ function savedLinkCard(link, preview = false) {
     const card = document.createElement('div'); card.className = 'saved-link';
     const main = document.createElement(preview ? 'div' : 'a'); main.className = 'saved-link-main';
     if (!preview) {
-        // A tab of its own, the library's resources too: opened in the app's own window (installed app on the tablet) the
-        // library page closed at once with «недійсний …» (owner, 2026-12-09).
+        // A tab of its own: opened in the app's own window (installed app on the tablet) a library page closed at once
+        // with «недійсний …» (owner, 2026-12-09).
         main.href = readingProxyUrl(link.url) || link.url; main.target = '_blank'; main.rel = 'noopener noreferrer';
         main.addEventListener('click', () => { if (typeof rememberReadingSpot === 'function') rememberReadingSpot(); });
     }
