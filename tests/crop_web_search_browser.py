@@ -77,7 +77,7 @@ def stub(**kw):
              json.dumps(kw.get('can_share', False)), json.dumps(kw.get('copy_fails', False))))
 
 
-def crop(page, x0, top0, x1, top1):
+def crop(page, x0, top0, x1, top1, current=None):
     """Region mode, then a real mouse drag over the page; the frame is given in PDF units from the page's top-left."""
     c.js(f"goToPhysicalPage({page}, {{instant: true}}); 1"); c.wait(f"state.currentIndex === {page}", timeout=10)
     c.wait(f"!!pdfPageWrappers[{page}].querySelector('.pdf-text-layer span')", timeout=10); pause(.5)
@@ -85,6 +85,7 @@ def crop(page, x0, top0, x1, top1):
     b = c.js(f"(b => ({{x: b.left, y: b.top, k: b.width / 600}}))(pdfPageWrappers[{page}].getBoundingClientRect())")
     ax, ay, bx, by = b['x'] + x0 * b['k'], b['y'] + top0 * b['k'], b['x'] + x1 * b['k'], b['y'] + top1 * b['k']
     c.call('Input.dispatchMouseEvent', type='mousePressed', x=ax, y=ay, button='left', clickCount=1)
+    if current is not None: c.js(f"state.currentIndex = {current}; 1")   # another page on screen counts as «current»
     for i in range(1, 9):
         c.call('Input.dispatchMouseEvent', type='mouseMoved', x=ax + (bx - ax) * i / 8, y=ay + (by - ay) * i / 8, button='left', buttons=1)
     c.call('Input.dispatchMouseEvent', type='mouseReleased', x=bx, y=by, button='left', clickCount=1)
@@ -145,6 +146,17 @@ press('#crop-web-search')
 q = query_of()
 assert q == c.js("t('cropExplainQuery')") + ' Hello world. PDF page 7.', q
 print('PASS 3 a smaller frame searches only its own line:', q)
+c.js("closeCropPreview(); 1")
+
+# ---------------------------------------------------------------- a frame on a page that is not the «current» one
+# (owner, 2026-12-10: «не в всіх частинах підручника можна його зробити … весь час писало, що не можна»): the region
+# overlay hid the pages from elementFromPoint, so every frame went to the current page and failed on any other one.
+stub(no_clipboard=True)
+crop(7, 30, 25, 420, 75, current=6)
+press('#crop-web-search')
+q = query_of()
+assert q == c.js("t('cropExplainQuery')") + ' Hello world. PDF page 7.', q
+print('PASS 3b a frame drawn on page 7 while page 6 counts as current is cut from page 7:', q)
 c.js("closeCropPreview(); 1")
 
 # ---------------------------------------------------------------- a crop without text: search by the image

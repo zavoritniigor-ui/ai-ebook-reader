@@ -70,15 +70,31 @@ regionOverlay.addEventListener('pointerup', async (e) => {
         if (!range || !selectRangeAndTranslate(range, rect.left + rect.width / 2, rect.top + rect.height / 2, 'phrase_translation')) showToast(t('regionNoText'));
         return;
     }
-    // Resolve WHICH page the gesture started on — continuous scroll can have
-    // several pages rendered at once, unlike the old single-page layout.
-    const startWrapper = document.elementFromPoint(regionStart.x, regionStart.y)?.closest('.pdf-page-wrapper');
+    // Resolve WHICH page the frame was drawn on — continuous scroll can have several pages on screen at once. By geometry:
+    // the region overlay lies over the pages, so elementFromPoint only ever found the overlay, and every frame went to
+    // the «current» page; a frame on the next or previous page then gave «Не вдалося вирізати цю ділянку» (owner,
+    // 2026-12-10: «не в всіх частинах підручника можна його зробити»).
+    const startWrapper = pdfWrapperForRect(rect);
     exitRegionMode();
     if (rect.width < 20 || rect.height < 20) return;   // випадковий тап
     const dataUrl = cropPdfRegion(rect, startWrapper);
     if (!dataUrl) { showToast(t('regionFail')); return; }
     openCropPreview(dataUrl, pdfTextInRect(rect, startWrapper));
 });
+
+// The rendered page that holds most of the frame (a frame across two pages goes to the one with the larger share).
+function pdfWrapperForRect(rect) {
+    let best = null, bestArea = 0;
+    for (const w of els.pages.querySelectorAll('.pdf-page-wrapper')) {
+        const canvas = w.querySelector('canvas.pdf-canvas');
+        if (!canvas) continue;
+        const b = canvas.getBoundingClientRect();
+        const iw = Math.min(b.right, rect.left + rect.width) - Math.max(b.left, rect.left);
+        const ih = Math.min(b.bottom, rect.top + rect.height) - Math.max(b.top, rect.top);
+        if (iw > 0 && ih > 0 && iw * ih > bestArea) { best = w; bestArea = iw * ih; }
+    }
+    return best;
+}
 
 // Текст PDF усередині рамки (для «Пошук в інтернеті»): з текстового шару сторінки беремо лише символи, центр яких
 // у рамці, по шматку з кожного вузла в порядку шару. Скан без текстового шару дає '' — тоді шукаємо за зображенням.
