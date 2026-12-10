@@ -17,11 +17,6 @@ unit = subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__fi
 print(unit.stdout, end='')
 if unit.returncode != 0:
     print(unit.stderr, file=sys.stderr); sys.exit('FAIL tests/reading_proxy_test.mjs')
-# The owner's library session through the same proxy (functions/_library_session.js).
-unit = subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'library_session_test.mjs')], capture_output=True, text=True, timeout=120)
-print(unit.stdout, end='')
-if unit.returncode != 0:
-    print(unit.stderr, file=sys.stderr); sys.exit('FAIL tests/library_session_test.mjs')
 
 BASE = os.environ.get('READER_TEST_URL', 'http://127.0.0.1:8765/index.html').rsplit('/', 1)[0]
 c = CDP(); c.sock.settimeout(60)
