@@ -656,6 +656,7 @@ function updateInkEraserSize() {
     writeStored('reader_ink_eraser_px', String(INK_ERASER_PX));
     const dot = document.getElementById('ink-eraser-dot'), d = Math.min(36, INK_ERASER_PX * 2);   // кружок розміром із гумку
     dot.style.width = dot.style.height = d + 'px';
+    dot.style.margin = (36 - d) / 2 + 'px';   // місце під кружок стале (36 px), тож панель не міняє ширини й повзунок не їде під пальцем
 }
 inkEraserSize.oninput = updateInkEraserSize; updateInkEraserSize();
 state.inkEraseWhole = readStored('reader_ink_erase_whole') === '1';

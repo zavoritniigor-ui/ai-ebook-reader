@@ -354,7 +354,8 @@ const LISTEN_CACHE = 'reader-listen-review';
         function showWord(force) {
             const a = st.audio; if (!a) return;
             const i = indexAt(a.currentTime), it = items()[i];
-            if (a.duration) { $('.gl-seek').value = String(Math.round(a.currentTime / a.duration * 1000)); $('.gl-pos').textContent = fmt(a.currentTime); }
+            // Поки палець тягне повзунок, його значення не переписується з плеєра: перемотка ще не завершилась, і повзунок смикався б назад.
+            if (a.duration) { if (!st.seekDrag) $('.gl-seek').value = String(Math.round(a.currentTime / a.duration * 1000)); $('.gl-pos').textContent = fmt(a.currentTime); }
             if (!it || (i === st.idx && !force)) return;
             st.idx = i;
             $('.gl-now-tr').textContent = it.tr; $('.gl-now-word').textContent = it.word;
@@ -414,6 +415,8 @@ const LISTEN_CACHE = 'reader-listen-review';
         $('.gl-play').addEventListener('click', () => { const a = st.audio; if (!a) return; if (a.paused) a.play().catch(e => say('play failed', String(e && e.name))); else a.pause(); });
         $('.gl-prev').addEventListener('click', () => jump(-1));
         $('.gl-next').addEventListener('click', () => jump(1));
+        $('.gl-seek').addEventListener('pointerdown', () => { st.seekDrag = true; });
+        for (const ev of ['pointerup', 'pointercancel', 'change']) $('.gl-seek').addEventListener(ev, () => { st.seekDrag = false; });
         $('.gl-seek').addEventListener('input', e => { const a = st.audio; if (a && a.duration) { a.currentTime = Number(e.target.value) / 1000 * a.duration; showWord(true); } });
         $('.gl-del').addEventListener('click', async () => { await deleteFile(); showFile(null); });
         $('.gl-build').addEventListener('click', async () => {
