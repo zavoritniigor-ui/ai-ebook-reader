@@ -13,9 +13,15 @@ earlier text, and after the answer it still does.
 
 Real PDF, real region drags; window.open, the clipboard and the share sheet are stubbed. Nothing is sent anywhere.
 """
-import base64, json, os, time
+import base64, json, os, subprocess, sys, time
 from urllib.parse import urlparse, parse_qs
 from browser_cdp import CDP, pdf_bytes
+
+# The server side first (functions/api/crop-image.js): CI runs this suite, and .github/ may not be changed by a PR.
+_unit = subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'crop_image_proxy_test.mjs')], capture_output=True, text=True)
+print(_unit.stdout[-600:], flush=True)
+if _unit.returncode != 0:
+    print(_unit.stderr[-2000:], file=sys.stderr); raise SystemExit('crop_image_proxy_test.mjs failed')
 
 URL = os.environ.get('READER_TEST_URL', 'http://127.0.0.1:8765/index.html')
 c = CDP(); c.sock.settimeout(90)
@@ -30,7 +36,10 @@ window.__openResult = 'tab'; window.__noClipboard = false; window.__canShareFile
 window.open = (url, target, features) => { __order.push('open'); __opened.push({url: String(url), target, features: features || ''});
   return __openResult === 'blocked' ? null : {opener: window}; };
 const realFetch = window.fetch;
+window.__lensPosts = []; window.__lensFail = false;
 window.fetch = (url, opts = {}) => { const u = String(url);
+  if (/\/api\/crop-image\?id=/.test(u) && String(opts.method).toUpperCase() === 'POST') { __lensPosts.push({ url: u, type: opts.headers['content-type'], size: opts.body.size });
+    return Promise.resolve(new Response(JSON.stringify(__lensFail ? {error: 'owner_only'} : {ok: true}), {status: __lensFail ? 403 : 200})); }
   if (String(opts.method || 'GET').toUpperCase() === 'POST' && /generativelanguage|api\.groq\.com|api\.openai\.com|\/api\/ai/.test(u)) { __ai.push(u);
     const answer = 'Answer about the crop';
     return Promise.resolve(new Response(JSON.stringify({candidates: [{content: {parts: [{text: answer}]}, finishReason: 'STOP'}]}), {status: 200, headers: {'content-type': 'application/json'}})); }
@@ -68,7 +77,7 @@ def stub(**kw):
              json.dumps(kw.get('can_share', False)), json.dumps(kw.get('copy_fails', False))))
 
 
-def crop(page, x0, top0, x1, top1):
+def crop(page, x0, top0, x1, top1, current=None):
     """Region mode, then a real mouse drag over the page; the frame is given in PDF units from the page's top-left."""
     c.js(f"goToPhysicalPage({page}, {{instant: true}}); 1"); c.wait(f"state.currentIndex === {page}", timeout=10)
     c.wait(f"!!pdfPageWrappers[{page}].querySelector('.pdf-text-layer span')", timeout=10); pause(.5)
@@ -76,6 +85,7 @@ def crop(page, x0, top0, x1, top1):
     b = c.js(f"(b => ({{x: b.left, y: b.top, k: b.width / 600}}))(pdfPageWrappers[{page}].getBoundingClientRect())")
     ax, ay, bx, by = b['x'] + x0 * b['k'], b['y'] + top0 * b['k'], b['x'] + x1 * b['k'], b['y'] + top1 * b['k']
     c.call('Input.dispatchMouseEvent', type='mousePressed', x=ax, y=ay, button='left', clickCount=1)
+    if current is not None: c.js(f"state.currentIndex = {current}; 1")   # another page on screen counts as «current»
     for i in range(1, 9):
         c.call('Input.dispatchMouseEvent', type='mouseMoved', x=ax + (bx - ax) * i / 8, y=ay + (by - ay) * i / 8, button='left', buttons=1)
     c.call('Input.dispatchMouseEvent', type='mouseReleased', x=bx, y=by, button='left', clickCount=1)
@@ -108,25 +118,45 @@ check('1b its label is localized in every menu language', """(() => { const bad 
      for (const l of ['uk','en','fr','ru','zh','ko','hi','ga','es']) { const v = I18N[k] && I18N[k][l]; if (!v || v === k) bad.push(k + ':' + l); }
    return (bad.length === 0 && document.getElementById('crop-web-search').textContent.trim() === t('cropWebSearch')) || JSON.stringify(bad); })()""")
 
-# ---------------------------------------------------------------- a crop with text: Google search for exactly that text
+# ---------------------------------------------------------------- a crop WITH text: Google still gets the whole picture
+# (owner, 2026-12-10: «в пошук попадає тільки текст і то не весь … Потрібно, щоб Гугл бачив весь вирізаний скриншот»)
 stub()
 crop(7, 30, 25, 420, 105)   # the two top lines of page 7, nothing else
 press('#crop-web-search')
-check('2 one Google search tab is opened from the tap', "__opened.length === 1 && __opened[0].target === '_blank'")
+check('2 a crop with text is searched by its IMAGE: the PNG is copied and Google opened to paste it, no text query',
+      "__copied.length === 1 && __copied[0].type === 'image/png' && __opened.length === 1 && __opened[0].url === 'https://www.google.com/' && JSON.stringify(__order) === JSON.stringify(['open', 'copy'])", timeout=3)
+check('2a the reader is told to paste the whole crop', "document.getElementById('crop-status').textContent === t('cropImageSearchPaste')")
+c.js("window.__realMM = window.matchMedia; window.matchMedia = q => (/pointer:\\s*coarse/.test(q) ? {matches: true} : __realMM.call(window, q)); 1")
+stub(can_share=True); press('#crop-web-search')
+check('2b on a touch screen a crop with text goes to the share sheet as a picture (Google Lens), no text tab',
+      "__shared.length === 1 && __shared[0][0].type === 'image/png' && __opened.length === 0 && __copied.length === 0", timeout=3)
+c.js("window.matchMedia = __realMM; 1")
+# Only where no picture can be handed over (no image clipboard, no share sheet) the text is searched.
+stub(no_clipboard=True); press('#crop-web-search')
+check('2c no way to hand over the picture: one Google search tab for the text', "__opened.length === 1 && __opened[0].target === '_blank'", timeout=3)
 q = query_of()
 assert q == c.js("t('cropExplainQuery')") + ' Hello world. PDF page 7. Reading text beside an illustration.', q
 assert parse_qs(urlparse(c.js("__opened[0].url")).query)['hl'][0] == c.js("state.uiLang"), c.js("__opened[0].url")
-print('PASS 2b the query asks Google to explain exactly the text inside the frame, in the menu language (hl= too):', q)
-check('2c nothing is copied for a text search, and no message is left', "__copied.length === 0 && document.getElementById('crop-status').textContent === ''")
-check('2d the opened tab cannot reach back into the app (opener cut)', "__opened.length === 1")
+print('PASS 2d the fallback query asks Google to explain exactly the text inside the frame, in the menu language (hl= too):', q)
 c.js("closeCropPreview(); 1")
 
-stub()
+stub(no_clipboard=True)
 crop(7, 30, 25, 420, 75)    # only the first line
 press('#crop-web-search')
 q = query_of()
 assert q == c.js("t('cropExplainQuery')") + ' Hello world. PDF page 7.', q
 print('PASS 3 a smaller frame searches only its own line:', q)
+c.js("closeCropPreview(); 1")
+
+# ---------------------------------------------------------------- a frame on a page that is not the «current» one
+# (owner, 2026-12-10: «не в всіх частинах підручника можна його зробити … весь час писало, що не можна»): the region
+# overlay hid the pages from elementFromPoint, so every frame went to the current page and failed on any other one.
+stub(no_clipboard=True)
+crop(7, 30, 25, 420, 75, current=6)
+press('#crop-web-search')
+q = query_of()
+assert q == c.js("t('cropExplainQuery')") + ' Hello world. PDF page 7.', q
+print('PASS 3b a frame drawn on page 7 while page 6 counts as current is cut from page 7:', q)
 c.js("closeCropPreview(); 1")
 
 # ---------------------------------------------------------------- a crop without text: search by the image
@@ -198,17 +228,18 @@ crop(9, 30, 25, 420, 105)
 press('#crop-ai')
 check('6 Send to AI attaches the crop in Ask AI', "!document.getElementById('crop-dialog').open && !document.getElementById('ask-attachment').hidden && els.askPanel.classList.contains('expanded')", timeout=3)
 press('#btn-web-search')
-q = query_of()
-assert q == c.js("t('cropExplainQuery')") + ' Hello world. PDF page 9. Reading text beside an illustration.', q
-print('PASS 6b 🔎 in Ask AI searches the attached crop, not the older panel text:', q)
+check('6b 🔎 in Ask AI searches the attached crop by its picture, not the older panel text',
+      "__copied.length === 1 && __opened.length === 1 && __opened[0].url === 'https://www.google.com/' && __toasts.includes(t('cropImageSearchPaste'))", timeout=3)
 check("6c nothing was sent to the AI by searching", "__ai.length === 0 || JSON.stringify(__ai)")
 
 c.js("sendAskAttachment('What is this?'); 1")
 check('7 after the answer (the crop is consumed) 🔎 still searches that crop', "document.getElementById('ask-attachment').hidden && els.askContent.textContent.includes('Answer about the crop')", timeout=8)
 stub(); press('#btn-web-search')
+check('7b … by its picture too', "__copied.length === 1 && __opened.length === 1 && __opened[0].url === 'https://www.google.com/'", timeout=3)
+stub(no_clipboard=True); press('#btn-web-search')
 q = query_of()
 assert q == c.js("t('cropExplainQuery')") + ' Hello world. PDF page 9. Reading text beside an illustration.', q
-print('PASS 7b', q)
+print('PASS 7c without an image clipboard it searches that crop\'s text', q)
 
 stub()
 crop(10, 60, 200, 260, 360)
@@ -240,6 +271,22 @@ check('11b one Google tab, noopener', "__opened.length === 1 && /noopener/.test(
 assert query_of() == shown.strip(), (query_of(), shown)
 print('PASS 11c it searches exactly what the popup shows:', shown)
 check('11d tapping 🔎 is not read as a tapped word (popup text unchanged)', "els.ttOriginal.textContent === %s" % json.dumps(shown))
+
+# ---------------------------------------------------------------- the owner: ONE tap, Google Lens gets the whole picture
+# (owner, 2026-12-10: «щоб це працювало з кнопкою пошук в інтернеті, оскільки це швидко»; functions/api/crop-image.js)
+check('16 on the test server (no /api) the one-tap Lens route is off', "cropLens === false")
+c.js("cropLens = true; 1")
+stub()
+crop(7, 30, 25, 420, 105)
+press('#crop-web-search')
+check('16b one tap: a tab opens at once on our /api/crop-image?go=<id> (it waits there and goes on to Lens)',
+      "__opened.length === 1 && /^\\/api\\/crop-image\\?go=[0-9a-f]{32}&hl=[a-z]{2}$/.test(__opened[0].url) && __opened[0].target === '_blank'", timeout=3)
+check('16c ... and the whole crop (the PNG, not its text) is uploaded under the same id; nothing copied, no share sheet',
+      "__lensPosts.length === 1 && __lensPosts[0].url === '/api/crop-image?id=' + __opened[0].url.match(/go=([0-9a-f]{32})/)[1] && __lensPosts[0].type === 'image/png' && __lensPosts[0].size > 200 && __copied.length === 0 && __shared.length === 0", timeout=3)
+check('16d the reader is told Lens is opening', "document.getElementById('crop-status').textContent === t('cropLensOpening')")
+c.js("__lensPosts.length = 0; __lensFail = true; 1"); stub(); press('#crop-web-search')
+check('16e a refused upload is reported', "__lensPosts.length === 1 && document.getElementById('crop-status').textContent === t('cropLensFailed')", timeout=3)
+c.js("__lensFail = false; closeCropPreview(); cropLens = false; 1")
 
 check('10 nothing threw', "__errors.length === 0 || JSON.stringify(__errors)")
 print('ALL CROP WEB SEARCH CHECKS PASSED')

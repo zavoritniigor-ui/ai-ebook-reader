@@ -258,7 +258,19 @@
         if (pick === 'groom') { counts.grooms++; b.dur = rand(cfg.groomMs[0], cfg.groomMs[1]); setStage(b, 'groom'); }
         else if (pick === 'peek') { counts.peeks++; setStage(b, 'peek'); }
         else if (pick === 'look') { counts.looks++; b.look = b.heading + (Math.random() < 0.5 ? -1 : 1) * rand(1, 2.6); setStage(b, 'look'); }
-        else { const a = rand(0, Math.PI * 2), d = rand(110, 240); hop(b, b.x + Math.cos(a) * d, b.y + Math.sin(a) * d, 'hop'); }
+        else {
+            // A real other spot: near an edge a random direction could be clamped back to almost where it sat (CI, 2026-12-10:
+            // a hop that landed 40 px away), so of a few directions the one that stays furthest after clamping is taken.
+            const { w, h } = K.view(), m = 50, d = rand(110, 240);
+            const clampX = x => Math.max(K.SAFE.side + m, Math.min(w - K.SAFE.side - m, x)), clampY = y => Math.max(K.SAFE.top + m, Math.min(h - K.SAFE.bottom - m, y));
+            let best = null;
+            for (let i = 0; i < 6; i++) {
+                const a = rand(0, Math.PI * 2), x = clampX(b.x + Math.cos(a) * d), y = clampY(b.y + Math.sin(a) * d), far = Math.hypot(x - b.x, y - b.y);
+                if (!best || far > best.far) best = { x, y, far };
+                if (far >= 100) break;
+            }
+            hop(b, best.x, best.y, 'hop');
+        }
         return pick;
     }
 

@@ -91,7 +91,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `pdf-zoom-pan.js` | zoom, pinch, pan |
 | `pdf-contrast.js` | automatic contrast for faded scans |
 | `pdf-ink.js`, `text-ink.js` | handwriting over PDF pages / text books (IndexedDB) |
-| `pdf-crop.js` | region selection → AI vision, web search of the crop, text selection in text books |
+| `pdf-crop.js` | region selection → AI vision, web search of the crop (owner: one tap to Google Lens via `functions/api/crop-image.js`), text selection in text books |
 | `pdf-qr.js` | QR codes on rendered PDF pages: highlighted, one tap opens the link (or searches the text) |
 | `publication-files.js` | bounded download/storage of large publications |
 
