@@ -108,20 +108,29 @@ check('1b its label is localized in every menu language', """(() => { const bad 
      for (const l of ['uk','en','fr','ru','zh','ko','hi','ga','es']) { const v = I18N[k] && I18N[k][l]; if (!v || v === k) bad.push(k + ':' + l); }
    return (bad.length === 0 && document.getElementById('crop-web-search').textContent.trim() === t('cropWebSearch')) || JSON.stringify(bad); })()""")
 
-# ---------------------------------------------------------------- a crop with text: Google search for exactly that text
+# ---------------------------------------------------------------- a crop WITH text: Google still gets the whole picture
+# (owner, 2026-12-10: «в пошук попадає тільки текст і то не весь … Потрібно, щоб Гугл бачив весь вирізаний скриншот»)
 stub()
 crop(7, 30, 25, 420, 105)   # the two top lines of page 7, nothing else
 press('#crop-web-search')
-check('2 one Google search tab is opened from the tap', "__opened.length === 1 && __opened[0].target === '_blank'")
+check('2 a crop with text is searched by its IMAGE: the PNG is copied and Google opened to paste it, no text query',
+      "__copied.length === 1 && __copied[0].type === 'image/png' && __opened.length === 1 && __opened[0].url === 'https://www.google.com/' && JSON.stringify(__order) === JSON.stringify(['open', 'copy'])", timeout=3)
+check('2a the reader is told to paste the whole crop', "document.getElementById('crop-status').textContent === t('cropImageSearchPaste')")
+c.js("window.__realMM = window.matchMedia; window.matchMedia = q => (/pointer:\\s*coarse/.test(q) ? {matches: true} : __realMM.call(window, q)); 1")
+stub(can_share=True); press('#crop-web-search')
+check('2b on a touch screen a crop with text goes to the share sheet as a picture (Google Lens), no text tab',
+      "__shared.length === 1 && __shared[0][0].type === 'image/png' && __opened.length === 0 && __copied.length === 0", timeout=3)
+c.js("window.matchMedia = __realMM; 1")
+# Only where no picture can be handed over (no image clipboard, no share sheet) the text is searched.
+stub(no_clipboard=True); press('#crop-web-search')
+check('2c no way to hand over the picture: one Google search tab for the text', "__opened.length === 1 && __opened[0].target === '_blank'", timeout=3)
 q = query_of()
 assert q == c.js("t('cropExplainQuery')") + ' Hello world. PDF page 7. Reading text beside an illustration.', q
 assert parse_qs(urlparse(c.js("__opened[0].url")).query)['hl'][0] == c.js("state.uiLang"), c.js("__opened[0].url")
-print('PASS 2b the query asks Google to explain exactly the text inside the frame, in the menu language (hl= too):', q)
-check('2c nothing is copied for a text search, and no message is left', "__copied.length === 0 && document.getElementById('crop-status').textContent === ''")
-check('2d the opened tab cannot reach back into the app (opener cut)', "__opened.length === 1")
+print('PASS 2d the fallback query asks Google to explain exactly the text inside the frame, in the menu language (hl= too):', q)
 c.js("closeCropPreview(); 1")
 
-stub()
+stub(no_clipboard=True)
 crop(7, 30, 25, 420, 75)    # only the first line
 press('#crop-web-search')
 q = query_of()
@@ -198,17 +207,18 @@ crop(9, 30, 25, 420, 105)
 press('#crop-ai')
 check('6 Send to AI attaches the crop in Ask AI', "!document.getElementById('crop-dialog').open && !document.getElementById('ask-attachment').hidden && els.askPanel.classList.contains('expanded')", timeout=3)
 press('#btn-web-search')
-q = query_of()
-assert q == c.js("t('cropExplainQuery')") + ' Hello world. PDF page 9. Reading text beside an illustration.', q
-print('PASS 6b 🔎 in Ask AI searches the attached crop, not the older panel text:', q)
+check('6b 🔎 in Ask AI searches the attached crop by its picture, not the older panel text',
+      "__copied.length === 1 && __opened.length === 1 && __opened[0].url === 'https://www.google.com/' && __toasts.includes(t('cropImageSearchPaste'))", timeout=3)
 check("6c nothing was sent to the AI by searching", "__ai.length === 0 || JSON.stringify(__ai)")
 
 c.js("sendAskAttachment('What is this?'); 1")
 check('7 after the answer (the crop is consumed) 🔎 still searches that crop', "document.getElementById('ask-attachment').hidden && els.askContent.textContent.includes('Answer about the crop')", timeout=8)
 stub(); press('#btn-web-search')
+check('7b … by its picture too', "__copied.length === 1 && __opened.length === 1 && __opened[0].url === 'https://www.google.com/'", timeout=3)
+stub(no_clipboard=True); press('#btn-web-search')
 q = query_of()
 assert q == c.js("t('cropExplainQuery')") + ' Hello world. PDF page 9. Reading text beside an illustration.', q
-print('PASS 7b', q)
+print('PASS 7c without an image clipboard it searches that crop\'s text', q)
 
 stub()
 crop(10, 60, 200, 260, 360)
