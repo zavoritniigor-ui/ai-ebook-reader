@@ -248,24 +248,55 @@ async function renderPdfPageIntoImpl(pageNum, wrapperEl, scale, isWanted) {
 
 const pdfPageRange = document.getElementById('pdf-page-range');
 let scrubDragging = false, scrubTimer, scrubPendingPage = null;
+// «p. 72 (74)» — the label beside the page slider for physical page n (also the slider's aria-valuetext).
+function pdfScrubLabel(n) {
+    const bookLabel = typeof pdfBookPageLabel === 'function' ? pdfBookPageLabel(n) : null;
+    const hasBookScheme = state.pdfPageLabels || (state.pdfLabelToPhysical && state.pdfLabelToPhysical.size > 0);
+    if (bookLabel !== null) return { text: `p. ${bookLabel} (${n})`, aria: `Page ${bookLabel}, physical ${n} of ${state.totalPages}` };
+    if (hasBookScheme && (state.pdfPageLabels || state.pdfPrintedPageLabels?.[n] === null)) return { text: `— (${n})`, aria: `Unnumbered, physical ${n} of ${state.totalPages}` };
+    return { text: String(n), aria: `${n} / ${state.totalPages}` };
+}
+function showPdfScrubLabel(n) {
+    const l = pdfScrubLabel(n);
+    document.getElementById('pdf-page-preview').value = l.text;
+    pdfPageRange.setAttribute('aria-valuetext', l.aria);
+}
+// Власник (2026-12-10, планшет): «під час переміщення повзунків сильне шарпання». Число біля повзунка міняло ширину з кожним
+// кроком («p. 9 (11)» → «p. 10 (12)»), ряд перекладався, і сама доріжка їхала вбік під пальцем — палець опинявся над іншою
+// сторінкою, число мінялося знову… Тому розгорнутий повзунок наперед тримає місце під найдовший підпис цієї книги.
+let scrubLabelKey = '';
+function reserveScrubLabelSpace() {
+    const scrubber = document.getElementById('pdf-scrubber'), out = document.getElementById('pdf-page-preview');
+    if (!scrubber || !out || scrubber.classList.contains('collapsed')) return;
+    const min = Number(pdfPageRange.min), max = Number(pdfPageRange.max);
+    const key = [state.bookKey, state.format, state.totalPages, state.totalPagesInChapter, min, max, scrubber.className, document.body.className, innerWidth, innerHeight].join('|');
+    if (key === scrubLabelKey) return;
+    const labelAt = state.format === 'pdf' ? v => pdfScrubLabel(v).text
+        : (typeof textScrubLabel === 'function' ? v => textScrubLabel(v) : null);
+    if (!labelAt || !(max > min)) return;
+    const stride = Math.max(1, Math.floor((max - min) / 600)), seen = new Set();
+    for (let v = min; v <= max; v += stride) seen.add(labelAt(v));
+    seen.add(labelAt(max));
+    // Найдовші за кількістю знаків (цифри однакової ширини — tabular-nums), кілька — з запасом на ширші літери.
+    const longest = [...seen].sort((a, b) => b.length - a.length).slice(0, 4);
+    const keep = out.value;
+    scrubber.style.removeProperty('--scrub-label-w'); scrubber.style.removeProperty('--scrub-label-h');
+    let w = 0, h = 0;
+    for (const text of longest) { out.value = text; const r = out.getBoundingClientRect(); w = Math.max(w, r.width); h = Math.max(h, r.height); }
+    out.value = keep;
+    scrubber.style.setProperty('--scrub-label-w', Math.ceil(w) + 'px');
+    scrubber.style.setProperty('--scrub-label-h', Math.ceil(h) + 'px');
+    scrubLabelKey = key;
+}
 function updatePdfScrubber() {
     // Текстові формати (EPUB/FB2/DOCX/TXT/MD/HTML) мають той самий повзунок, але по всій книзі (js/navigation.js).
     if (state.format !== 'pdf') { if (typeof updateTextScrubber === 'function') updateTextScrubber(); return; }
     document.getElementById('pdf-scrubber').classList.toggle('available', state.totalPages > 1);
+    // Поки палець тягне повзунок, фонове оновлення (сторінка домалювалась, спостерігач назвав іншу) не смикає його назад.
+    if (scrubDragging) return;
     pdfPageRange.min = 1; pdfPageRange.step = 1; pdfPageRange.max = state.totalPages; pdfPageRange.value = state.currentIndex;
-    const bookLabel = typeof pdfBookPageLabel === 'function' ? pdfBookPageLabel(state.currentIndex) : null;
-    const hasBookScheme = state.pdfPageLabels || (state.pdfLabelToPhysical && state.pdfLabelToPhysical.size > 0);
-    const preview = document.getElementById('pdf-page-preview');
-    if (bookLabel !== null) {
-        preview.value = `p. ${bookLabel} (${state.currentIndex})`;
-        pdfPageRange.setAttribute('aria-valuetext', `Page ${bookLabel}, physical ${state.currentIndex} of ${state.totalPages}`);
-    } else if (hasBookScheme && (state.pdfPageLabels || state.pdfPrintedPageLabels?.[state.currentIndex] === null)) {
-        preview.value = `— (${state.currentIndex})`;
-        pdfPageRange.setAttribute('aria-valuetext', `Unnumbered, physical ${state.currentIndex} of ${state.totalPages}`);
-    } else {
-        preview.value = state.currentIndex;
-        pdfPageRange.setAttribute('aria-valuetext', `${state.currentIndex} / ${state.totalPages}`);
-    }
+    showPdfScrubLabel(state.currentIndex);
+    reserveScrubLabelSpace();
 }
 function commitPdfScrub() {
     clearTimeout(scrubTimer);
@@ -283,24 +314,12 @@ function commitPdfScrub() {
     }
 }
 pdfPageRange.addEventListener('pointerdown', e => {
-    scrubDragging = true; clearTimeout(scrubTimer); pdfPageRange.setPointerCapture(e.pointerId);
+    scrubDragging = true; clearTimeout(scrubTimer); reserveScrubLabelSpace();
+    try { pdfPageRange.setPointerCapture(e.pointerId); } catch (_) {}
 });
 pdfPageRange.addEventListener('input', () => {
     if (state.format !== 'pdf') { if (typeof previewTextScrub === 'function') previewTextScrub(Number(pdfPageRange.value)); return; }
-    const val = Number(pdfPageRange.value);
-    const bookLabel = typeof pdfBookPageLabel === 'function' ? pdfBookPageLabel(val) : null;
-    const hasBookScheme = state.pdfPageLabels || (state.pdfLabelToPhysical && state.pdfLabelToPhysical.size > 0);
-    const preview = document.getElementById('pdf-page-preview');
-    if (bookLabel !== null) {
-        preview.value = `p. ${bookLabel} (${val})`;
-        pdfPageRange.setAttribute('aria-valuetext', `Page ${bookLabel}, physical ${val} of ${state.totalPages}`);
-    } else if (hasBookScheme && (state.pdfPageLabels || state.pdfPrintedPageLabels?.[val] === null)) {
-        preview.value = `— (${val})`;
-        pdfPageRange.setAttribute('aria-valuetext', `Unnumbered, physical ${val} of ${state.totalPages}`);
-    } else {
-        preview.value = val;
-        pdfPageRange.setAttribute('aria-valuetext', `${val} / ${state.totalPages}`);
-    }
+    showPdfScrubLabel(Number(pdfPageRange.value));
 });
 // Повзунок сторінок сам згортається в овальну кнопку з номером сторінки після SCRUBBER_IDLE_MS простою; тап по ній розгортає його.
 const SCRUBBER_IDLE_MS = 3000;
@@ -314,7 +333,7 @@ function armScrubberCollapse() {
         pdfScrubberEl.classList.add('collapsed');
     }, SCRUBBER_IDLE_MS);
 }
-function expandPdfScrubber() { pdfScrubberEl.classList.remove('collapsed'); armScrubberCollapse(); }
+function expandPdfScrubber() { pdfScrubberEl.classList.remove('collapsed'); reserveScrubLabelSpace(); armScrubberCollapse(); }
 pdfScrubberEl.addEventListener('pointerdown', e => {
     if (pdfScrubberEl.classList.contains('collapsed')) { e.preventDefault(); expandPdfScrubber(); }
     else armScrubberCollapse();

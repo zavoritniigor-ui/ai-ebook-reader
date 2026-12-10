@@ -258,6 +258,7 @@ function updateTextScrubber() {
     const preview = document.getElementById('pdf-page-preview');
     if (preview) preview.value = model ? `${model.page + 1}\n/ ${model.total}` : `${Math.round(value / TEXT_SCRUB_MAX * 100)}%`;
     range.setAttribute('aria-valuetext', model ? `${model.page + 1} / ${model.total}` : textScrubLabel(value));
+    if (typeof reserveScrubLabelSpace === 'function') reserveScrubLabelSpace();
 }
 function previewTextScrub(value) {
     const preview = document.getElementById('pdf-page-preview');

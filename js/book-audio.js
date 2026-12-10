@@ -1122,6 +1122,9 @@ function audioPlayerEl() {
     el.querySelector('#ap-toggle').onclick = () => { baAudio.paused ? baAudio.play().catch(() => {}) : baAudio.pause(); };
     el.querySelector('#ap-close').onclick = stopBookAudio;
     el.querySelector('#ap-rate').onclick = () => setBookAudioRate(BA_RATES[(BA_RATES.indexOf(bookAudioRate()) + 1) % BA_RATES.length]);
+    // Поки палець тягне повзунок, timeupdate не переписує його значення (на дотик фокус приходить не завжди) — інакше він смикається назад.
+    seek.addEventListener('pointerdown', () => { seek.dataset.drag = '1'; });
+    for (const ev of ['pointerup', 'pointercancel', 'change']) seek.addEventListener(ev, () => { delete seek.dataset.drag; });
     seek.oninput = () => { if (Number.isFinite(baAudio.duration)) baAudio.currentTime = baAudio.duration * seek.value / 1000; };
     for (const ev of ['play', 'pause', 'ended', 'timeupdate', 'loadedmetadata', 'durationchange']) baAudio.addEventListener(ev, () => { syncAudioPlayer(); if (ev !== 'timeupdate') syncAudioMarkers(); });
     baAudio.addEventListener('error', () => { if (bookAudio.playing && baAudio.currentSrc && baAudio.src === baUrl) showToast(t('baError')); });
@@ -1138,7 +1141,7 @@ function syncAudioPlayer() {
     toggle.setAttribute('aria-label', name); toggle.title = name;
     el.setAttribute('aria-label', t('mAudio'));
     seek.setAttribute('aria-label', t('baSeek'));
-    if (document.activeElement !== seek) seek.value = Number.isFinite(baAudio.duration) && baAudio.duration > 0 ? Math.round(1000 * baAudio.currentTime / baAudio.duration) : 0;
+    if (document.activeElement !== seek && !seek.dataset.drag) seek.value = Number.isFinite(baAudio.duration) && baAudio.duration > 0 ? Math.round(1000 * baAudio.currentTime / baAudio.duration) : 0;
     el.querySelector('#ap-cur').textContent = baTime(baAudio.currentTime);
     el.querySelector('#ap-dur').textContent = baTime(baAudio.duration);
     const rate = el.querySelector('#ap-rate');
