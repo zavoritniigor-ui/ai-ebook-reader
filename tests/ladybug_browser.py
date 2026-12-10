@@ -56,7 +56,7 @@ TEXT = '\n\n'.join('Paragraph %d. The quiet river flows past the old mill, while
                    for i in range(1, 120))
 
 c.call('Page.navigate', url=URL); c.wait(READY, timeout=30)
-c.js("localStorage.clear(); localStorage.setItem('reader_onboarding_done','1'); 1")
+c.js("localStorage.clear(); localStorage.setItem('reader_onboarding_done','1'); localStorage.setItem('reader_butterfly','0'); 1")   # the butterfly: its own test
 c.call('Page.reload'); c.wait(READY, timeout=30)
 c.js("showUpdateBanner=()=>{}; document.getElementById('sw-update-banner')?.remove(); window.confirm=()=>true; 1")
 c.js("Object.assign(window.__ants.thresholds, { idleMs: 3600000, act: 'classic' }); 1")

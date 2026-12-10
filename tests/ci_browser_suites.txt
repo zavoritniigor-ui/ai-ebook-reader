@@ -199,6 +199,7 @@ tests/pdf_contents_jump_browser.py
 tests/idle_ants_browser.py
 tests/ants_acts_browser.py
 tests/ladybug_browser.py
+tests/butterfly_browser.py
 tests/mauril_extension_browser.py
 tests/games_pairs_browser.py
 tests/bookmarklet_browser.py
