@@ -58,6 +58,7 @@ def fast(lifetime=20000):
     # the thief and its letter are checked on their own below (section T)
     c.js("Object.assign(window.__ants.thresholds, { idleMs: 400, lifetimeMs: %d, thiefAfterMs: [60000, 60000], act: 'classic' }); 1" % lifetime)
     c.js("localStorage.setItem('reader_ladybug', '0'); 1")   # the ladybug (tests/ladybug_browser.py) has its own switch: off here
+    c.js("localStorage.setItem('reader_butterfly', '0'); 1")   # the butterfly (tests/butterfly_browser.py) too
 
 
 def open_book():
