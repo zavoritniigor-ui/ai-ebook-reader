@@ -5,7 +5,7 @@
 // (navigator.storage.estimate) and how much each part of it takes, measured here:
 //   books       IndexedDB reader-books (the shelf: books and scans, js/book-shelf.js)
 //   audio       IndexedDB reader-book-audio (imported tracks and narrations, js/book-audio.js, js/book-speech.js)
-//   notes       IndexedDB reader-translations, reader-ink, reader-text-ink, reader-books-folder (the reader's own work)
+//   notes       IndexedDB reader-translations, reader-words, reader-ink, reader-text-ink, reader-books-folder (the reader's own work)
 //   deviceAi    Cache Storage reader-device-llm (the on-device AI model, js/device-llm.js)
 //   offlineTr   Cache Storage reader-offline-translation (offline translation packages, js/offline-translate.js)
 //   listen      Cache Storage reader-listen-review (the one audio file of «Повторення в навушниках», js/game-listen.js)
@@ -75,7 +75,7 @@
     });
 })();
 
-const STORAGE_KNOWN_IDB = { 'reader-books': 'books', 'reader-book-audio': 'audio', 'reader-translations': 'notes', 'reader-ink': 'notes',
+const STORAGE_KNOWN_IDB = { 'reader-books': 'books', 'reader-book-audio': 'audio', 'reader-translations': 'notes', 'reader-words': 'notes', 'reader-ink': 'notes',
     'reader-text-ink': 'notes', 'reader-books-folder': 'notes' };
 const STORAGE_KEPT_CACHES = { 'reader-device-llm': 'deviceAi', 'reader-offline-translation': 'offlineTr', 'reader-listen-review': 'listen' };
 const STORAGE_GROUPS = ['books', 'audio', 'notes', 'deviceAi', 'offlineTr', 'listen', 'app', 'cache', 'other'];
