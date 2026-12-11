@@ -101,7 +101,7 @@ check('2 a word tapped alone and translated joins the list: word, translation, i
 check('2b ... kept in IndexedDB «reader-words» (read again from storage)', f"window.__ok = null; {W}.reload().then(() => {{ window.__ok = {W}.list().length === 1; }}); true")
 check('2c', "window.__ok === true", timeout=5)
 run(W + ".capture({ word: 'Beautiful', src: 'en', tgt: 'uk', translation: 'гарний; красивий', sentence: 'What a beautiful morning.' })")
-check('3 the same word again: still one record, with the newest sentence and translation', f"(l => l.length === 1 && l[0].sentence === 'What a beautiful morning.' && l[0].tr === 'гарний' || JSON.stringify(l))({W}.list())")
+check('3 the same word again: still one record, with the newest sentence and translation; a capital at a sentence start does not replace the small-letter form', f"(l => l.length === 1 && l[0].sentence === 'What a beautiful morning.' && l[0].tr === 'гарний' && l[0].word === 'beautiful' || JSON.stringify(l))({W}.list())")
 check('3b a lone letter or a word translated as itself is not added', f"({W}.capture({{ word: 'a', src: 'en', translation: 'один' }}), true)")
 run(W + ".capture({ word: 'river', src: 'en', tgt: 'uk', translation: 'ріка', sentence: 'river' })")
 check('3c', f"{W}.list().length === 2")

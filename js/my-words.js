@@ -112,7 +112,9 @@ async function myWordsCapture({ word, src, tgt, translation, sentence, bookKey, 
     await myWordsLoad();
     const id = mwIdOf(lang, norm), now = mwNow(), old = mwWords.get(id);
     const r = old ? { ...old } : { id, lang, norm, box: 0, due: mwToday(), learned: false, createdAt: now, reviews: 0, lapses: 0 };
-    r.word = String(word).trim().replace(/^[^\p{L}\p{M}]+|[^\p{L}\p{M}]+$/gu, '').slice(0, 40) || norm;
+    // the word as shown: a form in small letters wins over one capitalized at the start of a sentence («Beautiful»)
+    const shown = String(word).trim().replace(/^[^\p{L}\p{M}]+|[^\p{L}\p{M}]+$/gu, '').slice(0, 40) || norm;
+    r.word = old && old.word && old.word === old.word.toLowerCase() && shown !== shown.toLowerCase() ? old.word : shown;
     r.tgt = String(tgt || state.targetLang || '').slice(0, 8);
     r.tr = tr;
     const sent = String(sentence || '').replace(/\s+/g, ' ').trim().slice(0, 400);
