@@ -2624,6 +2624,16 @@
         #developer-dialog .dev-owner-key { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--panel-bg); color: var(--text-color); font: inherit; }
         #developer-dialog .dev-owner-in, #developer-dialog .dev-owner-out { min-height: 42px; padding: 0 18px; border-radius: 10px; font-weight: 700; }
         #developer-dialog .dev-owner-out { align-self: flex-start; border: 0; background: #ffb347; color: #1d2433; cursor: pointer; }
+        /* The owner's window of limits (js/developer.js devUsageLoad): green bars, amber from 70 %, red from 90 %. */
+        #developer-dialog .dev-usage { padding: 12px 14px; border-radius: 12px; border-left: 4px solid #2bb673; background: color-mix(in srgb, #2bb673 12%, transparent); display: flex; flex-direction: column; gap: 10px; }
+        #developer-dialog .dev-usage[hidden] { display: none; }
+        #developer-dialog .dev-usage-title { font-weight: 700; }
+        #developer-dialog .dev-usage-rows { display: flex; flex-direction: column; gap: 10px; }
+        #developer-dialog .dev-usage-bar { height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--text-color) 14%, transparent); overflow: hidden; margin: 4px 0 2px; }
+        #developer-dialog .dev-usage-fill { height: 100%; min-width: 2px; border-radius: 5px; background: #2bb673; }
+        #developer-dialog .dev-usage-row.is-mid .dev-usage-fill { background: #ffb347; }
+        #developer-dialog .dev-usage-row.is-high .dev-usage-fill { background: #ff5a5f; }
+        #developer-dialog .dev-usage-left, #developer-dialog .dev-usage-note { color: var(--text-muted); font-size: 13px; }
         /* The welcome video played when the app is opened (js/welcome.js). It is never enlarged past its own pixels (js/welcome.js sets
            --welcome-w): stretched over a tablet's dense screen it turned into squares (owner, 2026-10-28). It sits in the middle of its
            own dark blue, its edges fading into it, so the frame is not seen. */
@@ -3318,7 +3328,7 @@
     <script src="js/scanner.js?v=8ea96b1f4189"></script>
     <script src="js/sync.js?v=01fd5d86deb6"></script>
     <script src="js/quick-wheel.js?v=ae3ff34b7289"></script>
-    <script src="js/developer.js?v=65fa7800eb18"></script>
+    <script src="js/developer.js?v=18a654338d1f"></script>
     <script src="js/ants.js?v=fc8ca3e20d52"></script>
     <script src="js/ants-acts.js?v=b59b1af4fe6a"></script>
     <script src="js/ladybug.js?v=c39bcf872d24"></script>
@@ -3332,7 +3342,7 @@
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
     <script src="js/pwa-lifecycle.js?v=410880ca8945"></script>
-    <script src="js/i18n-ar.js?v=2c0d9e29da4d"></script>
+    <script src="js/i18n-ar.js?v=3790ec9d6304"></script>
     <script src="js/i18n-es.js?v=348b1cc255f6"></script>
 </body>
 </html>
