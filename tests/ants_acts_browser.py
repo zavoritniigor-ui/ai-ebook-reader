@@ -153,8 +153,12 @@ fresh_page()
 info = play('comma')
 c.js("window.__ants.leave(true); 1"); c.wait("window.__ants.state().count === 0", timeout=8)
 check('11 the marks a scene leaves let touches through to the page under them', """(() => { const m = [...document.querySelectorAll('#ants-layer .ant-bite')];
-    return m.length >= 2 && m.every(el => { const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-        const top = document.elementFromPoint(x, y); return getComputedStyle(el).pointerEvents === 'none' && !!top && !top.closest('#ants-layer') && !!top.closest('#reader-pages'); }); })()""")
+    const name = e => e ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/ +/).join('.') : '') : null;
+    const seen = m.map(el => { const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const top = document.elementFromPoint(x, y);
+        return { mark: name(el), x: Math.round(x), y: Math.round(y), w: Math.round(r.width), h: Math.round(r.height), pe: getComputedStyle(el).pointerEvents, top: name(top),
+            ok: getComputedStyle(el).pointerEvents === 'none' && !!top && !top.closest('#ants-layer') && !!top.closest('#reader-pages') }; });
+    return m.length >= 2 && seen.every(s => s.ok) || JSON.stringify({ marks: seen, gone: window.__ants.biteGoneWhy(), view: [innerWidth, innerHeight] }); })()""")
 fresh_page()
 
 # Something new each time: never the same scene twice in a row.
