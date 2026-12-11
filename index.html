@@ -694,7 +694,10 @@
         .mw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
         .mw-row { padding: 10px 6px 10px 14px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--surface-1, transparent); }
         .mw-row-top { display: flex; align-items: center; gap: 10px; }
-        .mw-word { font-size: 17px; font-weight: 700; }
+        .mw-word { min-height: 44px; padding: 0 4px; border: 0; border-radius: 8px; background: transparent; color: var(--text-color); font: inherit; font-size: 17px; font-weight: 700; text-align: start; cursor: pointer; }
+        .mw-word:hover { background: var(--hover-color); }
+        .mw-say { flex: none; width: 44px; height: 44px; margin-inline-start: -8px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: transparent; color: var(--accent-color); cursor: pointer; }
+        .mw-say:hover { background: var(--hover-color); }
         .mw-tr { flex: 1; min-width: 0; color: var(--text-muted); overflow-wrap: anywhere; }
         .mw-del { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: transparent; color: var(--text-muted); cursor: pointer; }
         .mw-del:hover { background: var(--hover-color); }
@@ -718,6 +721,29 @@
         .mw-grade-again { background: #d9534f; }
         .mw-grade-hard { background: #d98a1c; }
         .mw-grade-know { background: #1e9e5a; }
+        /* «Тренування»: three games over the user's own words, open whatever is due */
+        .mw-practice { margin: 6px 0 4px; padding: 12px; border: 1px solid var(--border-color); border-radius: 16px; background: var(--surface-2); }
+        .mw-practice-title { margin: 0; font-size: 16px; font-weight: 700; }
+        .mw-practice-hint { margin: 2px 0 10px; font-size: 13px; color: var(--text-muted); }
+        .mw-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .mw-mode { min-height: 64px; padding: 6px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-color, transparent); color: var(--text-color); font: inherit; font-size: 14.5px; font-weight: 650; display: grid; place-items: center; gap: 4px; text-align: center; cursor: pointer; }
+        .mw-mode .mi { width: 22px; height: 22px; color: var(--accent-color); }
+        .mw-mode:hover { background: var(--hover-color); }
+        .mw-mode:disabled { opacity: .45; cursor: default; }
+        .mw-options { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 14px; }
+        @media (min-width: 620px) { .mw-options { grid-template-columns: 1fr 1fr; } }
+        .mw-option { min-height: 56px; padding: 8px 12px; border: 2px solid var(--border-color); border-radius: 14px; background: var(--surface-2); color: var(--text-color); font: inherit; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; cursor: pointer; }
+        .mw-option:disabled { cursor: default; }
+        .mw-option-right { border-color: #1e9e5a; background: color-mix(in srgb, #1e9e5a 18%, var(--surface-2)); }
+        .mw-option-wrong { border-color: #d9534f; background: color-mix(in srgb, #d9534f 18%, var(--surface-2)); }
+        .mw-typeform { display: grid; gap: 10px; margin-top: 14px; }
+        .mw-type { min-height: 52px; padding: 0 14px; border: 2px solid var(--border-color); border-radius: 14px; background: var(--surface-2); color: var(--text-color); font: inherit; font-size: 20px; }
+        .mw-feedback { margin: 12px 0 0; font-size: 17px; font-weight: 700; color: #1e9e5a; text-align: center; }
+        .mw-feedback-wrong { color: #d9534f; }
+        .mw-feedback[hidden] { display: none; }
+        .mw-controls { margin-top: 12px; }
+        .mw-typeform .mw-controls { margin-top: 0; }
+        .mw-check, .mw-next { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: var(--accent-color); color: var(--accent-contrast); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
         .mw-summary { display: grid; gap: 10px; padding: 18px 4px; text-align: center; }
         .mw-summary-title { margin: 0; font-size: 20px; font-weight: 700; }
         .mw-summary-line { margin: 0; color: var(--text-muted); }
@@ -3337,7 +3363,7 @@
     <script src="js/game-say.js?v=c87c2d76ecfa"></script>
     <script src="js/game-spell.js?v=19e2d6d25ace"></script>
     <script src="js/game-listen.js?v=9db9c832ee1e"></script>
-    <script src="js/my-words.js?v=d980f6b0bafe"></script>
+    <script src="js/my-words.js?v=873d3da0a4cb"></script>
     <script src="js/storage-usage.js?v=1197f08e0690"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
