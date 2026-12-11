@@ -53,6 +53,19 @@
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const angleTo = (from, to) => { let d = to - from; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
     const DEG = Math.PI / 180, HIT = 56, SIZE = 74;   // touch area; the drawing (wingspan about 70 px)
+    // Its real size (owner 2026-12-11: «збільшити метелика і сонечко до розмірів реальних»): a wingspan of about 55 mm (the
+    // white and the rust ones a little smaller, by their species size). A CSS pixel is about 1/160 inch on a phone or tablet
+    // and about 1/96 inch on a computer screen, so about 6.3 or 3.8 px a millimetre. It may cover at most 45% of the shorter
+    // side of the screen (on a phone a real one would hide the page), is never drawn smaller than before, and its touch
+    // area grows with it (at most 1.6×).
+    const REAL_SPAN_MM = 55, SPAN = 70;
+    function realScale() {
+        let perMm = 3.8;
+        try { if (window.matchMedia && matchMedia('(pointer: coarse)').matches) perMm = 6.3; } catch (e) { /* no media queries */ }
+        const { w, h } = K.view();
+        return Math.max(1, Math.min(REAL_SPAN_MM * perMm, 0.45 * Math.min(w, h)) / SPAN);
+    }
+    let real = 1;
     let bf = null, raf = 0, watch = 0, gone = '', last = 0, hiddenAt = null, arriveTimer = 0;
     const counts = { visits: 0, vibrations: 0, refused: 0, taps: 0, flicks: 0, perches: 0, startles: 0, dodges: 0, hops: 0, sips: 0,
         fans: 0, walks: 0, turns: 0, glides: 0, flashes: 0 };
@@ -185,7 +198,10 @@
         const svg = drawing(sp);
         el.appendChild(shadow); el.appendChild(svg);
         const q = (s) => svg.querySelector(s);
-        const b = { el, svg, shadow, name, sp, x: 0, y: 0, heading: 0, z: 0, stage: 'fly', t0: 0, theta: 0, thTarget: 0, thRate: 90,
+        real = realScale();
+        const hit = Math.round(HIT * Math.min(real, 1.6));
+        el.style.width = el.style.height = `${hit}px`;
+        const b = { el, svg, shadow, name, sp, real, hit, x: 0, y: 0, heading: 0, z: 0, stage: 'fly', t0: 0, theta: 0, thTarget: 0, thRate: 90,
             phase: 0, freq: cfg.beatHz, glide: 0, bank: 0, vx: 0, vy: 0, wander: 0, route: [], why: '', taps: 0, press: null,
             prob: 0, fan: 0, actAt: 0, leaveAt: 0, sipAt: 0, sipsLeft: cfg.sips, look: 0, walk: null, stages: [], sig: '', dodge: 0,
             sides: [...svg.querySelectorAll('.bf-side')].map(s => ({ g: s, up: s.querySelector('.bf-up'), under: s.querySelector('.bf-under'), shade: s.querySelector('.bf-shade') })),
@@ -207,7 +223,7 @@
 
     // ---- where to: a spot on the page, away from the edges and the bars ----
     function spot(nearX, nearY, minD, maxD, awayX, awayY) {
-        const { w, h } = K.view(), m = 60;
+        const { w, h } = K.view(), m = Math.max(60, 0.5 * SPAN * real);   // the wings stay on the page
         const cx = (x) => clamp(x, K.SAFE.side + m, w - K.SAFE.side - m), cy = (y) => clamp(y, K.SAFE.top + m, h - K.SAFE.bottom - m);
         let best = null;
         for (let i = 0; i < 12; i++) {
@@ -248,7 +264,7 @@
         if (d < cfg.flickPx || b.stage !== 'alarm') return;
         b.press = null; counts.flicks++; buzz('flick');
         const v = d / Math.max(40, performance.now() - p.t0), far = clamp(160 + v * 260, 180, 460);
-        const { w, h } = K.view(), m = 60;
+        const { w, h } = K.view(), m = Math.max(60, 0.5 * SPAN * real);   // the wings stay on the page
         const to = { x: clamp(b.x + dx / d * far, K.SAFE.side + m, w - K.SAFE.side - m), y: clamp(b.y + dy / d * far, K.SAFE.top + m, h - K.SAFE.bottom - m), land: true };
         takeOff(b, 'flick', [to], Math.atan2(dy, dx));
     }
@@ -324,8 +340,8 @@
     // ---- drawing a frame ----
     // theta: the wings' angle up from the page (degrees, both sides); a wing's width as seen from above is cos(theta).
     function draw(b, now) {
-        const sc = (1 + b.z * 0.55) * b.sp.size;
-        b.el.style.transform = `translate3d(${(b.x - HIT / 2).toFixed(1)}px, ${(b.y - HIT / 2).toFixed(1)}px, 0) rotate(${b.heading.toFixed(3)}rad)`;
+        const sc = (1 + b.z * 0.55) * b.sp.size * b.real;
+        b.el.style.transform = `translate3d(${(b.x - b.hit / 2).toFixed(1)}px, ${(b.y - b.hit / 2).toFixed(1)}px, 0) rotate(${b.heading.toFixed(3)}rad)`;
         b.svg.style.transform = `scale(${sc.toFixed(3)})`;
         // banking into a turn: one side's wings lie flatter, the other's steeper; the fore wings lead the hind wings a little
         const ws = [b.theta - b.bank, b.theta + b.bank].map(t => Math.cos(clamp(t, -40, 178) * DEG));
@@ -340,7 +356,7 @@
         });
         // the shadow falls down and right of it (the light from the upper left of the screen), further and fainter the higher it is
         const ox = 1.5 + b.z * 34, oy = 2.5 + b.z * 40, c = Math.cos(-b.heading), sn = Math.sin(-b.heading);
-        b.shadow.style.transform = `translate(${(ox * c - oy * sn).toFixed(1)}px, ${(ox * sn + oy * c).toFixed(1)}px) scale(${(b.sp.size * (1 + b.z * 0.15)).toFixed(3)})`;
+        b.shadow.style.transform = `translate(${(ox * c - oy * sn).toFixed(1)}px, ${(ox * sn + oy * c).toFixed(1)}px) scale(${(b.sp.size * b.real * (1 + b.z * 0.15)).toFixed(3)})`;
         b.shadow.style.opacity = Math.max(0.06, 0.26 - b.z * 0.22).toFixed(2);
         b.shadow.style.filter = `blur(${(0.8 + b.z * 3.2).toFixed(1)}px)`;
         // antennae: they sway, sweep while it tastes, lie back when it is alarmed
@@ -378,7 +394,7 @@
             if (!t) return null;
             // down with its head on the letter: it lands just behind it, facing it
             const a = Math.atan2(t.y - b.y, t.x - b.x), d = Math.hypot(t.x - b.x, t.y - b.y);
-            const to = { x: t.x - Math.cos(a) * 21 * b.sp.size, y: t.y - Math.sin(a) * 21 * b.sp.size, land: true, sip: t, face: a };
+            const to = { x: t.x - Math.cos(a) * 21 * b.sp.size * b.real, y: t.y - Math.sin(a) * 21 * b.sp.size * b.real, land: true, sip: t, face: a };
             takeOff(b, 'sip', d > 120 ? [{ x: (b.x + to.x) / 2 + rand(-40, 40), y: (b.y + to.y) / 2 + rand(-40, 40) }, to] : [to]);
         } else takeOff(b, 'hop', [{ ...spot(b.x, b.y, 140, 280), land: true }]);
         return pick;
@@ -516,7 +532,7 @@
     });
     document.addEventListener('resume', back);
     window.addEventListener('pageshow', (e) => { if (e.persisted) back(); });
-    window.addEventListener('resize', () => { if (bf && resting(bf)) { const { w, h } = K.view(); bf.x = Math.min(bf.x, w - 30); bf.y = Math.min(bf.y, h - 30); } });
+    window.addEventListener('resize', () => { if (bf && resting(bf)) { const { w, h } = K.view(), m = Math.max(30, 0.5 * SPAN * bf.real); bf.x = Math.min(bf.x, w - m); bf.y = Math.min(bf.y, h - m); } });
 
     // ---- the switch in the menu (Settings → App) ----
     function syncSwitch() {
@@ -535,7 +551,7 @@
     // ---- test hook (tests/butterfly_browser.py) ----
     window.__butterfly = {
         cfg, blockedBy, species: () => Object.keys(SPECIES),
-        come: () => come(),
+        come: () => come(), realScale: () => realScale(),
         flyAway: () => { if (bf) leave(bf, 'test'); return !!bf; },
         act: (name) => bf && (bf.stage === 'bask' || bf.stage === 'closed') ? act(bf, performance.now(), name) : null,
         put: (x, y) => { if (!bf || !resting(bf)) return false; bf.x = x; bf.y = y; setStage(bf, 'bask'); bf.actAt = performance.now() + 3000; draw(bf, performance.now()); return true; },

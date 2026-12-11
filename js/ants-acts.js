@@ -234,7 +234,14 @@
         Q.el.classList.add('ant-queen');
         const crumb = Q.el.querySelector('.ant-crumb'); if (crumb) crumb.remove(); Q.carry = false;
         const wings = document.createElementNS(K.SVG_NS, 'g'); wings.setAttribute('class', 'ant-wings');
-        wings.innerHTML = '<ellipse cx="11" cy="5.2" rx="6.5" ry="2.4" transform="rotate(-14 11 5.2)"/><ellipse cx="11" cy="14.8" rx="6.5" ry="2.4" transform="rotate(14 11 14.8)"/>';
+        // Her wings as a real young queen's (owner 2026-12-11: the old ovals did not read as wings): two pairs from the thorax,
+        // long and clear, laid back over the gaster past its tip and a little apart, each with its veins, a dark outline
+        // and the dark spot on the front edge (the pterostigma) that makes an insect wing a wing at a glance.
+        const side = '<path class="ant-wing" d="M15.2 9.3 C11.4 7 5.6 4.6 1.4 4.9 C.2 5 .1 6.2 1.1 6.6 C5 8.1 10.4 9.2 15.2 9.7 Z"/>' +
+            '<path class="ant-wing" d="M14.4 9.6 C11 8.6 6.6 7.6 3.2 7.8 C2.2 7.9 2.3 8.7 3.2 8.9 C6.8 9.4 10.6 9.8 14.4 9.9 Z"/>' +
+            '<path class="ant-wing-vein" d="M15 9.4 C11.2 7.4 6.6 5.6 2.4 5.6 M12.6 8.6 C10 7.8 7.6 7.4 5.4 7.2 M9.4 7.6 L7.6 6.3"/>' +
+            '<ellipse class="ant-wing-spot" cx="7.4" cy="5.9" rx="1.1" ry=".36" transform="rotate(14 7.4 5.9)"/>';
+        wings.innerHTML = `<g>${side}</g><g transform="matrix(1 0 0 -1 0 20)">${side}</g>`;
         svg.appendChild(wings);
         const queue = (i) => ({ x: qx - 62 - i * 30, y: qy + 8 });
         const jobs = []; let stage = 'enter', t0 = 0, turn = 0, tributes = 0;
