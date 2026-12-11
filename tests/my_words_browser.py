@@ -10,6 +10,10 @@ with undo. Review cards: the sentence with the word marked, said aloud; «Пок
 move the word between boxes of 1, 3, 7, 14, 30, 60 days («Не знаю» once more at the end of the session; past the last box
 the word is learned). The goal counts answers per local day; met on days in a row, the streak grows. The games put due
 words first (window.readerGameDueWords). The first open fills the list once from the reading statistics. Escape closes it.
+Then (owner 2026-12-11: «немає озвучення цього слова… Немає ніякого режиму гри»): 🔊 on every row and a tap on the word say
+the word; review cards say the word, then the sentence; «Тренування», open whatever is due, has «Картки», «Вибери переклад»
+(four translations from the same language) and «Почуй і напиши» (accents alone forgiven); answers count for the day and a
+wrong one sends the word back to box 1, a right one moves only a word due today.
 """
 import json, os, time
 from browser_cdp import CDP
@@ -71,7 +75,7 @@ c.js("closeFullMenu ? closeFullMenu() : null; 1")
 TEXT = "She sat on the bank of the river. The weather is beautiful today. He will run the company next year."
 c.js(r"""(() => {
   state.translateMode = true; state.format = 'txt'; state.bookKey = 'my-words-book'; state.bookFileName = 'Little Book.txt'; state.targetLang = 'uk';
-  document.body.classList.add('immersive-mode'); speakText = () => {}; window.__said = []; speakInLang = (text, lang) => { window.__said.push([text, lang]); }; aiAvailable = () => true;
+  document.body.classList.add('immersive-mode'); speakText = () => {}; window.__said = []; speakInLang = (text, lang, side, offset, onEnd) => { window.__said.push([text, lang]); if (onEnd) setTimeout(onEnd, 0); }; aiAvailable = () => true;
   const p = document.createElement('p'); p.textContent = %s; p.style.cssText = 'margin:200px 40px;font-size:20px;line-height:1.7;max-width:760px';
   els.pages.replaceChildren(p); window.__p = p;
   window.__prompts = []; window.__reply = () => '';
@@ -139,10 +143,10 @@ check('7b undo brings it back', f"!!document.querySelector('.mw-row[data-id=\"en
 
 # ---------------------------------------------------------------- review
 c.js("window.__said = []; document.querySelector('.mw-review-btn').click(); 1")
-check('8 «Повторити»: the cards of the 3 due words, oldest due first; the card shows the sentence with the word marked and says the sentence in its language',
+check('8 «Повторити»: the cards of the 3 due words, oldest due first; the card shows the sentence with the word marked and says the word, then the sentence, in its language',
       f"""(v => v.mode === 'review' && v.queue.length === 3 && v.i === 0 && document.querySelector('.mw-rv-progress').textContent === '1 з 3'
-          && (id => {{ const r = {W}.get(id); return JSON.stringify(window.__said[0]) === JSON.stringify([r.sentence || r.word, r.lang]); }})(v.queue[0])
-          && document.querySelector('.mw-card-tr').hidden && document.querySelector('.mw-grades').hidden)({W}.view())""")
+          && (id => {{ const r = {W}.get(id); return JSON.stringify(window.__said.slice(0, 2)) === JSON.stringify(r.sentence ? [[r.word, r.lang], [r.sentence, r.lang]] : [[r.word, r.lang]]); }})(v.queue[0])
+          && document.querySelector('.mw-card-tr').hidden && document.querySelector('.mw-grades').hidden)({W}.view())""", timeout=2)
 q = c.js(W + ".view().queue")
 c.js("document.querySelector('.mw-show').click(); 1")
 check('8b «Показати переклад» shows it and the three answers', "!document.querySelector('.mw-card-tr').hidden && !document.querySelector('.mw-grades').hidden && [...document.querySelectorAll('.mw-grade')].map(b => b.textContent).join() === 'Не знаю,Важко,Знаю'")
@@ -216,6 +220,77 @@ check('12d', "window.__k === 'at,from,src,tgt,tr,word' || window.__k", timeout=5
 check("13 «Пам'ять на пристрої» counts reader-words with the reader's own work", "STORAGE_KNOWN_IDB['reader-words'] === 'notes'")
 c.js("window.__gErrors = []; window.__fetches = 0; document.getElementById('btn-game-words').click(); 1")
 c.wait(f"!!{W}.view() && {W}.view().mode === 'list'", timeout=10)
+
+# ---------------------------------------------------------------- sound in the list (owner 2026-12-11: «немає озвучення цього слова»)
+check('16 every row has a speaker button and the word itself is a button', "[...document.querySelectorAll('.mw-row')].every(li => !!li.querySelector('button.mw-say svg use[href=\"#i-speak\"]') && li.querySelector('.mw-word').tagName === 'BUTTON')")
+c.js("window.__said = []; document.querySelector('.mw-row[data-id=\"en|window\"] .mw-say').click(); document.querySelector('.mw-row[data-id=\"fr|maison\"] .mw-word').click(); 1")
+check('16b 🔊 says the word alone in its language; a tap on the word does the same', "JSON.stringify(window.__said) === JSON.stringify([['window', 'en'], ['maison', 'fr']]) || JSON.stringify(window.__said)", timeout=2)
+
+# ---------------------------------------------------------------- practice (owner 2026-12-11: «Немає ніякого режиму гри»)
+run(W + ".capture({ word: 'été', src: 'fr', tgt: 'uk', translation: 'літо', sentence: \"L'été est chaud.\" })")
+c.js("closeReaderGame(); 1")
+c.wait("!document.getElementById('games-dialog').open && !document.querySelector('#games-dialog .mw')", timeout=5)
+c.js("openFullMenu(); document.getElementById('btn-game-words').click(); 1")
+c.wait(f"!!{W}.view() && {W}.view().mode === 'list' && !!document.querySelector('.mw-row[data-id=\"fr|été\"]')", timeout=10)
+check('17 «Тренування» is open with three games while words exist, whatever is due',
+      "document.querySelector('.mw-practice-title').textContent === 'Тренування' && [...document.querySelectorAll('.mw-mode')].map(b => b.textContent + ':' + b.disabled).join() === 'Картки:false,Вибери переклад:false,Почуй і напиши:false'")
+d0 = c.js(W + ".dayDone()")
+# «Вибери переклад»
+c.js("window.__said = []; document.querySelector('.mw-mode[data-mode=\"choice\"]').click(); 1")
+check('18 «Вибери переклад»: words due today first (window, then été), the word said, options from the same language with the right one among them',
+      f"""(v => v.mode === 'practice' && v.practice === 'choice' && v.queue[0] === 'en|window' && v.queue[1] === 'fr|été' && v.queue.length === 6
+          && document.querySelector('.mw-card-word').textContent === 'window'
+          && [...document.querySelectorAll('.mw-option')].length === 3 && !!document.querySelector('.mw-option[data-id=\"en|window\"]')
+          && [...document.querySelectorAll('.mw-option')].every(b => {W}.get(b.dataset.id).lang === 'en')
+          && JSON.stringify(window.__said[0]) === JSON.stringify(['window', 'en']))({W}.view())""", timeout=2)
+c.js("document.querySelector('.mw-option[data-id=\"en|window\"]').click(); 1")
+check('18b the right answer: green, «Правильно!», the due word moves up a box like «Знаю», the day counts it, «Далі» appears',
+      f"""(v => v.answered === 1 && v.correct === 1)({W}.view()) && document.querySelector('.mw-feedback').textContent === 'Правильно!'
+          && document.querySelector('.mw-option[data-id=\"en|window\"]').classList.contains('mw-option-right') && !!document.querySelector('.mw-next')
+          && (r => r.box === 1 && r.due === {W}.addDays({W}.today(), 1))({W}.get('en|window')) && {W}.dayDone() === {d0} + 1""", timeout=3)
+c.js("document.querySelector('.mw-next').click(); 1")
+c.wait(f"{W}.view().i === 1 && document.querySelector('.mw-card')?.dataset.id === 'fr|été'", timeout=5)
+c.js("document.querySelector('.mw-option:not([data-id=\"fr|été\"])').click(); 1")
+check('18c a wrong answer: red, the right one shown, the word back to box 1 like «Не знаю», once more at the end of the round',
+      f"""(v => v.answered === 2 && v.correct === 1 && v.queue.length === 7 && v.queue[6] === 'fr|été')({W}.view())
+          && document.querySelector('.mw-feedback').textContent === 'Правильно: літо' && !!document.querySelector('.mw-option-wrong')
+          && document.querySelector('.mw-option[data-id=\"fr|été\"]').classList.contains('mw-option-right')
+          && (r => r.box === 1 && r.lapses === 1)({W}.get('fr|été')) && {W}.dayDone() === {d0} + 2""", timeout=3)
+c.js("document.querySelector('.mw-back').click(); 1")
+c.wait(f"{W}.view().mode === 'list'", timeout=3)
+# «Почуй і напиши»
+c.js("window.__said = []; document.querySelector('.mw-mode[data-mode=\"type\"]').click(); 1")
+q = c.js(W + ".view().queue")
+check('19 «Почуй і напиши»: the word is said, not shown; its translation is the hint',
+      f"""(v => v.practice === 'type' && !document.querySelector('.mw-card-word') && !!document.querySelector('.mw-type')
+          && (r => document.querySelector('.mw-card-tr').textContent === r.tr && JSON.stringify(window.__said[0]) === JSON.stringify([r.word, r.lang]))({W}.get(v.queue[0])))({W}.view())""", timeout=2)
+c.js(f"window.__said = []; document.querySelector('.mw-replay').click(); 1")
+check('19b the speaker says it again', f"JSON.stringify(window.__said[0]) === JSON.stringify((r => [r.word, r.lang])({W}.get({json.dumps(q[0])})))", timeout=2)
+w0 = c.js(f"{W}.get({json.dumps(q[0])}).word")
+c.js("document.querySelector('.mw-type').value = %s; document.querySelector('.mw-check').click(); 1" % json.dumps(w0.upper()))
+check('19c the word written (any case): «Правильно!», the word shown', f"(v => v.answered === 1 && v.correct === 1)({W}.view()) && document.querySelector('.mw-feedback').textContent === 'Правильно!' && document.querySelector('.mw-card-word').textContent === {json.dumps(w0)}", timeout=3)
+c.js("document.querySelector('.mw-next').click(); 1")
+c.wait(f"{W}.view().i === 1 && document.querySelector('.mw-card')?.dataset.id === {json.dumps(q[1])}", timeout=5)
+c.js("document.querySelector('.mw-type').value = 'zzzz'; document.querySelector('.mw-check').click(); 1")
+check('19d a wrong word: the right spelling, counted wrong', f"(v => v.answered === 2 && v.correct === 1)({W}.view()) && document.querySelector('.mw-feedback').textContent === 'Правильно: ' + {W}.get({json.dumps(q[1])}).word", timeout=3)
+run("(async () => { const r = await %s.capture({ word: 'élève', src: 'fr', tgt: 'uk', translation: 'учень', sentence: 'Un élève lit.' }); return 1; })()" % W)
+c.js("document.querySelector('.mw-back').click(); document.querySelector('.mw-mode[data-mode=\"type\"]').click(); 1")
+check('19e a new word is due, so it comes first', f"{W}.view().queue[0] === 'fr|élève'", timeout=3)
+c.js("document.querySelector('.mw-type').value = 'eleve'; document.querySelector('.mw-check').click(); 1")
+check('19f only the accents differ: counted right, with the spelling shown', "document.querySelector('.mw-feedback').textContent === 'Правильно! Зверніть увагу на написання: élève' && !document.querySelector('.mw-feedback').classList.contains('mw-feedback-wrong')", timeout=3)
+c.js("document.querySelector('.mw-back').click(); 1")
+c.wait(f"{W}.view().mode === 'list'", timeout=3)
+# «Картки»
+before = c.js(f"(id => {W}.get(id))({W}.pool(10)[0])")
+c.js("window.__said = []; document.querySelector('.mw-mode[data-mode=\"cards\"]').click(); 1")
+check('20 «Картки»: the cards of the round, the word said and then its sentence',
+      f"""(v => v.practice === 'cards' && v.queue[0] === {json.dumps(before['id'])} && document.querySelector('.mw-card')?.dataset.id === v.queue[0]
+          && (r => JSON.stringify(window.__said.slice(0, 2)) === JSON.stringify(r.sentence ? [[r.word, r.lang], [r.sentence, r.lang]] : [[r.word, r.lang]]))({W}.get(v.queue[0])))({W}.view())""", timeout=2)
+c.js("document.querySelector('.mw-show').click(); document.querySelector('.mw-grade-know').click(); 1")
+check('20b «Знаю» on a word not due today keeps its box (no jumping ahead) but counts for the day',
+      f"(r => r.box === {before['box']} && r.due === {json.dumps(before['due'])} && r.reviews === {before.get('reviews', 0)} + 1)({W}.get({json.dumps(before['id'])})) && {W}.view().answered === 1", timeout=3)
+c.js("document.querySelector('.mw-back').click(); 1")
+c.wait(f"{W}.view().mode === 'list'", timeout=3)
 c.call('Input.dispatchKeyEvent', type='keyDown', key='Escape', code='Escape', windowsVirtualKeyCode=27)
 c.call('Input.dispatchKeyEvent', type='keyUp', key='Escape', code='Escape', windowsVirtualKeyCode=27)
 check('14 Escape closes the list', "!document.getElementById('games-dialog').open", timeout=3)

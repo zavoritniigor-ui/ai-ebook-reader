@@ -19,6 +19,7 @@
 
 const MW_INTERVALS = [1, 3, 7, 14, 30, 60];
 const MW_GOALS = [5, 10, 20, 30];
+const MW_PRACTICE_SIZE = 10;   // words in one practice round
 const MW_DB = 'reader-words', MW_STORE = 'w';
 const MW_GOAL_KEY = 'reader_my_words_goal', MW_DAY_KEY = 'reader_my_words_day', MW_STREAK_KEY = 'reader_my_words_streak',
     MW_BACKFILL_KEY = 'reader_my_words_backfilled';
@@ -202,6 +203,27 @@ async function myWordsAnswer(id, grade) {
     mwCountAnswer();
     return n;
 }
+// A practice answer («Вибери переклад», «Почуй і напиши»): a wrong one sends the word back to box 1 like «Не знаю»; a right one
+// moves a word due today up like «Знаю» and leaves a word not yet due where it is. Every answer counts toward the day's goal.
+async function myWordsPractice(id, correct) {
+    const r = mwWords.get(id);
+    if (!r) return null;
+    if (!correct || mwIsDue(r)) return myWordsAnswer(id, correct ? 'know' : 'again');
+    const n = { ...r, reviews: (r.reviews || 0) + 1, last: mwToday(), updatedAt: mwNow() };
+    await mwPut([n]);
+    mwCountAnswer();
+    return n;
+}
+// The words of a practice round: those due today first (oldest due first), then the rest, the least recently practised
+// first; learned words last. At most `size`.
+function myWordsPracticePool(size = MW_PRACTICE_SIZE, lang = '') {
+    const all = [...mwWords.values()].filter(r => !lang || r.lang === lang);
+    const due = all.filter(mwIsDue).sort((a, b) => String(a.due).localeCompare(String(b.due)) || (a.createdAt || 0) - (b.createdAt || 0));
+    const rest = all.filter(r => !mwIsDue(r)).sort((a, b) => (a.learned ? 1 : 0) - (b.learned ? 1 : 0) || String(a.last || '').localeCompare(String(b.last || '')) || (b.createdAt || 0) - (a.createdAt || 0));
+    return due.concat(rest).slice(0, size);
+}
+// Letters only, small, without accents: «Élève» and «eleve» compare equal (the answer still counts, with the spelling shown).
+function mwBare(v) { return mwNorm(v).normalize('NFD').replace(/\p{M}+/gu, ''); }
 
 function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTimeout(mwRefreshMenu.t); mwRefreshMenu.t = setTimeout(renderGamesMenu, 30); } }
 
@@ -256,6 +278,34 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
         mwListen: L('Послухати речення', 'Listen to the sentence', 'Écouter la phrase', 'Послушать предложение', '听句子', '문장 듣기', 'वाक्य सुनें', 'Éist leis an abairt',
             'Escuchar la frase', 'استمع إلى الجملة'),
         mwProgress: L('{i} з {n}', '{i} of {n}', '{i} sur {n}', '{i} из {n}', '{i} / {n}', '{n}개 중 {i}', '{n} में से {i}', '{i} as {n}', '{i} de {n}', '{i} من {n}'),
+        mwSayWord: L('Послухати слово', 'Listen to the word', 'Écouter le mot', 'Послушать слово', '听单词', '단어 듣기', 'शब्द सुनें', 'Éist leis an bhfocal',
+            'Escuchar la palabra', 'استمع إلى الكلمة'),
+        mwPractice: L('Тренування', 'Practice', 'Entraînement', 'Тренировка', '练习', '연습', 'अभ्यास', 'Cleachtadh', 'Práctica', 'تدريب'),
+        mwPracticeHint: L('Спершу слова на сьогодні, потім решта', 'Words due today first, then the rest', 'D’abord les mots du jour, puis les autres',
+            'Сначала слова на сегодня, потом остальные', '先练今天要复习的单词，再练其他单词', '오늘 복습할 단어 먼저, 그다음 나머지', 'पहले आज के शब्द, फिर बाकी',
+            'Focail an lae ar dtús, ansin an chuid eile', 'Primero las palabras de hoy, luego las demás', 'كلمات اليوم أولًا، ثم البقية'),
+        mwCards: L('Картки', 'Cards', 'Cartes', 'Карточки', '卡片', '카드', 'कार्ड', 'Cártaí', 'Tarjetas', 'بطاقات'),
+        mwChoice: L('Вибери переклад', 'Pick the translation', 'Choisis la traduction', 'Выбери перевод', '选出翻译', '번역 고르기', 'अनुवाद चुनें',
+            'Roghnaigh an t-aistriúchán', 'Elige la traducción', 'اختر الترجمة'),
+        mwTyping: L('Почуй і напиши', 'Hear and write', 'Écoute et écris', 'Услышь и напиши', '听写', '듣고 쓰기', 'सुनो और लिखो', 'Éist agus scríobh',
+            'Escucha y escribe', 'استمع واكتب'),
+        mwNeedWords: L('Для цієї гри потрібно щонайменше 2 слова однією мовою', 'This game needs at least 2 words in one language',
+            'Ce jeu demande au moins 2 mots dans une même langue', 'Для этой игры нужно минимум 2 слова на одном языке', '这个游戏至少需要同一种语言的 2 个单词',
+            '이 게임에는 같은 언어의 단어가 2개 이상 필요해요', 'इस खेल के लिए एक भाषा के कम से कम 2 शब्द चाहिए', 'Teastaíonn 2 fhocal ar a laghad i dteanga amháin',
+            'Este juego necesita al menos 2 palabras en un mismo idioma', 'تحتاج هذه اللعبة إلى كلمتين على الأقل بلغة واحدة'),
+        mwTypeHere: L('Напишіть почуте слово', 'Write the word you heard', 'Écris le mot entendu', 'Напишите услышанное слово', '写下听到的单词',
+            '들은 단어를 쓰세요', 'सुना हुआ शब्द लिखें', 'Scríobh an focal a chuala tú', 'Escribe la palabra que oíste', 'اكتب الكلمة التي سمعتها'),
+        mwCheck: L('Перевірити', 'Check', 'Vérifier', 'Проверить', '检查', '확인', 'जाँचें', 'Seiceáil', 'Comprobar', 'تحقّق'),
+        mwNext: L('Далі', 'Next', 'Suivant', 'Дальше', '下一个', '다음', 'आगे', 'Ar aghaidh', 'Siguiente', 'التالي'),
+        mwRight: L('Правильно!', 'Correct!', 'Correct !', 'Правильно!', '正确！', '정답!', 'सही!', 'Ceart!', '¡Correcto!', 'صحيح!'),
+        mwWrong: L('Правильно: {w}', 'The answer: {w}', 'La réponse : {w}', 'Правильно: {w}', '正确答案：{w}', '정답: {w}', 'सही उत्तर: {w}', 'An freagra: {w}',
+            'La respuesta: {w}', 'الإجابة: {w}'),
+        mwAccents: L('Правильно! Зверніть увагу на написання: {w}', 'Correct! Mind the spelling: {w}', 'Correct ! Attention à l’orthographe : {w}',
+            'Правильно! Обратите внимание на написание: {w}', '正确！注意拼写：{w}', '정답! 철자를 확인하세요: {w}', 'सही! वर्तनी पर ध्यान दें: {w}',
+            'Ceart! Féach ar an litriú: {w}', '¡Correcto! Atención a la ortografía: {w}', 'صحيح! انتبه إلى الإملاء: {w}'),
+        mwPracticeDone: L('Готово! Правильних відповідей: {ok} з {n}', 'Done! Correct answers: {ok} of {n}', 'Terminé ! Bonnes réponses : {ok} sur {n}',
+            'Готово! Правильных ответов: {ok} из {n}', '完成！答对：{ok} / {n}', '완료! 정답: {n}개 중 {ok}개', 'हो गया! सही उत्तर: {n} में से {ok}',
+            'Críochnaithe! Freagraí cearta: {ok} as {n}', '¡Hecho! Respuestas correctas: {ok} de {n}', 'تم! الإجابات الصحيحة: {ok} من {n}'),
         mwFrench: L('Французька', 'French', 'Français', 'Французский', '法语', '프랑스어', 'फ़्रेंच', 'Fraincis', 'Francés', 'الفرنسية'),
         mwEnglish: L('Англійська', 'English', 'Anglais', 'Английский', '英语', '영어', 'अंग्रेज़ी', 'Béarla', 'Inglés', 'الإنجليزية')
     });
@@ -282,11 +332,16 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
         p.append(document.createTextNode(s.slice(0, start)), el('mark', 'mw-mark', s.slice(start, end)), document.createTextNode(s.slice(end)));
         return p;
     }
-    function say(r) {
+    let sayToken = 0;
+    // The word alone (the list, the games), or the word and then its sentence (a review card).
+    function sayWord(r, thenSentence) {
         if (typeof speakInLang !== 'function') return;
-        try { speakInLang(r.sentence || r.word, r.lang); } catch (e) {}
+        const token = ++sayToken;
+        const next = thenSentence && r.sentence ? () => { if (token === sayToken) { try { speakInLang(r.sentence, r.lang); } catch (e) {} } } : undefined;
+        try { speakInLang(r.word, r.lang, undefined, undefined, next); } catch (e) {}
     }
-    function stopSpeech() { try { if (typeof cancelSpeech === 'function') cancelSpeech(); } catch (e) {} }
+    function say(r) { sayWord(r, true); }
+    function stopSpeech() { sayToken++; try { if (typeof cancelSpeech === 'function') cancelSpeech(); } catch (e) {} }
 
     // ------------------------------------------------------------ the list
     function start(body) {
@@ -299,7 +354,7 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
         function renderList() {
             if (!alive) return;
             stopSpeech();
-            view.mode = 'list'; view.session = null;
+            view.mode = 'list'; view.session = null; view.practice = '';
             root.replaceChildren();
             const all = [...mwWords.values()];
             const due = myWordsDue();
@@ -328,6 +383,25 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             }
             goalRow.append(gl, seg);
             root.append(head, goalRow);
+            // practice: always open, whatever is due
+            const practice = el('section', 'mw-practice'); practice.setAttribute('aria-labelledby', 'mw-practice-title');
+            const pt = el('h3', 'mw-practice-title', t('mwPractice')); pt.id = 'mw-practice-title';
+            practice.append(pt, el('p', 'mw-practice-note', t('mwPracticeHint')));
+            const modes = el('div', 'mw-modes');
+            const canChoose = choiceLangs().size > 0;
+            for (const [m, key, icon] of [['cards', 'mwCards', 'i-cards'], ['choice', 'mwChoice', 'i-translate'], ['type', 'mwTyping', 'i-headphones']]) {
+                const b = el('button', 'mw-mode'); b.type = 'button'; b.dataset.mode = m;
+                const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'mi'); svg.setAttribute('aria-hidden', 'true');
+                const use = document.createElementNS('http://www.w3.org/2000/svg', 'use'); use.setAttribute('href', '#' + icon);
+                svg.appendChild(use);
+                b.append(svg, el('span', '', t(key)));
+                b.disabled = !all.length || (m === 'choice' && !canChoose);
+                if (all.length && m === 'choice' && !canChoose) b.title = t('mwNeedWords');
+                b.addEventListener('click', () => startPractice(m));
+                modes.appendChild(b);
+            }
+            practice.appendChild(modes);
+            root.appendChild(practice);
             // filters
             const bar2 = el('div', 'mw-filters');
             const q = el('input', 'mw-search'); q.type = 'search'; q.placeholder = t('mwSearch'); q.setAttribute('aria-label', t('mwSearch')); q.value = filters.q;
@@ -363,7 +437,13 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
                 for (const r of rows.slice(0, 300)) {
                     const li = el('li', 'mw-row'); li.dataset.id = r.id;
                     const top = el('div', 'mw-row-top');
-                    top.append(el('span', 'mw-word', r.word), el('span', 'mw-tr', r.tr));
+                    const word = el('button', 'mw-word', r.word); word.type = 'button'; word.lang = r.lang;
+                    word.setAttribute('aria-label', t('mwSayWord') + ': ' + r.word);
+                    word.addEventListener('click', () => sayWord(r, false));
+                    const sayBtn = el('button', 'mw-say'); sayBtn.type = 'button'; sayBtn.setAttribute('aria-label', t('mwSayWord') + ': ' + r.word); sayBtn.title = t('mwSayWord');
+                    sayBtn.innerHTML = '<svg class="mi" aria-hidden="true"><use href="#i-speak"/></svg>';   // constant markup
+                    sayBtn.addEventListener('click', () => sayWord(r, false));
+                    top.append(sayBtn, word, el('span', 'mw-tr', r.tr));
                     const del = el('button', 'mw-del'); del.type = 'button'; del.setAttribute('aria-label', t('mwDelete') + ': ' + r.word); del.title = t('mwDelete');
                     del.innerHTML = '<svg class="mi" aria-hidden="true"><use href="#i-close"/></svg>';   // constant markup
                     del.addEventListener('click', () => removeWord(r));
@@ -417,7 +497,8 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             top.append(back, el('span', 'mw-rv-progress', fill('mwProgress', { i: Math.min(s.i + 1, s.queue.length), n: s.queue.length })));
             const card = el('div', 'mw-card');
             card.dataset.id = r.id;
-            card.appendChild(el('p', 'mw-card-word', r.word));
+            const cw = el('p', 'mw-card-word', r.word); cw.lang = r.lang;
+            card.appendChild(cw);
             if (r.sentence) card.appendChild(sentenceNode(r, 'mw-card-sentence'));
             const listen = el('button', 'mw-listen'); listen.type = 'button'; listen.setAttribute('aria-label', t('mwListen')); listen.title = t('mwListen');
             listen.innerHTML = '<svg class="mi" aria-hidden="true"><use href="#i-speak"/></svg>';   // constant markup
@@ -441,19 +522,154 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             const s = view.session;
             if (!s || s.busy) return;
             s.busy = true;
-            await myWordsAnswer(r.id, g);
+            // practice cards: a word not due today only moves back on «Не знаю»
+            if (s.practice && !mwIsDue(r) && g !== 'again') await myWordsPractice(r.id, true);
+            else await myWordsAnswer(r.id, g);
             s.answered++;
             // «Не знаю»: once more at the end of this session
             if (g === 'again' && !s.again.has(r.id)) { s.again.add(r.id); s.queue.push(r.id); }
             s.i++; s.busy = false;
             showCard();
         }
+        // ------------------------------------------------------------ practice
+        // Languages with at least two words of different translations (the choice game needs a wrong option).
+        function choiceLangs() {
+            const by = new Map();
+            for (const r of mwWords.values()) { if (!by.has(r.lang)) by.set(r.lang, new Set()); by.get(r.lang).add(mwNorm(r.tr)); }
+            return new Set([...by].filter(([, trs]) => trs.size > 1).map(([l]) => l));
+        }
+        function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+        function startPractice(mode) {
+            let pool;
+            if (mode === 'choice') {
+                const ok = choiceLangs();
+                pool = myWordsPracticePool(Infinity).filter(r => ok.has(r.lang)).slice(0, MW_PRACTICE_SIZE);
+            } else pool = myWordsPracticePool();
+            if (!pool.length) return;
+            const queue = pool.map(r => r.id);
+            view.session = { queue, i: 0, total: queue.length, again: new Set(), answered: 0, correct: 0, revealed: false, practice: mode };
+            view.mode = 'practice'; view.practice = mode;
+            nextPractice();
+        }
+        function nextPractice() {
+            const s = view.session;
+            if (!alive || !s) return;
+            if (s.practice === 'cards') showCard();
+            else if (s.practice === 'choice') showChoice();
+            else showTyping();
+        }
+        function practiceTop(s) {
+            const top = el('div', 'mw-rv-top');
+            const back = el('button', 'mw-back', t('mwBack')); back.type = 'button';
+            back.addEventListener('click', () => renderList());
+            top.append(back, el('span', 'mw-rv-progress', fill('mwProgress', { i: Math.min(s.i + 1, s.queue.length), n: s.queue.length })));
+            return top;
+        }
+        // The answer of a choice or typing round: counted, scheduled, then a «Далі» button.
+        async function practiceAnswer(r, correct, feedback, controls) {
+            const s = view.session;
+            if (!s || s.busy || s.revealed) return;
+            s.busy = true; s.revealed = true;
+            feedback.hidden = false;
+            await myWordsPractice(r.id, correct);
+            s.answered++;
+            if (correct) s.correct++;
+            else if (!s.again.has(r.id)) { s.again.add(r.id); s.queue.push(r.id); }
+            s.busy = false;
+            if (!alive || view.session !== s) return;
+            const next = el('button', 'mw-next', t('mwNext')); next.type = 'button';
+            next.addEventListener('click', () => { s.i++; nextPractice(); });
+            controls.replaceChildren(next);
+            next.focus();
+        }
+        function practiceWord() {
+            const s = view.session;
+            stopSpeech();
+            root.replaceChildren();
+            while (s.i < s.queue.length && !mwWords.has(s.queue[s.i])) s.i++;
+            if (s.i >= s.queue.length) { showSummary(); return null; }
+            s.revealed = false;
+            return mwWords.get(s.queue[s.i]);
+        }
+        function speakerButton(r, cls, label, thenSentence) {
+            const b = el('button', cls); b.type = 'button'; b.setAttribute('aria-label', t(label)); b.title = t(label);
+            b.innerHTML = '<svg class="mi" aria-hidden="true"><use href="#i-speak"/></svg>';   // constant markup
+            b.addEventListener('click', () => sayWord(r, thenSentence));
+            return b;
+        }
+        // «Вибери переклад»: the word, four translations from the same language
+        function showChoice() {
+            const s = view.session, r = practiceWord();
+            if (!r) return;
+            const card = el('div', 'mw-card'); card.dataset.id = r.id;
+            const w = el('p', 'mw-card-word', r.word); w.lang = r.lang;
+            card.append(w, speakerButton(r, 'mw-listen', 'mwSayWord', false));
+            const seen = new Set([mwNorm(r.tr)]), others = [];
+            for (const o of shuffle([...mwWords.values()].filter(o => o.lang === r.lang && o.id !== r.id))) {
+                const k = mwNorm(o.tr);
+                if (seen.has(k)) continue;
+                seen.add(k); others.push(o);
+                if (others.length === 3) break;
+            }
+            const feedback = el('p', 'mw-feedback'); feedback.hidden = true; feedback.setAttribute('role', 'status');
+            const options = el('div', 'mw-options');
+            const controls = el('div', 'mw-controls');
+            const buttons = [];
+            for (const o of shuffle([r, ...others])) {
+                const b = el('button', 'mw-option', o.tr); b.type = 'button'; b.dataset.id = o.id;
+                b.addEventListener('click', () => {
+                    if (s.revealed) return;
+                    const right = o.id === r.id;
+                    for (const x of buttons) { x.disabled = true; if (x.dataset.id === r.id) x.classList.add('mw-option-right'); }
+                    if (!right) b.classList.add('mw-option-wrong');
+                    feedback.textContent = right ? t('mwRight') : fill('mwWrong', { w: r.tr });
+                    feedback.classList.toggle('mw-feedback-wrong', !right);
+                    practiceAnswer(r, right, feedback, controls);
+                });
+                buttons.push(b); options.appendChild(b);
+            }
+            root.append(practiceTop(s), card, options, feedback, controls);
+            sayWord(r, false);
+            buttons[0].focus();
+        }
+        // «Почуй і напиши»: the word is spoken, its translation is the hint, the user writes it
+        function showTyping() {
+            const s = view.session, r = practiceWord();
+            if (!r) return;
+            const card = el('div', 'mw-card'); card.dataset.id = r.id;
+            card.append(el('p', 'mw-card-tr', r.tr), speakerButton(r, 'mw-listen mw-replay', 'mwSayWord', false));
+            const form = el('form', 'mw-typeform');
+            const input = el('input', 'mw-type'); input.type = 'text'; input.lang = r.lang;
+            input.placeholder = t('mwTypeHere'); input.setAttribute('aria-label', t('mwTypeHere'));
+            for (const [k, v] of [['autocomplete', 'off'], ['autocapitalize', 'off'], ['autocorrect', 'off'], ['spellcheck', 'false']]) input.setAttribute(k, v);
+            const check = el('button', 'mw-check', t('mwCheck')); check.type = 'submit';
+            const controls = el('div', 'mw-controls');
+            controls.appendChild(check);
+            form.append(input, controls);
+            const feedback = el('p', 'mw-feedback'); feedback.hidden = true; feedback.setAttribute('role', 'status');
+            form.addEventListener('submit', e => {
+                e.preventDefault();
+                if (s.revealed || !input.value.trim()) return;
+                const exact = mwNorm(input.value) === r.norm, close = !exact && mwBare(input.value) === mwBare(r.word);
+                const right = exact || close;
+                feedback.textContent = exact ? t('mwRight') : fill(close ? 'mwAccents' : 'mwWrong', { w: r.word });
+                feedback.classList.toggle('mw-feedback-wrong', !right);
+                input.readOnly = true;
+                card.appendChild(Object.assign(el('p', 'mw-card-word', r.word), { lang: r.lang }));
+                practiceAnswer(r, right, feedback, controls);
+            });
+            root.append(practiceTop(s), card, form, feedback);
+            sayWord(r, false);
+            input.focus();
+        }
+
         function showSummary() {
             const s = view.session;
             view.mode = 'done';
             root.replaceChildren();
             const box = el('div', 'mw-summary');
-            box.appendChild(el('p', 'mw-summary-title', fill('mwSessionDone', { n: s.answered })));
+            const typed = s.practice === 'choice' || s.practice === 'type';
+            box.appendChild(el('p', 'mw-summary-title', typed ? fill('mwPracticeDone', { ok: s.correct, n: s.answered }) : fill('mwSessionDone', { n: s.answered })));
             const goal = mwGoal(), done = mwDayDone();
             box.appendChild(el('p', 'mw-summary-line', done >= goal ? t('mwGoalMet') : fill('mwToday', { done, goal })));
             box.appendChild(el('p', 'mw-summary-line', fill('mwStreak', { n: mwStreak() })));
@@ -464,7 +680,7 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             back.focus();
         }
 
-        view.renderList = renderList; view.startSession = startSession;
+        view.renderList = renderList; view.startSession = startSession; view.startPractice = startPractice;
         root.appendChild(el('p', 'mw-count', '…'));
         myWordsLoad().then(() => myWordsBackfill()).catch(() => 0).then(() => { if (alive) renderList(); });
         return { stop() { alive = false; stopSpeech(); if (undo) clearTimeout(undo.timer); view = null; } };
@@ -476,16 +692,18 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
     window.readerGameDueWords = myWordsDueWords;   // js/games.js puts these words first
 
     window.__myWords = {
-        cfg: mwCfg, constants: { MW_INTERVALS, MW_GOALS, MW_DB },
+        cfg: mwCfg, constants: { MW_INTERVALS, MW_GOALS, MW_DB, MW_PRACTICE_SIZE },
         ready: () => myWordsLoad(),
         reload: () => myWordsLoad(true),
         list: () => [...mwWords.values()].map(r => ({ ...r })),
         get: id => (mwWords.get(id) ? { ...mwWords.get(id) } : null),
         due: () => myWordsDue().map(r => r.id),
         dueWords: lang => [...myWordsDueWords(lang)],
-        capture: myWordsCapture, answer: myWordsAnswer, backfill: myWordsBackfill,
+        capture: myWordsCapture, answer: myWordsAnswer, practice: myWordsPractice, backfill: myWordsBackfill,
+        pool: n => myWordsPracticePool(n).map(r => r.id),
         today: mwToday, addDays: mwAddDays, goal: mwGoal, dayDone: mwDayDone, streak: mwStreak,
         view: () => view && { mode: view.mode, queue: view.session ? view.session.queue.slice() : [], i: view.session ? view.session.i : 0,
-            answered: view.session ? view.session.answered : 0, revealed: view.session ? view.session.revealed : false }
+            answered: view.session ? view.session.answered : 0, revealed: view.session ? view.session.revealed : false,
+            practice: view.practice || '', correct: view.session ? view.session.correct || 0 : 0 }
     };
 })();
