@@ -271,11 +271,14 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
         const p = el('p', cls);
         const s = String(r.sentence || '');
         if (!s) { p.textContent = r.word; return p; }
-        const esc = String(r.word || r.norm).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        let m = null;
-        try { m = new RegExp(`(^|[^\\p{L}\\p{M}])(${esc})(?=$|[^\\p{L}\\p{M}])`, 'iu').exec(s); } catch (e) { m = null; }
-        if (!m) { p.textContent = s; return p; }
-        const start = m.index + m[1].length, end = start + m[2].length;
+        // a plain search, no pattern built from the word: the first place where it stands as a whole word
+        const w = String(r.word || r.norm).toLowerCase(), low = s.toLowerCase(), isLetter = ch => !!ch && /[\p{L}\p{M}]/u.test(ch);
+        let start = -1;
+        for (let i = low.indexOf(w); w && i !== -1; i = low.indexOf(w, i + 1)) {
+            if (!isLetter(low[i - 1]) && !isLetter(low[i + w.length])) { start = i; break; }
+        }
+        if (start === -1 || low.length !== s.length) { p.textContent = s; return p; }
+        const end = start + w.length;
         p.append(document.createTextNode(s.slice(0, start)), el('mark', 'mw-mark', s.slice(start, end)), document.createTextNode(s.slice(end)));
         return p;
     }
