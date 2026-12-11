@@ -741,14 +741,21 @@
             return b.width >= 60 && b.height >= 40 && insideSafe(b.left + 10, b.top + 10) && insideSafe(b.right - 10, b.bottom - 10) && seen(b, (e) => e === im); });
         return im ? { el: im, box: im.getBoundingClientRect() } : null;
     }
-    // The place of the n-th character after/before a found one in its paragraph (a space to move a comma to).
+    // The place of a character of a found one's paragraph that passes `test` (a space to move a comma to), on the page as it
+    // is shown: the paragraph may run on into the next page of the strip, laid out but clipped away (see seen() above). A
+    // comma moved there vanished and its mark was over no page at all (tests/ants_acts_browser.py check 11, 2026-12-11).
     function charBox(t, test, minDist) {
-        const spots = [], it = document.createTreeWalker(t.el, NodeFilter.SHOW_TEXT);
+        const root = document.getElementById('reader-pages'), spots = [], it = document.createTreeWalker(t.el, NodeFilter.SHOW_TEXT);
         for (let n; (n = it.nextNode());) for (let i = 0; i < n.nodeValue.length; i++) if (test(n.nodeValue[i]) && !(n === t.node && i === t.index)) {
             const range = document.createRange(); range.setStart(n, i); range.setEnd(n, i + 1); const b = range.getBoundingClientRect();
             if (b.width && b.height && insideSafe(b.left, b.top) && insideSafe(b.right, b.bottom) && Math.hypot(b.left - t.box.left, b.top - t.box.top) >= (minDist || 0)) spots.push(b);
         }
-        return spots.length ? spots[Math.floor(Math.random() * spots.length)] : null;
+        while (spots.length) {
+            const k = Math.floor(Math.random() * spots.length), b = spots[k];
+            spots[k] = spots[spots.length - 1]; spots.pop();
+            if (!root || seen(b, (e) => root.contains(e))) return b;
+        }
+        return null;
     }
     const KIT = {
         get ants() { return ants; }, cfg, rand, view, angleTo, place, moveTo, findGlyph, findGlyphIn, findGap, findPicture, charBox, SAFE, insideSafe,

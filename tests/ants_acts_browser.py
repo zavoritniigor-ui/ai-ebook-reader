@@ -150,11 +150,24 @@ fresh_page()
 
 # A scene's marks let every touch through to the page under them (the same as a bite, whose word still translates:
 # tests/idle_ants_browser.py check 22): every mark is pointer-events none and the page is the top element under it.
+# Where a comma may be moved to: a space of its paragraph as the page shows it, never one of the paragraph's run-on into the
+# next page of the strip, laid out but clipped away (there the comma vanished and its mark was over no page: check 11 failed
+# on main 2026-12-11). Many draws, so a hidden space would come up.
+check('10c a comma is only ever moved to a space the page shows', """(() => { const K = window.ReaderAnts.kit, bad = [];
+    for (let k = 0; k < 40; k++) { const c = K.findGlyph(ch => ch === ',', 1); if (!c) continue;
+        for (let j = 0; j < 10; j++) { const b = K.charBox(c, ch => ch === ' ', 50); if (!b) continue;
+            const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+            if (!top || !top.closest('#reader-pages')) bad.push([Math.round(b.left), Math.round(b.top), top ? top.tagName + '#' + top.id : null]); } }
+    return bad.length === 0 || JSON.stringify(bad.slice(0, 5)); })()""")
 info = play('comma')
 c.js("window.__ants.leave(true); 1"); c.wait("window.__ants.state().count === 0", timeout=8)
 check('11 the marks a scene leaves let touches through to the page under them', """(() => { const m = [...document.querySelectorAll('#ants-layer .ant-bite')];
-    return m.length >= 2 && m.every(el => { const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-        const top = document.elementFromPoint(x, y); return getComputedStyle(el).pointerEvents === 'none' && !!top && !top.closest('#ants-layer') && !!top.closest('#reader-pages'); }); })()""")
+    const name = e => e ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/ +/).join('.') : '') : null;
+    const seen = m.map(el => { const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const top = document.elementFromPoint(x, y);
+        return { mark: name(el), x: Math.round(x), y: Math.round(y), w: Math.round(r.width), h: Math.round(r.height), pe: getComputedStyle(el).pointerEvents, top: name(top),
+            ok: getComputedStyle(el).pointerEvents === 'none' && !!top && !top.closest('#ants-layer') && !!top.closest('#reader-pages') }; });
+    return m.length >= 2 && seen.every(s => s.ok) || JSON.stringify({ marks: seen, gone: window.__ants.biteGoneWhy(), view: [innerWidth, innerHeight] }); })()""")
 fresh_page()
 
 # Something new each time: never the same scene twice in a row.
