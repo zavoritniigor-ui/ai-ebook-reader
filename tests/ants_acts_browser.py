@@ -150,6 +150,15 @@ fresh_page()
 
 # A scene's marks let every touch through to the page under them (the same as a bite, whose word still translates:
 # tests/idle_ants_browser.py check 22): every mark is pointer-events none and the page is the top element under it.
+# Where a comma may be moved to: a space of its paragraph as the page shows it, never one of the paragraph's run-on into the
+# next page of the strip, laid out but clipped away (there the comma vanished and its mark was over no page: check 11 failed
+# on main 2026-12-11). Many draws, so a hidden space would come up.
+check('10c a comma is only ever moved to a space the page shows', """(() => { const K = window.ReaderAnts.kit, bad = [];
+    for (let k = 0; k < 40; k++) { const c = K.findGlyph(ch => ch === ',', 1); if (!c) continue;
+        for (let j = 0; j < 10; j++) { const b = K.charBox(c, ch => ch === ' ', 50); if (!b) continue;
+            const top = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+            if (!top || !top.closest('#reader-pages')) bad.push([Math.round(b.left), Math.round(b.top), top ? top.tagName + '#' + top.id : null]); } }
+    return bad.length === 0 || JSON.stringify(bad.slice(0, 5)); })()""")
 info = play('comma')
 c.js("window.__ants.leave(true); 1"); c.wait("window.__ants.state().count === 0", timeout=8)
 check('11 the marks a scene leaves let touches through to the page under them', """(() => { const m = [...document.querySelectorAll('#ants-layer .ant-bite')];
