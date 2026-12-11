@@ -13,7 +13,6 @@ Read before your first edit; add your row; remove it after your merge ([how](doc
 | Claude Code on the owner's computer (setup session) | `claude-code-setup` | `.claude/settings.json` (deny rules, syntax hook), `.claude/hooks/`, `.claude/skills/ship/` | PR open, waits for the owner's review | 2026-11-16 |
 | Claude Code, cloud session (contents / page links) | `ccr-72524a32-r9kl7y` | `js/formats.js` (internal links and FB2 sections in Word/FB2/HTML/RTF), `js/pdf-continuous.js` (contents jump position), new tests `book_contents_links_browser.py`, `pdf_contents_jump_browser.py` | PR not opened; commits on the branch | 2026-12-04 |
 | Claude Code, cloud session «Додати реалістичного метелика» | `claude/butterfly` | new `js/butterfly.js` + switch row/CSS in `index.html`, `tests/butterfly_browser.py`; butterfly off in ants/ladybug tests | PR open, merge on the owner's go | 2026-12-10 |
-| Claude Code, cloud session «Мої слова» | `claude/my-words` | new `js/my-words.js` + script tag/CSS in `index.html`, `sw.js` APP_SHELL; capture hook in `js/translation.js`; due-first order and menu badge in `js/games.js`; `js/storage-usage.js` (reader-words); new `tests/my_words_browser.py` | PR #569 open | 2026-12-11 |
 | Claude Code on the owner's computer | — | «Analects» OCR highlight offset (`js/pdf-render.js`); waits for the owner's PDF file | not started | 2026-10-31 |
 
 New browser suites go into `tests/ci_browser_suites.txt` (one line), not into `ci.yml`.
