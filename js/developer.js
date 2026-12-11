@@ -75,6 +75,25 @@ Object.assign(I18N, {
     devOwnerFail: { uk: 'Сервер не відповів. Спробуйте ще раз.', en: 'The server did not answer. Try again.', fr: 'Le serveur n’a pas répondu. Réessayez.',
         ru: 'Сервер не ответил. Попробуйте ещё раз.', zh: '服务器没有响应。请重试。', ko: '서버가 응답하지 않았습니다. 다시 시도하세요.', hi: 'सर्वर ने जवाब नहीं दिया। फिर से कोशिश करें।',
         ga: 'Níor fhreagair an freastalaí. Bain triail eile as.', es: 'El servidor no respondió. Inténtelo de nuevo.' },
+    // The owner's window of limits (owner, 2026-12-10), functions/api/usage.js: Microsoft's own numbers for this month.
+    devUsageTitle: { uk: '📊 Ліміти Microsoft Azure · {month}', en: '📊 Microsoft Azure limits · {month}', fr: '📊 Limites Microsoft Azure · {month}', ru: '📊 Лимиты Microsoft Azure · {month}',
+        zh: '📊 Microsoft Azure 限额 · {month}', ko: '📊 Microsoft Azure 한도 · {month}', hi: '📊 Microsoft Azure सीमाएँ · {month}', ga: '📊 Teorainneacha Microsoft Azure · {month}', es: '📊 Límites de Microsoft Azure · {month}' },
+    devUsageTts: { uk: '🔊 Озвучка: {used} з {limit} символів', en: '🔊 Voice: {used} of {limit} characters', fr: '🔊 Voix : {used} sur {limit} caractères', ru: '🔊 Озвучка: {used} из {limit} символов',
+        zh: '🔊 朗读：{used} / {limit} 个字符', ko: '🔊 음성: {limit}자 중 {used}자', hi: '🔊 आवाज़: {limit} में से {used} अक्षर', ga: '🔊 Guth: {used} as {limit} carachtar', es: '🔊 Voz: {used} de {limit} caracteres' },
+    devUsageSpeech: { uk: '🎤 Вимова: {used} з {limit} хв', en: '🎤 Pronunciation: {used} of {limit} min', fr: '🎤 Prononciation : {used} sur {limit} min', ru: '🎤 Произношение: {used} из {limit} мин',
+        zh: '🎤 发音：{used} / {limit} 分钟', ko: '🎤 발음: {limit}분 중 {used}분', hi: '🎤 उच्चारण: {limit} में से {used} मिनट', ga: '🎤 Fuaimniú: {used} as {limit} nóim', es: '🎤 Pronunciación: {used} de {limit} min' },
+    devUsageMin: { uk: 'хв', en: 'min', fr: 'min', ru: 'мин', zh: '分钟', ko: '분', hi: 'मिनट', ga: 'nóim', es: 'minutos' },
+    devUsageLeft: { uk: 'залишилось {left}', en: '{left} left', fr: 'reste {left}', ru: 'осталось {left}', zh: '剩余 {left}', ko: '{left} 남음', hi: '{left} बाकी', ga: '{left} fágtha', es: 'quedan {left}' },
+    devUsageNote: { uk: 'Безкоштовний рівень F0: ліміт поновлюється 1-го числа. Microsoft оновлює цифри із запізненням у кілька хвилин.',
+        en: 'Free tier F0: the limit renews on the 1st of the month. Microsoft updates the numbers a few minutes late.',
+        fr: 'Niveau gratuit F0 : la limite se renouvelle le 1er du mois. Microsoft met à jour les chiffres avec quelques minutes de retard.',
+        ru: 'Бесплатный уровень F0: лимит обновляется 1-го числа. Microsoft обновляет цифры с опозданием в несколько минут.',
+        zh: '免费层 F0：限额每月 1 日重置。Microsoft 的数字会延迟几分钟更新。', ko: '무료 등급 F0: 한도는 매월 1일에 갱신됩니다. Microsoft는 숫자를 몇 분 늦게 업데이트합니다.',
+        hi: 'मुफ़्त स्तर F0: सीमा हर महीने की 1 तारीख को नई होती है। Microsoft आँकड़े कुछ मिनट देर से अपडेट करता है।',
+        ga: 'Leibhéal saor F0: athnuaitear an teorainn ar an 1ú den mhí. Nuashonraíonn Microsoft na huimhreacha cúpla nóiméad déanach.',
+        es: 'Nivel gratuito F0: el límite se renueva el día 1 de cada mes. Microsoft actualiza las cifras con unos minutos de retraso.' },
+    devUsageFail: { uk: 'Не вдалося отримати цифри від Azure.', en: 'Could not get the numbers from Azure.', fr: 'Impossible d’obtenir les chiffres d’Azure.', ru: 'Не удалось получить цифры от Azure.',
+        zh: '无法从 Azure 获取数据。', ko: 'Azure에서 숫자를 가져오지 못했습니다.', hi: 'Azure से आँकड़े नहीं मिल सके।', ga: 'Níorbh fhéidir na huimhreacha a fháil ó Azure.', es: 'No se pudieron obtener las cifras de Azure.' },
 });
 
 // The app's version as the reader has it: the content identity of its main script.
@@ -97,7 +116,8 @@ function devDialog() {
     dialog.setAttribute('aria-labelledby', 'dev-title');
     dialog.innerHTML = '<div class="dev-head"><img src="icons/icon-192.png" alt="" width="40" height="40" class="dev-logo"><h3 id="dev-title" class="dev-title"></h3>'
         + '<button type="button" class="close-panel-btn dev-close"><svg class="mi" aria-hidden="true"><use href="#i-close"/></svg></button></div>'
-        + '<div class="dev-body"><p class="dev-free"></p><div class="dev-data"><p class="dev-data-title"></p><p class="dev-data-text"></p></div>'
+        + '<div class="dev-body"><div class="dev-usage" hidden><p class="dev-usage-title"></p><div class="dev-usage-rows"></div><p class="dev-usage-note"></p></div>'
+        + '<p class="dev-free"></p><div class="dev-data"><p class="dev-data-title"></p><p class="dev-data-text"></p></div>'
         + '<p class="dev-avoid"></p><a class="btn-primary dev-write" rel="noopener"></a><p class="dev-write-note"></p>'
         + '<p class="dev-sign"><span class="dev-sign-name"></span> · <a class="dev-mail"></a></p>'
         + '<div class="dev-owner" hidden><p class="dev-owner-title"></p><p class="dev-owner-state"></p>'
@@ -117,6 +137,8 @@ function renderDeveloperDialog() {
     set('.dev-owner-title', 'devOwnerTitle'); set('.dev-owner-in', 'devOwnerIn'); set('.dev-owner-out', 'devOwnerOut');
     d.querySelector('.dev-owner-key').placeholder = t('devOwnerKey');
     d.querySelector('.dev-owner').hidden = true;   // hidden again every time the dialog opens
+    d.querySelector('.dev-usage').hidden = true;
+    devUsageLoad(d);
     const href = devMailHref();
     d.querySelector('.dev-write').href = href;
     const mail = d.querySelector('.dev-mail');
@@ -136,6 +158,7 @@ function devOwnerShow(d, r, failKey) {
     d.querySelector('.dev-owner-state').textContent = t(failKey || (r.owner ? 'devOwnerYes' : r.configured ? 'devOwnerNo' : 'devOwnerNoKey'));
     d.querySelector('.dev-owner-form').hidden = r.owner;
     d.querySelector('.dev-owner-out').hidden = !r.owner;
+    if (r.owner) devUsageLoad(d); else d.querySelector('.dev-usage').hidden = true;
     // a game only the owner may play (js/game-say.js) asks the server again
     window.dispatchEvent(new Event('reader-owner-changed'));
 }
@@ -161,6 +184,45 @@ function devOwnerWire(d) {
         const r = await devOwnerAsk({ action: 'logout' });
         devOwnerShow(d, { owner: false, configured: true }, r.status === 200 ? '' : 'devOwnerFail');
     });
+}
+// ---- the owner's window of limits (functions/api/usage.js): shown only on the owner's devices, nobody else gets the numbers
+let devUsageGen = 0;
+function devUsageFmt(text, vars) { return Object.keys(vars).reduce((s, k) => s.replace('{' + k + '}', vars[k]), text); }
+function devUsageRow(label, used, limit, left) {
+    const row = document.createElement('div'), share = limit > 0 ? Math.min(1, used / limit) : 0;
+    row.className = 'dev-usage-row' + (share >= 0.9 ? ' is-high' : share >= 0.7 ? ' is-mid' : '');
+    const text = document.createElement('p'), bar = document.createElement('div'), fill = document.createElement('div'), rest = document.createElement('p');
+    text.textContent = label; rest.className = 'dev-usage-left'; rest.textContent = left;
+    bar.className = 'dev-usage-bar'; fill.className = 'dev-usage-fill'; fill.style.width = (share * 100).toFixed(1) + '%';
+    bar.appendChild(fill); row.append(text, bar, rest);
+    return row;
+}
+async function devUsageLoad(d) {
+    const gen = ++devUsageGen, box = d.querySelector('.dev-usage');
+    let data;
+    try {
+        const res = await fetch('/api/usage', { cache: 'no-store' });
+        if (res.status === 403) { if (gen === devUsageGen) box.hidden = true; return; }   // not the owner: nothing to show
+        data = await res.json();
+    } catch (e) { data = null; }
+    if (gen !== devUsageGen) return;
+    const lang = state.uiLang || 'uk', num = n => Number(n).toLocaleString(lang, { maximumFractionDigits: 1 });
+    let month = data && data.month || '';
+    try { if (month) month = new Date(month + '-15T00:00:00Z').toLocaleString(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' }); } catch (e) {}
+    box.querySelector('.dev-usage-title').textContent = devUsageFmt(t('devUsageTitle'), { month });
+    const rows = box.querySelector('.dev-usage-rows'), a = data && data.azure;
+    rows.replaceChildren();
+    if (!a || a.error || !a.tts || !a.speech) {
+        const p = document.createElement('p'); p.textContent = t('devUsageFail'); rows.appendChild(p);
+    } else {
+        const left = (used, limit, unit = '') => devUsageFmt(t('devUsageLeft'), { left: num(Math.max(0, limit - used)) + unit });
+        rows.appendChild(devUsageRow(devUsageFmt(t('devUsageTts'), { used: num(a.tts.used), limit: num(a.tts.limit) }), a.tts.used, a.tts.limit, left(a.tts.used, a.tts.limit)));
+        const min = s => Math.round(s / 6) / 10;   // seconds → minutes, one decimal
+        rows.appendChild(devUsageRow(devUsageFmt(t('devUsageSpeech'), { used: num(min(a.speech.used)), limit: num(min(a.speech.limit)) }), a.speech.used, a.speech.limit,
+            left(min(a.speech.used), min(a.speech.limit), ' ' + t('devUsageMin'))));
+    }
+    box.querySelector('.dev-usage-note').textContent = t('devUsageNote');
+    box.hidden = false;
 }
 function openDeveloperDialog() {
     if (typeof closeFullMenu === 'function') closeFullMenu();
