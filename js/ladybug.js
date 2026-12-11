@@ -46,6 +46,15 @@
     const rand = (a, b) => a + Math.random() * (b - a);
     const ease = (p) => { p = Math.min(1, Math.max(0, p)); return p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; };
     const HIT = 48, BODY = 30;   // touch area; the bug itself is drawn 30 × 24 px
+    // Its real size (owner 2026-12-11: «збільшити метелика і сонечко до розмірів реальних»): a seven-spot ladybird is about
+    // 7 mm long. A CSS pixel is about 1/160 inch on a phone or tablet and about 1/96 inch on a computer screen, so about 6.3 or
+    // 3.8 px a millimetre: 44 px on a tablet. Never drawn smaller than before; the touch area grows with it (at most 1.6×).
+    const REAL_MM = 7;
+    function realScale() {
+        let perMm = 3.8;
+        try { if (window.matchMedia && matchMedia('(pointer: coarse)').matches) perMm = 6.3; } catch (e) { /* no media queries */ }
+        return Math.max(1, (REAL_MM * perMm) / BODY);
+    }
     let lb = null, raf = 0, watch = 0, gone = '', last = 0, hiddenAt = null;
     const counts = { visits: 0, vibrations: 0, taps: 0, runs: 0, flicks: 0, dead: 0, hops: 0, grooms: 0, peeks: 0, looks: 0, startles: 0, refused: 0 };
     // Chrome lets a page vibrate only once it has been tapped (user activation), and a finger counts as a tap when it is
@@ -100,7 +109,9 @@
         const shadow = document.createElement('div'); shadow.className = 'lb-shadow';
         const svg = drawing();
         el.appendChild(shadow); el.appendChild(svg);
-        const b = { el, svg, shadow, x: 0, y: 0, heading: 0, stage: 'air', t0: 0, scale: 1, wings: 1, phase: 0, pause: 0, turn: 0, nextTurn: 0,
+        const real = realScale(), hit = Math.round(HIT * Math.min(real, 1.6));
+        el.style.width = el.style.height = `${hit}px`;
+        const b = { el, svg, shadow, real, hit, x: 0, y: 0, heading: 0, stage: 'air', t0: 0, scale: 1, wings: 1, phase: 0, pause: 0, turn: 0, nextTurn: 0,
             nibbleAt: 0, nibblesLeft: cfg.nibbles, habitAt: 0, goal: null, bite: null, leaveAt: 0, why: '', bites: 0, taps: 0, press: null,
             air: null, run: null, look: 0, deadUntil: 0, tuck: 0, stages: [],
             ely: [...svg.querySelectorAll('.lb-ely')], hw: svg.querySelector('.lb-hw'), legs: [...svg.querySelectorAll('.lb-legs')],
@@ -219,8 +230,8 @@
     }
 
     function draw(b, now) {
-        b.el.style.transform = `translate3d(${(b.x - HIT / 2).toFixed(1)}px, ${(b.y - HIT / 2).toFixed(1)}px, 0) rotate(${b.heading.toFixed(3)}rad)`;
-        b.svg.style.transform = `scale(${b.scale.toFixed(3)})`;
+        b.el.style.transform = `translate3d(${(b.x - b.hit / 2).toFixed(1)}px, ${(b.y - b.hit / 2).toFixed(1)}px, 0) rotate(${b.heading.toFixed(3)}rad)`;
+        b.svg.style.transform = `scale(${(b.scale * b.real).toFixed(3)})`;
         // wing cases swing out from their front corners; the hind wings unfold under them and beat
         const open = b.wings, a = open * 40;
         b.ely[0].style.transform = `rotate(${a.toFixed(1)}deg)`; b.ely[1].style.transform = `rotate(${(-a).toFixed(1)}deg)`;
@@ -230,7 +241,7 @@
         // up in the air: the shadow falls further away, paler; the light comes from the upper left of the screen,
         // whichever way the bug faces (the element turns with it)
         const lift = Math.max(0, b.scale - 1), ox = 2 + lift * 30, oy = 3 + lift * 30, c = Math.cos(-b.heading), sn = Math.sin(-b.heading);
-        b.shadow.style.transform = `translate(${(ox * c - oy * sn).toFixed(1)}px, ${(ox * sn + oy * c).toFixed(1)}px) scale(${(1 + lift * 0.3).toFixed(2)})`;
+        b.shadow.style.transform = `translate(${(ox * c - oy * sn).toFixed(1)}px, ${(ox * sn + oy * c).toFixed(1)}px) scale(${((1 + lift * 0.3) * b.real).toFixed(2)})`;
         b.shadow.style.opacity = String(Math.max(0.08, 0.34 - lift * 0.4).toFixed(2));
         // legs: a tripod gait while it walks (fast when it runs), a scrub of the front legs while it cleans, tucked in when «dead»
         const walking = (b.stage === 'crawl' && b.pause <= 0) || b.stage === 'seek' || b.stage === 'run';
@@ -316,8 +327,8 @@
                 if (t) { b.goal = t; setStage(b, 'seek'); b.pause = 0; } else b.nibbleAt = now + 1500;
             } else if (now >= b.habitAt) habit(b, now);
         } else if (stage === 'seek') {
-            // its mouth to the letter (the head is ~14 px ahead of its middle)
-            const t = b.goal, hx = b.x + Math.cos(b.heading) * 14, hy = b.y + Math.sin(b.heading) * 14, d = Math.hypot(t.x - hx, t.y - hy), dir = Math.atan2(t.y - b.y, t.x - b.x);
+            // its mouth to the letter (the head is ~14 px ahead of its middle at the drawn size)
+            const t = b.goal, hx = b.x + Math.cos(b.heading) * 14 * b.real, hy = b.y + Math.sin(b.heading) * 14 * b.real, d = Math.hypot(t.x - hx, t.y - hy), dir = Math.atan2(t.y - b.y, t.x - b.x);
             if (d < 2.5) { setStage(b, 'chew'); b.bite = K.makeBite(t); b.chewDir = dir; }
             else if (e > 25000) { setStage(b, 'crawl'); b.nibblesLeft = 0; }
             else {
@@ -413,7 +424,7 @@
     // ---- test hook (tests/ladybug_browser.py) ----
     window.__ladybug = {
         cfg, blockedBy,
-        come: () => come(),
+        come: () => come(), realScale: () => realScale(),
         flyAway: () => { if (lb) takeOff(lb, 'test'); return !!lb; },
         nibbleNow: (kind) => { if (!lb) return false; cfg.kind = kind || null; lb.nibblesLeft = Math.max(1, lb.nibblesLeft); lb.nibbleAt = 0; return true; },
         habit: (name) => lb && lb.stage === 'crawl' ? habit(lb, performance.now(), name) : null,

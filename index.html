@@ -735,8 +735,8 @@
         .mw-practice { margin: 6px 0 4px; padding: 12px; border: 1px solid var(--border-color); border-radius: 16px; background: var(--surface-2); }
         .mw-practice-title { margin: 0; font-size: 16px; font-weight: 700; }
         .mw-practice-note { margin: 2px 0 10px; font-size: 13px; color: var(--text-muted); }
-        .mw-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-        .mw-mode { min-height: 64px; padding: 6px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-color, transparent); color: var(--text-color); font: inherit; font-size: 14.5px; font-weight: 650; display: grid; place-items: center; gap: 4px; text-align: center; cursor: pointer; }
+        .mw-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .mw-mode { min-height: 64px; padding: 6px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-color, transparent); color: var(--text-color); font: inherit; font-size: 14.5px; font-weight: 650; display: grid; place-items: center; gap: 4px; text-align: center; cursor: pointer; min-width: 0; overflow-wrap: break-word; hyphens: auto; line-height: 1.2; }
         .mw-mode .mi { width: 22px; height: 22px; color: var(--accent-color); }
         .mw-mode:hover { background: var(--hover-color); }
         .mw-mode:disabled { opacity: .45; cursor: default; }
@@ -2734,7 +2734,9 @@
         #ants-layer .ant-zzz { position: absolute; left: 0; top: 0; pointer-events: none; }
         #ants-layer .ant-zzz span { position: absolute; left: 0; top: 0; font: 600 13px/1 system-ui, sans-serif; color: #6d7f9a; }
         .reader-ant.ant-queen { color: #5a2a14; }
-        .reader-ant .ant-wings { fill: #cfe3f5; fill-opacity: .55; stroke: #9db7cf; stroke-width: .3; }
+        .reader-ant .ant-wing { fill: #eef5fb; fill-opacity: .62; stroke: #3d4a57; stroke-width: .32; stroke-linejoin: round; }
+        .reader-ant .ant-wing-vein { fill: none; stroke: #4d5d6d; stroke-width: .22; stroke-linecap: round; opacity: .8; }
+        .reader-ant .ant-wing-spot { fill: #3a2a1e; }
         /* the ladybug (js/ladybug.js, its own switch «Сонечко»): 48 px touch area, the bug 30 × 24 px, head to +x; the wing cases swing out from their
            front corners, the see-through hind wings unfold under them */
         .ladybug { position: absolute; left: 0; top: 0; width: 48px; height: 48px; display: grid; place-items: center;
@@ -3408,9 +3410,9 @@
     <script src="js/quick-wheel.js?v=ae3ff34b7289"></script>
     <script src="js/developer.js?v=18a654338d1f"></script>
     <script src="js/ants.js?v=def84d2bebcd"></script>
-    <script src="js/ants-acts.js?v=b59b1af4fe6a"></script>
-    <script src="js/ladybug.js?v=c39bcf872d24"></script>
-    <script src="js/butterfly.js?v=950bcd1ade4f"></script>
+    <script src="js/ants-acts.js?v=9540b4aea6b1"></script>
+    <script src="js/ladybug.js?v=e6647b4f0b17"></script>
+    <script src="js/butterfly.js?v=2ed86954d6dd"></script>
     <script src="js/games.js?v=c92870e75263"></script>
     <script src="js/game-say.js?v=c87c2d76ecfa"></script>
     <script src="js/game-spell.js?v=19e2d6d25ace"></script>

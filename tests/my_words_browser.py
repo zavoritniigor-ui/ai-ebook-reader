@@ -242,6 +242,13 @@ check('17b colour: each game its own colour, the word and its translation in the
          const w = document.querySelector('.mw-row .mw-word'), tr = document.querySelector('.mw-row .mw-tr');
          return new Set(icons).size === 3 && col(w) !== col(tr) && col(w) !== getComputedStyle(document.body).color
            && getComputedStyle(document.querySelector('.mw-row')).borderInlineStartWidth === '5px'; })()""")
+# On a phone with large text the three games stay inside their panel (owner 2026-12-11, a phone screenshot: «Hear and write»
+# ran off the right edge): the panel is made narrow and the text big, and every game's button must fit, its label wrapped.
+check('17c a narrow phone with large text: the three games fit inside the panel',
+      """(() => { const p = document.querySelector('.mw-practice'), m = document.querySelector('.mw-modes');
+         const bs = [...m.children]; p.style.width = '250px'; bs.forEach(b => { b.style.fontSize = '22px'; });
+         const pr = p.getBoundingClientRect(), ok = bs.length === 3 && bs.every(b => { const r = b.getBoundingClientRect(); return r.left >= pr.left - 0.5 && r.right <= pr.right + 0.5 && b.scrollWidth <= b.clientWidth + 1; });
+         p.style.width = ''; bs.forEach(b => { b.style.fontSize = ''; }); return ok; })()""")
 d0 = c.js(W + ".dayDone()")
 # «Вибери переклад»
 c.js("window.__said = []; document.querySelector('.mw-mode[data-mode=\"choice\"]').click(); 1")

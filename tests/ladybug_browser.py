@@ -170,5 +170,12 @@ c.call('Emulation.setEmulatedMedia', features=[{'name': 'prefers-reduced-motion'
 check('O4 reduced motion: it never comes', "window.__ladybug.come() === false && !%s.here" % STATE)
 c.call('Emulation.setEmulatedMedia', features=[])
 
+# Its real size (owner 2026-12-11: «збільшити ... сонечко до розмірів реальних»): about 7 mm, which is 44 px on a phone or
+# tablet (coarse pointer) and no smaller than before (30 px) on a computer screen.
+check('R1 real size: about 7 mm on a tablet, not smaller than before on a computer', """(() => { const mm = window.matchMedia;
+    const desk = window.__ladybug.realScale();
+    window.matchMedia = q => ({ matches: /coarse/.test(q), media: q, addEventListener() {}, removeEventListener() {} });
+    const tab = window.__ladybug.realScale(); window.matchMedia = mm;
+    return desk === 1 && Math.abs(tab * 30 - 44.1) < 0.5 || JSON.stringify({ desk, tab }); })()""")
 check('Z no console errors', "window.__antErrors.length === 0 || JSON.stringify(window.__antErrors)")
 print('ALL PASS', flush=True)
