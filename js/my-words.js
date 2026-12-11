@@ -386,7 +386,7 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             // practice: always open, whatever is due
             const practice = el('section', 'mw-practice'); practice.setAttribute('aria-labelledby', 'mw-practice-title');
             const pt = el('h3', 'mw-practice-title', t('mwPractice')); pt.id = 'mw-practice-title';
-            practice.append(pt, el('p', 'mw-practice-hint', t('mwPracticeHint')));
+            practice.append(pt, el('p', 'mw-practice-note', t('mwPracticeHint')));
             const modes = el('div', 'mw-modes');
             const canChoose = choiceLangs().size > 0;
             for (const [m, key, icon] of [['cards', 'mwCards', 'i-cards'], ['choice', 'mwChoice', 'i-translate'], ['type', 'mwTyping', 'i-headphones']]) {
