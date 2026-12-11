@@ -14,6 +14,9 @@ Then (owner 2026-12-11: «немає озвучення цього слова…
 the word; review cards say the word, then the sentence; «Тренування», open whatever is due, has «Картки», «Вибери переклад»
 (four translations from the same language) and «Почуй і напиши» (accents alone forgiven); answers count for the day and a
 wrong one sends the word back to box 1, a right one moves only a word due today.
+Then (owner 2026-12-11: repetitions and mastery, 6 levels kept): each row shows its level as 6 steps and «Повторень: N,
+правильно: M»; «Вже знаю» masters a word at once and «Повернути у вивчення» undoes it; a mastered word is never repeated in
+review, practice or the games; a filter «Усі слова / Вчу / Засвоєні».
 """
 import json, os, time
 from browser_cdp import CDP
@@ -234,11 +237,16 @@ c.js("openFullMenu(); document.getElementById('btn-game-words').click(); 1")
 c.wait(f"!!{W}.view() && {W}.view().mode === 'list' && !!document.querySelector('.mw-row[data-id=\"fr|été\"]')", timeout=10)
 check('17 «Тренування» is open with three games while words exist, whatever is due',
       "document.querySelector('.mw-practice-title').textContent === 'Тренування' && [...document.querySelectorAll('.mw-mode')].map(b => b.textContent + ':' + b.disabled).join() === 'Картки:false,Вибери переклад:false,Почуй і напиши:false'")
+check('17b colour: each game its own colour, the word and its translation in their colours (owner: «Додай кольорів щоб було не так сіре»)',
+      """(() => { const col = e => getComputedStyle(e).color; const icons = [...document.querySelectorAll('.mw-mode .mi')].map(col);
+         const w = document.querySelector('.mw-row .mw-word'), tr = document.querySelector('.mw-row .mw-tr');
+         return new Set(icons).size === 3 && col(w) !== col(tr) && col(w) !== getComputedStyle(document.body).color
+           && getComputedStyle(document.querySelector('.mw-row')).borderInlineStartWidth === '5px'; })()""")
 d0 = c.js(W + ".dayDone()")
 # «Вибери переклад»
 c.js("window.__said = []; document.querySelector('.mw-mode[data-mode=\"choice\"]').click(); 1")
-check('18 «Вибери переклад»: words due today first (window, then été), the word said, options from the same language with the right one among them',
-      f"""(v => v.mode === 'practice' && v.practice === 'choice' && v.queue[0] === 'en|window' && v.queue[1] === 'fr|été' && v.queue.length === 6
+check('18 «Вибери переклад»: words due today first (window, then été), never the mastered lune, the word said, options from the same language with the right one among them',
+      f"""(v => v.mode === 'practice' && v.practice === 'choice' && v.queue[0] === 'en|window' && v.queue[1] === 'fr|été' && v.queue.length === 5 && !v.queue.includes('fr|lune')
           && document.querySelector('.mw-card-word').textContent === 'window'
           && [...document.querySelectorAll('.mw-option')].length === 3 && !!document.querySelector('.mw-option[data-id=\"en|window\"]')
           && [...document.querySelectorAll('.mw-option')].every(b => {W}.get(b.dataset.id).lang === 'en')
@@ -252,7 +260,7 @@ c.js("document.querySelector('.mw-next').click(); 1")
 c.wait(f"{W}.view().i === 1 && document.querySelector('.mw-card')?.dataset.id === 'fr|été'", timeout=5)
 c.js("document.querySelector('.mw-option:not([data-id=\"fr|été\"])').click(); 1")
 check('18c a wrong answer: red, the right one shown, the word back to box 1 like «Не знаю», once more at the end of the round',
-      f"""(v => v.answered === 2 && v.correct === 1 && v.queue.length === 7 && v.queue[6] === 'fr|été')({W}.view())
+      f"""(v => v.answered === 2 && v.correct === 1 && v.queue.length === 6 && v.queue[5] === 'fr|été')({W}.view())
           && document.querySelector('.mw-feedback').textContent === 'Правильно: літо' && !!document.querySelector('.mw-option-wrong')
           && document.querySelector('.mw-option[data-id=\"fr|été\"]').classList.contains('mw-option-right')
           && (r => r.box === 1 && r.lapses === 1)({W}.get('fr|été')) && {W}.dayDone() === {d0} + 2""", timeout=3)
@@ -291,6 +299,41 @@ check('20b «Знаю» on a word not due today keeps its box (no jumping ahead)
       f"(r => r.box === {before['box']} && r.due === {json.dumps(before['due'])} && r.reviews === {before.get('reviews', 0)} + 1)({W}.get({json.dumps(before['id'])})) && {W}.view().answered === 1", timeout=3)
 c.js("document.querySelector('.mw-back').click(); 1")
 c.wait(f"{W}.view().mode === 'list'", timeout=3)
+
+# ---------------------------------------------------------------- repetitions and mastery (owner 2026-12-11: «До слів потрібно додати
+# повторення та рівень засвоєння. Після досягнення рівня засвоєння слово більше не повторювати»; 6 levels kept)
+check('21 every row shows its level as 6 steps and its counts; the mastered word is marked, with «Повернути у вивчення»',
+      f"""[...document.querySelectorAll('.mw-row')].every(li => li.querySelectorAll('.mw-steps .mw-step').length === 6
+            && (r => li.querySelector('.mw-reps').textContent === 'Повторень: ' + (r.reviews || 0) + ', правильно: ' + {W}.right(r.id)
+              && li.querySelectorAll('.mw-step-on').length === (r.learned ? 6 : r.box || 0) && li.classList.contains('mw-row-mastered') === !!r.learned
+              && li.querySelector('.mw-know').textContent === (r.learned ? 'Повернути у вивчення' : 'Вже знаю'))({W}.get(li.dataset.id)))
+          && document.querySelector('.mw-row[data-id=\"fr|lune\"] .mw-meta').textContent.endsWith('Засвоєно')""")
+c.js("(s => { s.value = 'mastered'; s.dispatchEvent(new Event('change')); })(document.querySelector('.mw-state')); 1")
+check('21b the filter «Засвоєні» lists only the mastered word', "[...document.querySelectorAll('.mw-row')].map(li => li.dataset.id).join() === 'fr|lune'")
+c.js("(s => { s.value = 'learning'; s.dispatchEvent(new Event('change')); })(document.querySelector('.mw-state')); 1")
+check('21c ... «Вчу» lists the others', "document.querySelectorAll('.mw-row').length > 3 && !document.querySelector('.mw-row[data-id=\"fr|lune\"]')")
+c.js("(s => { s.value = ''; s.dispatchEvent(new Event('change')); })(document.querySelector('.mw-state')); 1")
+c.js("document.querySelector('.mw-row[data-id=\"en|window\"] .mw-know').click(); 1")
+check('22 «Вже знаю» masters the word at once: never due, out of practice, and out of the games',
+      f"(r => r.learned && r.box === 6 && r.due === '')({W}.get('en|window')) && !{W}.due().includes('en|window') && !{W}.pool(50).includes('en|window') && {W}.masteredWords('en').includes('window')"
+      f" && document.querySelector('.mw-row[data-id=\"en|window\"]').classList.contains('mw-row-mastered')", timeout=3)
+words = run("readerGameWords('en', 60).then(l => l.map(x => x.word).join())")
+assert 'window' not in words.split(',') and 'garden' in words.split(','), words
+print('PASS 22b the games no longer play the mastered word (garden still there)', flush=True)
+c.js("document.querySelector('.mw-row[data-id=\"en|window\"] .mw-know').click(); 1")
+check('22c «Повернути у вивчення»: new again, due today, back in practice', f"(r => !r.learned && r.box === 0 && r.due === {W}.today())({W}.get('en|window')) && {W}.due().includes('en|window') && {W}.pool(50).includes('en|window')", timeout=3)
+words = run("readerGameWords('en', 60).then(l => l.map(x => x.word).join())")
+assert 'window' in words.split(','), words
+print('PASS 22d ... and in the games again', flush=True)
+r0 = c.js(f"{W}.right('en|window')")
+run(W + ".answer('en|window', 'again')")
+check('23 «Не знаю» adds a review but not a right answer', f"{W}.right('en|window') === {r0}")
+run(W + ".answer('en|window', 'know')")
+check('23b «Знаю» adds a right answer', f"{W}.right('en|window') === {r0} + 1")
+c.js("closeReaderGame(); 1")
+c.wait("!document.getElementById('games-dialog').open && !document.querySelector('#games-dialog .mw')", timeout=5)
+c.js("window.__fetches = 0; openFullMenu(); document.getElementById('btn-game-words').click(); 1")   # the games above may load a dictionary; check 15 is about the list
+c.wait(f"!!{W}.view() && {W}.view().mode === 'list'", timeout=10)
 c.call('Input.dispatchKeyEvent', type='keyDown', key='Escape', code='Escape', windowsVirtualKeyCode=27)
 c.call('Input.dispatchKeyEvent', type='keyUp', key='Escape', code='Escape', windowsVirtualKeyCode=27)
 check('14 Escape closes the list', "!document.getElementById('games-dialog').open", timeout=3)

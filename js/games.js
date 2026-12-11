@@ -281,8 +281,10 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
         // the owner's order above. Only the order changes: the words are still the statistics' single looked-up words.
         // (a registration hook: js/my-words.js sets window.readerGameDueWords, so this file does not depend on it)
         const due = typeof window.readerGameDueWords === 'function' ? window.readerGameDueWords(src) : new Set();
+        // A word mastered there is not played again (owner 2026-12-11: «Після досягнення рівня засвоєння слово більше не повторювати»).
+        const mastered = typeof window.readerGameMasteredWords === 'function' ? window.readerGameMasteredWords(src) : new Set();
         const add = (word, tr, at, from) => {
-            if (words.has(lc(word)) || trs.has(lc(tr))) return;
+            if (words.has(lc(word)) || trs.has(lc(tr)) || mastered.has(lc(word))) return;
             words.add(lc(word)); trs.add(lc(tr));
             out.push({ word, tr, src, tgt, at, from, sentence: from === 'sentence', due: due.has(lc(word)) });
         };
