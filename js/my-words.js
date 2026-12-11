@@ -159,8 +159,10 @@ function myWordsDueWords(lang) {
     for (const r of mwWords.values()) if (r.lang === lang && mwIsDue(r)) out.add(r.norm);
     return out;
 }
+// Right answers of a word: kept from now on; for an older record, its reviews less its «Не знаю».
+const mwRightCount = r => (Number.isFinite(r.right) ? r.right : Math.max(0, (r.reviews || 0) - (r.lapses || 0)));
 function mwSchedule(r, grade) {
-    const n = { ...r, last: mwToday(), reviews: (r.reviews || 0) + 1, updatedAt: mwNow() };
+    const n = { ...r, last: mwToday(), reviews: (r.reviews || 0) + 1, right: mwRightCount(r) + (grade === 'again' ? 0 : 1), updatedAt: mwNow() };
     if (grade === 'know') {
         const box = (r.box || 0) + 1;
         if (box > MW_INTERVALS.length) { n.learned = true; n.box = MW_INTERVALS.length; n.due = ''; }
@@ -209,17 +211,32 @@ async function myWordsPractice(id, correct) {
     const r = mwWords.get(id);
     if (!r) return null;
     if (!correct || mwIsDue(r)) return myWordsAnswer(id, correct ? 'know' : 'again');
-    const n = { ...r, reviews: (r.reviews || 0) + 1, last: mwToday(), updatedAt: mwNow() };
+    const n = { ...r, reviews: (r.reviews || 0) + 1, right: mwRightCount(r) + 1, last: mwToday(), updatedAt: mwNow() };
     await mwPut([n]);
     mwCountAnswer();
     return n;
 }
+// «Вже знаю» / «Повернути у вивчення»: a mastered word is never repeated (review, practice, games); back to learning it is
+// new again, due today. Its counts stay.
+async function myWordsSetMastered(id, on) {
+    const r = mwWords.get(id);
+    if (!r) return null;
+    const n = on ? { ...r, learned: true, box: MW_INTERVALS.length, due: '', right: mwRightCount(r), updatedAt: mwNow() }
+        : { ...r, learned: false, box: 0, due: mwToday(), right: mwRightCount(r), updatedAt: mwNow() };
+    await mwPut([n]);
+    return n;
+}
+function myWordsMasteredWords(lang) {
+    const out = new Set();
+    for (const r of mwWords.values()) if (r.learned && (!lang || r.lang === lang)) out.add(r.norm);
+    return out;
+}
 // The words of a practice round: those due today first (oldest due first), then the rest, the least recently practised
-// first; learned words last. At most `size`.
+// first; mastered words never. At most `size`.
 function myWordsPracticePool(size = MW_PRACTICE_SIZE, lang = '') {
-    const all = [...mwWords.values()].filter(r => !lang || r.lang === lang);
+    const all = [...mwWords.values()].filter(r => !r.learned && (!lang || r.lang === lang));
     const due = all.filter(mwIsDue).sort((a, b) => String(a.due).localeCompare(String(b.due)) || (a.createdAt || 0) - (b.createdAt || 0));
-    const rest = all.filter(r => !mwIsDue(r)).sort((a, b) => (a.learned ? 1 : 0) - (b.learned ? 1 : 0) || String(a.last || '').localeCompare(String(b.last || '')) || (b.createdAt || 0) - (a.createdAt || 0));
+    const rest = all.filter(r => !mwIsDue(r)).sort((a, b) => String(a.last || '').localeCompare(String(b.last || '')) || (b.createdAt || 0) - (a.createdAt || 0));
     return due.concat(rest).slice(0, size);
 }
 // Letters only, small, without accents: «Élève» and «eleve» compare equal (the answer still counts, with the spelling shown).
@@ -265,7 +282,22 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
         mwLevel: L('Рівень {n} з 6', 'Level {n} of 6', 'Niveau {n} sur 6', 'Уровень {n} из 6', '第 {n} 级，共 6 级', '6단계 중 {n}단계', '6 में से स्तर {n}',
             'Leibhéal {n} as 6', 'Nivel {n} de 6', 'المستوى {n} من 6'),
         mwNew: L('Нове', 'New', 'Nouveau', 'Новое', '新词', '새 단어', 'नया', 'Nua', 'Nueva', 'جديدة'),
-        mwLearned: L('Вивчено', 'Learned', 'Appris', 'Выучено', '已掌握', '외웠어요', 'सीख लिया', 'Foghlamtha', 'Aprendida', 'تم تعلمها'),
+        mwLearned: L('Засвоєно', 'Mastered', 'Maîtrisé', 'Усвоено', '已掌握', '익혔어요', 'पक्का हो गया', 'Máistrithe', 'Dominada', 'متقنة'),
+        mwReps: L('Повторень: {n}, правильно: {ok}', 'Reviews: {n}, correct: {ok}', 'Révisions : {n}, justes : {ok}', 'Повторений: {n}, правильно: {ok}',
+            '复习 {n} 次，答对 {ok} 次', '복습 {n}회, 정답 {ok}회', 'दोहराव: {n}, सही: {ok}', 'Athbhreithnithe: {n}, ceart: {ok}', 'Repasos: {n}, correctas: {ok}',
+            'المراجعات: {n}، الصحيحة: {ok}'),
+        mwMarkKnown: L('Вже знаю', 'I know it', 'Je le sais', 'Уже знаю', '我已掌握', '이미 알아요', 'मुझे आता है', 'Tá sé agam', 'Ya la sé', 'أعرفها'),
+        mwUnmark: L('Повернути у вивчення', 'Back to learning', 'Remettre à apprendre', 'Вернуть в изучение', '重新学习', '다시 학습하기', 'फिर से सीखें',
+            'Ar ais chun foghlama', 'Volver a aprender', 'إعادة إلى التعلّم'),
+        mwStateFilter: L('Стан слова', 'Word state', 'État du mot', 'Состояние слова', '单词状态', '단어 상태', 'शब्द की स्थिति', 'Staid an fhocail', 'Estado de la palabra',
+            'حالة الكلمة'),
+        mwStateAll: L('Усі слова', 'All words', 'Tous les mots', 'Все слова', '全部单词', '모든 단어', 'सभी शब्द', 'Gach focal', 'Todas las palabras', 'كل الكلمات'),
+        mwStateLearning: L('Вчу', 'Learning', 'En cours', 'Учу', '学习中', '학습 중', 'सीख रहा हूँ', 'Á bhfoghlaim', 'Aprendiendo', 'قيد التعلّم'),
+        mwStateMastered: L('Засвоєні', 'Mastered', 'Maîtrisés', 'Усвоенные', '已掌握', '익힌 단어', 'पक्के शब्द', 'Máistrithe', 'Dominadas', 'المتقنة'),
+        mwAllMastered: L('Усі слова засвоєно: нових для тренування немає', 'All words are mastered: none left to practise',
+            'Tous les mots sont maîtrisés : rien à travailler', 'Все слова усвоены: тренировать нечего', '所有单词都已掌握，没有可练习的单词',
+            '모든 단어를 익혔어요: 연습할 단어가 없어요', 'सभी शब्द पक्के हो गए: अभ्यास के लिए कुछ नहीं बचा', 'Tá gach focal máistrithe: níl aon cheann le cleachtadh',
+            'Todas las palabras están dominadas: no queda nada por practicar', 'كل الكلمات متقنة: لا شيء للتدريب'),
         mwDelete: L('Видалити слово', 'Delete the word', 'Supprimer le mot', 'Удалить слово', '删除单词', '단어 삭제', 'शब्द हटाएँ', 'Scrios an focal', 'Eliminar la palabra', 'احذف الكلمة'),
         mwDeleted: L('Слово «{w}» видалено', 'The word «{w}» was deleted', 'Le mot « {w} » a été supprimé', 'Слово «{w}» удалено', '已删除单词“{w}”', '«{w}» 단어를 삭제했어요',
             '«{w}» शब्द हटाया गया', 'Scriosadh an focal «{w}»', 'Se eliminó la palabra «{w}»', 'حُذفت الكلمة «{w}»'),
@@ -347,14 +379,14 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
     function start(body) {
         const root = el('div', 'mw');
         body.appendChild(root);
-        const filters = { q: '', lang: '', book: '' };
+        const filters = { q: '', lang: '', book: '', state: '' };
         let alive = true, undo = null;
         view = { mode: 'list', root, filters };
 
         function renderList() {
             if (!alive) return;
             stopSpeech();
-            view.mode = 'list'; view.session = null; view.practice = '';
+            view.mode = 'list'; view.session = null; view.practice = ''; delete root.dataset.practice;
             root.replaceChildren();
             const all = [...mwWords.values()];
             const due = myWordsDue();
@@ -388,15 +420,16 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             const pt = el('h3', 'mw-practice-title', t('mwPractice')); pt.id = 'mw-practice-title';
             practice.append(pt, el('p', 'mw-practice-note', t('mwPracticeHint')));
             const modes = el('div', 'mw-modes');
-            const canChoose = choiceLangs().size > 0;
+            const canChoose = choiceLangs().size > 0, learning = all.some(r => !r.learned);
             for (const [m, key, icon] of [['cards', 'mwCards', 'i-cards'], ['choice', 'mwChoice', 'i-translate'], ['type', 'mwTyping', 'i-headphones']]) {
                 const b = el('button', 'mw-mode'); b.type = 'button'; b.dataset.mode = m;
                 const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'mi'); svg.setAttribute('aria-hidden', 'true');
                 const use = document.createElementNS('http://www.w3.org/2000/svg', 'use'); use.setAttribute('href', '#' + icon);
                 svg.appendChild(use);
                 b.append(svg, el('span', '', t(key)));
-                b.disabled = !all.length || (m === 'choice' && !canChoose);
-                if (all.length && m === 'choice' && !canChoose) b.title = t('mwNeedWords');
+                b.disabled = !learning || (m === 'choice' && !canChoose);
+                if (all.length && !learning) b.title = t('mwAllMastered');
+                else if (all.length && m === 'choice' && !canChoose) b.title = t('mwNeedWords');
                 b.addEventListener('click', () => startPractice(m));
                 modes.appendChild(b);
             }
@@ -418,7 +451,11 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             for (const b of books) bs.appendChild(new Option(b, b));
             bs.value = books.includes(filters.book) ? filters.book : '';
             bs.addEventListener('change', () => { filters.book = bs.value; renderRows(); });
-            bar2.append(q, ls, bs);
+            const ss = el('select', 'mw-state'); ss.setAttribute('aria-label', t('mwStateFilter'));
+            for (const [v, key] of [['', 'mwStateAll'], ['learning', 'mwStateLearning'], ['mastered', 'mwStateMastered']]) ss.appendChild(new Option(t(key), v));
+            ss.value = filters.state;
+            ss.addEventListener('change', () => { filters.state = ss.value; renderRows(); });
+            bar2.append(q, ls, bs, ss);
             root.appendChild(bar2);
             const count = el('p', 'mw-count');
             const list = el('ul', 'mw-list');
@@ -427,7 +464,8 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
 
             function renderRows() {
                 const qn = mwNorm(filters.q);
-                const rows = all.filter(r => mwWords.has(r.id)).filter(r => (!filters.lang || r.lang === filters.lang) && (!filters.book || r.book === filters.book)
+                const rows = [...mwWords.values()].filter(r => (!filters.lang || r.lang === filters.lang) && (!filters.book || r.book === filters.book)
+                    && (!filters.state || (filters.state === 'mastered') === !!r.learned)
                     && (!qn || r.norm.includes(qn) || mwNorm(r.tr).includes(qn)))
                     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
                 count.textContent = fill('mwCount', { n: rows.length });
@@ -453,6 +491,18 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
                     const level = r.learned ? t('mwLearned') : r.box ? fill('mwLevel', { n: r.box }) : t('mwNew');
                     const meta = [r.book, fmtDate(r.createdAt), level].filter(Boolean).join(' · ');
                     li.appendChild(el('p', 'mw-meta', meta));
+                    // the level as 6 steps, the counts, and «Вже знаю» / «Повернути у вивчення»
+                    const prog = el('div', 'mw-progress');
+                    const steps = el('span', 'mw-steps'); steps.setAttribute('role', 'img'); steps.setAttribute('aria-label', level);
+                    const filled = r.learned ? MW_INTERVALS.length : (r.box || 0);
+                    for (let k = 0; k < MW_INTERVALS.length; k++) steps.appendChild(el('span', k < filled ? 'mw-step mw-step-on' : 'mw-step'));
+                    if (r.learned) li.classList.add('mw-row-mastered');
+                    li.dataset.level = r.learned ? 'done' : String(r.box || 0);   // the colour of the row's edge
+                    const know = el('button', 'mw-know', t(r.learned ? 'mwUnmark' : 'mwMarkKnown')); know.type = 'button';
+                    know.dataset.on = r.learned ? '1' : '0';
+                    know.addEventListener('click', () => myWordsSetMastered(r.id, !r.learned).then(() => renderList()));
+                    prog.append(steps, el('span', 'mw-reps', fill('mwReps', { n: r.reviews || 0, ok: mwRightCount(r) })), know);
+                    li.appendChild(prog);
                     list.appendChild(li);
                 }
             }
@@ -532,11 +582,16 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             showCard();
         }
         // ------------------------------------------------------------ practice
-        // Languages with at least two words of different translations (the choice game needs a wrong option).
+        // Languages with a word still being learned and at least two different translations (the choice game needs a wrong
+        // option; a mastered word may be one).
         function choiceLangs() {
-            const by = new Map();
-            for (const r of mwWords.values()) { if (!by.has(r.lang)) by.set(r.lang, new Set()); by.get(r.lang).add(mwNorm(r.tr)); }
-            return new Set([...by].filter(([, trs]) => trs.size > 1).map(([l]) => l));
+            const by = new Map(), learning = new Set();
+            for (const r of mwWords.values()) {
+                if (!by.has(r.lang)) by.set(r.lang, new Set());
+                by.get(r.lang).add(mwNorm(r.tr));
+                if (!r.learned) learning.add(r.lang);
+            }
+            return new Set([...by].filter(([l, trs]) => trs.size > 1 && learning.has(l)).map(([l]) => l));
         }
         function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
         function startPractice(mode) {
@@ -548,7 +603,7 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             if (!pool.length) return;
             const queue = pool.map(r => r.id);
             view.session = { queue, i: 0, total: queue.length, again: new Set(), answered: 0, correct: 0, revealed: false, practice: mode };
-            view.mode = 'practice'; view.practice = mode;
+            view.mode = 'practice'; view.practice = mode; root.dataset.practice = mode;   // the game's colour
             nextPractice();
         }
         function nextPractice() {
@@ -690,6 +745,7 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
         badge: () => myWordsDue().length || '', badgeLabel: 'mwDueBadge' });
     myWordsLoad();
     window.readerGameDueWords = myWordsDueWords;   // js/games.js puts these words first
+    window.readerGameMasteredWords = myWordsMasteredWords;   // ... and leaves these out
 
     window.__myWords = {
         cfg: mwCfg, constants: { MW_INTERVALS, MW_GOALS, MW_DB, MW_PRACTICE_SIZE },
@@ -699,7 +755,8 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
         get: id => (mwWords.get(id) ? { ...mwWords.get(id) } : null),
         due: () => myWordsDue().map(r => r.id),
         dueWords: lang => [...myWordsDueWords(lang)],
-        capture: myWordsCapture, answer: myWordsAnswer, practice: myWordsPractice, backfill: myWordsBackfill,
+        capture: myWordsCapture, answer: myWordsAnswer, practice: myWordsPractice, setMastered: myWordsSetMastered, backfill: myWordsBackfill,
+        masteredWords: lang => [...myWordsMasteredWords(lang)], right: id => (mwWords.get(id) ? mwRightCount(mwWords.get(id)) : null),
         pool: n => myWordsPracticePool(n).map(r => r.id),
         today: mwToday, addDays: mwAddDays, goal: mwGoal, dayDone: mwDayDone, streak: mwStreak,
         view: () => view && { mode: view.mode, queue: view.session ? view.session.queue.slice() : [], i: view.session ? view.session.i : 0,

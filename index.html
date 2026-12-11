@@ -686,7 +686,7 @@
         .mw-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
         .mw-filters .mw-search { grid-column: 1 / -1; }
         .mw-filters input, .mw-filters select { min-height: 44px; min-width: 0; padding: 0 12px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--surface-2); color: var(--text-color); font: inherit; font-size: 15px; }
-        @media (min-width: 620px) { .mw-filters { grid-template-columns: 2fr 1fr 1fr; } .mw-filters .mw-search { grid-column: auto; } }
+        @media (min-width: 620px) { .mw-filters { grid-template-columns: 2fr 1fr 1fr 1fr; } .mw-filters .mw-search { grid-column: auto; } }
         .mw-count { margin: 8px 2px; font-size: 13px; color: var(--text-muted); }
         .mw-undo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 8px; padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border-color); font-size: 14px; }
         .mw-undo[hidden] { display: none; }
@@ -703,6 +703,16 @@
         .mw-del:hover { background: var(--hover-color); }
         .mw-sentence { margin: 4px 8px 0 0; font-size: 14.5px; line-height: 1.45; }
         .mw-meta { margin: 4px 8px 0 0; font-size: 12.5px; color: var(--text-muted); }
+        /* the level (6 steps), the counts and «Вже знаю» on each row; a mastered word is marked green */
+        .mw-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 6px 8px 0 0; font-size: 13px; color: var(--text-muted); }
+        .mw-steps { display: inline-flex; gap: 3px; }
+        .mw-step { width: 14px; height: 6px; border-radius: 3px; background: var(--border-color); }
+        .mw-step-on { background: var(--accent-color); }
+        .mw-row-mastered .mw-step-on { background: #1e9e5a; }
+        .mw-row-mastered { border-color: color-mix(in srgb, #1e9e5a 45%, var(--border-color)); }
+        .mw-reps { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+        .mw-know { min-height: 36px; padding: 0 12px; border: 1px solid var(--border-color); border-radius: 10px; background: transparent; color: var(--accent-color); font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer; }
+        .mw-know:hover { background: var(--hover-color); }
         .mw-empty { padding: 18px 6px; color: var(--text-muted); text-align: center; }
         .mw-mark { background: color-mix(in srgb, var(--accent-color) 28%, transparent); color: inherit; border-radius: 4px; padding: 0 2px; font-weight: 700; }
         .mw-rv-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
@@ -747,6 +757,48 @@
         .mw-summary { display: grid; gap: 10px; padding: 18px 4px; text-align: center; }
         .mw-summary-title { margin: 0; font-size: 20px; font-weight: 700; }
         .mw-summary-line { margin: 0; color: var(--text-muted); }
+        /* colour (owner 2026-12-11: «Додай кольорів щоб було не так сіре»): the word violet, its translation teal, the level
+           from orange to green, each practice game its own colour; same hues as «Пари» (.gp), lighter in the dark theme */
+        .mw { --mw-word: #6d4ae6; --mw-tr: #0e9488; --mw-ok: #1e9e5a; --mw-cards: #7c3aed; --mw-choice: #0284c7; --mw-type: #ea580c; --mw-hot: #f59e0b; }
+        [data-theme="dark"] .mw { --mw-word: #a48cff; --mw-tr: #3fc7b9; --mw-ok: #4fd08b; --mw-cards: #a78bfa; --mw-choice: #38bdf8; --mw-type: #fb923c; --mw-hot: #fbbf24; }
+        .mw .mw-word, .mw .mw-card-word, .mw .mw-say { color: var(--mw-word); }
+        .mw .mw-tr { color: var(--mw-tr); font-weight: 600; }
+        .mw .mw-card-tr { color: var(--mw-tr); }
+        .mw .mw-mark { background: color-mix(in srgb, var(--mw-hot) 35%, transparent); }
+        .mw .mw-streak { color: var(--mw-type); font-weight: 600; }
+        .mw .mw-goalbar-fill { background: linear-gradient(90deg, var(--mw-hot), var(--mw-ok)); }
+        .mw .mw-row { border-inline-start: 5px solid var(--mw-word); }
+        .mw .mw-row[data-level="1"], .mw .mw-row[data-level="2"] { border-inline-start-color: #f97316; }
+        .mw .mw-row[data-level="3"], .mw .mw-row[data-level="4"] { border-inline-start-color: #eab308; }
+        .mw .mw-row[data-level="5"], .mw .mw-row[data-level="6"] { border-inline-start-color: #65a30d; }
+        .mw .mw-row-mastered { border-inline-start-color: var(--mw-ok); background: color-mix(in srgb, var(--mw-ok) 8%, transparent); }
+        .mw-steps .mw-step-on:nth-child(1) { background: #f97316; }
+        .mw-steps .mw-step-on:nth-child(2) { background: #f59e0b; }
+        .mw-steps .mw-step-on:nth-child(3) { background: #eab308; }
+        .mw-steps .mw-step-on:nth-child(4) { background: #a3c614; }
+        .mw-steps .mw-step-on:nth-child(5) { background: #65a30d; }
+        .mw-steps .mw-step-on:nth-child(6) { background: #1e9e5a; }
+        .mw-row-mastered .mw-steps .mw-step-on { background: var(--mw-ok); }
+        .mw .mw-know { color: var(--mw-ok); border-color: color-mix(in srgb, var(--mw-ok) 40%, var(--border-color)); }
+        .mw .mw-practice { border-color: color-mix(in srgb, var(--mw-cards) 30%, var(--border-color));
+            background: linear-gradient(120deg, color-mix(in srgb, var(--mw-cards) 12%, var(--surface-2)), color-mix(in srgb, var(--mw-choice) 12%, var(--surface-2)) 55%, color-mix(in srgb, var(--mw-type) 12%, var(--surface-2))); }
+        .mw .mw-mode { --c: var(--mw-cards); border-color: color-mix(in srgb, var(--c) 45%, var(--border-color)); background: color-mix(in srgb, var(--c) 14%, var(--bg-color)); }
+        .mw .mw-mode[data-mode="choice"] { --c: var(--mw-choice); }
+        .mw .mw-mode[data-mode="type"] { --c: var(--mw-type); }
+        .mw .mw-mode .mi { color: var(--c); }
+        .mw .mw-mode:hover { background: color-mix(in srgb, var(--c) 24%, var(--bg-color)); }
+        .mw .mw-card { --c: var(--mw-word); border-top: 5px solid var(--c); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, var(--surface-2)), var(--surface-2) 70%); }
+        .mw[data-practice="cards"] .mw-card { --c: var(--mw-cards); }
+        .mw[data-practice="choice"] .mw-card { --c: var(--mw-choice); }
+        .mw[data-practice="type"] .mw-card { --c: var(--mw-type); }
+        .mw .mw-listen { color: var(--c, var(--mw-word)); }
+        .mw .mw-option { border-color: color-mix(in srgb, var(--mw-choice) 35%, var(--border-color)); }
+        .mw .mw-option-right { border-color: var(--mw-ok); }
+        .mw .mw-option-wrong { border-color: #d9534f; }
+        .mw .mw-type { border-color: color-mix(in srgb, var(--mw-type) 45%, var(--border-color)); }
+        .mw .mw-feedback { color: var(--mw-ok); }
+        .mw .mw-feedback-wrong { color: #d9534f; }
+        .mw .mw-summary-title { color: var(--mw-word); }
         .gp { --gp-word: #6d4ae6; --gp-tr: #0e9488; --gp-ok: #1e9e5a; }
         [data-theme="dark"] .gp { --gp-word: #a48cff; --gp-tr: #3fc7b9; --gp-ok: #4fd08b; }
         .gp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
@@ -3359,11 +3411,11 @@
     <script src="js/ants-acts.js?v=b59b1af4fe6a"></script>
     <script src="js/ladybug.js?v=c39bcf872d24"></script>
     <script src="js/butterfly.js?v=950bcd1ade4f"></script>
-    <script src="js/games.js?v=68de44a8968a"></script>
+    <script src="js/games.js?v=c92870e75263"></script>
     <script src="js/game-say.js?v=c87c2d76ecfa"></script>
     <script src="js/game-spell.js?v=19e2d6d25ace"></script>
     <script src="js/game-listen.js?v=9db9c832ee1e"></script>
-    <script src="js/my-words.js?v=84052afffae8"></script>
+    <script src="js/my-words.js?v=58fcdedb4c7a"></script>
     <script src="js/storage-usage.js?v=1197f08e0690"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
