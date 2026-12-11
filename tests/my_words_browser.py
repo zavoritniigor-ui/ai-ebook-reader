@@ -248,7 +248,8 @@ check('17c a narrow phone with large text: the three games fit inside the panel'
       """(() => { const p = document.querySelector('.mw-practice'), m = document.querySelector('.mw-modes');
          const bs = [...m.children]; p.style.width = '250px'; bs.forEach(b => { b.style.fontSize = '22px'; });
          const pr = p.getBoundingClientRect(), ok = bs.length === 3 && bs.every(b => { const r = b.getBoundingClientRect(); return r.left >= pr.left - 0.5 && r.right <= pr.right + 0.5 && b.scrollWidth <= b.clientWidth + 1; });
-         p.style.width = ''; bs.forEach(b => { b.style.fontSize = ''; }); return ok; })()""")
+         const why = JSON.stringify({ panel: [pr.left, pr.right], tiles: bs.map(b => { const r = b.getBoundingClientRect(), s = b.querySelector('span').getBoundingClientRect(); return [b.textContent, r.left, r.right, b.scrollWidth, b.clientWidth, s.width]; }) });
+         p.style.width = ''; bs.forEach(b => { b.style.fontSize = ''; }); return ok || why; })()""")
 d0 = c.js(W + ".dayDone()")
 # «Вибери переклад»
 c.js("window.__said = []; document.querySelector('.mw-mode[data-mode=\"choice\"]').click(); 1")
