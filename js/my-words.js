@@ -1,0 +1,491 @@
+// Copyright (c) 2026 Zavoritnii Ihor. All rights reserved. Proprietary software, see LICENSE.
+// Copying, modification, distribution or commercial use without written permission is prohibited.
+// ========== МОЇ СЛОВА (owner, 2026-12-11: step 1 of the product plan, «Мої слова» з повторенням за інтервалами) ==========
+// Every word the reader translates by tapping it alone on the book page (js/translation.js calls myWordsCapture) joins a
+// word list of its own, IndexedDB «reader-words»: the word, its translation as shown then, the sentence of the book it stood
+// in, the book, the date. The cache of translations (js/translation.js, «reader-translations», at most 5000 entries, the
+// oldest dropped) is NOT that list: a word stays here until the reader deletes it.
+// The list opens from the first row of the «Ігри» menu section (js/games.js registry, the same dialog; Escape / ✕ / Android
+// Back close it); the row's badge counts the words due today. «Повторити (N)» shows one card at a time: the sentence with
+// the word marked, said aloud in context; «Показати переклад», then «Не знаю» / «Важко» / «Знаю».
+// Review boxes (Leitner), intervals in days MW_INTERVALS = 1, 3, 7, 14, 30, 60, on the device's local calendar date:
+//   «Знаю»     the next box, due after its interval; past the last box the word is learned (kept, no longer reviewed);
+//   «Важко»    the same box (at least the first), due tomorrow;
+//   «Не знаю»  back to the first box, due tomorrow, and shown once more at the end of this session.
+// A daily goal (5 / 10 / 20 / 30 answers, 10 by default) and the days in a row it was met. The games put due words first
+// (js/games.js ownPairs, through window.readerGameDueWords). The first open fills the list once from the reading statistics' single
+// looked-up words that still have a saved translation (window.readerGameWords), without a sentence. Nothing here makes a
+// network or AI request; nothing is synced between devices yet. window.__myWords is the test hook.
+
+const MW_INTERVALS = [1, 3, 7, 14, 30, 60];
+const MW_GOALS = [5, 10, 20, 30];
+const MW_DB = 'reader-words', MW_STORE = 'w';
+const MW_GOAL_KEY = 'reader_my_words_goal', MW_DAY_KEY = 'reader_my_words_day', MW_STREAK_KEY = 'reader_my_words_streak',
+    MW_BACKFILL_KEY = 'reader_my_words_backfilled';
+const mwCfg = { now: null };   // the test hook sets a fixed time (ms) to play several days
+const mwWords = new Map();     // id → record, the whole list in memory (a few thousand words at most)
+let mwLoaded = null;           // the promise of the first load
+
+const mwNow = () => (typeof mwCfg.now === 'number' ? mwCfg.now : Date.now());
+const mwPad = n => String(n).padStart(2, '0');
+const mwDateOf = d => `${d.getFullYear()}-${mwPad(d.getMonth() + 1)}-${mwPad(d.getDate())}`;
+const mwToday = () => mwDateOf(new Date(mwNow()));
+function mwAddDays(date, n) { const [y, m, d] = String(date).split('-').map(Number); return mwDateOf(new Date(y, m - 1, d + n)); }
+const mwNorm = w => String(w || '').normalize('NFC').toLocaleLowerCase().replace(/^[^\p{L}\p{M}]+|[^\p{L}\p{M}]+$/gu, '').replace(/’/g, "'");
+// at least two letters (a lone «a» / «y» is no word to learn); letters, apostrophes and hyphens only
+const mwIsWord = w => /^[\p{L}\p{M}][\p{L}\p{M}'’-]{1,39}$/u.test(w) && (w.match(/\p{L}/gu) || []).length >= 2;
+const mwIdOf = (lang, norm) => `${lang}|${norm}`;
+const mwIsDue = r => r && !r.learned && String(r.due || '') <= mwToday();
+
+// ---------------------------------------------------------------- storage
+function mwDb() {
+    return new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') { reject(new Error('no IndexedDB')); return; }
+        const req = indexedDB.open(MW_DB, 1);
+        req.onupgradeneeded = () => {
+            const st = req.result.createObjectStore(MW_STORE, { keyPath: 'id' });
+            st.createIndex('due', 'due'); st.createIndex('lang', 'lang');
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+        req.onblocked = () => reject(new Error('blocked'));
+    });
+}
+async function mwTx(mode, fn) {
+    const db = await mwDb();
+    try {
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction(MW_STORE, mode);
+            fn(tx.objectStore(MW_STORE));
+            tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
+        });
+    } finally { db.close(); }
+}
+function myWordsLoad(force = false) {
+    if (mwLoaded && !force) return mwLoaded;
+    mwLoaded = (async () => {
+        let all = [];
+        try {
+            const db = await mwDb();
+            all = await new Promise(resolve => {
+                const req = db.transaction(MW_STORE).objectStore(MW_STORE).getAll();
+                req.onsuccess = () => resolve(req.result || []); req.onerror = () => resolve([]);
+            });
+            db.close();
+        } catch (e) { all = []; }
+        mwWords.clear();
+        for (const r of all) if (r && r.id) mwWords.set(r.id, r);
+        mwRefreshMenu();
+        return mwWords;
+    })();
+    return mwLoaded;
+}
+async function mwPut(records) {
+    for (const r of records) mwWords.set(r.id, r);
+    mwRefreshMenu();
+    try { await mwTx('readwrite', st => { for (const r of records) st.put(r); }); } catch (e) {}
+}
+async function mwRemove(id) {
+    mwWords.delete(id);
+    mwRefreshMenu();
+    try { await mwTx('readwrite', st => st.delete(id)); } catch (e) {}
+}
+
+// ---------------------------------------------------------------- capture (js/translation.js)
+// The main translation as a card can hold it: the first meaning, no notes in brackets (the same rule as «Пари»).
+function mwShortTranslation(s) {
+    const g = window.__games && typeof window.__games.shortTranslation === 'function' ? window.__games.shortTranslation(s) : '';
+    if (g) return g;
+    const v = String(s || '').replace(/\s+/g, ' ').trim().split(/[;\n]/)[0].trim();
+    return v.length > 60 ? v.slice(0, 59).trim() + '…' : v;
+}
+function mwBookTitle() {
+    const name = String(state.bookFileName || '');
+    return name.replace(/\.(fb2\.zip|epub|pdf|txt|docx|fb2|html?|rtf|md|markdown|cbz)$/i, '').trim().slice(0, 120);
+}
+// The same word again: its newest sentence, book and translation replace the old ones; its review box stays.
+async function myWordsCapture({ word, src, tgt, translation, sentence, bookKey, book } = {}) {
+    const norm = mwNorm(word), lang = String(src || '').slice(0, 2).toLowerCase();
+    if (!mwIsWord(norm) || !/^[a-z]{2}$/.test(lang)) return null;
+    const tr = mwShortTranslation(translation);
+    if (!tr || mwNorm(tr) === norm) return null;
+    await myWordsLoad();
+    const id = mwIdOf(lang, norm), now = mwNow(), old = mwWords.get(id);
+    const r = old ? { ...old } : { id, lang, norm, box: 0, due: mwToday(), learned: false, createdAt: now, reviews: 0, lapses: 0 };
+    // the word as shown: a form in small letters wins over one capitalized at the start of a sentence («Beautiful»)
+    const shown = String(word).trim().replace(/^[^\p{L}\p{M}]+|[^\p{L}\p{M}]+$/gu, '').slice(0, 40) || norm;
+    r.word = old && old.word && old.word === old.word.toLowerCase() && shown !== shown.toLowerCase() ? old.word : shown;
+    r.tgt = String(tgt || state.targetLang || '').slice(0, 8);
+    r.tr = tr;
+    const sent = String(sentence || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+    if (sent) r.sentence = sent;
+    const key = bookKey || state.bookKey || '';
+    if (key) { r.bookKey = key; r.book = (book || mwBookTitle() || r.book || '').slice(0, 120); }
+    r.updatedAt = now;
+    await mwPut([r]);
+    return r;
+}
+
+// Once: the words of the reading statistics translated one at a time (js/games.js readerGameWords) that still have a
+// saved translation join the list, without a sentence. Never a network or AI request.
+async function myWordsBackfill() {
+    await myWordsLoad();
+    if (readStored(MW_BACKFILL_KEY) === '1' || typeof window.readerGameWords !== 'function') return 0;
+    const add = [], today = mwToday(), now = mwNow();
+    for (const lang of ['fr', 'en']) {
+        let list = [];
+        try { list = (await window.readerGameWords(lang, 500)) || []; } catch (e) { list = []; }
+        for (const p of list) {
+            if (p.from !== 'word') continue;
+            const norm = mwNorm(p.word), id = mwIdOf(lang, norm);
+            if (!mwIsWord(norm) || mwWords.has(id) || add.some(r => r.id === id)) continue;
+            add.push({ id, lang, norm, word: p.word, tr: p.tr, tgt: p.tgt || state.targetLang, box: 0, due: today, learned: false,
+                createdAt: Number(p.at) || now, updatedAt: now, reviews: 0, lapses: 0, backfilled: true });
+        }
+    }
+    writeStored(MW_BACKFILL_KEY, '1');
+    if (add.length) await mwPut(add);
+    return add.length;
+}
+
+// ---------------------------------------------------------------- review rules
+function myWordsDue() {
+    return [...mwWords.values()].filter(mwIsDue).sort((a, b) => String(a.due).localeCompare(String(b.due)) || (a.createdAt || 0) - (b.createdAt || 0));
+}
+// For the games (js/games.js): the normalized words of one language due today.
+function myWordsDueWords(lang) {
+    const out = new Set();
+    for (const r of mwWords.values()) if (r.lang === lang && mwIsDue(r)) out.add(r.norm);
+    return out;
+}
+function mwSchedule(r, grade) {
+    const n = { ...r, last: mwToday(), reviews: (r.reviews || 0) + 1, updatedAt: mwNow() };
+    if (grade === 'know') {
+        const box = (r.box || 0) + 1;
+        if (box > MW_INTERVALS.length) { n.learned = true; n.box = MW_INTERVALS.length; n.due = ''; }
+        else { n.box = box; n.due = mwAddDays(mwToday(), MW_INTERVALS[box - 1]); }
+    } else if (grade === 'hard') {
+        n.box = Math.max(1, r.box || 0); n.due = mwAddDays(mwToday(), 1);
+    } else {
+        n.box = 1; n.due = mwAddDays(mwToday(), 1); n.lapses = (r.lapses || 0) + 1;
+    }
+    return n;
+}
+// The day's answers and the days in a row the goal was met (local dates).
+function mwGoal() { const g = Number(readStored(MW_GOAL_KEY)); return MW_GOALS.includes(g) ? g : 10; }
+function mwDayDone() {
+    try { const v = JSON.parse(readStored(MW_DAY_KEY) || 'null'); return v && v.date === mwToday() ? Number(v.done) || 0 : 0; } catch (e) { return 0; }
+}
+function mwStreak() {
+    try {
+        const v = JSON.parse(readStored(MW_STREAK_KEY) || 'null');
+        if (!v || !v.last) return 0;
+        return v.last === mwToday() || v.last === mwAddDays(mwToday(), -1) ? Number(v.count) || 0 : 0;
+    } catch (e) { return 0; }
+}
+function mwCountAnswer() {
+    const done = mwDayDone() + 1, today = mwToday();
+    writeStored(MW_DAY_KEY, JSON.stringify({ date: today, done }));
+    if (done === mwGoal()) {   // the goal met today: the streak goes on from yesterday, or starts again
+        let v = null;
+        try { v = JSON.parse(readStored(MW_STREAK_KEY) || 'null'); } catch (e) { v = null; }
+        const count = v && v.last === mwAddDays(today, -1) ? (Number(v.count) || 0) + 1 : v && v.last === today ? Number(v.count) || 1 : 1;
+        writeStored(MW_STREAK_KEY, JSON.stringify({ last: today, count }));
+    }
+    return done;
+}
+async function myWordsAnswer(id, grade) {
+    const r = mwWords.get(id);
+    if (!r) return null;
+    const n = mwSchedule(r, grade);
+    await mwPut([n]);
+    mwCountAnswer();
+    return n;
+}
+
+function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTimeout(mwRefreshMenu.t); mwRefreshMenu.t = setTimeout(renderGamesMenu, 30); } }
+
+(function () {
+    const L = (uk, en, fr, ru, zh, ko, hi, ga, es, ar) => ({ uk, en, fr, ru, zh, ko, hi, ga, es, ar });
+    Object.assign(I18N, {
+        mwTitle: L('Мої слова', 'My words', 'Mes mots', 'Мои слова', '我的单词', '내 단어', 'मेरे शब्द', 'Mo chuid focal', 'Mis palabras', 'كلماتي'),
+        mwDesc: L('Слова, які ви перекладали, і повторення щодня', 'Words you translated, reviewed every day', 'Les mots que vous avez traduits, à revoir chaque jour',
+            'Слова, которые вы переводили, и повторение каждый день', '你翻译过的单词，每天复习', '번역한 단어를 매일 복습', 'आपके अनुवाद किए शब्द, रोज़ दोहराएँ',
+            'Na focail a d’aistrigh tú, le hathbhreithniú gach lá', 'Las palabras que tradujiste, repaso cada día', 'الكلمات التي ترجمتها، مراجعة كل يوم'),
+        mwDueBadge: L('На сьогодні: {n}', 'Due today: {n}', 'À revoir aujourd’hui : {n}', 'На сегодня: {n}', '今天待复习：{n}', '오늘 복습: {n}', 'आज दोहराने हैं: {n}',
+            'Le hathbhreithniú inniu: {n}', 'Para hoy: {n}', 'للمراجعة اليوم: {n}'),
+        mwReview: L('Повторити ({n})', 'Review ({n})', 'Réviser ({n})', 'Повторить ({n})', '复习（{n}）', '복습하기 ({n})', 'दोहराएँ ({n})', 'Athbhreithnigh ({n})',
+            'Repasar ({n})', 'راجع ({n})'),
+        mwAllDone: L('На сьогодні все повторено', 'All reviewed for today', 'Tout est révisé pour aujourd’hui', 'На сегодня всё повторено', '今天的都复习完了',
+            '오늘 복습을 모두 마쳤어요', 'आज का सब दोहरा लिया', 'Tá gach rud athbhreithnithe don lá inniu', 'Todo repasado por hoy', 'تمت مراجعة كل شيء لليوم'),
+        mwToday: L('Сьогодні: {done} з {goal}', 'Today: {done} of {goal}', 'Aujourd’hui : {done} sur {goal}', 'Сегодня: {done} из {goal}', '今天：{done} / {goal}',
+            '오늘: {goal}개 중 {done}개', 'आज: {goal} में से {done}', 'Inniu: {done} as {goal}', 'Hoy: {done} de {goal}', 'اليوم: {done} من {goal}'),
+        mwStreak: L('Днів поспіль: {n}', 'Days in a row: {n}', 'Jours d’affilée : {n}', 'Дней подряд: {n}', '连续天数：{n}', '연속 일수: {n}', 'लगातार दिन: {n}',
+            'Laethanta as a chéile: {n}', 'Días seguidos: {n}', 'أيام متتالية: {n}'),
+        mwGoal: L('Ціль на день', 'Daily goal', 'Objectif du jour', 'Цель на день', '每日目标', '하루 목표', 'रोज़ का लक्ष्य', 'Sprioc an lae', 'Meta diaria', 'هدف اليوم'),
+        mwSearch: L('Пошук слова', 'Search a word', 'Chercher un mot', 'Поиск слова', '搜索单词', '단어 검색', 'शब्द खोजें', 'Cuardaigh focal', 'Buscar una palabra', 'ابحث عن كلمة'),
+        mwAllLangs: L('Усі мови', 'All languages', 'Toutes les langues', 'Все языки', '所有语言', '모든 언어', 'सभी भाषाएँ', 'Gach teanga', 'Todos los idiomas', 'كل اللغات'),
+        mwAllBooks: L('Усі книги', 'All books', 'Tous les livres', 'Все книги', '所有书', '모든 책', 'सभी किताबें', 'Gach leabhar', 'Todos los libros', 'كل الكتب'),
+        mwBookFilter: L('Книга', 'Book', 'Livre', 'Книга', '书', '책', 'किताब', 'Leabhar', 'Libro', 'الكتاب'),
+        mwEmpty: L('Тут з’являться слова, які ви перекладете дотиком у книзі.', 'Words you translate by tapping them in a book will appear here.',
+            'Les mots que vous traduisez en les touchant dans un livre apparaîtront ici.', 'Здесь появятся слова, которые вы переведёте касанием в книге.',
+            '在书中点按翻译的单词会出现在这里。', '책에서 눌러 번역한 단어가 여기에 나타납니다.', 'किताब में छूकर अनुवाद किए शब्द यहाँ दिखेंगे।',
+            'Feicfear anseo na focail a aistríonn tú trí bhaint leo i leabhar.', 'Aquí aparecerán las palabras que traduzcas tocándolas en un libro.',
+            'ستظهر هنا الكلمات التي تترجمها بلمسها في كتاب.'),
+        mwNoMatch: L('Нічого не знайдено', 'Nothing found', 'Aucun résultat', 'Ничего не найдено', '没有找到', '찾은 결과가 없어요', 'कुछ नहीं मिला', 'Níor aimsíodh aon rud',
+            'No se encontró nada', 'لم يُعثر على شيء'),
+        mwCount: L('Слів: {n}', 'Words: {n}', 'Mots : {n}', 'Слов: {n}', '单词数：{n}', '단어: {n}', 'शब्द: {n}', 'Focail: {n}', 'Palabras: {n}', 'الكلمات: {n}'),
+        mwShow: L('Показати переклад', 'Show the translation', 'Afficher la traduction', 'Показать перевод', '显示译文', '번역 보기', 'अनुवाद दिखाएँ', 'Taispeáin an t-aistriúchán',
+            'Mostrar la traducción', 'أظهر الترجمة'),
+        mwDontKnow: L('Не знаю', 'Don’t know', 'Je ne sais pas', 'Не знаю', '不认识', '몰라요', 'नहीं पता', 'Níl a fhios agam', 'No lo sé', 'لا أعرف'),
+        mwHard: L('Важко', 'Hard', 'Difficile', 'Трудно', '有点难', '어려워요', 'कठिन', 'Deacair', 'Difícil', 'صعب'),
+        mwKnow: L('Знаю', 'Know it', 'Je sais', 'Знаю', '认识', '알아요', 'पता है', 'Tá a fhios agam', 'Lo sé', 'أعرف'),
+        mwLevel: L('Рівень {n} з 6', 'Level {n} of 6', 'Niveau {n} sur 6', 'Уровень {n} из 6', '第 {n} 级，共 6 级', '6단계 중 {n}단계', '6 में से स्तर {n}',
+            'Leibhéal {n} as 6', 'Nivel {n} de 6', 'المستوى {n} من 6'),
+        mwNew: L('Нове', 'New', 'Nouveau', 'Новое', '新词', '새 단어', 'नया', 'Nua', 'Nueva', 'جديدة'),
+        mwLearned: L('Вивчено', 'Learned', 'Appris', 'Выучено', '已掌握', '외웠어요', 'सीख लिया', 'Foghlamtha', 'Aprendida', 'تم تعلمها'),
+        mwDelete: L('Видалити слово', 'Delete the word', 'Supprimer le mot', 'Удалить слово', '删除单词', '단어 삭제', 'शब्द हटाएँ', 'Scrios an focal', 'Eliminar la palabra', 'احذف الكلمة'),
+        mwDeleted: L('Слово «{w}» видалено', 'The word «{w}» was deleted', 'Le mot « {w} » a été supprimé', 'Слово «{w}» удалено', '已删除单词“{w}”', '«{w}» 단어를 삭제했어요',
+            '«{w}» शब्द हटाया गया', 'Scriosadh an focal «{w}»', 'Se eliminó la palabra «{w}»', 'حُذفت الكلمة «{w}»'),
+        mwUndo: L('Повернути', 'Undo', 'Annuler', 'Вернуть', '撤销', '되돌리기', 'वापस लाएँ', 'Cealaigh', 'Deshacer', 'تراجع'),
+        mwSessionDone: L('Готово! Повторено слів: {n}', 'Done! Words reviewed: {n}', 'Terminé ! Mots révisés : {n}', 'Готово! Повторено слов: {n}', '完成！复习单词：{n}',
+            '완료! 복습한 단어: {n}', 'हो गया! दोहराए शब्द: {n}', 'Críochnaithe! Focail athbhreithnithe: {n}', '¡Listo! Palabras repasadas: {n}', 'تم! الكلمات التي رُوجعت: {n}'),
+        mwGoalMet: L('Ціль на сьогодні виконано', 'Today’s goal is met', 'Objectif du jour atteint', 'Цель на сегодня выполнена', '今天的目标已完成', '오늘 목표 달성',
+            'आज का लक्ष्य पूरा हुआ', 'Tá sprioc an lae bainte amach', 'Meta de hoy cumplida', 'تحقق هدف اليوم'),
+        mwBack: L('До списку', 'Back to the list', 'Retour à la liste', 'К списку', '返回列表', '목록으로', 'सूची पर वापस', 'Ar ais go dtí an liosta', 'Volver a la lista', 'العودة إلى القائمة'),
+        mwListen: L('Послухати речення', 'Listen to the sentence', 'Écouter la phrase', 'Послушать предложение', '听句子', '문장 듣기', 'वाक्य सुनें', 'Éist leis an abairt',
+            'Escuchar la frase', 'استمع إلى الجملة'),
+        mwProgress: L('{i} з {n}', '{i} of {n}', '{i} sur {n}', '{i} из {n}', '{i} / {n}', '{n}개 중 {i}', '{n} में से {i}', '{i} as {n}', '{i} de {n}', '{i} من {n}'),
+        mwFrench: L('Французька', 'French', 'Français', 'Французский', '法语', '프랑스어', 'फ़्रेंच', 'Fraincis', 'Francés', 'الفرنسية'),
+        mwEnglish: L('Англійська', 'English', 'Anglais', 'Английский', '英语', '영어', 'अंग्रेज़ी', 'Béarla', 'Inglés', 'الإنجليزية')
+    });
+
+    const LANG_NAMES = { fr: 'mwFrench', en: 'mwEnglish' };
+    let view = null;   // the open view (test hook reads it)
+
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const fill = (key, vars) => Object.entries(vars).reduce((s, [k, v]) => s.split('{' + k + '}').join(String(v)), t(key));
+    const fmtDate = ms => { try { return new Date(ms).toLocaleDateString(state.uiLang || undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
+    // The sentence with the word marked: text nodes and one <mark>, never HTML from the book.
+    function sentenceNode(r, cls) {
+        const p = el('p', cls);
+        const s = String(r.sentence || '');
+        if (!s) { p.textContent = r.word; return p; }
+        // a plain search, no pattern built from the word: the first place where it stands as a whole word
+        const w = String(r.word || r.norm).toLowerCase(), low = s.toLowerCase(), isLetter = ch => !!ch && /[\p{L}\p{M}]/u.test(ch);
+        let start = -1;
+        for (let i = low.indexOf(w); w && i !== -1; i = low.indexOf(w, i + 1)) {
+            if (!isLetter(low[i - 1]) && !isLetter(low[i + w.length])) { start = i; break; }
+        }
+        if (start === -1 || low.length !== s.length) { p.textContent = s; return p; }
+        const end = start + w.length;
+        p.append(document.createTextNode(s.slice(0, start)), el('mark', 'mw-mark', s.slice(start, end)), document.createTextNode(s.slice(end)));
+        return p;
+    }
+    function say(r) {
+        if (typeof speakInLang !== 'function') return;
+        try { speakInLang(r.sentence || r.word, r.lang); } catch (e) {}
+    }
+    function stopSpeech() { try { if (typeof cancelSpeech === 'function') cancelSpeech(); } catch (e) {} }
+
+    // ------------------------------------------------------------ the list
+    function start(body) {
+        const root = el('div', 'mw');
+        body.appendChild(root);
+        const filters = { q: '', lang: '', book: '' };
+        let alive = true, undo = null;
+        view = { mode: 'list', root, filters };
+
+        function renderList() {
+            if (!alive) return;
+            stopSpeech();
+            view.mode = 'list'; view.session = null;
+            root.replaceChildren();
+            const all = [...mwWords.values()];
+            const due = myWordsDue();
+            // the day: progress toward the goal and the streak
+            const head = el('div', 'mw-head');
+            const goal = mwGoal(), done = mwDayDone();
+            const day = el('div', 'mw-day');
+            day.append(el('span', 'mw-today', fill('mwToday', { done, goal })), el('span', 'mw-streak', fill('mwStreak', { n: mwStreak() })));
+            const bar = el('div', 'mw-goalbar'); bar.setAttribute('aria-hidden', 'true');
+            const fillBar = el('span', 'mw-goalbar-fill'); fillBar.style.width = Math.min(100, Math.round(done / goal * 100)) + '%';
+            bar.appendChild(fillBar);
+            head.append(day, bar);
+            const go = el('button', 'mw-review-btn', due.length ? fill('mwReview', { n: due.length }) : t('mwAllDone'));
+            go.type = 'button'; go.disabled = !due.length;
+            go.addEventListener('click', () => startSession());
+            head.appendChild(go);
+            // the daily goal
+            const goalRow = el('div', 'mw-goalrow');
+            const gl = el('span', 'mw-goal-label', t('mwGoal')); gl.id = 'mw-goal-label';
+            const seg = el('div', 'gp-seg mw-goals'); seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-labelledby', 'mw-goal-label');
+            for (const g of MW_GOALS) {
+                const b = el('button', 'mw-goal', String(g)); b.type = 'button'; b.dataset.n = String(g);
+                b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(g === goal));
+                b.addEventListener('click', () => { writeStored(MW_GOAL_KEY, String(g)); renderList(); });
+                seg.appendChild(b);
+            }
+            goalRow.append(gl, seg);
+            root.append(head, goalRow);
+            // filters
+            const bar2 = el('div', 'mw-filters');
+            const q = el('input', 'mw-search'); q.type = 'search'; q.placeholder = t('mwSearch'); q.setAttribute('aria-label', t('mwSearch')); q.value = filters.q;
+            q.addEventListener('input', () => { filters.q = q.value; renderRows(); });
+            const langs = [...new Set(all.map(r => r.lang))].sort();
+            const ls = el('select', 'mw-lang'); ls.setAttribute('aria-label', t('mwAllLangs'));
+            ls.appendChild(new Option(t('mwAllLangs'), ''));
+            for (const l of langs) ls.appendChild(new Option(LANG_NAMES[l] ? t(LANG_NAMES[l]) : l.toUpperCase(), l));
+            ls.value = langs.includes(filters.lang) ? filters.lang : '';
+            ls.addEventListener('change', () => { filters.lang = ls.value; renderRows(); });
+            const books = [...new Set(all.map(r => r.book).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+            const bs = el('select', 'mw-book'); bs.setAttribute('aria-label', t('mwBookFilter'));
+            bs.appendChild(new Option(t('mwAllBooks'), ''));
+            for (const b of books) bs.appendChild(new Option(b, b));
+            bs.value = books.includes(filters.book) ? filters.book : '';
+            bs.addEventListener('change', () => { filters.book = bs.value; renderRows(); });
+            bar2.append(q, ls, bs);
+            root.appendChild(bar2);
+            const count = el('p', 'mw-count');
+            const list = el('ul', 'mw-list');
+            const undoBar = el('div', 'mw-undo'); undoBar.hidden = true; undoBar.setAttribute('role', 'status');
+            root.append(count, undoBar, list);
+
+            function renderRows() {
+                const qn = mwNorm(filters.q);
+                const rows = all.filter(r => mwWords.has(r.id)).filter(r => (!filters.lang || r.lang === filters.lang) && (!filters.book || r.book === filters.book)
+                    && (!qn || r.norm.includes(qn) || mwNorm(r.tr).includes(qn)))
+                    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                count.textContent = fill('mwCount', { n: rows.length });
+                list.replaceChildren();
+                if (!all.length) { list.appendChild(el('li', 'mw-empty', t('mwEmpty'))); return; }
+                if (!rows.length) { list.appendChild(el('li', 'mw-empty', t('mwNoMatch'))); return; }
+                for (const r of rows.slice(0, 300)) {
+                    const li = el('li', 'mw-row'); li.dataset.id = r.id;
+                    const top = el('div', 'mw-row-top');
+                    top.append(el('span', 'mw-word', r.word), el('span', 'mw-tr', r.tr));
+                    const del = el('button', 'mw-del'); del.type = 'button'; del.setAttribute('aria-label', t('mwDelete') + ': ' + r.word); del.title = t('mwDelete');
+                    del.innerHTML = '<svg class="mi" aria-hidden="true"><use href="#i-close"/></svg>';   // constant markup
+                    del.addEventListener('click', () => removeWord(r));
+                    top.appendChild(del);
+                    li.appendChild(top);
+                    if (r.sentence) li.appendChild(sentenceNode(r, 'mw-sentence'));
+                    const level = r.learned ? t('mwLearned') : r.box ? fill('mwLevel', { n: r.box }) : t('mwNew');
+                    const meta = [r.book, fmtDate(r.createdAt), level].filter(Boolean).join(' · ');
+                    li.appendChild(el('p', 'mw-meta', meta));
+                    list.appendChild(li);
+                }
+            }
+            function removeWord(r) {
+                if (undo) clearTimeout(undo.timer);
+                mwRemove(r.id);
+                undoBar.replaceChildren(el('span', '', fill('mwDeleted', { w: r.word })));
+                const back = el('button', 'mw-undo-btn', t('mwUndo')); back.type = 'button';
+                back.addEventListener('click', () => { clearTimeout(undo?.timer); undo = null; mwPut([r]).then(() => renderList()); });
+                undoBar.appendChild(back);
+                undoBar.hidden = false;
+                undo = { id: r.id, timer: setTimeout(() => { undoBar.hidden = true; undo = null; }, 8000) };
+                renderRows();
+                // the due count on the button
+                const n = myWordsDue().length;
+                go.textContent = n ? fill('mwReview', { n }) : t('mwAllDone'); go.disabled = !n;
+            }
+            view.renderRows = renderRows;
+            renderRows();
+        }
+
+        // ------------------------------------------------------------ the review session
+        function startSession() {
+            const queue = myWordsDue().map(r => r.id);
+            if (!queue.length) return;
+            const session = { queue, i: 0, total: queue.length, again: new Set(), answered: 0, revealed: false };
+            view.mode = 'review'; view.session = session;
+            showCard();
+        }
+        function showCard() {
+            const s = view.session;
+            if (!alive || !s) return;
+            stopSpeech();
+            root.replaceChildren();
+            if (s.i >= s.queue.length) { showSummary(); return; }
+            const r = mwWords.get(s.queue[s.i]);
+            if (!r) { s.i++; showCard(); return; }
+            s.revealed = false;
+            const top = el('div', 'mw-rv-top');
+            const back = el('button', 'mw-back', t('mwBack')); back.type = 'button';
+            back.addEventListener('click', () => renderList());
+            top.append(back, el('span', 'mw-rv-progress', fill('mwProgress', { i: Math.min(s.i + 1, s.queue.length), n: s.queue.length })));
+            const card = el('div', 'mw-card');
+            card.dataset.id = r.id;
+            card.appendChild(el('p', 'mw-card-word', r.word));
+            if (r.sentence) card.appendChild(sentenceNode(r, 'mw-card-sentence'));
+            const listen = el('button', 'mw-listen'); listen.type = 'button'; listen.setAttribute('aria-label', t('mwListen')); listen.title = t('mwListen');
+            listen.innerHTML = '<svg class="mi" aria-hidden="true"><use href="#i-speak"/></svg>';   // constant markup
+            listen.addEventListener('click', () => say(r));
+            card.appendChild(listen);
+            const answer = el('p', 'mw-card-tr', r.tr); answer.hidden = true;
+            card.appendChild(answer);
+            const show = el('button', 'mw-show', t('mwShow')); show.type = 'button';
+            const grades = el('div', 'mw-grades'); grades.hidden = true;
+            for (const [g, key] of [['again', 'mwDontKnow'], ['hard', 'mwHard'], ['know', 'mwKnow']]) {
+                const b = el('button', 'mw-grade mw-grade-' + g, t(key)); b.type = 'button'; b.dataset.grade = g;
+                b.addEventListener('click', () => grade(r, g));
+                grades.appendChild(b);
+            }
+            show.addEventListener('click', () => { s.revealed = true; answer.hidden = false; show.hidden = true; grades.hidden = false; grades.querySelector('.mw-grade-know').focus(); });
+            root.append(top, card, show, grades);
+            say(r);
+            show.focus();
+        }
+        async function grade(r, g) {
+            const s = view.session;
+            if (!s || s.busy) return;
+            s.busy = true;
+            await myWordsAnswer(r.id, g);
+            s.answered++;
+            // «Не знаю»: once more at the end of this session
+            if (g === 'again' && !s.again.has(r.id)) { s.again.add(r.id); s.queue.push(r.id); }
+            s.i++; s.busy = false;
+            showCard();
+        }
+        function showSummary() {
+            const s = view.session;
+            view.mode = 'done';
+            root.replaceChildren();
+            const box = el('div', 'mw-summary');
+            box.appendChild(el('p', 'mw-summary-title', fill('mwSessionDone', { n: s.answered })));
+            const goal = mwGoal(), done = mwDayDone();
+            box.appendChild(el('p', 'mw-summary-line', done >= goal ? t('mwGoalMet') : fill('mwToday', { done, goal })));
+            box.appendChild(el('p', 'mw-summary-line', fill('mwStreak', { n: mwStreak() })));
+            const back = el('button', 'mw-review-btn', t('mwBack')); back.type = 'button';
+            back.addEventListener('click', () => renderList());
+            box.appendChild(back);
+            root.appendChild(box);
+            back.focus();
+        }
+
+        view.renderList = renderList; view.startSession = startSession;
+        root.appendChild(el('p', 'mw-count', '…'));
+        myWordsLoad().then(() => myWordsBackfill()).catch(() => 0).then(() => { if (alive) renderList(); });
+        return { stop() { alive = false; stopSpeech(); if (undo) clearTimeout(undo.timer); view = null; } };
+    }
+
+    registerReaderGame({ id: 'words', first: true, icon: 'i-study', chip: '#f59e0b', title: 'mwTitle', desc: 'mwDesc', start,
+        badge: () => myWordsDue().length || '', badgeLabel: 'mwDueBadge' });
+    myWordsLoad();
+    window.readerGameDueWords = myWordsDueWords;   // js/games.js puts these words first
+
+    window.__myWords = {
+        cfg: mwCfg, constants: { MW_INTERVALS, MW_GOALS, MW_DB },
+        ready: () => myWordsLoad(),
+        reload: () => myWordsLoad(true),
+        list: () => [...mwWords.values()].map(r => ({ ...r })),
+        get: id => (mwWords.get(id) ? { ...mwWords.get(id) } : null),
+        due: () => myWordsDue().map(r => r.id),
+        dueWords: lang => [...myWordsDueWords(lang)],
+        capture: myWordsCapture, answer: myWordsAnswer, backfill: myWordsBackfill,
+        today: mwToday, addDays: mwAddDays, goal: mwGoal, dayDone: mwDayDone, streak: mwStreak,
+        view: () => view && { mode: view.mode, queue: view.session ? view.session.queue.slice() : [], i: view.session ? view.session.i : 0,
+            answered: view.session ? view.session.answered : 0, revealed: view.session ? view.session.revealed : false }
+    };
+})();

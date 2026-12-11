@@ -14,7 +14,11 @@
 // A French or English card says its word aloud when it turns up (speakInLang, js/tts.js; a 🔊 switch turns it off).
 // Nothing here makes a network or AI request (speech may use the reader's own voice server). window.__games is the test hook.
 const READER_GAMES = [];
-function registerReaderGame(game) { if (game && game.id && !READER_GAMES.some(g => g.id === game.id)) READER_GAMES.push(game); renderGamesMenu(); }
+// first: true puts the row at the top of the section («Мої слова», js/my-words.js: the word list every game draws from).
+function registerReaderGame(game) {
+    if (game && game.id && !READER_GAMES.some(g => g.id === game.id)) { if (game.first) READER_GAMES.unshift(game); else READER_GAMES.push(game); }
+    renderGamesMenu();
+}
 function renderGamesMenu() {
     const section = document.getElementById('menu-games');
     if (!section) return;
@@ -29,6 +33,14 @@ function renderGamesMenu() {
         row.querySelector('.mi-chip').style.setProperty('--chip', g.chip);
         row.querySelector('.mr-title').textContent = t(g.title);
         row.querySelector('.mr-desc').textContent = t(g.desc);
+        // badge(): a short count beside the title, e.g. the words due today (js/my-words.js); '' or 0 shows none.
+        const badge = typeof g.badge === 'function' ? String(g.badge() || '') : '';
+        if (badge && badge !== '0') {
+            const b = document.createElement('span');
+            b.className = 'mr-badge'; b.id = `mr-game-${g.id}-b`; b.textContent = badge;
+            if (g.badgeLabel) b.setAttribute('aria-label', t(g.badgeLabel).replace('{n}', badge));
+            row.querySelector('.mi-chev').before(b);
+        }
         row.addEventListener('click', () => openReaderGame(g.id));
         section.appendChild(row);
     }
@@ -265,13 +277,18 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             if (tr && lc(tr) !== lc(key.word)) saved.set(lc(key.word), { word: key.word, tr });
         }
         const out = [], words = new Set(), trs = new Set();
+        // Words of «Мої слова» (js/my-words.js) due for review today come first, the newest first among them; the rest keep
+        // the owner's order above. Only the order changes: the words are still the statistics' single looked-up words.
+        // (a registration hook: js/my-words.js sets window.readerGameDueWords, so this file does not depend on it)
+        const due = typeof window.readerGameDueWords === 'function' ? window.readerGameDueWords(src) : new Set();
         const add = (word, tr, at, from) => {
             if (words.has(lc(word)) || trs.has(lc(tr))) return;
             words.add(lc(word)); trs.add(lc(tr));
-            out.push({ word, tr, src, tgt, at, from, sentence: from === 'sentence' });
+            out.push({ word, tr, src, tgt, at, from, sentence: from === 'sentence', due: due.has(lc(word)) });
         };
         const byTime = [...stats.entries()].sort((a, b) => b[1].at - a[1].at);
-        for (const [w, e] of byTime) {
+        const singlesOrder = due.size ? byTime.filter(([w]) => due.has(w)).concat(byTime.filter(([w]) => !due.has(w))) : byTime;
+        for (const [w, e] of singlesOrder) {
             if (out.length >= limit) break;
             const s = e.single && saved.get(w);
             if (s) add(s.word, s.tr, e.at, 'word');
@@ -295,7 +312,7 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
     }
     // For other games (js/game-spell.js): the reader's own words of a language, newest first, as [{ word, tr, src, tgt, at,
     // from: 'word' | 'sentence' }] — the same list «Пари» plays with.
-    window.readerGameWords = (src, limit) => ownPairs(src, limit).then(list => list.map(({ sentence, ...p }) => p)).catch(() => []);
+    window.readerGameWords = (src, limit) => ownPairs(src, limit).then(list => list.map(({ sentence, due, ...p }) => p)).catch(() => []);
     // Starter pairs of the mode's language, without a word or a translation the reader's own pairs already hold.
     function starterPairs(src, own) {
         const tgt = STARTER[0][state.targetLang] && state.targetLang !== src ? state.targetLang : (src === 'uk' ? 'en' : 'uk');
@@ -385,7 +402,9 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
             const n = Math.min(size, pool.length);
             // The reader's own words first (a random choice among them), the starter words only fill what is missing.
             // Single looked-up words first, then words of translated sentences, the starter words only fill what is missing.
-            const own = shuffle(pool.filter(p => !p.starter && !p.sentence)).concat(shuffle(pool.filter(p => p.sentence)));
+            // Words due for review in «Мої слова» (js/my-words.js) go on the table before the other single looked-up words.
+            const own = shuffle(pool.filter(p => !p.starter && !p.sentence && p.due)).concat(shuffle(pool.filter(p => !p.starter && !p.sentence && !p.due)),
+                shuffle(pool.filter(p => p.sentence)));
             const extra = shuffle(pool.filter(p => p.starter));
             const chosen = own.slice(0, n).concat(extra.slice(0, Math.max(0, n - own.length)));
             const fromSent = chosen.filter(p => p.sentence).length, single = chosen.filter(p => !p.starter && !p.sentence).length;

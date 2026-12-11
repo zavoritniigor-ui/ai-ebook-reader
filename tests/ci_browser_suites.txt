@@ -209,3 +209,4 @@ tests/games_spell_browser.py
 tests/game_listen_browser.py
 tests/alignment_page_text_browser.py
 tests/slider_steady_browser.py
+tests/my_words_browser.py

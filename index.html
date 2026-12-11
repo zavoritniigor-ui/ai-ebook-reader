@@ -673,6 +673,54 @@
         #storage-dialog .st-clear { width: 100%; }
         #storage-dialog .st-done { margin: 8px 0 0; font-weight: 600; }
         .gm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        /* «Мої слова» (js/my-words.js): the word list and the review cards, in the games dialog; the badge on a games row. */
+        .menu-row .mr-badge { flex: none; min-width: 26px; height: 26px; padding: 0 8px; margin-left: 6px; border-radius: 13px; display: inline-grid; place-items: center; background: var(--accent-color); color: var(--accent-contrast); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+        .mw-head { display: grid; gap: 10px; }
+        .mw-day { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .mw-today { color: var(--text-color); font-weight: 600; }
+        .mw-goalbar { height: 8px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--border-color); overflow: hidden; }
+        .mw-goalbar-fill { display: block; height: 100%; background: var(--accent-color); transition: width .3s ease; }
+        .mw-review-btn { min-height: 52px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--accent-color); color: var(--accent-contrast); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+        .mw-review-btn:disabled { background: var(--surface-2); color: var(--text-muted); cursor: default; }
+        .mw-goalrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 6px; font-size: 14px; color: var(--text-muted); }
+        .mw-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
+        .mw-filters .mw-search { grid-column: 1 / -1; }
+        .mw-filters input, .mw-filters select { min-height: 44px; min-width: 0; padding: 0 12px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--surface-2); color: var(--text-color); font: inherit; font-size: 15px; }
+        @media (min-width: 620px) { .mw-filters { grid-template-columns: 2fr 1fr 1fr; } .mw-filters .mw-search { grid-column: auto; } }
+        .mw-count { margin: 8px 2px; font-size: 13px; color: var(--text-muted); }
+        .mw-undo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 8px; padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border-color); font-size: 14px; }
+        .mw-undo[hidden] { display: none; }
+        .mw-undo-btn { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--accent-color); font: inherit; font-weight: 700; cursor: pointer; }
+        .mw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+        .mw-row { padding: 10px 6px 10px 14px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--surface-1, transparent); }
+        .mw-row-top { display: flex; align-items: center; gap: 10px; }
+        .mw-word { font-size: 17px; font-weight: 700; }
+        .mw-tr { flex: 1; min-width: 0; color: var(--text-muted); overflow-wrap: anywhere; }
+        .mw-del { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: transparent; color: var(--text-muted); cursor: pointer; }
+        .mw-del:hover { background: var(--hover-color); }
+        .mw-sentence { margin: 4px 8px 0 0; font-size: 14.5px; line-height: 1.45; }
+        .mw-meta { margin: 4px 8px 0 0; font-size: 12.5px; color: var(--text-muted); }
+        .mw-empty { padding: 18px 6px; color: var(--text-muted); text-align: center; }
+        .mw-mark { background: color-mix(in srgb, var(--accent-color) 28%, transparent); color: inherit; border-radius: 4px; padding: 0 2px; font-weight: 700; }
+        .mw-rv-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+        .mw-back { min-height: 44px; padding: 0 14px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--surface-2); color: var(--text-color); font: inherit; cursor: pointer; }
+        .mw-rv-progress { font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .mw-card { position: relative; padding: 22px 18px 18px; border: 1px solid var(--border-color); border-radius: 18px; background: var(--surface-2); text-align: center; }
+        .mw-card-word { margin: 0 40px 10px; font-size: 28px; font-weight: 750; overflow-wrap: anywhere; }
+        .mw-card-sentence { margin: 0; font-size: 18px; line-height: 1.55; text-align: start; }
+        .mw-card-tr { margin: 16px 0 0; font-size: 22px; font-weight: 650; color: var(--accent-color); }
+        .mw-card-tr[hidden] { display: none; }
+        .mw-listen { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: transparent; color: var(--text-color); cursor: pointer; }
+        .mw-show { display: block; width: 100%; min-height: 52px; margin-top: 14px; border: 0; border-radius: 14px; background: var(--accent-color); color: var(--accent-contrast); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+        .mw-show[hidden], .mw-grades[hidden] { display: none; }
+        .mw-grades { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+        .mw-grade { min-height: 56px; padding: 0 6px; border: 0; border-radius: 14px; font: inherit; font-size: 16px; font-weight: 700; color: #fff; cursor: pointer; }
+        .mw-grade-again { background: #d9534f; }
+        .mw-grade-hard { background: #d98a1c; }
+        .mw-grade-know { background: #1e9e5a; }
+        .mw-summary { display: grid; gap: 10px; padding: 18px 4px; text-align: center; }
+        .mw-summary-title { margin: 0; font-size: 20px; font-weight: 700; }
+        .mw-summary-line { margin: 0; color: var(--text-muted); }
         .gp { --gp-word: #6d4ae6; --gp-tr: #0e9488; --gp-ok: #1e9e5a; }
         [data-theme="dark"] .gp { --gp-word: #a48cff; --gp-tr: #3fc7b9; --gp-ok: #4fd08b; }
         .gp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
@@ -3230,7 +3278,7 @@
     <script src="js/navigation.js?v=ffeddf3cd944"></script>
     <script src="js/pdf-zoom-pan.js?v=bca507a964d2"></script>
     <script src="js/ui-tooltip.js?v=98b472172f96"></script>
-    <script src="js/translation.js?v=148a1c2472df"></script>
+    <script src="js/translation.js?v=dcce82511e10"></script>
     <script src="js/dictionaries.js?v=80ede6109a70"></script>
     <script src="js/sentence-structure.js?v=39d7f6a1449a"></script>
     <script src="js/grammar-svo.js?v=df7918025828"></script>
@@ -3285,11 +3333,12 @@
     <script src="js/ants-acts.js?v=b59b1af4fe6a"></script>
     <script src="js/ladybug.js?v=c39bcf872d24"></script>
     <script src="js/butterfly.js?v=950bcd1ade4f"></script>
-    <script src="js/games.js?v=284d0188fdf8"></script>
+    <script src="js/games.js?v=68de44a8968a"></script>
     <script src="js/game-say.js?v=c87c2d76ecfa"></script>
     <script src="js/game-spell.js?v=19e2d6d25ace"></script>
     <script src="js/game-listen.js?v=9db9c832ee1e"></script>
-    <script src="js/storage-usage.js?v=f5a5dceab030"></script>
+    <script src="js/my-words.js?v=d980f6b0bafe"></script>
+    <script src="js/storage-usage.js?v=1197f08e0690"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
     <script src="js/pwa-lifecycle.js?v=410880ca8945"></script>

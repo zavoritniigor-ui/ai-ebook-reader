@@ -565,6 +565,10 @@ async function handleWordOrSelection(text, clientX, clientY, anchorRect, helpCon
     if (myLookup !== state.lookupToken) return;
     state.tooltipLoading = false;
     if (!isMultiWord && translated && els.tooltip.style.display !== 'none') scheduleTooltipHide();
+    // «Мої слова» (js/my-words.js): one word tapped on the book page joins the reader's word list, with the sentence it stands in.
+    if (!isMultiWord && translated && lookupRoot === els.pages && state.bookKey && typeof myWordsCapture === 'function') {
+        try { Promise.resolve(myWordsCapture({ word: cleanText, src: srcCode, tgt: targetLang, translation: mainTranslationText(), sentence: tapContextSentence || contextSentence || '' })).catch(() => {}); } catch (e) {}
+    }
 
 
 }

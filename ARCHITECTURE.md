@@ -30,7 +30,7 @@ Vendor: `jszip`, `mammoth`, `marked`, `pdf.mjs` (module) + `js/pdf-worker-setup.
 `offline-translate` → `offline-dict` → `device-llm-catalog` → `device-llm` → `pdf-ink` → `text-ink` → `pdf-crop` → `pdf-qr` →
 `pdf-outline` → `pdf-thumbnails` → `pdf-continuous` → `pdf-contrast` → `publication-files` → `pdf-render` →
 `book-audio` → `book-speech` → `formats` → `comics` → `onboarding` → `library-queue` → `library` → `book-shelf` → `saved-links` →
-`ocr-client` → `scanner` → `sync` → `quick-wheel` → `developer` → `ants` → `games` → `game-say` → `game-spell` → `main` → `demo-textbook` → `pwa-lifecycle` → `i18n-es`
+`ocr-client` → `scanner` → `sync` → `quick-wheel` → `developer` → `ants` → `games` → `game-say` → `game-spell` → `game-listen` → `my-words` → `main` → `demo-textbook` → `pwa-lifecycle` → `i18n-es`
 
 `tests/migration_audit_browser.py` pins this list. Load-bearing positions:
 - the one inline line after `lang-detect.js` (`if (ttsSynth) { ttsSynth.onvoiceschanged = loadVoices; loadVoices(); }`)
@@ -66,6 +66,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `game-say.js` | «Вимова» on the book page (owner only): 🎤 in the translation popup → small window (listen, record, my recording; Québec/France for French) → Azure pronunciation assessment via `functions/api/pronounce.js`; no text in the window: words coloured by score in the book (CSS Highlight API), weak words stepped one at a time (‹ word % ›, sounds, re-read), «read up to» when stopped early, live colours at pauses, long passages cut into parts; `window.__say` test hook |
 | `game-spell.js` | «Як пишеться» game (FR/EN): hear a word (`speakInLang`), pick its spelling among sound-alike look-alikes or type it (accents = half a mistake); words from the reader's looked-up words (`readerGameWords` when present) + tricky starters; per-word boxes repeat mistakes; `window.__spell` test hook |
 | `game-listen.js` | «Повторення в навушниках» game: the reader's words (translation, then the word twice) voiced once via `/api/speech` (translation: Microsoft's voice, owner only) into ONE Opus/WebM file (WAV fallback) in Cache Storage `reader-listen-review`; `<audio>` + Media Session so it plays with the screen off; `window.__listen` test hook |
+| `my-words.js` | «Мої слова»: every word tapped alone on the book page (hook in `translation.js`) with its sentence, book and date in IndexedDB `reader-words`; first row of the «Ігри» section with a due-today badge; review cards with Leitner boxes (1/3/7/14/30/60 days), daily goal and streak; games put due words first (`window.readerGameDueWords`); `window.__myWords` test hook |
 | `storage-usage.js` | «Пам'ять на пристрої» (Settings → App): site usage by part (books, audio, notes, on-device AI, offline translation, app copy, cache, other), «Очистити кеш» (never books/notes/progress/app shell), delete AI model / offline packs, remove duplicate audio copies of one book; `window.__storage` test hook |
 
 **Reading and selection**
