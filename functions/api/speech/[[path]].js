@@ -30,11 +30,12 @@ function sameOrigin(request, url) {
 
 // Microsoft's neural voices when the owner's computer does not answer (owner, 2026-11-22: «Добав голос від Майкрософт»):
 // the official Azure AI Speech service (key and region only in Cloudflare secrets AZURE_SPEECH_KEY / AZURE_SPEECH_REGION),
-// the same voices as the books' narration (tools/book_tts: fr-FR-DeniseNeural, en-GB-SoniaNeural). Not edge-tts's
+// French as in the books' narration (tools/book_tts: fr-FR-DeniseNeural); English North American, en-US-AvaNeural (owner,
+// 2026-12-10: not the British voice; matches /api/pronounce's en-US). Not edge-tts's
 // endpoint: that one sits behind Microsoft's own DRM token, which an app must not get around. AZURE_SPEECH_VOICES
 // («fr=fr-CA-SylvieNeural,uk=uk-UA-OstapNeural») changes a voice without a deploy. Answers are cached (same text, same
 // voice → no second request against the free 500 000 characters a month).
-const AZURE_VOICES = { fr: 'fr-FR-DeniseNeural', en: 'en-GB-SoniaNeural', uk: 'uk-UA-PolinaNeural', de: 'de-DE-KatjaNeural', es: 'es-ES-ElviraNeural', ru: 'ru-RU-SvetlanaNeural' };
+const AZURE_VOICES = { fr: 'fr-FR-DeniseNeural', en: 'en-US-AvaNeural', uk: 'uk-UA-PolinaNeural', de: 'de-DE-KatjaNeural', es: 'es-ES-ElviraNeural', ru: 'ru-RU-SvetlanaNeural' };
 const AZURE_MAX_CHARS = 1000;
 const TUNNEL_WAIT_MS = 8000;
 const xmlEscape = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
