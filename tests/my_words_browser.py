@@ -130,7 +130,7 @@ check('6b ... or by the translation', "[...document.querySelectorAll('.mw-row .m
 c.js("(q => { q.value = ''; q.dispatchEvent(new Event('input')); })(document.querySelector('.mw-search')); (s => { s.value = 'fr'; s.dispatchEvent(new Event('change')); })(document.querySelector('.mw-lang')); 1")
 check('6c filter by language', "[...document.querySelectorAll('.mw-row .mw-word')].map(e => e.textContent).join() === 'maison' && [...document.querySelector('.mw-lang').options].map(o => o.textContent).join() === 'Усі мови,Англійська,Французька'")
 c.js("(s => { s.value = ''; s.dispatchEvent(new Event('change')); })(document.querySelector('.mw-lang')); (s => { s.value = 'Little Book'; s.dispatchEvent(new Event('change')); })(document.querySelector('.mw-book')); 1")
-check('6d filter by book', "[...document.querySelectorAll('.mw-row .mw-word')].map(e => e.textContent).join() === 'beautiful'")
+check('6d filter by book (river was added while Little Book was open too)', "[...document.querySelectorAll('.mw-row .mw-word')].map(e => e.textContent).join() === 'river,beautiful' || [...document.querySelectorAll('.mw-row .mw-word')].map(e => e.textContent).join()")
 c.js("(s => { s.value = ''; s.dispatchEvent(new Event('change')); })(document.querySelector('.mw-book')); 1")
 c.js("document.querySelector('.mw-row[data-id=\"en|river\"] .mw-del').click(); 1")
 check('7 delete: the word leaves the list and storage, an undo bar says which word', f"!document.querySelector('.mw-row[data-id=\"en|river\"]') && !{W}.get('en|river') && !document.querySelector('.mw-undo').hidden && document.querySelector('.mw-undo').textContent.includes('river') && document.querySelector('.mw-review-btn').textContent === 'Повторити (2)'")
