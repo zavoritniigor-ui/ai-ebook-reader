@@ -326,9 +326,10 @@ check('25 «Пропущене слово»: the book sentence with a gap, the t
           && (r => {{ const p = document.querySelector('.mw-cloze'), gap = p.querySelector('.mw-gap');
               return p.textContent.replace('\\u00a0', '') === r.sentence.replace(r.word, '') && !p.textContent.includes(r.word) && !!gap
                 && document.querySelector('.mw-hint').textContent === r.tr && document.querySelector('.mw-ask').textContent === 'Яке слово пропущено?'
-                && document.querySelectorAll('.mw-option').length === 3 && !!document.querySelector('.mw-option[data-id="' + r.id + '"]')
+                && document.querySelectorAll('.mw-option').length === Math.min(4, new Set({W}.list().filter(o => o.lang === r.lang).map(o => o.norm)).size) && !!document.querySelector('.mw-option[data-id="' + r.id + '"]')
                 && [...document.querySelectorAll('.mw-option')].every(b => {W}.get(b.dataset.id).lang === r.lang && b.textContent === {W}.get(b.dataset.id).word); }})({W}.get(v.queue[0]))
-          && window.__said.length === 0)({W}.view())""", timeout=2)
+          && window.__said.length === 0)({W}.view()) || JSON.stringify({{ v: {W}.view(), p: document.querySelector('.mw-cloze')?.textContent, hint: document.querySelector('.mw-hint')?.textContent,
+             options: [...document.querySelectorAll('.mw-option')].map(b => b.dataset.id + ':' + b.textContent), said: window.__said }})""", timeout=2)
 c0 = c.js(W + ".view().queue[0]")
 c.js("document.querySelector('.mw-option[data-id=%s]').click(); 1" % json.dumps(c0))
 check('25b the right word: the gap filled and green, «Правильно!», the whole sentence said in its language, not due again today, the day counts it',
