@@ -235,8 +235,8 @@ c.js("closeReaderGame(); 1")
 c.wait("!document.getElementById('games-dialog').open && !document.querySelector('#games-dialog .mw')", timeout=5)
 c.js("openFullMenu(); document.getElementById('btn-game-words').click(); 1")
 c.wait(f"!!{W}.view() && {W}.view().mode === 'list' && !!document.querySelector('.mw-row[data-id=\"fr|été\"]')", timeout=10)
-check('17 «Тренування» is open with seven games while words exist, whatever is due',
-      "document.querySelector('.mw-practice-title').textContent === 'Тренування' && [...document.querySelectorAll('.mw-mode')].map(b => b.textContent + ':' + b.disabled).join() === 'Картки:false,Вибери переклад:false,Почуй і напиши:false,Пропущене слово:false,Збери речення:false,Диктант:false,Сходинки:false'")
+check('17 «Тренування» is open with seven games while words exist, whatever is due; «Диктант» last and closed at first',
+      "document.querySelector('.mw-practice-title').textContent === 'Тренування' && [...document.querySelectorAll('.mw-mode')].map(b => b.textContent + ':' + b.disabled).join() === 'Картки:false,Вибери переклад:false,Почуй і напиши:false,Пропущене слово:false,Збери речення:false,Сходинки:false,Диктант:true' && !!document.querySelector('.mw-dict-lock')")
 check('17b colour: each game its own colour, the word and its translation in their colours (owner: «Додай кольорів щоб було не так сіре»)',
       """(() => { const col = e => getComputedStyle(e).color; const icons = [...document.querySelectorAll('.mw-mode .mi')].map(col);
          const w = document.querySelector('.mw-row .mw-word'), tr = document.querySelector('.mw-row .mw-tr');
@@ -388,6 +388,22 @@ check('27c a wrong order: the right sentence shown, the misplaced tiles red, the
 check('27d no error so far', "window.__gErrors.length === 0 || JSON.stringify(window.__gErrors)")
 c.js("document.querySelector('.mw-back').click(); 1")
 c.wait(f"{W}.view().mode === 'list'", timeout=3)
+# «Диктант» is the last level (owner 2026-12-12: «його можна ставити як останній рівень»): it opens once 5 words being
+# learned have reached level 4; until then the button is off and a line says how far there is to go
+check('27e «Диктант» still closed: its button off with the reason, a line under the games says how far there is to go',
+      f"""(p => !p.open && document.querySelector('.mw-mode[data-mode="dictation"]').disabled
+            && document.querySelector('.mw-dict-lock').textContent === '«Диктант» відкриється, коли 5 слів дійдуть до рівня 4 (зараз ' + Math.min(p.have, 5) + ')'
+            && document.querySelector('.mw-mode[data-mode="dictation"]').title === document.querySelector('.mw-dict-lock').textContent)({W}.dictProgress())""")
+lift = c.js(f"{W}.pool(50).slice(0, 5)")
+assert len(lift) == 5, lift
+for wid in lift:
+    run(f"{W}.setBox({json.dumps(wid)}, 4)")
+c.js("closeReaderGame(); 1")
+c.wait("!document.getElementById('games-dialog').open && !document.querySelector('#games-dialog .mw')", timeout=5)
+c.js("openFullMenu(); document.getElementById('btn-game-words').click(); 1")
+c.wait(f"!!{W}.view() && {W}.view().mode === 'list'", timeout=10)
+check('27f five words at level 4: «Диктант» opens and the line is gone',
+      f"""{W}.dictProgress().open && !document.querySelector('.mw-mode[data-mode="dictation"]').disabled && !document.querySelector('.mw-dict-lock')""", timeout=3)
 # «Диктант» (owner 2026-12-12, «Так, усі три»): the book sentence said, written by the user, each word marked
 c.js("window.__said = []; document.querySelector('.mw-mode[data-mode=\"dictation\"]').click(); 1")
 d0w = c.js(W + ".view().queue[0]")
