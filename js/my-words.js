@@ -342,6 +342,12 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             'La palabra que falta', 'الكلمة الناقصة'),
         mwBuild: L('Збери речення', 'Build the sentence', 'Construis la phrase', 'Собери предложение', '组句', '문장 만들기', 'वाक्य बनाओ', 'Tóg an abairt',
             'Arma la frase', 'رتّب الجملة'),
+        mwDictLocked: L('«Диктант» відкриється, коли {n} слів дійдуть до рівня {level} (зараз {have})',
+            '«Dictation» opens once {n} words reach level {level} (now {have})', '« Dictée » s’ouvre quand {n} mots atteignent le niveau {level} (pour l’instant {have})',
+            '«Диктант» откроется, когда {n} слов дойдут до уровня {level} (сейчас {have})', '当 {n} 个单词达到第 {level} 级时开放「句子听写」（目前 {have} 个）',
+            '단어 {n}개가 {level}단계에 오르면 «받아쓰기»가 열려요 (지금 {have}개)', '{n} शब्द स्तर {level} तक पहुँचने पर «श्रुतलेख» खुलेगा (अभी {have})',
+            'Osclóidh «Deachtú» nuair a shroicheann {n} focal leibhéal {level} (anois {have})', '«Dictado» se abrirá cuando {n} palabras lleguen al nivel {level} (ahora {have})',
+            'يُفتح «إملاء» عندما تصل {n} كلمات إلى المستوى {level} (الآن {have})'),
         mwNeedSentences: L('Для цієї гри потрібні слова з реченнями з книги', 'This game needs words saved with a sentence from a book',
             'Ce jeu demande des mots enregistrés avec une phrase d’un livre', 'Для этой игры нужны слова с предложениями из книги', '这个游戏需要带有书中句子的单词',
             '이 게임에는 책 속 문장과 함께 저장된 단어가 필요해요', 'इस खेल के लिए किताब के वाक्य वाले शब्द चाहिए', 'Teastaíonn focail le habairt as leabhar don chluiche seo',
@@ -435,6 +441,15 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
     // «Сходинки» (owner 2026-12-12): each word gets the exercise of its review box, from the easiest to the hardest. A game that
 // does not fit the word (no sentence, no wrong option) gives way to the one below it; «Почуй і напиши» always fits.
 const MW_STEPS = ['choice', 'cloze', 'build', 'type', 'dictation'];
+// «Диктант» is the last level (owner 2026-12-12: «його можна ставити як останній рівень, оскільки на початку це все є
+// безсмисленним»): the mode opens once MW_DICT_WORDS words being learned have reached level MW_DICT_LEVEL («Почуй і напиши» in
+// «Сходинки»); until then its button is off and a line says how far there is to go. «Сходинки» gives it only at levels 5–6.
+const MW_DICT_LEVEL = 4, MW_DICT_WORDS = 5;
+function mwDictProgress() {
+    let have = 0;
+    for (const r of mwWords.values()) if (!r.learned && (r.box || 0) >= MW_DICT_LEVEL) have++;
+    return { have, open: have >= MW_DICT_WORDS };
+}
 function mwStepFor(box, can) {
     const b = box || 0, want = b <= 1 ? 0 : Math.min(b - 1, MW_STEPS.length - 1);
     for (let i = want; i >= 0; i--) if (MW_STEPS[i] === 'type' || (can && can[MW_STEPS[i]])) return MW_STEPS[i];
@@ -504,9 +519,11 @@ const MW_RTL = new Set(['ar', 'he', 'fa', 'ur']);
             const modes = el('div', 'mw-modes');
             const canChoose = choiceLangs().size > 0, learning = all.some(r => !r.learned);
             const canCloze = sentencePool('cloze', 1).length > 0, canBuild = sentencePool('build', 1).length > 0;
-            const off = { choice: !canChoose, cloze: !canCloze, build: !canBuild, dictation: !canBuild };
+            const dict = mwDictProgress();
+            const off = { choice: !canChoose, cloze: !canCloze, build: !canBuild, dictation: !canBuild || !dict.open };
+            const dictLocked = fill('mwDictLocked', { n: MW_DICT_WORDS, level: MW_DICT_LEVEL, have: Math.min(dict.have, MW_DICT_WORDS) });
             for (const [m, key, icon] of [['cards', 'mwCards', 'i-cards'], ['choice', 'mwChoice', 'i-translate'], ['type', 'mwTyping', 'i-headphones'],
-                ['cloze', 'mwCloze', 'i-pen'], ['build', 'mwBuild', 'i-struct'], ['dictation', 'mwDictation', 'i-audio'], ['steps', 'mwSteps', 'i-stats']]) {
+                ['cloze', 'mwCloze', 'i-pen'], ['build', 'mwBuild', 'i-struct'], ['steps', 'mwSteps', 'i-stats'], ['dictation', 'mwDictation', 'i-audio']]) {
                 const b = el('button', 'mw-mode'); b.type = 'button'; b.dataset.mode = m;
                 const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'mi'); svg.setAttribute('aria-hidden', 'true');
                 const use = document.createElementNS('http://www.w3.org/2000/svg', 'use'); use.setAttribute('href', '#' + icon);
@@ -515,11 +532,13 @@ const MW_RTL = new Set(['ar', 'he', 'fa', 'ur']);
                 b.disabled = !learning || !!off[m];
                 if (all.length && !learning) b.title = t('mwAllMastered');
                 else if (all.length && m === 'choice' && off[m]) b.title = t('mwNeedWords');
+                else if (all.length && m === 'dictation' && canBuild && !dict.open) b.title = dictLocked;
                 else if (all.length && off[m]) b.title = t('mwNeedSentences');
                 b.addEventListener('click', () => startPractice(m));
                 modes.appendChild(b);
             }
             practice.appendChild(modes);
+            if (learning && canBuild && !dict.open) practice.appendChild(el('p', 'mw-dict-lock', dictLocked));
             root.appendChild(practice);
             // filters
             const bar2 = el('div', 'mw-filters');
@@ -1037,6 +1056,8 @@ const MW_RTL = new Set(['ar', 'he', 'fa', 'ur']);
         pool: n => myWordsPracticePool(n).map(r => r.id),
         buildTokens: id => (mwWords.get(id) ? mwBuildTokens(mwWords.get(id)) : null),
         dictCheck: mwDictCheck, stepFor: mwStepFor, steps: MW_STEPS.slice(),
+        dictProgress: mwDictProgress, dictOpenAt: { level: MW_DICT_LEVEL, words: MW_DICT_WORDS },
+        setBox: (id, box) => (mwWords.get(id) ? mwPut([{ ...mwWords.get(id), box }]) : null),
         today: mwToday, addDays: mwAddDays, goal: mwGoal, dayDone: mwDayDone, streak: mwStreak,
         view: () => view && { mode: view.mode, queue: view.session ? view.session.queue.slice() : [], i: view.session ? view.session.i : 0,
             answered: view.session ? view.session.answered : 0, revealed: view.session ? view.session.revealed : false,
