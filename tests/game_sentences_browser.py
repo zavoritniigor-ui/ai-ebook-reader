@@ -121,7 +121,7 @@ check('9 a wrong pick: it turns red, the right word green and in the blank, «П
          return wrong.classList.contains('gx-option-wrong') && right.classList.contains('gx-option-right') && o.every(b => b.disabled)
            && d.querySelector('.gx-blank').classList.contains('gx-blank-wrong') && d.querySelector('.gx-blank').textContent.toLowerCase() === window.__cur.word.toLowerCase()
            && d.querySelector('.gx-result').textContent.includes('Правильне слово') && window.__said.some(s => s[0] === window.__cur.sentence && s[1] === window.__cur.lang)
-           && r.reviews === %d + 1 && r.box === 1 && %s.view().first === 0; })()""" % (W, before, W, S), timeout=3)
+           && r.reviews === %d + 1 && r.box === 1 && %s.view().first === 0; })()""" % (W, before, S), timeout=3)
 c.js("document.querySelector('#games-dialog .gx-next').click(); 1")
 
 
