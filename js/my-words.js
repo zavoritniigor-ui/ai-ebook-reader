@@ -338,6 +338,22 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
         mwPracticeDone: L('Готово! Правильних відповідей: {ok} з {n}', 'Done! Correct answers: {ok} of {n}', 'Terminé ! Bonnes réponses : {ok} sur {n}',
             'Готово! Правильных ответов: {ok} из {n}', '完成！答对：{ok} / {n}', '완료! 정답: {n}개 중 {ok}개', 'हो गया! सही उत्तर: {n} में से {ok}',
             'Críochnaithe! Freagraí cearta: {ok} as {n}', '¡Hecho! Respuestas correctas: {ok} de {n}', 'تم! الإجابات الصحيحة: {ok} من {n}'),
+        mwCloze: L('Пропущене слово', 'Missing word', 'Le mot manquant', 'Пропущенное слово', '补全单词', '빈칸 단어', 'छूटा शब्द', 'An focal ar iarraidh',
+            'La palabra que falta', 'الكلمة الناقصة'),
+        mwBuild: L('Збери речення', 'Build the sentence', 'Construis la phrase', 'Собери предложение', '组句', '문장 만들기', 'वाक्य बनाओ', 'Tóg an abairt',
+            'Arma la frase', 'رتّب الجملة'),
+        mwNeedSentences: L('Для цієї гри потрібні слова з реченнями з книги', 'This game needs words saved with a sentence from a book',
+            'Ce jeu demande des mots enregistrés avec une phrase d’un livre', 'Для этой игры нужны слова с предложениями из книги', '这个游戏需要带有书中句子的单词',
+            '이 게임에는 책 속 문장과 함께 저장된 단어가 필요해요', 'इस खेल के लिए किताब के वाक्य वाले शब्द चाहिए', 'Teastaíonn focail le habairt as leabhar don chluiche seo',
+            'Este juego necesita palabras guardadas con una frase de un libro', 'تحتاج هذه اللعبة إلى كلمات محفوظة مع جملة من كتاب'),
+        mwClozeAsk: L('Яке слово пропущено?', 'Which word is missing?', 'Quel mot manque ?', 'Какое слово пропущено?', '缺了哪个单词？', '빠진 단어는 무엇일까요?',
+            'कौन सा शब्द छूटा है?', 'Cén focal atá ar iarraidh?', '¿Qué palabra falta?', 'ما الكلمة الناقصة؟'),
+        mwBuildAsk: L('Торкайтеся слів по порядку', 'Tap the words in order', 'Touche les mots dans l’ordre', 'Нажимайте на слова по порядку', '按顺序点单词',
+            '단어를 순서대로 누르세요', 'शब्दों को क्रम से छुएँ', 'Tapáil na focail in ord', 'Toca las palabras en orden', 'المس الكلمات بالترتيب'),
+        mwFirstWord: L('Підказка: перше слово', 'Hint: the first word', 'Indice : le premier mot', 'Подсказка: первое слово', '提示：第一个词', '힌트: 첫 단어',
+            'संकेत: पहला शब्द', 'Leid: an chéad fhocal', 'Pista: la primera palabra', 'تلميح: الكلمة الأولى'),
+        mwStartOver: L('Почати знову', 'Start over', 'Recommencer', 'Начать заново', '重新开始', '다시 하기', 'फिर से शुरू करें', 'Tosaigh arís', 'Empezar de nuevo',
+            'ابدأ من جديد'),
         mwFrench: L('Французька', 'French', 'Français', 'Французский', '法语', '프랑스어', 'फ़्रेंच', 'Fraincis', 'Francés', 'الفرنسية'),
         mwEnglish: L('Англійська', 'English', 'Anglais', 'Английский', '英语', '영어', 'अंग्रेज़ी', 'Béarla', 'Inglés', 'الإنجليزية')
     });
@@ -349,21 +365,45 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
     const fill = (key, vars) => Object.entries(vars).reduce((s, [k, v]) => s.split('{' + k + '}').join(String(v)), t(key));
     const fmtDate = ms => { try { return new Date(ms).toLocaleDateString(state.uiLang || undefined, { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
     // The sentence with the word marked: text nodes and one <mark>, never HTML from the book.
+    // Where the word stands in its sentence as a whole word: [start, end], or null. A plain search, no pattern built from the word.
+    function mwWordAt(r) {
+        const s = String(r.sentence || '');
+        const w = String(r.word || r.norm || '').toLowerCase(), low = s.toLowerCase(), isLetter = ch => !!ch && /[\p{L}\p{M}]/u.test(ch);
+        if (!s || !w || low.length !== s.length) return null;
+        for (let i = low.indexOf(w); i !== -1; i = low.indexOf(w, i + 1)) {
+            if (!isLetter(low[i - 1]) && !isLetter(low[i + w.length])) return [i, i + w.length];
+        }
+        return null;
+    }
     function sentenceNode(r, cls) {
         const p = el('p', cls);
         const s = String(r.sentence || '');
         if (!s) { p.textContent = r.word; return p; }
-        // a plain search, no pattern built from the word: the first place where it stands as a whole word
-        const w = String(r.word || r.norm).toLowerCase(), low = s.toLowerCase(), isLetter = ch => !!ch && /[\p{L}\p{M}]/u.test(ch);
-        let start = -1;
-        for (let i = low.indexOf(w); w && i !== -1; i = low.indexOf(w, i + 1)) {
-            if (!isLetter(low[i - 1]) && !isLetter(low[i + w.length])) { start = i; break; }
-        }
-        if (start === -1 || low.length !== s.length) { p.textContent = s; return p; }
-        const end = start + w.length;
-        p.append(document.createTextNode(s.slice(0, start)), el('mark', 'mw-mark', s.slice(start, end)), document.createTextNode(s.slice(end)));
+        const at = mwWordAt(r);
+        if (!at) { p.textContent = s; return p; }
+        p.append(document.createTextNode(s.slice(0, at[0])), el('mark', 'mw-mark', s.slice(at[0], at[1])), document.createTextNode(s.slice(at[1])));
         return p;
     }
+    // The book sentence as tiles for «Збери речення» (owner 2026-12-12): words split at spaces, punctuation kept on its word; a long
+    // sentence cut to MW_BUILD_CUT words around the learned word. { tokens, word: the index of the word's tile }, or null.
+    const MW_BUILD_MAX = 10, MW_BUILD_CUT = 9;
+    function mwBuildTokens(r) {
+        const at = mwWordAt(r);
+        if (!at) return null;
+        const s = String(r.sentence), tokens = [];
+        let word = -1;
+        for (const m of s.matchAll(/\S+/g)) {
+            if (word === -1 && m.index + m[0].length > at[0]) word = tokens.length;
+            tokens.push(m[0]);
+        }
+        if (word === -1) return null;
+        if (tokens.length <= MW_BUILD_MAX) return tokens.length >= 3 ? { tokens, word } : null;
+        const from = Math.max(0, Math.min(word - Math.floor(MW_BUILD_CUT / 2), tokens.length - MW_BUILD_CUT));
+        return { tokens: tokens.slice(from, from + MW_BUILD_CUT), word: word - from };
+    }
+    // «Пропущене слово» needs the word inside a sentence that is more than the word itself.
+    function mwCanCloze(r) { const at = mwWordAt(r); return !!at && String(r.sentence).trim().length > at[1] - at[0]; }
+    const MW_RTL = new Set(['ar', 'he', 'fa', 'ur']);
     let sayToken = 0;
     // The word alone (the list, the games), or the word and then its sentence (a review card).
     function sayWord(r, thenSentence) {
@@ -373,6 +413,11 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
         try { speakInLang(r.word, r.lang, undefined, undefined, next); } catch (e) {}
     }
     function say(r) { sayWord(r, true); }
+    function saySentence(r) {
+        if (typeof speakInLang !== 'function' || !r.sentence) return;
+        ++sayToken;
+        try { speakInLang(r.sentence, r.lang); } catch (e) {}
+    }
     function stopSpeech() { sayToken++; try { if (typeof cancelSpeech === 'function') cancelSpeech(); } catch (e) {} }
 
     // ------------------------------------------------------------ the list
@@ -421,15 +466,19 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             practice.append(pt, el('p', 'mw-practice-note', t('mwPracticeHint')));
             const modes = el('div', 'mw-modes');
             const canChoose = choiceLangs().size > 0, learning = all.some(r => !r.learned);
-            for (const [m, key, icon] of [['cards', 'mwCards', 'i-cards'], ['choice', 'mwChoice', 'i-translate'], ['type', 'mwTyping', 'i-headphones']]) {
+            const canCloze = sentencePool('cloze', 1).length > 0, canBuild = sentencePool('build', 1).length > 0;
+            const off = { choice: !canChoose, cloze: !canCloze, build: !canBuild };
+            for (const [m, key, icon] of [['cards', 'mwCards', 'i-cards'], ['choice', 'mwChoice', 'i-translate'], ['type', 'mwTyping', 'i-headphones'],
+                ['cloze', 'mwCloze', 'i-pen'], ['build', 'mwBuild', 'i-struct']]) {
                 const b = el('button', 'mw-mode'); b.type = 'button'; b.dataset.mode = m;
                 const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'mi'); svg.setAttribute('aria-hidden', 'true');
                 const use = document.createElementNS('http://www.w3.org/2000/svg', 'use'); use.setAttribute('href', '#' + icon);
                 svg.appendChild(use);
                 b.append(svg, el('span', '', t(key)));
-                b.disabled = !learning || (m === 'choice' && !canChoose);
+                b.disabled = !learning || !!off[m];
                 if (all.length && !learning) b.title = t('mwAllMastered');
-                else if (all.length && m === 'choice' && !canChoose) b.title = t('mwNeedWords');
+                else if (all.length && m === 'choice' && off[m]) b.title = t('mwNeedWords');
+                else if (all.length && off[m]) b.title = t('mwNeedSentences');
                 b.addEventListener('click', () => startPractice(m));
                 modes.appendChild(b);
             }
@@ -593,13 +642,26 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             }
             return new Set([...by].filter(([l, trs]) => trs.size > 1 && learning.has(l)).map(([l]) => l));
         }
+        // Languages where «Пропущене слово» has a wrong option: at least two different words.
+        function clozeLangs() {
+            const by = new Map();
+            for (const r of mwWords.values()) { if (!by.has(r.lang)) by.set(r.lang, new Set()); by.get(r.lang).add(r.norm); }
+            return new Set([...by].filter(([, ws]) => ws.size > 1).map(([l]) => l));
+        }
+        // The round of a book-sentence game: due words first, as every practice round, and only words whose sentence fits the game.
+        function sentencePool(mode, size = MW_PRACTICE_SIZE) {
+            const langs = mode === 'cloze' ? clozeLangs() : null;
+            const fits = mode === 'cloze' ? r => langs.has(r.lang) && mwCanCloze(r) : r => !!mwBuildTokens(r);
+            return myWordsPracticePool(Infinity).filter(fits).slice(0, size);
+        }
         function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
         function startPractice(mode) {
             let pool;
             if (mode === 'choice') {
                 const ok = choiceLangs();
                 pool = myWordsPracticePool(Infinity).filter(r => ok.has(r.lang)).slice(0, MW_PRACTICE_SIZE);
-            } else pool = myWordsPracticePool();
+            } else if (mode === 'cloze' || mode === 'build') pool = sentencePool(mode);
+            else pool = myWordsPracticePool();
             if (!pool.length) return;
             const queue = pool.map(r => r.id);
             view.session = { queue, i: 0, total: queue.length, again: new Set(), answered: 0, correct: 0, revealed: false, practice: mode };
@@ -611,6 +673,8 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             if (!alive || !s) return;
             if (s.practice === 'cards') showCard();
             else if (s.practice === 'choice') showChoice();
+            else if (s.practice === 'cloze') showCloze();
+            else if (s.practice === 'build') showBuild();
             else showTyping();
         }
         function practiceTop(s) {
@@ -718,12 +782,121 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             input.focus();
         }
 
+        // «Пропущене слово» (owner 2026-12-12): the book sentence with the word left out and its translation as the hint; four words of
+        // the same language to choose from. Then the gap is filled and the whole sentence is said.
+        function showCloze() {
+            const s = view.session, r = practiceWord();
+            if (!r) return;
+            const at = mwWordAt(r);
+            if (!at) { s.i++; nextPractice(); return; }
+            const text = String(r.sentence);
+            const card = el('div', 'mw-card'); card.dataset.id = r.id;
+            const p = el('p', 'mw-card-sentence mw-cloze'); p.lang = r.lang; p.dir = MW_RTL.has(r.lang) ? 'rtl' : 'ltr';
+            const gap = el('span', 'mw-gap', ' '); gap.setAttribute('aria-label', t('mwCloze'));
+            p.append(document.createTextNode(text.slice(0, at[0])), gap, document.createTextNode(text.slice(at[1])));
+            card.append(p, el('p', 'mw-card-tr mw-hint', r.tr));
+            const seen = new Set([r.norm]), others = [];
+            for (const o of shuffle([...mwWords.values()].filter(o => o.lang === r.lang && o.id !== r.id))) {
+                if (seen.has(o.norm)) continue;
+                seen.add(o.norm); others.push(o);
+                if (others.length === 3) break;
+            }
+            const feedback = el('p', 'mw-feedback'); feedback.hidden = true; feedback.setAttribute('role', 'status');
+            const options = el('div', 'mw-options');
+            const controls = el('div', 'mw-controls');
+            const buttons = [];
+            for (const o of shuffle([r, ...others])) {
+                const b = el('button', 'mw-option', o.word); b.type = 'button'; b.dataset.id = o.id; b.lang = r.lang;
+                b.addEventListener('click', () => {
+                    if (s.revealed) return;
+                    const right = o.id === r.id;
+                    for (const x of buttons) { x.disabled = true; if (x.dataset.id === r.id) x.classList.add('mw-option-right'); }
+                    if (!right) b.classList.add('mw-option-wrong');
+                    gap.textContent = text.slice(at[0], at[1]); gap.removeAttribute('aria-label');
+                    gap.classList.add(right ? 'mw-gap-right' : 'mw-gap-shown');
+                    feedback.textContent = right ? t('mwRight') : fill('mwWrong', { w: r.word });
+                    feedback.classList.toggle('mw-feedback-wrong', !right);
+                    saySentence(r);
+                    practiceAnswer(r, right, feedback, controls);
+                });
+                buttons.push(b); options.appendChild(b);
+            }
+            root.append(practiceTop(s), card, el('p', 'mw-ask', t('mwClozeAsk')), options, feedback, controls);
+            buttons[0].focus();
+        }
+        // «Збери речення» (owner 2026-12-12): the book sentence (a long one cut around the word) as shuffled tiles, tapped in order; a tap
+        // on a placed tile puts it back. «Підказка: перше слово» places the first one. Then the sentence is shown and said.
+        function showBuild() {
+            const s = view.session, r = practiceWord();
+            if (!r) return;
+            const tk = mwBuildTokens(r);
+            if (!tk) { s.i++; nextPractice(); return; }
+            const { tokens } = tk, n = tokens.length, dir = MW_RTL.has(r.lang) ? 'rtl' : 'ltr';
+            const card = el('div', 'mw-card'); card.dataset.id = r.id;
+            const w = el('p', 'mw-card-word', r.word); w.lang = r.lang;
+            card.append(w, el('p', 'mw-card-tr', r.tr), speakerButton(r, 'mw-listen', 'mwSayWord', false));
+            const line = el('div', 'mw-build-line'); line.lang = r.lang; line.dir = dir;
+            const bank = el('div', 'mw-build-bank'); bank.lang = r.lang; bank.dir = dir;
+            let order = [...Array(n).keys()];
+            for (let k = 0; k < 20; k++) { shuffle(order); if (order.some((v, i) => tokens[v] !== tokens[i])) break; }
+            const tiles = order.map((idx, pos) => {
+                const b = el('button', 'mw-tile' + (idx === tk.word ? ' mw-tile-word' : ''), tokens[idx]);
+                b.type = 'button'; b.dataset.pos = String(pos);
+                b.addEventListener('click', () => { if (!s.revealed) move(b); });
+                return b;
+            });
+            bank.append(...tiles);
+            const placed = [];
+            const tools = el('div', 'mw-build-tools');
+            const hint = el('button', 'mw-build-hint', t('mwFirstWord')); hint.type = 'button';
+            const again = el('button', 'mw-build-clear', t('mwStartOver')); again.type = 'button';
+            tools.append(hint, again);
+            const controls = el('div', 'mw-controls');
+            const check = el('button', 'mw-check', t('mwCheck')); check.type = 'button';
+            controls.appendChild(check);
+            const feedback = el('p', 'mw-feedback'); feedback.hidden = true; feedback.setAttribute('role', 'status');
+            function refresh() { check.disabled = placed.length !== n; again.disabled = !placed.length; }
+            function backToBank(b) {
+                placed.splice(placed.indexOf(b), 1);
+                const after = [...bank.children].find(x => +x.dataset.pos > +b.dataset.pos);
+                bank.insertBefore(b, after || null);
+            }
+            function move(b) {
+                if (b.parentNode === bank) { line.appendChild(b); placed.push(b); } else backToBank(b);
+                refresh();
+            }
+            hint.addEventListener('click', () => {
+                if (s.revealed) return;
+                for (const b of placed.slice()) backToBank(b);
+                const first = tiles.find(b => b.textContent === tokens[0]);
+                if (first) move(first);
+                hint.disabled = true;
+            });
+            again.addEventListener('click', () => { if (s.revealed) return; for (const b of placed.slice()) backToBank(b); refresh(); });
+            check.addEventListener('click', () => {
+                if (s.revealed || placed.length !== n) return;
+                const right = placed.every((b, i) => b.textContent === tokens[i]);
+                placed.forEach((b, i) => b.classList.add(b.textContent === tokens[i] ? 'mw-tile-right' : 'mw-tile-wrong'));
+                for (const b of tiles) b.disabled = true;
+                hint.disabled = again.disabled = true; tools.hidden = true;
+                feedback.textContent = right ? t('mwRight') : fill('mwWrong', { w: tokens.join(' ') });
+                feedback.classList.toggle('mw-feedback-wrong', !right);
+                const full = sentenceNode(r, 'mw-card-sentence mw-build-full'); full.lang = r.lang; full.dir = dir;
+                card.appendChild(full);
+                saySentence(r);
+                practiceAnswer(r, right, feedback, controls);
+            });
+            refresh();
+            root.append(practiceTop(s), card, el('p', 'mw-ask', t('mwBuildAsk')), line, bank, tools, feedback, controls);
+            (tiles[0] || check).focus();
+        }
+
         function showSummary() {
             const s = view.session;
             view.mode = 'done';
             root.replaceChildren();
             const box = el('div', 'mw-summary');
-            const typed = s.practice === 'choice' || s.practice === 'type';
+            const typed = ['choice', 'type', 'cloze', 'build'].includes(s.practice);
             box.appendChild(el('p', 'mw-summary-title', typed ? fill('mwPracticeDone', { ok: s.correct, n: s.answered }) : fill('mwSessionDone', { n: s.answered })));
             const goal = mwGoal(), done = mwDayDone();
             box.appendChild(el('p', 'mw-summary-line', done >= goal ? t('mwGoalMet') : fill('mwToday', { done, goal })));
@@ -758,6 +931,7 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
         capture: myWordsCapture, answer: myWordsAnswer, practice: myWordsPractice, setMastered: myWordsSetMastered, backfill: myWordsBackfill,
         masteredWords: lang => [...myWordsMasteredWords(lang)], right: id => (mwWords.get(id) ? mwRightCount(mwWords.get(id)) : null),
         pool: n => myWordsPracticePool(n).map(r => r.id),
+        buildTokens: id => (mwWords.get(id) ? mwBuildTokens(mwWords.get(id)) : null),
         today: mwToday, addDays: mwAddDays, goal: mwGoal, dayDone: mwDayDone, streak: mwStreak,
         view: () => view && { mode: view.mode, queue: view.session ? view.session.queue.slice() : [], i: view.session ? view.session.i : 0,
             answered: view.session ? view.session.answered : 0, revealed: view.session ? view.session.revealed : false,

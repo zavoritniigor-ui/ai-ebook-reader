@@ -235,19 +235,19 @@ c.js("closeReaderGame(); 1")
 c.wait("!document.getElementById('games-dialog').open && !document.querySelector('#games-dialog .mw')", timeout=5)
 c.js("openFullMenu(); document.getElementById('btn-game-words').click(); 1")
 c.wait(f"!!{W}.view() && {W}.view().mode === 'list' && !!document.querySelector('.mw-row[data-id=\"fr|été\"]')", timeout=10)
-check('17 «Тренування» is open with three games while words exist, whatever is due',
-      "document.querySelector('.mw-practice-title').textContent === 'Тренування' && [...document.querySelectorAll('.mw-mode')].map(b => b.textContent + ':' + b.disabled).join() === 'Картки:false,Вибери переклад:false,Почуй і напиши:false'")
+check('17 «Тренування» is open with five games while words exist, whatever is due',
+      "document.querySelector('.mw-practice-title').textContent === 'Тренування' && [...document.querySelectorAll('.mw-mode')].map(b => b.textContent + ':' + b.disabled).join() === 'Картки:false,Вибери переклад:false,Почуй і напиши:false,Пропущене слово:false,Збери речення:false'")
 check('17b colour: each game its own colour, the word and its translation in their colours (owner: «Додай кольорів щоб було не так сіре»)',
       """(() => { const col = e => getComputedStyle(e).color; const icons = [...document.querySelectorAll('.mw-mode .mi')].map(col);
          const w = document.querySelector('.mw-row .mw-word'), tr = document.querySelector('.mw-row .mw-tr');
-         return new Set(icons).size === 3 && col(w) !== col(tr) && col(w) !== getComputedStyle(document.body).color
+         return new Set(icons).size === 5 && col(w) !== col(tr) && col(w) !== getComputedStyle(document.body).color
            && getComputedStyle(document.querySelector('.mw-row')).borderInlineStartWidth === '5px'; })()""")
 # On a phone with large text the three games stay inside their panel (owner 2026-12-11, a phone screenshot: «Hear and write»
 # ran off the right edge): the panel is made narrow and the text big, and every game's button must fit, its label wrapped.
-check('17c a narrow phone with large text: the three games fit inside the panel',
+check('17c a narrow phone with large text: the five games fit inside the panel',
       """(() => { const p = document.querySelector('.mw-practice'), m = document.querySelector('.mw-modes');
          const bs = [...m.children]; p.style.width = '250px'; bs.forEach(b => { b.style.fontSize = '22px'; });
-         const pr = p.getBoundingClientRect(), ok = bs.length === 3 && bs.every(b => { const r = b.getBoundingClientRect(); return r.left >= pr.left - 0.5 && r.right <= pr.right + 0.5 && b.scrollWidth <= b.clientWidth + 1; });
+         const pr = p.getBoundingClientRect(), ok = bs.length === 5 && bs.every(b => { const r = b.getBoundingClientRect(); return r.left >= pr.left - 0.5 && r.right <= pr.right + 0.5 && b.scrollWidth <= b.clientWidth + 1; });
          const why = JSON.stringify({ panel: [pr.left, pr.right], tiles: bs.map(b => { const r = b.getBoundingClientRect(), s = b.querySelector('span').getBoundingClientRect(); return [b.textContent, r.left, r.right, b.scrollWidth, b.clientWidth, s.width]; }) });
          p.style.width = ''; bs.forEach(b => { b.style.fontSize = ''; }); return ok || why; })()""")
 d0 = c.js(W + ".dayDone()")
@@ -305,6 +305,86 @@ check('20 «Картки»: the cards of the round, the word said and then its s
 c.js("document.querySelector('.mw-show').click(); document.querySelector('.mw-grade-know').click(); 1")
 check('20b «Знаю» on a word not due today keeps its box (no jumping ahead) but counts for the day',
       f"(r => r.box === {before['box']} && r.due === {json.dumps(before['due'])} && r.reviews === {before.get('reviews', 0)} + 1)({W}.get({json.dumps(before['id'])})) && {W}.view().answered === 1", timeout=3)
+c.js("document.querySelector('.mw-back').click(); 1")
+c.wait(f"{W}.view().mode === 'list'", timeout=3)
+
+# ---------------------------------------------------------------- the book sentence (owner 2026-12-12: «Так, обидві»: «Пропущене слово»
+# and «Збери речення» in «Тренування»; due words first, never a mastered word, a word without a sentence left out)
+run(W + ".capture({ word: 'fox', src: 'en', tgt: 'uk', translation: 'лисиця', sentence: 'The quick brown fox jumps over the lazy dog near the old river bank today.' })")
+check('24 the tiles of a sentence: punctuation stays on its word; a long sentence is cut to 9 words around the word; a sentence that is only the word has none',
+      f"""JSON.stringify({W}.buildTokens('fr|maison')) === JSON.stringify({{ tokens: ['La', 'maison', 'est', 'grande.'], word: 1 }})
+          && JSON.stringify({W}.buildTokens('en|fox')) === JSON.stringify({{ tokens: ['The', 'quick', 'brown', 'fox', 'jumps', 'over', 'the', 'lazy', 'dog'], word: 3 }})
+          && {W}.buildTokens('en|river') === null || JSON.stringify([{W}.buildTokens('fr|maison'), {W}.buildTokens('en|fox'), {W}.buildTokens('en|river')])""")
+c.js("document.querySelector('.mw-back')?.click(); 1")
+c.js("closeReaderGame(); openFullMenu(); document.getElementById('btn-game-words').click(); 1")
+c.wait(f"!!{W}.view() && {W}.view().mode === 'list' && !!document.querySelector('.mw-row[data-id=\"en|fox\"]')", timeout=10)
+d0 = c.js(W + ".dayDone()")
+# «Пропущене слово»
+c.js("window.__said = []; document.querySelector('.mw-mode[data-mode=\"cloze\"]').click(); 1")
+check('25 «Пропущене слово»: the book sentence with a gap, the translation as the hint, four words of the same language, nothing said yet; never the mastered word or a word without a sentence',
+      f"""(v => v.mode === 'practice' && v.practice === 'cloze' && v.queue.includes('en|fox') && !v.queue.includes('en|river') && !v.queue.includes('fr|lune')
+          && (r => {{ const p = document.querySelector('.mw-cloze'), gap = p.querySelector('.mw-gap');
+              return p.textContent.replace('\\u00a0', '') === r.sentence.replace(r.word, '') && !p.textContent.includes(r.word) && !!gap
+                && document.querySelector('.mw-hint').textContent === r.tr && document.querySelector('.mw-ask').textContent === 'Яке слово пропущено?'
+                && document.querySelectorAll('.mw-option').length === 3 && !!document.querySelector('.mw-option[data-id="' + r.id + '"]')
+                && [...document.querySelectorAll('.mw-option')].every(b => {W}.get(b.dataset.id).lang === r.lang && b.textContent === {W}.get(b.dataset.id).word); }})({W}.get(v.queue[0]))
+          && window.__said.length === 0)({W}.view())""", timeout=2)
+c0 = c.js(W + ".view().queue[0]")
+c.js("document.querySelector('.mw-option[data-id=%s]').click(); 1" % json.dumps(c0))
+check('25b the right word: the gap filled and green, «Правильно!», the whole sentence said in its language, not due again today, the day counts it',
+      f"""(v => v.answered === 1 && v.correct === 1)({W}.view()) && document.querySelector('.mw-feedback').textContent === 'Правильно!'
+          && (r => (g => g.textContent.toLowerCase() === r.word && g.classList.contains('mw-gap-right'))(document.querySelector('.mw-gap'))
+              && JSON.stringify(window.__said[0]) === JSON.stringify([r.sentence, r.lang]) && r.box >= 1 && r.due > {W}.today())({W}.get({json.dumps(c0)})) && {W}.dayDone() === {d0} + 1 && !!document.querySelector('.mw-next')""", timeout=3)
+c.js("document.querySelector('.mw-next').click(); 1")
+c.wait(f"{W}.view().i === 1 && !!document.querySelector('.mw-cloze')", timeout=5)
+q1 = c.js(W + ".view().queue[1]")
+c.js("document.querySelector('.mw-option:not([data-id=%s])').click(); 1" % json.dumps(q1))
+check('25c a wrong word: red, the right one shown in the gap and among the words, the word back to box 1, once more at the end',
+      f"""(v => v.answered === 2 && v.correct === 1 && v.queue[v.queue.length - 1] === {json.dumps(q1)})({W}.view())
+          && document.querySelector('.mw-feedback').textContent === 'Правильно: ' + {W}.get({json.dumps(q1)}).word && !!document.querySelector('.mw-option-wrong')
+          && (g => g.classList.contains('mw-gap-shown') && g.textContent.toLowerCase() === {W}.get({json.dumps(q1)}).word.toLowerCase())(document.querySelector('.mw-gap'))
+          && {W}.get({json.dumps(q1)}).box === 1""", timeout=3)
+c.js("document.querySelector('.mw-back').click(); 1")
+c.wait(f"{W}.view().mode === 'list'", timeout=3)
+# «Збери речення»
+c.js("window.__said = []; document.querySelector('.mw-mode[data-mode=\"build\"]').click(); 1")
+check('26 «Збери речення»: the word and its translation, the sentence as shuffled tiles, an empty line, «Перевірити» off until every tile is placed; never a word without a sentence',
+      f"""(v => v.practice === 'build' && v.queue.length >= 3 && !v.queue.includes('en|river') && !v.queue.includes('fr|lune')
+          && (tk => {{ const tiles = [...document.querySelectorAll('.mw-build-bank .mw-tile')].map(b => b.textContent);
+              return tiles.length === tk.tokens.length && tiles.slice().sort().join('|') === tk.tokens.slice().sort().join('|') && tiles.join('|') !== tk.tokens.join('|')
+                && document.querySelectorAll('.mw-build-line .mw-tile').length === 0 && document.querySelector('.mw-check').disabled
+                && document.querySelector('.mw-card-word').textContent === {W}.get(v.queue[0]).word
+                && document.querySelectorAll('.mw-tile-word').length === 1 && document.querySelector('.mw-tile-word').textContent === tk.tokens[tk.word]; }})({W}.buildTokens(v.queue[0])))({W}.view())""", timeout=2)
+PLACE = """(tokens => { for (const w of tokens) [...document.querySelectorAll('.mw-build-bank .mw-tile')].find(b => b.textContent === w).click(); return 1; })"""
+b0 = c.js(W + ".view().queue[0]")
+tk0 = c.js(f"{W}.buildTokens({json.dumps(b0)}).tokens")
+c.js(PLACE + "(%s)" % json.dumps(tk0[:2]))
+c.js("document.querySelector('.mw-build-line .mw-tile:last-child').click(); 1")
+check('26b a placed tile tapped goes back to the bank, to the place it had', f"document.querySelectorAll('.mw-build-line .mw-tile').length === 1 && document.querySelector('.mw-build-line .mw-tile').textContent === {json.dumps(tk0[0])} && [...document.querySelectorAll('.mw-build-bank .mw-tile')].map(b => +b.dataset.pos).every((p, i, a) => !i || a[i - 1] < p)")
+c.js(PLACE + "(%s)" % json.dumps(tk0[1:]))
+check('26c every tile placed: «Перевірити» on', "!document.querySelector('.mw-check').disabled && document.querySelectorAll('.mw-build-bank .mw-tile').length === 0")
+c.js("document.querySelector('.mw-check').click(); 1")
+check('26d the right order: «Правильно!», every tile green, the whole sentence shown with the word marked and said, counted right',
+      f"""(v => v.answered === 1 && v.correct === 1)({W}.view()) && document.querySelector('.mw-feedback').textContent === 'Правильно!'
+          && [...document.querySelectorAll('.mw-build-line .mw-tile')].every(b => b.classList.contains('mw-tile-right') && b.disabled)
+          && (r => document.querySelector('.mw-build-full').textContent === r.sentence && !!document.querySelector('.mw-build-full mark.mw-mark')
+              && JSON.stringify(window.__said.at(-1)) === JSON.stringify([r.sentence, r.lang]))({W}.get({json.dumps(b0)}))
+          && document.querySelector('.mw-build-tools').hidden && !!document.querySelector('.mw-next')""", timeout=3)
+c.js("document.querySelector('.mw-next').click(); 1")
+c.wait(f"{W}.view().i === 1 && !!document.querySelector('.mw-build-bank')", timeout=5)
+b1 = c.js(W + ".view().queue[1]")
+tk1 = c.js(f"{W}.buildTokens({json.dumps(b1)}).tokens")
+c.js("document.querySelector('.mw-build-bank .mw-tile').click(); document.querySelector('.mw-build-hint').click(); 1")
+check('27 «Підказка: перше слово» puts back what was placed and places the first word', f"[...document.querySelectorAll('.mw-build-line .mw-tile')].map(b => b.textContent).join('|') === {json.dumps(tk1[0])} && document.querySelector('.mw-build-hint').disabled")
+c.js("document.querySelector('.mw-build-clear').click(); 1")
+check('27b «Почати знову» empties the line', "document.querySelectorAll('.mw-build-line .mw-tile').length === 0 && document.querySelector('.mw-build-clear').disabled")
+wrong = tk1[1:] + tk1[:1]
+c.js(PLACE + "(%s)" % json.dumps(wrong))
+c.js("document.querySelector('.mw-check').click(); 1")
+check('27c a wrong order: the right sentence shown, the misplaced tiles red, the word back to box 1',
+      f"""(v => v.answered === 2 && v.correct === 1)({W}.view()) && document.querySelector('.mw-feedback').textContent === 'Правильно: ' + {json.dumps(' '.join(tk1))}
+          && document.querySelector('.mw-feedback').classList.contains('mw-feedback-wrong') && !!document.querySelector('.mw-tile-wrong') && {W}.get({json.dumps(b1)}).box === 1""", timeout=3)
+check('27d no error so far', "window.__gErrors.length === 0 || JSON.stringify(window.__gErrors)")
 c.js("document.querySelector('.mw-back').click(); 1")
 c.wait(f"{W}.view().mode === 'list'", timeout=3)
 
