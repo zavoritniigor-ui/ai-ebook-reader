@@ -361,6 +361,9 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             'Escuchar de nuevo', 'استمع مرة أخرى'),
         mwWordCount: L('Слів: {n}', 'Words: {n}', 'Mots : {n}', 'Слов: {n}', '词数：{n}', '단어 수: {n}', 'शब्द: {n}', 'Focail: {n}', 'Palabras: {n}',
             'عدد الكلمات: {n}'),
+        mwSteps: L('Сходинки', 'Step by step', 'Pas à pas', 'Ступеньки', '逐级练习', '단계별', 'सीढ़ी दर सीढ़ी', 'Céim ar chéim', 'Paso a paso', 'خطوة بخطوة'),
+        mwStepOf: L('Сходинка {n} з 5: {name}', 'Step {n} of 5: {name}', 'Étape {n} sur 5 : {name}', 'Ступенька {n} из 5: {name}', '第 {n} 级（共 5 级）：{name}',
+            '{n}/5단계: {name}', 'सीढ़ी {n}/5: {name}', 'Céim {n} as 5: {name}', 'Paso {n} de 5: {name}', 'الخطوة {n} من 5: {name}'),
         mwFrench: L('Французька', 'French', 'Français', 'Французский', '法语', '프랑스어', 'फ़्रेंच', 'Fraincis', 'Francés', 'الفرنسية'),
         mwEnglish: L('Англійська', 'English', 'Anglais', 'Английский', '英语', '영어', 'अंग्रेज़ी', 'Béarla', 'Inglés', 'الإنجليزية')
     });
@@ -429,7 +432,15 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
         }
         return { exact, close, marks };
     }
-    const MW_RTL = new Set(['ar', 'he', 'fa', 'ur']);
+    // «Сходинки» (owner 2026-12-12): each word gets the exercise of its review box, from the easiest to the hardest. A game that
+// does not fit the word (no sentence, no wrong option) gives way to the one below it; «Почуй і напиши» always fits.
+const MW_STEPS = ['choice', 'cloze', 'build', 'type', 'dictation'];
+function mwStepFor(box, can) {
+    const b = box || 0, want = b <= 1 ? 0 : Math.min(b - 1, MW_STEPS.length - 1);
+    for (let i = want; i >= 0; i--) if (MW_STEPS[i] === 'type' || (can && can[MW_STEPS[i]])) return MW_STEPS[i];
+    return 'type';
+}
+const MW_RTL = new Set(['ar', 'he', 'fa', 'ur']);
     let sayToken = 0;
     // The word alone (the list, the games), or the word and then its sentence (a review card).
     function sayWord(r, thenSentence) {
@@ -457,7 +468,7 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
         function renderList() {
             if (!alive) return;
             stopSpeech();
-            view.mode = 'list'; view.session = null; view.practice = ''; delete root.dataset.practice;
+            view.mode = 'list'; view.session = null; view.practice = ''; delete root.dataset.practice; delete root.dataset.step;
             root.replaceChildren();
             const all = [...mwWords.values()];
             const due = myWordsDue();
@@ -495,7 +506,7 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             const canCloze = sentencePool('cloze', 1).length > 0, canBuild = sentencePool('build', 1).length > 0;
             const off = { choice: !canChoose, cloze: !canCloze, build: !canBuild, dictation: !canBuild };
             for (const [m, key, icon] of [['cards', 'mwCards', 'i-cards'], ['choice', 'mwChoice', 'i-translate'], ['type', 'mwTyping', 'i-headphones'],
-                ['cloze', 'mwCloze', 'i-pen'], ['build', 'mwBuild', 'i-struct'], ['dictation', 'mwDictation', 'i-audio']]) {
+                ['cloze', 'mwCloze', 'i-pen'], ['build', 'mwBuild', 'i-struct'], ['dictation', 'mwDictation', 'i-audio'], ['steps', 'mwSteps', 'i-stats']]) {
                 const b = el('button', 'mw-mode'); b.type = 'button'; b.dataset.mode = m;
                 const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'mi'); svg.setAttribute('aria-hidden', 'true');
                 const use = document.createElementNS('http://www.w3.org/2000/svg', 'use'); use.setAttribute('href', '#' + icon);
@@ -691,7 +702,7 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             if (!pool.length) return;
             const queue = pool.map(r => r.id);
             view.session = { queue, i: 0, total: queue.length, again: new Set(), answered: 0, correct: 0, revealed: false, practice: mode };
-            view.mode = 'practice'; view.practice = mode; root.dataset.practice = mode;   // the game's colour
+            view.mode = 'practice'; view.practice = mode; root.dataset.practice = mode; delete root.dataset.step;   // the game's colour
             nextPractice();
         }
         function nextPractice() {
@@ -702,6 +713,7 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             else if (s.practice === 'cloze') showCloze();
             else if (s.practice === 'build') showBuild();
             else if (s.practice === 'dictation') showDictation();
+            else if (s.practice === 'steps') showStep();
             else showTyping();
         }
         function practiceTop(s) {
@@ -742,6 +754,23 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             b.innerHTML = '<svg class="mi" aria-hidden="true"><use href="#i-speak"/></svg>';   // constant markup
             b.addEventListener('click', () => sayWord(r, thenSentence));
             return b;
+        }
+        // «Сходинки»: the next word's exercise follows its box, so a word answered wrong comes back one step lower.
+        function stepCan(r) {
+            return { choice: choiceLangs().has(r.lang), cloze: clozeLangs().has(r.lang) && mwCanCloze(r), build: !!mwBuildTokens(r), dictation: !!mwBuildTokens(r) };
+        }
+        function showStep() {
+            const s = view.session;
+            while (s.i < s.queue.length && !mwWords.has(s.queue[s.i])) s.i++;
+            if (s.i >= s.queue.length) { practiceWord(); return; }
+            const r = mwWords.get(s.queue[s.i]), m = mwStepFor(r.box, stepCan(r));
+            s.step = m; root.dataset.step = m;
+            ({ choice: showChoice, cloze: showCloze, build: showBuild, type: showTyping, dictation: showDictation })[m]();
+            const top = root.querySelector('.mw-rv-top');
+            if (top && view.session === s && s.queue[s.i] === r.id) {
+                const names = { choice: 'mwChoice', cloze: 'mwCloze', build: 'mwBuild', type: 'mwTyping', dictation: 'mwDictation' };
+                top.appendChild(el('span', 'mw-ladder-label', fill('mwStepOf', { n: MW_STEPS.indexOf(m) + 1, name: t(names[m]) })));
+            }
         }
         // «Вибери переклад»: the word, four translations from the same language
         function showChoice() {
@@ -971,7 +1000,7 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             view.mode = 'done';
             root.replaceChildren();
             const box = el('div', 'mw-summary');
-            const typed = ['choice', 'type', 'cloze', 'build', 'dictation'].includes(s.practice);
+            const typed = ['choice', 'type', 'cloze', 'build', 'dictation', 'steps'].includes(s.practice);
             box.appendChild(el('p', 'mw-summary-title', typed ? fill('mwPracticeDone', { ok: s.correct, n: s.answered }) : fill('mwSessionDone', { n: s.answered })));
             const goal = mwGoal(), done = mwDayDone();
             box.appendChild(el('p', 'mw-summary-line', done >= goal ? t('mwGoalMet') : fill('mwToday', { done, goal })));
@@ -1007,10 +1036,10 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
         masteredWords: lang => [...myWordsMasteredWords(lang)], right: id => (mwWords.get(id) ? mwRightCount(mwWords.get(id)) : null),
         pool: n => myWordsPracticePool(n).map(r => r.id),
         buildTokens: id => (mwWords.get(id) ? mwBuildTokens(mwWords.get(id)) : null),
-        dictCheck: mwDictCheck,
+        dictCheck: mwDictCheck, stepFor: mwStepFor, steps: MW_STEPS.slice(),
         today: mwToday, addDays: mwAddDays, goal: mwGoal, dayDone: mwDayDone, streak: mwStreak,
         view: () => view && { mode: view.mode, queue: view.session ? view.session.queue.slice() : [], i: view.session ? view.session.i : 0,
             answered: view.session ? view.session.answered : 0, revealed: view.session ? view.session.revealed : false,
-            practice: view.practice || '', correct: view.session ? view.session.correct || 0 : 0 }
+            practice: view.practice || '', step: view.session ? view.session.step || '' : '', correct: view.session ? view.session.correct || 0 : 0 }
     };
 })();

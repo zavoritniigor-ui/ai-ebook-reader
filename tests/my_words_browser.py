@@ -235,19 +235,19 @@ c.js("closeReaderGame(); 1")
 c.wait("!document.getElementById('games-dialog').open && !document.querySelector('#games-dialog .mw')", timeout=5)
 c.js("openFullMenu(); document.getElementById('btn-game-words').click(); 1")
 c.wait(f"!!{W}.view() && {W}.view().mode === 'list' && !!document.querySelector('.mw-row[data-id=\"fr|été\"]')", timeout=10)
-check('17 «Тренування» is open with six games while words exist, whatever is due',
-      "document.querySelector('.mw-practice-title').textContent === 'Тренування' && [...document.querySelectorAll('.mw-mode')].map(b => b.textContent + ':' + b.disabled).join() === 'Картки:false,Вибери переклад:false,Почуй і напиши:false,Пропущене слово:false,Збери речення:false,Диктант:false'")
+check('17 «Тренування» is open with seven games while words exist, whatever is due',
+      "document.querySelector('.mw-practice-title').textContent === 'Тренування' && [...document.querySelectorAll('.mw-mode')].map(b => b.textContent + ':' + b.disabled).join() === 'Картки:false,Вибери переклад:false,Почуй і напиши:false,Пропущене слово:false,Збери речення:false,Диктант:false,Сходинки:false'")
 check('17b colour: each game its own colour, the word and its translation in their colours (owner: «Додай кольорів щоб було не так сіре»)',
       """(() => { const col = e => getComputedStyle(e).color; const icons = [...document.querySelectorAll('.mw-mode .mi')].map(col);
          const w = document.querySelector('.mw-row .mw-word'), tr = document.querySelector('.mw-row .mw-tr');
-         return new Set(icons).size === 6 && col(w) !== col(tr) && col(w) !== getComputedStyle(document.body).color
+         return new Set(icons).size === 7 && col(w) !== col(tr) && col(w) !== getComputedStyle(document.body).color
            && getComputedStyle(document.querySelector('.mw-row')).borderInlineStartWidth === '5px'; })()""")
 # On a phone with large text the three games stay inside their panel (owner 2026-12-11, a phone screenshot: «Hear and write»
 # ran off the right edge): the panel is made narrow and the text big, and every game's button must fit, its label wrapped.
-check('17c a narrow phone with large text: the six games fit inside the panel',
+check('17c a narrow phone with large text: the seven games fit inside the panel',
       """(() => { const p = document.querySelector('.mw-practice'), m = document.querySelector('.mw-modes');
          const bs = [...m.children]; p.style.width = '250px'; bs.forEach(b => { b.style.fontSize = '22px'; });
-         const pr = p.getBoundingClientRect(), ok = bs.length === 6 && bs.every(b => { const r = b.getBoundingClientRect(); return r.left >= pr.left - 0.5 && r.right <= pr.right + 0.5 && b.scrollWidth <= b.clientWidth + 1; });
+         const pr = p.getBoundingClientRect(), ok = bs.length === 7 && bs.every(b => { const r = b.getBoundingClientRect(); return r.left >= pr.left - 0.5 && r.right <= pr.right + 0.5 && b.scrollWidth <= b.clientWidth + 1; });
          const why = JSON.stringify({ panel: [pr.left, pr.right], tiles: bs.map(b => { const r = b.getBoundingClientRect(), s = b.querySelector('span').getBoundingClientRect(); return [b.textContent, r.left, r.right, b.scrollWidth, b.clientWidth, s.width]; }) });
          p.style.width = ''; bs.forEach(b => { b.style.fontSize = ''; }); return ok || why; })()""")
 d0 = c.js(W + ".dayDone()")
@@ -423,6 +423,25 @@ check('28e the comparison: accents only = close with the word marked, the kind o
 check('28f no error so far', "window.__gErrors.length === 0 || JSON.stringify(window.__gErrors)")
 c.js("document.querySelector('.mw-back').click(); 1")
 c.wait(f"{W}.view().mode === 'list'", timeout=3)
+# «Сходинки» (owner 2026-12-12, «Так, роби «Сходинки»»): each word gets the exercise of its level, easiest first
+c.js("window.__said = []; document.querySelector('.mw-mode[data-mode=\"steps\"]').click(); 1")
+STEP_DOM = ("({ choice: () => !!document.querySelector('.mw-options .mw-option'), cloze: () => !!document.querySelector('.mw-gap'),"
+            " build: () => !!document.querySelector('.mw-build-bank'), type: () => !!document.querySelector('input.mw-type'),"
+            " dictation: () => !!document.querySelector('textarea.mw-dict-input') })")
+NAMES = "({ choice: 'Вибери переклад', cloze: 'Пропущене слово', build: 'Збери речення', type: 'Почуй і напиши', dictation: 'Диктант' })"
+check('29 «Сходинки»: the practice round of every word being learned, the first word in the game of its step, labelled «Сходинка N з 5»',
+      f"""(v => v.practice === 'steps' && v.queue.join() === {W}.pool().join() && {W}.steps.includes(v.step)
+            && {STEP_DOM}[v.step]() && document.querySelector('.mw').dataset.step === v.step
+            && document.querySelector('.mw-ladder-label').textContent === 'Сходинка ' + ({W}.steps.indexOf(v.step) + 1) + ' з 5: ' + {NAMES}[v.step]
+            && ({W}.get(v.queue[0]).box > 1 || v.step === 'choice' || v.step === 'type'))({W}.view())""", timeout=3)
+check('29b the ladder: levels 0-1 «Вибери переклад», 2 «Пропущене слово», 3 «Збери речення», 4 «Почуй і напиши», 5-6 «Диктант»; a game that does not fit gives way to the one below',
+      f"""(f => {{ const all = {{ choice: true, cloze: true, build: true, dictation: true }};
+            return [0, 1, 2, 3, 4, 5, 6].map(b => f(b, all)).join() === 'choice,choice,cloze,build,type,dictation,dictation'
+              && [0, 2, 3, 5].map(b => f(b, {{}})).join() === 'type,type,type,type'
+              && f(3, {{ choice: true, cloze: true }}) === 'cloze' && f(5, {{ choice: true }}) === 'type' && f(2, {{ choice: true }}) === 'choice'; }})({W}.stepFor)""")
+c.js("document.querySelector('.mw-back').click(); 1")
+c.wait(f"{W}.view().mode === 'list' && !document.querySelector('.mw').dataset.step && !document.querySelector('.mw').dataset.practice", timeout=3)
+check('29c no error so far', "window.__gErrors.length === 0 || JSON.stringify(window.__gErrors)")
 
 # ---------------------------------------------------------------- repetitions and mastery (owner 2026-12-11: «До слів потрібно додати
 # повторення та рівень засвоєння. Після досягнення рівня засвоєння слово більше не повторювати»; 6 levels kept)
