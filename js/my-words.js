@@ -354,6 +354,13 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             'संकेत: पहला शब्द', 'Leid: an chéad fhocal', 'Pista: la primera palabra', 'تلميح: الكلمة الأولى'),
         mwStartOver: L('Почати знову', 'Start over', 'Recommencer', 'Начать заново', '重新开始', '다시 하기', 'फिर से शुरू करें', 'Tosaigh arís', 'Empezar de nuevo',
             'ابدأ من جديد'),
+        mwDictation: L('Диктант', 'Dictation', 'Dictée', 'Диктант', '句子听写', '받아쓰기', 'श्रुतलेख', 'Deachtú', 'Dictado', 'إملاء'),
+        mwDictAsk: L('Напишіть почуте речення', 'Write the sentence you heard', 'Écris la phrase entendue', 'Напишите услышанное предложение',
+            '写下听到的句子', '들은 문장을 쓰세요', 'सुना हुआ वाक्य लिखें', 'Scríobh an abairt a chuala tú', 'Escribe la frase que oíste', 'اكتب الجملة التي سمعتها'),
+        mwListenAgain: L('Послухати ще раз', 'Listen again', 'Réécouter', 'Послушать ещё раз', '再听一遍', '다시 듣기', 'फिर से सुनें', 'Éist arís',
+            'Escuchar de nuevo', 'استمع مرة أخرى'),
+        mwWordCount: L('Слів: {n}', 'Words: {n}', 'Mots : {n}', 'Слов: {n}', '词数：{n}', '단어 수: {n}', 'शब्द: {n}', 'Focail: {n}', 'Palabras: {n}',
+            'عدد الكلمات: {n}'),
         mwFrench: L('Французька', 'French', 'Français', 'Французский', '法语', '프랑스어', 'फ़्रेंच', 'Fraincis', 'Francés', 'الفرنسية'),
         mwEnglish: L('Англійська', 'English', 'Anglais', 'Английский', '英语', '영어', 'अंग्रेज़ी', 'Béarla', 'Inglés', 'الإنجليزية')
     });
@@ -403,6 +410,25 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
     }
     // «Пропущене слово» needs the word inside a sentence that is more than the word itself.
     function mwCanCloze(r) { const at = mwWordAt(r); return !!at && String(r.sentence).trim().length > at[1] - at[0]; }
+    // «Диктант» (owner 2026-12-12): what was typed against the sentence heard, word by word. Case, punctuation and the kind of
+    // apostrophe never count; a word that differs only in accents is «close» (right, with a note on the spelling, as «Почуй і напиши»).
+    // { exact, close, marks: per sentence word 'ok' | 'accent' | 'miss' } -- the marks come from the longest run in common.
+    const mwDictWords = v => String(v || '').split(/\s+/).map(mwNorm).filter(Boolean);
+    function mwDictCheck(expected, typed) {
+        const a = mwDictWords(expected), b = mwDictWords(typed);
+        const bare = x => x.normalize('NFD').replace(/\p{M}+/gu, '');
+        const exact = a.length === b.length && a.every((w, i) => w === b[i]);
+        const close = !exact && a.length === b.length && a.every((w, i) => bare(w) === bare(b[i]));
+        // longest common subsequence on the accent-free words, then 'ok' where the accents match too
+        const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+        for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = bare(a[i]) === bare(b[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+        const marks = new Array(n).fill('miss');
+        for (let i = 0, j = 0; i < n && j < m;) {
+            if (bare(a[i]) === bare(b[j])) { marks[i] = a[i] === b[j] ? 'ok' : 'accent'; i++; j++; }
+            else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+        }
+        return { exact, close, marks };
+    }
     const MW_RTL = new Set(['ar', 'he', 'fa', 'ur']);
     let sayToken = 0;
     // The word alone (the list, the games), or the word and then its sentence (a review card).
@@ -467,9 +493,9 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             const modes = el('div', 'mw-modes');
             const canChoose = choiceLangs().size > 0, learning = all.some(r => !r.learned);
             const canCloze = sentencePool('cloze', 1).length > 0, canBuild = sentencePool('build', 1).length > 0;
-            const off = { choice: !canChoose, cloze: !canCloze, build: !canBuild };
+            const off = { choice: !canChoose, cloze: !canCloze, build: !canBuild, dictation: !canBuild };
             for (const [m, key, icon] of [['cards', 'mwCards', 'i-cards'], ['choice', 'mwChoice', 'i-translate'], ['type', 'mwTyping', 'i-headphones'],
-                ['cloze', 'mwCloze', 'i-pen'], ['build', 'mwBuild', 'i-struct']]) {
+                ['cloze', 'mwCloze', 'i-pen'], ['build', 'mwBuild', 'i-struct'], ['dictation', 'mwDictation', 'i-audio']]) {
                 const b = el('button', 'mw-mode'); b.type = 'button'; b.dataset.mode = m;
                 const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'mi'); svg.setAttribute('aria-hidden', 'true');
                 const use = document.createElementNS('http://www.w3.org/2000/svg', 'use'); use.setAttribute('href', '#' + icon);
@@ -660,7 +686,7 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             if (mode === 'choice') {
                 const ok = choiceLangs();
                 pool = myWordsPracticePool(Infinity).filter(r => ok.has(r.lang)).slice(0, MW_PRACTICE_SIZE);
-            } else if (mode === 'cloze' || mode === 'build') pool = sentencePool(mode);
+            } else if (mode === 'cloze' || mode === 'build' || mode === 'dictation') pool = sentencePool(mode);
             else pool = myWordsPracticePool();
             if (!pool.length) return;
             const queue = pool.map(r => r.id);
@@ -675,6 +701,7 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             else if (s.practice === 'choice') showChoice();
             else if (s.practice === 'cloze') showCloze();
             else if (s.practice === 'build') showBuild();
+            else if (s.practice === 'dictation') showDictation();
             else showTyping();
         }
         function practiceTop(s) {
@@ -891,12 +918,60 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
             (tiles[0] || check).focus();
         }
 
+        // «Диктант» (owner 2026-12-12): the book sentence (a long one cut around the word, as in «Збери речення») is said; the user writes
+        // it. The saved word's translation and the number of words are the hints. Then each word of the sentence is marked.
+        function showDictation() {
+            const s = view.session, r = practiceWord();
+            if (!r) return;
+            const tk = mwBuildTokens(r);
+            if (!tk) { s.i++; nextPractice(); return; }
+            const text = tk.tokens.join(' '), dir = MW_RTL.has(r.lang) ? 'rtl' : 'ltr';
+            const speak = () => { if (typeof speakInLang !== 'function') return; ++sayToken; try { speakInLang(text, r.lang); } catch (e) {} };
+            const card = el('div', 'mw-card'); card.dataset.id = r.id;
+            const again = el('button', 'mw-dict-again'); again.type = 'button';
+            again.innerHTML = '<svg class="mi" aria-hidden="true"><use href="#i-speak"/></svg>';   // constant markup
+            again.appendChild(el('span', '', t('mwListenAgain')));
+            again.addEventListener('click', speak);
+            card.append(again, el('p', 'mw-card-tr mw-hint', r.tr), el('p', 'mw-dict-count', fill('mwWordCount', { n: tk.tokens.length })));
+            const form = el('form', 'mw-typeform');
+            const input = el('textarea', 'mw-type mw-dict-input'); input.rows = 3; input.lang = r.lang; input.dir = dir;
+            input.placeholder = t('mwDictAsk'); input.setAttribute('aria-label', t('mwDictAsk'));
+            for (const [k, v] of [['autocomplete', 'off'], ['autocapitalize', 'off'], ['autocorrect', 'off'], ['spellcheck', 'false']]) input.setAttribute(k, v);
+            input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
+            const check = el('button', 'mw-check', t('mwCheck')); check.type = 'submit';
+            const controls = el('div', 'mw-controls');
+            controls.appendChild(check);
+            form.append(input, controls);
+            const feedback = el('p', 'mw-feedback'); feedback.hidden = true; feedback.setAttribute('role', 'status');
+            form.addEventListener('submit', e => {
+                e.preventDefault();
+                if (s.revealed || !input.value.trim()) return;
+                const res = mwDictCheck(text, input.value), right = res.exact || res.close;
+                feedback.textContent = res.exact ? t('mwRight') : fill(res.close ? 'mwAccents' : 'mwWrong', { w: text });
+                feedback.classList.toggle('mw-feedback-wrong', !right);
+                input.readOnly = true;
+                const line = el('p', 'mw-card-sentence mw-dict-result'); line.lang = r.lang; line.dir = dir;
+                let k = 0;
+                tk.tokens.forEach((tok, i) => {
+                    if (i) line.appendChild(document.createTextNode(' '));
+                    const mark = mwNorm(tok) ? res.marks[k++] : 'ok';   // a lone dash or quote is never a word to write
+                    line.appendChild(el('span', 'mw-dict-word mw-dict-' + mark, tok));
+                });
+                card.appendChild(line);
+                speak();
+                practiceAnswer(r, right, feedback, controls);
+            });
+            root.append(practiceTop(s), card, form, feedback);
+            speak();
+            input.focus();
+        }
+
         function showSummary() {
             const s = view.session;
             view.mode = 'done';
             root.replaceChildren();
             const box = el('div', 'mw-summary');
-            const typed = ['choice', 'type', 'cloze', 'build'].includes(s.practice);
+            const typed = ['choice', 'type', 'cloze', 'build', 'dictation'].includes(s.practice);
             box.appendChild(el('p', 'mw-summary-title', typed ? fill('mwPracticeDone', { ok: s.correct, n: s.answered }) : fill('mwSessionDone', { n: s.answered })));
             const goal = mwGoal(), done = mwDayDone();
             box.appendChild(el('p', 'mw-summary-line', done >= goal ? t('mwGoalMet') : fill('mwToday', { done, goal })));
@@ -932,6 +1007,7 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
         masteredWords: lang => [...myWordsMasteredWords(lang)], right: id => (mwWords.get(id) ? mwRightCount(mwWords.get(id)) : null),
         pool: n => myWordsPracticePool(n).map(r => r.id),
         buildTokens: id => (mwWords.get(id) ? mwBuildTokens(mwWords.get(id)) : null),
+        dictCheck: mwDictCheck,
         today: mwToday, addDays: mwAddDays, goal: mwGoal, dayDone: mwDayDone, streak: mwStreak,
         view: () => view && { mode: view.mode, queue: view.session ? view.session.queue.slice() : [], i: view.session ? view.session.i : 0,
             answered: view.session ? view.session.answered : 0, revealed: view.session ? view.session.revealed : false,

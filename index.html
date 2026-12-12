@@ -775,13 +775,22 @@
         .mw-build-hint, .mw-build-clear { min-height: 44px; padding: 4px 10px; border: 1px solid var(--border-color); border-radius: 12px; background: transparent; color: var(--text-color); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
         .mw-build-hint:disabled, .mw-build-clear:disabled, .mw-check:disabled { opacity: .45; cursor: default; }
         .mw-build-full { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color); }
+        .mw-dict-again { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 16px; border: 2px solid var(--accent-color); border-radius: 999px; background: transparent; color: var(--text-color); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+        .mw-dict-again .mi { width: 22px; height: 22px; }
+        .mw-dict-count { margin: 6px 0 0; font-size: 14px; opacity: .75; }
+        .mw-dict-input { min-height: 96px; padding: 10px 14px; resize: vertical; line-height: 1.5; }
+        .mw-dict-result { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color); font-size: 19px; line-height: 1.8; }
+        .mw-dict-word { padding: 1px 3px; border-radius: 5px; }
+        .mw-dict-ok { background: color-mix(in srgb, #1e9e5a 16%, transparent); }
+        .mw-dict-accent { background: color-mix(in srgb, #f59e0b 24%, transparent); }
+        .mw-dict-miss { background: color-mix(in srgb, #d9534f 18%, transparent); text-decoration: underline wavy #d9534f; text-underline-offset: 4px; }
         .mw-summary { display: grid; gap: 10px; padding: 18px 4px; text-align: center; }
         .mw-summary-title { margin: 0; font-size: 20px; font-weight: 700; }
         .mw-summary-line { margin: 0; color: var(--text-muted); }
         /* colour (owner 2026-12-11: «Додай кольорів щоб було не так сіре»): the word violet, its translation teal, the level
            from orange to green, each practice game its own colour; same hues as «Пари» (.gp), lighter in the dark theme */
-        .mw { --mw-word: #6d4ae6; --mw-tr: #0e9488; --mw-ok: #1e9e5a; --mw-cards: #7c3aed; --mw-choice: #0284c7; --mw-type: #ea580c; --mw-hot: #f59e0b; --mw-cloze: #db2777; --mw-build: #4d7c0f; }
-        [data-theme="dark"] .mw { --mw-word: #a48cff; --mw-tr: #3fc7b9; --mw-ok: #4fd08b; --mw-cards: #a78bfa; --mw-choice: #38bdf8; --mw-type: #fb923c; --mw-hot: #fbbf24; --mw-cloze: #f472b6; --mw-build: #a3e635; }
+        .mw { --mw-word: #6d4ae6; --mw-tr: #0e9488; --mw-ok: #1e9e5a; --mw-cards: #7c3aed; --mw-choice: #0284c7; --mw-type: #ea580c; --mw-hot: #f59e0b; --mw-cloze: #db2777; --mw-build: #4d7c0f; --mw-dict: #0f766e; }
+        [data-theme="dark"] .mw { --mw-word: #a48cff; --mw-tr: #3fc7b9; --mw-ok: #4fd08b; --mw-cards: #a78bfa; --mw-choice: #38bdf8; --mw-type: #fb923c; --mw-hot: #fbbf24; --mw-cloze: #f472b6; --mw-build: #a3e635; --mw-dict: #2dd4bf; }
         .mw .mw-word, .mw .mw-card-word, .mw .mw-say { color: var(--mw-word); }
         .mw .mw-tr { color: var(--mw-tr); font-weight: 600; }
         .mw .mw-card-tr { color: var(--mw-tr); }
@@ -808,6 +817,7 @@
         .mw .mw-mode[data-mode="type"] { --c: var(--mw-type); }
         .mw .mw-mode[data-mode="cloze"] { --c: var(--mw-cloze); }
         .mw .mw-mode[data-mode="build"] { --c: var(--mw-build); }
+        .mw .mw-mode[data-mode="dictation"] { --c: var(--mw-dict); }
         .mw .mw-mode .mi { color: var(--c); }
         .mw .mw-mode:hover { background: color-mix(in srgb, var(--c) 24%, var(--bg-color)); }
         .mw .mw-card { --c: var(--mw-word); border-top: 5px solid var(--c); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, var(--surface-2)), var(--surface-2) 70%); }
@@ -816,6 +826,9 @@
         .mw[data-practice="type"] .mw-card { --c: var(--mw-type); }
         .mw[data-practice="cloze"] .mw-card { --c: var(--mw-cloze); }
         .mw[data-practice="build"] .mw-card { --c: var(--mw-build); }
+        .mw[data-practice="dictation"] .mw-card { --c: var(--mw-dict); }
+        .mw .mw-dict-again { border-color: var(--mw-dict); color: var(--mw-dict); }
+        .mw[data-practice="dictation"] .mw-type { border-color: color-mix(in srgb, var(--mw-dict) 45%, var(--border-color)); }
         .mw .mw-gap { border-bottom-color: var(--mw-cloze); }
         .mw .mw-gap-right { border-bottom-color: var(--mw-ok); }
         .mw .mw-gap-shown { border-bottom-color: #d9534f; }
@@ -3450,7 +3463,7 @@
     <script src="js/game-say.js?v=c87c2d76ecfa"></script>
     <script src="js/game-spell.js?v=19e2d6d25ace"></script>
     <script src="js/game-listen.js?v=9db9c832ee1e"></script>
-    <script src="js/my-words.js?v=1dff37c2dfc3"></script>
+    <script src="js/my-words.js?v=283a684fd216"></script>
     <script src="js/storage-usage.js?v=1197f08e0690"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
