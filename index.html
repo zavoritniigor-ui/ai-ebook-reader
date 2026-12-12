@@ -755,13 +755,33 @@
         .mw-controls { margin-top: 12px; }
         .mw-typeform .mw-controls { margin-top: 0; }
         .mw-check, .mw-next { display: block; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: var(--accent-color); color: var(--accent-contrast); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+        /* «Пропущене слово» and «Збери речення» (owner 2026-12-12): the book sentence with a gap, the sentence as tiles */
+        .mw-ask { margin: 14px 0 0; font-size: 15px; font-weight: 650; color: var(--text-muted); text-align: center; }
+        .mw-cloze { font-size: 20px; line-height: 1.7; }
+        .mw-gap { display: inline-block; min-width: 4.5em; margin: 0 2px; padding: 0 4px; border-bottom: 3px solid var(--accent-color); border-radius: 4px 4px 0 0; text-align: center; font-weight: 700; }
+        .mw-gap-right { border-bottom-color: #1e9e5a; background: color-mix(in srgb, #1e9e5a 18%, transparent); }
+        .mw-gap-shown { border-bottom-color: #d9534f; background: color-mix(in srgb, #d9534f 14%, transparent); }
+        .mw-hint { font-size: 18px; }
+        .mw-build-line, .mw-build-bank { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        .mw-build-line { min-height: 60px; padding: 8px; border: 2px dashed var(--border-color); border-radius: 14px; align-content: flex-start; }
+        .mw-build-bank { justify-content: center; }
+        .mw-tile { min-height: 44px; padding: 6px 12px; border: 2px solid var(--border-color); border-radius: 12px; background: var(--surface-2); color: var(--text-color); font: inherit; font-size: 18px; font-weight: 600; max-width: 100%; overflow-wrap: anywhere; cursor: pointer; }
+        .mw-tile:disabled { cursor: default; }
+        .mw-tile-word { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+        .mw-tile-right { border-color: #1e9e5a; background: color-mix(in srgb, #1e9e5a 18%, var(--surface-2)); }
+        .mw-tile-wrong { border-color: #d9534f; background: color-mix(in srgb, #d9534f 18%, var(--surface-2)); }
+        .mw-build-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+        .mw-build-tools[hidden] { display: none; }
+        .mw-build-hint, .mw-build-clear { min-height: 44px; padding: 4px 10px; border: 1px solid var(--border-color); border-radius: 12px; background: transparent; color: var(--text-color); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+        .mw-build-hint:disabled, .mw-build-clear:disabled, .mw-check:disabled { opacity: .45; cursor: default; }
+        .mw-build-full { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color); }
         .mw-summary { display: grid; gap: 10px; padding: 18px 4px; text-align: center; }
         .mw-summary-title { margin: 0; font-size: 20px; font-weight: 700; }
         .mw-summary-line { margin: 0; color: var(--text-muted); }
         /* colour (owner 2026-12-11: «Додай кольорів щоб було не так сіре»): the word violet, its translation teal, the level
            from orange to green, each practice game its own colour; same hues as «Пари» (.gp), lighter in the dark theme */
-        .mw { --mw-word: #6d4ae6; --mw-tr: #0e9488; --mw-ok: #1e9e5a; --mw-cards: #7c3aed; --mw-choice: #0284c7; --mw-type: #ea580c; --mw-hot: #f59e0b; }
-        [data-theme="dark"] .mw { --mw-word: #a48cff; --mw-tr: #3fc7b9; --mw-ok: #4fd08b; --mw-cards: #a78bfa; --mw-choice: #38bdf8; --mw-type: #fb923c; --mw-hot: #fbbf24; }
+        .mw { --mw-word: #6d4ae6; --mw-tr: #0e9488; --mw-ok: #1e9e5a; --mw-cards: #7c3aed; --mw-choice: #0284c7; --mw-type: #ea580c; --mw-hot: #f59e0b; --mw-cloze: #db2777; --mw-build: #4d7c0f; }
+        [data-theme="dark"] .mw { --mw-word: #a48cff; --mw-tr: #3fc7b9; --mw-ok: #4fd08b; --mw-cards: #a78bfa; --mw-choice: #38bdf8; --mw-type: #fb923c; --mw-hot: #fbbf24; --mw-cloze: #f472b6; --mw-build: #a3e635; }
         .mw .mw-word, .mw .mw-card-word, .mw .mw-say { color: var(--mw-word); }
         .mw .mw-tr { color: var(--mw-tr); font-weight: 600; }
         .mw .mw-card-tr { color: var(--mw-tr); }
@@ -786,12 +806,24 @@
         .mw .mw-mode { --c: var(--mw-cards); border-color: color-mix(in srgb, var(--c) 45%, var(--border-color)); background: color-mix(in srgb, var(--c) 14%, var(--bg-color)); }
         .mw .mw-mode[data-mode="choice"] { --c: var(--mw-choice); }
         .mw .mw-mode[data-mode="type"] { --c: var(--mw-type); }
+        .mw .mw-mode[data-mode="cloze"] { --c: var(--mw-cloze); }
+        .mw .mw-mode[data-mode="build"] { --c: var(--mw-build); }
         .mw .mw-mode .mi { color: var(--c); }
         .mw .mw-mode:hover { background: color-mix(in srgb, var(--c) 24%, var(--bg-color)); }
         .mw .mw-card { --c: var(--mw-word); border-top: 5px solid var(--c); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, var(--surface-2)), var(--surface-2) 70%); }
         .mw[data-practice="cards"] .mw-card { --c: var(--mw-cards); }
         .mw[data-practice="choice"] .mw-card { --c: var(--mw-choice); }
         .mw[data-practice="type"] .mw-card { --c: var(--mw-type); }
+        .mw[data-practice="cloze"] .mw-card { --c: var(--mw-cloze); }
+        .mw[data-practice="build"] .mw-card { --c: var(--mw-build); }
+        .mw .mw-gap { border-bottom-color: var(--mw-cloze); }
+        .mw .mw-gap-right { border-bottom-color: var(--mw-ok); }
+        .mw .mw-gap-shown { border-bottom-color: #d9534f; }
+        .mw .mw-tile { border-color: color-mix(in srgb, var(--mw-build) 40%, var(--border-color)); }
+        .mw .mw-tile-word { color: var(--mw-word); }
+        .mw .mw-tile-right { border-color: var(--mw-ok); }
+        .mw .mw-tile-wrong { border-color: #d9534f; }
+        .mw .mw-build-line { border-color: color-mix(in srgb, var(--mw-build) 45%, var(--border-color)); }
         .mw .mw-listen { color: var(--c, var(--mw-word)); }
         .mw .mw-option { border-color: color-mix(in srgb, var(--mw-choice) 35%, var(--border-color)); }
         .mw .mw-option-right { border-color: var(--mw-ok); }
@@ -3418,7 +3450,7 @@
     <script src="js/game-say.js?v=c87c2d76ecfa"></script>
     <script src="js/game-spell.js?v=19e2d6d25ace"></script>
     <script src="js/game-listen.js?v=9db9c832ee1e"></script>
-    <script src="js/my-words.js?v=58fcdedb4c7a"></script>
+    <script src="js/my-words.js?v=1dff37c2dfc3"></script>
     <script src="js/storage-usage.js?v=1197f08e0690"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
