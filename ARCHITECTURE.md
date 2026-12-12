@@ -30,7 +30,7 @@ Vendor: `jszip`, `mammoth`, `marked`, `pdf.mjs` (module) + `js/pdf-worker-setup.
 `offline-translate` → `offline-dict` → `device-llm-catalog` → `device-llm` → `pdf-ink` → `text-ink` → `pdf-crop` → `pdf-qr` →
 `pdf-outline` → `pdf-thumbnails` → `pdf-continuous` → `pdf-contrast` → `publication-files` → `pdf-render` →
 `book-audio` → `book-speech` → `formats` → `comics` → `onboarding` → `library-queue` → `library` → `book-shelf` → `saved-links` →
-`ocr-client` → `scanner` → `sync` → `quick-wheel` → `developer` → `ants` → `games` → `game-say` → `game-spell` → `game-listen` → `my-words` → `main` → `demo-textbook` → `pwa-lifecycle` → `i18n-es`
+`ocr-client` → `scanner` → `sync` → `quick-wheel` → `developer` → `ants` → `games` → `game-say` → `game-spell` → `game-listen` → `my-words` → `game-sentences` → `main` → `demo-textbook` → `pwa-lifecycle` → `i18n-es`
 
 `tests/migration_audit_browser.py` pins this list. Load-bearing positions:
 - the one inline line after `lang-detect.js` (`if (ttsSynth) { ttsSynth.onvoiceschanged = loadVoices; loadVoices(); }`)
@@ -67,6 +67,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `game-spell.js` | «Як пишеться» game (FR/EN): hear a word (`speakInLang`), pick its spelling among sound-alike look-alikes or type it (accents = half a mistake); words from the reader's looked-up words (`readerGameWords` when present) + tricky starters; per-word boxes repeat mistakes; `window.__spell` test hook |
 | `game-listen.js` | «Повторення в навушниках» game: the reader's words (translation, then the word twice) voiced once via `/api/speech` (translation: Microsoft's voice, owner only) into ONE Opus/WebM file (WAV fallback) in Cache Storage `reader-listen-review`; `<audio>` + Media Session so it plays with the screen off; `window.__listen` test hook |
 | `my-words.js` | «Мої слова»: every word tapped alone on the book page (hook in `translation.js`) with its sentence, book and date in IndexedDB `reader-words`; first row of the «Ігри» section with a due-today badge; review cards with Leitner boxes (1/3/7/14/30/60 days), daily goal and streak; each word's level (6 steps) and counts, «Вже знаю» and mastered words never repeated (review, practice, games via `window.readerGameMasteredWords`); 🔊 on each word; «Тренування» (cards, pick the translation, hear and write) open whatever is due; games put due words first (`window.readerGameDueWords`); `window.__myWords` test hook |
+| `game-sentences.js` | «Речення з книги» game: the sentences of «Мої слова» (each word's book sentence) as «Пропущене слово» (pick the blanked word among 4, hint = its translation, counts as practice via `myWordsPractice`) and «Порядок слів» (shuffled tiles of the sentence, at most 8 words around the word); due words first, mastered never; the sentence said after each answer; `window.__sentences` test hook |
 | `storage-usage.js` | «Пам'ять на пристрої» (Settings → App): site usage by part (books, audio, notes, on-device AI, offline translation, app copy, cache, other), «Очистити кеш» (never books/notes/progress/app shell), delete AI model / offline packs, remove duplicate audio copies of one book; `window.__storage` test hook |
 
 **Reading and selection**

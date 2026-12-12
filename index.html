@@ -981,6 +981,47 @@
         .gs-detail-acts button { flex: 1 1 auto; min-width: max-content; padding: 0 10px; white-space: nowrap; min-height: 40px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-color, transparent); color: var(--text-color); font: inherit; font-size: 14px; cursor: pointer; }
         @media (prefers-reduced-motion: reduce) { .gs-actions .gs-mic.is-rec { animation: none; } }
         .gp-again { min-height: 44px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--accent-color); color: var(--accent-contrast); font: inherit; font-weight: 650; cursor: pointer; }
+        /* «Речення з книги» (js/game-sentences.js): пропущене слово й порядок слів у реченнях з «Моїх слів»; зелене — так, червоне — ні. */
+        .gx { --gx-bad: #d64545; }
+        [data-theme="dark"] .gx { --gx-bad: #ff7a7a; }
+        .gx button { height: auto; white-space: normal; }
+        .gx-none { margin: 8px 2px; font-size: 15px; line-height: 1.5; color: var(--text-muted); }
+        .gx-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .gx-mode { min-height: 84px; padding: 10px; border: 1px solid color-mix(in srgb, #2563eb 40%, var(--border-color)); border-radius: 16px; background: color-mix(in srgb, #2563eb 12%, var(--bg-color)); color: var(--text-color); font: inherit; display: grid; place-items: center; align-content: center; gap: 4px; text-align: center; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+        .gx-mode[data-mode="order"] { border-color: color-mix(in srgb, #0e9488 40%, var(--border-color)); background: color-mix(in srgb, #0e9488 12%, var(--bg-color)); }
+        .gx-mode:disabled { opacity: .45; cursor: default; }
+        .gx-mode-t { font-size: 16px; font-weight: 700; }
+        .gx-mode-n { font-size: 13px; color: var(--text-muted); }
+        .gx-card, .gx-end { padding: 16px 14px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--border-color); }
+        .gx-end { text-align: center; }
+        .gx-ask { margin: 0 0 10px; font-size: 14px; font-weight: 650; color: var(--text-muted); }
+        .gx-sentence { margin: 0 0 10px; font-size: 19px; line-height: 1.55; overflow-wrap: anywhere; }
+        .gx-blank { display: inline-block; min-width: 4em; padding: 0 4px; border-bottom: 2px solid var(--accent-color); text-align: center; font-weight: 700; }
+        .gx-blank-right { color: var(--gp-ok); border-color: var(--gp-ok); }
+        .gx-blank-wrong { color: var(--gx-bad); border-color: var(--gx-bad); }
+        .gx-hint-btn { min-height: 36px; padding: 4px 14px; border-radius: 999px; font: inherit; font-size: 14px; }
+        .gx-hint-btn[hidden], .gx-hint[hidden], .gx-bank[hidden], .gx-check[hidden] { display: none; }
+        .gx-hint { margin: 8px 0 0; font-size: 15px; color: var(--gp-tr); font-weight: 600; }
+        .gx-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+        .gx-option { min-height: 52px; padding: 8px 10px; border: 2px solid var(--border-color); border-radius: 14px; background: var(--bg-color, transparent); color: var(--text-color); font: inherit; font-size: 17px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+        .gx-option:disabled, .gx-tile:disabled { cursor: default; opacity: 1; }
+        .gx-option-right, .gx-tile-right { border-color: var(--gp-ok); background: color-mix(in srgb, var(--gp-ok) 18%, var(--bg-color)); }
+        .gx-option-wrong, .gx-tile-wrong { border-color: var(--gx-bad); background: color-mix(in srgb, var(--gx-bad) 18%, var(--bg-color)); }
+        .gx-line-wrap { display: flex; align-items: center; gap: 6px; }
+        .gx-more { color: var(--text-muted); font-size: 18px; }
+        .gx-line { flex: 1 1 auto; min-width: 0; min-height: 56px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px; padding: 8px; border: 2px dashed var(--border-color); border-radius: 14px; }
+        .gx-bank { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; min-height: 44px; }
+        .gx-tile { min-height: 42px; padding: 6px 12px; border: 2px solid var(--border-color); border-radius: 10px; background: var(--bg-color, transparent); color: var(--text-color); font: inherit; font-size: 17px; font-weight: 600; max-width: 100%; overflow-wrap: anywhere; cursor: pointer; }
+        .gx-check { margin-top: 12px; min-height: 44px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--accent-color); color: var(--accent-contrast); font: inherit; font-weight: 650; cursor: pointer; }
+        .gx-check:disabled { opacity: .45; cursor: default; }
+        .gx-result { margin: 12px 0 0; font-size: 16px; font-weight: 650; }
+        .gx-result-right { color: var(--gp-ok); }
+        .gx-right-is { display: block; font-weight: 500; color: var(--text-color); overflow-wrap: anywhere; }
+        .gx-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        .gx-end .gx-actions { justify-content: center; }
+        .gx-actions button { min-height: 44px; padding: 0 18px; border-radius: 12px; font: inherit; font-weight: 600; }
+        .gx-actions .gx-next { border: 0; background: var(--accent-color); color: var(--accent-contrast); }
+        .gx-end-line { margin: 4px 0 0; font-size: 15px; }
         /* «Як пишеться» (js/game-spell.js): почути слово → обрати правильне написання або написати його; кольори: зелене — так, червоне — ні, помаранчеве — лише знак над буквою. */
         .gs { --gs-bad: #d64545; --gs-acc: #e08a1e; }
         [data-theme="dark"] .gs { --gs-bad: #ff7a7a; --gs-acc: #f3a94a; }
@@ -3419,6 +3460,7 @@
     <script src="js/game-spell.js?v=19e2d6d25ace"></script>
     <script src="js/game-listen.js?v=9db9c832ee1e"></script>
     <script src="js/my-words.js?v=58fcdedb4c7a"></script>
+    <script src="js/game-sentences.js?v=41edf413318b"></script>
     <script src="js/storage-usage.js?v=1197f08e0690"></script>
     <script src="js/main.js?v=9434a890bdaa"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
