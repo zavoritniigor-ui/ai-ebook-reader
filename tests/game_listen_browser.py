@@ -77,7 +77,10 @@ def gesture(expression):
 
 
 c.call('Page.navigate', url=URL); c.wait(READY, timeout=30)
-c.js("localStorage.clear(); localStorage.setItem('reader_onboarding_done','1'); caches.delete('reader-listen-review'); 1")
+# Every cache is dropped, not only this game's: the CI shard shares one Chrome profile, and a suite that ran earlier may
+# leave a cache behind that check 5c would otherwise count as «Кеш».
+c.js("localStorage.clear(); localStorage.setItem('reader_onboarding_done','1'); window.__cachesGone = 0; caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).then(() => { window.__cachesGone = 1; }); 1")
+c.wait("window.__cachesGone === 1", timeout=10)
 time.sleep(0.5)
 boot()
 
