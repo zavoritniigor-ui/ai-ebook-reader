@@ -1066,6 +1066,30 @@
         .gs-end-list { list-style: none; margin: 0 0 14px; padding: 0; }
         .gs-end-list li { padding: 4px 0; }
         .gs-end-w { padding: 2px 6px; border: 0; border-radius: 8px; background: transparent; color: var(--gp-word); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+        /* «Звуки й букви» (js/game-sounds.js): етапи звуків → букви; почути слово, обрати букви для пропуску. */
+        .gl-title { margin: 0 0 10px; font-size: 18px; }
+        .gl-learn { margin: 0 0 10px; color: var(--text-muted); }
+        .gl-stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+        .gl-stage { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; width: 100%; min-height: 52px; padding: 8px 12px; border: 2px solid var(--border-color); border-radius: 12px; background: var(--panel-bg); color: var(--text-color); font: inherit; text-align: start; cursor: pointer; }
+        .gl-stage.is-now { border-color: var(--accent-color); }
+        .gl-stage.is-done { border-color: var(--gp-ok); }
+        .gl-stage:disabled { cursor: default; opacity: .55; }
+        .gl-stage-n { font-weight: 650; }
+        .gl-stage-units { font-size: 18px; font-weight: 700; color: var(--gp-word); }
+        .gl-stage-state { margin-inline-start: auto; font-size: 13px; color: var(--text-muted); }
+        .gl-stage.is-done .gl-stage-state { color: var(--gp-ok); }
+        .gl-units { display: grid; gap: 8px; margin: 0 0 14px; }
+        .gl-unit { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 12px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--panel-bg); color: var(--text-color); font: inherit; text-align: start; cursor: pointer; }
+        .gl-unit-gap { min-width: 3.2em; font-size: 22px; font-weight: 700; color: var(--gp-word); }
+        .gl-unit-word { flex: 1; font-size: 20px; }
+        .gl-unit-word b, .gl-gap { color: var(--gp-word); }
+        .gl-start { margin-inline-end: 8px; }
+        .gl-back, .gl-again-plain { min-height: 44px; padding: 0 14px; border: 1px solid var(--border-color); border-radius: 12px; background: transparent; color: var(--text-color); font: inherit; cursor: pointer; }
+        .gl-word { margin: 12px 0 0; font-size: 32px; font-weight: 700; letter-spacing: .03em; }
+        .gl-gap { display: inline-block; min-width: 1.4em; padding: 0 4px; border-bottom: 3px solid currentColor; }
+        .gl-gap.is-right { color: var(--gp-ok); } .gl-gap.is-fixed { color: var(--gs-bad); }
+        .gl-opts { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); }
+        .gl-end-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
         @media (prefers-reduced-motion: reduce) { .gp-inner, .gp-card, .gp-progress-bar { transition: none; } .gp-card .gp-inner { animation: none !important; } }
         #book-audio-dialog::backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); }
         #book-audio-dialog .ba-head {
@@ -3469,6 +3493,7 @@
     <script src="js/butterfly.js?v=fa1f53080a56"></script>
     <script src="js/games.js?v=c92870e75263"></script>
     <script src="js/game-say.js?v=c87c2d76ecfa"></script>
+    <script src="js/game-sounds.js?v=8020de025b7f"></script>
     <script src="js/game-spell.js?v=19e2d6d25ace"></script>
     <script src="js/game-listen.js?v=9db9c832ee1e"></script>
     <script src="js/my-words.js?v=e0d8ed166bfd"></script>
