@@ -89,14 +89,14 @@ check('C5 down on the page, wings folded up over its back (underside shows)', "(
 basking('C6 …then it opens them flat to bask', timeout=6)
 check('C7 drawn: four wings each side group, body, clubbed antennae, a proboscis', "(el => !!el && el.querySelectorAll('.bf-side').length === 2 && el.querySelectorAll('.bf-side .bf-up > path').length >= 4 && !!el.querySelector('.bf-ant ellipse') && !!el.querySelector('.bf-prob') && !!el.querySelector('.bf-shadow'))(document.querySelector('#ants-layer .butterfly'))")
 
-# Its real size (owner 2026-12-11: «збільшити метелика ... до розмірів реальних»): a wingspan of about 55 mm, at most 45% of
-# the shorter side of the screen: about 209 px on this computer screen (1100 × 850), 347 px on a tablet but capped at 382 here.
-check('C8 real size: about 5.5 cm across, the touch area grown with it', """(() => { const mm = window.matchMedia;
+# Its size (owner 2026-12-12: «Метелика залишити таким який був лише збільшити на 20 процентів»): the drawing as it was,
+# 20% bigger on a computer and a tablet alike, the touch area grown with it.
+check('C8 size: 20% bigger than before on every screen, the touch area grown with it', """(() => { const mm = window.matchMedia;
     const desk = window.__butterfly.realScale();
     window.matchMedia = q => ({ matches: /coarse/.test(q), media: q, addEventListener() {}, removeEventListener() {} });
     const tab = window.__butterfly.realScale(); window.matchMedia = mm;
     const el = document.querySelector('.butterfly'), r = el.querySelector('.bf-svg').getBoundingClientRect();
-    return Math.abs(desk * 70 - 209) < 1 && Math.abs(tab * 70 - 346.5) < 1 && Math.max(r.width, r.height) > 140 && el.offsetWidth === 90
+    return desk === 1.2 && tab === 1.2 && Math.max(r.width, r.height) > 60 && Math.max(r.width, r.height) < 130 && el.offsetWidth === 67
         || JSON.stringify({ desk, tab, w: r.width, h: r.height, hit: el.offsetWidth }); })()""")
 
 # A: what it does at rest
