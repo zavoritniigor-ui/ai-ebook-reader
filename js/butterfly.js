@@ -53,18 +53,10 @@
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const angleTo = (from, to) => { let d = to - from; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
     const DEG = Math.PI / 180, HIT = 56, SIZE = 74;   // touch area; the drawing (wingspan about 70 px)
-    // Its real size (owner 2026-12-11: «збільшити метелика і сонечко до розмірів реальних»): a wingspan of about 55 mm (the
-    // white and the rust ones a little smaller, by their species size). A CSS pixel is about 1/160 inch on a phone or tablet
-    // and about 1/96 inch on a computer screen, so about 6.3 or 3.8 px a millimetre. It may cover at most 45% of the shorter
-    // side of the screen (on a phone a real one would hide the page), is never drawn smaller than before, and its touch
-    // area grows with it (at most 1.6×).
-    const REAL_SPAN_MM = 55, SPAN = 70;
-    function realScale() {
-        let perMm = 3.8;
-        try { if (window.matchMedia && matchMedia('(pointer: coarse)').matches) perMm = 6.3; } catch (e) { /* no media queries */ }
-        const { w, h } = K.view();
-        return Math.max(1, Math.min(REAL_SPAN_MM * perMm, 0.45 * Math.min(w, h)) / SPAN);
-    }
+    // Its size (owner 2026-12-12: «Метелика залишити таким який був лише збільшити на 20 процентів»): the drawing as it was
+    // (wingspan about 70 px), 20% bigger on every screen; its touch area grows with it.
+    const SCALE = 1.2, SPAN = 70;
+    function realScale() { return SCALE; }
     let real = 1;
     let bf = null, raf = 0, watch = 0, gone = '', last = 0, hiddenAt = null, arriveTimer = 0;
     const counts = { visits: 0, vibrations: 0, refused: 0, taps: 0, flicks: 0, perches: 0, startles: 0, dodges: 0, hops: 0, sips: 0,
