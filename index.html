@@ -2524,6 +2524,16 @@
         /* Стартовий екран: як головна сторінка застосунку — логотип, назва, три головні дії, останні книги. */
         /* Стартовий екран: назва, дві головні дії й останні книги з обкладинками (js/book-shelf.js). */
         .home { display: flex; flex-direction: column; align-items: center; text-align: center; max-width: 560px; margin: 3vh auto 0; padding: 0 4px; break-inside: avoid; }
+        /* Start-screen backdrop: a soft, blurred photo behind the home screen (media/home-bg-*.webp), veiled with the theme's
+           own background colour so the buttons and recent books stay as readable as on the plain screen. Only while the
+           home screen is shown; a book never gets it. */
+        main:has(#home-screen) { --home-bg: url("media/home-bg-library.webp"); --home-veil: 52%; isolation: isolate; }
+        main:has(#home-screen)::before { content: ""; position: absolute; inset: -32px; z-index: -2; pointer-events: none;
+            background: var(--home-bg) center / cover no-repeat; filter: blur(3.5px) saturate(1.05); }
+        main:has(#home-screen)::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+            background: linear-gradient(180deg, color-mix(in srgb, var(--bg-color) calc(var(--home-veil) - 12%), transparent) 0%,
+                color-mix(in srgb, var(--bg-color) var(--home-veil), transparent) 40%, color-mix(in srgb, var(--bg-color) calc(var(--home-veil) + 22%), transparent) 100%); }
+        main:has(#home-screen) #reader-container { background: transparent; box-shadow: none; }
         .home-brand { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; }
         body:not(.pdf-mode) #reader-pages img.home-logo { width: 40px; height: 40px; max-height: none; border-radius: 10px; box-shadow: 0 4px 12px -6px rgba(var(--shadow-color),.45); }
         .home-title { margin: 0; font-size: 22px; font-weight: 750; letter-spacing: -.02em; line-height: 1.15; }
