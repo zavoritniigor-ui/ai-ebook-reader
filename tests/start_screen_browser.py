@@ -57,4 +57,12 @@ def tap(selector, label):
 check('0 No book is open: the start screen is shown', c.js("!state.format && !!document.getElementById('home-screen')"))
 tap('.home-title', 'the app name')
 tap('#home-library', 'the library button')
+
+# The start screen sits on a blurred library photo: the file must really load, and the photo goes away with the start screen.
+backdrop = "getComputedStyle(document.querySelector('main'), '::before').backgroundImage"
+check('1 The start screen shows the library photo behind it', c.js(f"{backdrop}.includes('media/home-bg-library.webp')"))
+check('1 The library photo file loads as an image', c.js("""fetch('media/home-bg-library.webp')
+    .then(r => r.ok && (r.headers.get('content-type') || '').startsWith('image/'))"""))
+c.js("document.getElementById('home-screen').remove()")
+check('1 Without the start screen (a book is open) there is no photo', c.js(f"{backdrop} === 'none'"))
 print('PASS: all start screen checks')
