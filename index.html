@@ -1091,6 +1091,17 @@
         .gl-gap.is-right { color: var(--gp-ok); } .gl-gap.is-fixed { color: var(--gs-bad); }
         .gl-opts { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); }
         .gl-end-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+        /* «Склади слово» (js/game-syllables.js): почути слово й скласти його зі складів у порожні клітинки. */
+        .gy-head { margin: 0 0 8px; font-weight: 650; }
+        .gy-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 14px 0 0; }
+        .gy-slot { min-width: 64px; min-height: 52px; padding: 4px 10px; border: 2px solid var(--gp-word); border-radius: 12px; background: var(--panel-bg); color: var(--text-color); font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
+        .gy-slot.is-empty { border-style: dashed; border-color: var(--border-color); cursor: default; }
+        .gy-slot:disabled { opacity: 1; }
+        .gy-slot.is-right { border-color: var(--gp-ok); color: var(--gp-ok); } .gy-slot.is-wrong { border-color: var(--gs-bad); color: var(--gs-bad); text-decoration: line-through; }
+        .gy-tiles { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); display: grid; gap: 8px; }
+        .gy-tile.is-used { visibility: hidden; }
+        .gy-right { margin: 6px 0 0; font-size: 24px; font-weight: 700; color: var(--gp-ok); }
+        .gy-right[hidden] { display: none; }
         @media (prefers-reduced-motion: reduce) { .gp-inner, .gp-card, .gp-progress-bar { transition: none; } .gp-card .gp-inner { animation: none !important; } }
         #book-audio-dialog::backdrop { background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(2px); }
         #book-audio-dialog .ba-head {
@@ -3504,7 +3515,8 @@
     <script src="js/butterfly.js?v=fa1f53080a56"></script>
     <script src="js/games.js?v=c92870e75263"></script>
     <script src="js/game-say.js?v=c87c2d76ecfa"></script>
-    <script src="js/game-sounds.js?v=8020de025b7f"></script>
+    <script src="js/game-sounds.js?v=eb2aa245769d"></script>
+    <script src="js/game-syllables.js?v=15d5d990e21e"></script>
     <script src="js/game-spell.js?v=19e2d6d25ace"></script>
     <script src="js/game-listen.js?v=9db9c832ee1e"></script>
     <script src="js/my-words.js?v=49d9549e28e3"></script>
