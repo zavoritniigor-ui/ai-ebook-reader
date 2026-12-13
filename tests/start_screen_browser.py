@@ -63,6 +63,15 @@ backdrop = "getComputedStyle(document.querySelector('main'), '::before').backgro
 check('1 The start screen shows the library photo behind it', c.js(f"{backdrop}.includes('media/home-bg-library.webp')"))
 check('1 The library photo file loads as an image', c.js("""fetch('media/home-bg-library.webp')
     .then(r => r.ok && (r.headers.get('content-type') || '').startsWith('image/'))"""))
+
+# With no book open, the theme is still reachable: Settings → «Тема» changes and saves it, and follows a change made elsewhere.
+check('2 The menu has a theme row while no book is open', c.js("!!document.getElementById('menu-theme') && !state.format"))
+c.js("(() => { const m = document.getElementById('menu-theme'); m.value = 'dark'; m.dispatchEvent(new Event('change', { bubbles: true })); })()")
+check('2 Choosing «Темна» in the menu turns the app dark', c.js("document.body.getAttribute('data-theme') === 'dark'"))
+check('2 …and the choice is saved', c.js("(localStorage.getItem('reader_theme') || '').includes('dark')"))
+c.js("(() => { const s = document.getElementById('theme-select'); s.value = 'sepia'; s.dispatchEvent(new Event('change', { bubbles: true })); })()")
+c.wait("document.getElementById('menu-theme').value === 'sepia'", timeout=3)
+check('2 The menu row follows a theme chosen in the «Aa» sheet', c.js("document.getElementById('menu-theme').value === 'sepia'"))
 c.js("document.getElementById('home-screen').remove()")
 check('1 Without the start screen (a book is open) there is no photo', c.js(f"{backdrop} === 'none'"))
 print('PASS: all start screen checks')

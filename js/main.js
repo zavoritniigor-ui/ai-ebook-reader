@@ -344,6 +344,20 @@ zoomInBtn.onclick = () => { if (state.format === 'pdf') setPdfScale(pdfBaseScale
 zoomOutBtn.onclick = () => { if (state.format === 'pdf') setPdfScale(pdfBaseScale()*state.pdfZoom - 0.25); else setReaderFontSize(state.fontSize - READER_FONT_STEP); };
 new MutationObserver(updateFontSizeControls).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 updateFontSizeControls();
+// The menu's own «Тема» row (Settings → Застосунок) drives the same #theme-select, so the theme is saved and synced one way;
+// it follows the body's theme however that changes (the «Aa» sheet, sync from another device).
+(() => {
+    const menuTheme = document.getElementById('menu-theme');
+    if (!menuTheme) return;
+    const follow = () => { menuTheme.value = document.body.getAttribute('data-theme') || 'light'; };
+    menuTheme.addEventListener('change', () => {
+        const select = document.getElementById('theme-select');
+        select.value = menuTheme.value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    new MutationObserver(follow).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+    follow();
+})();
 document.getElementById('theme-select').onchange = (e) => {
     document.body.setAttribute('data-theme', e.target.value);
     writeStored('reader_theme', e.target.value);
