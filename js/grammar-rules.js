@@ -705,6 +705,26 @@ function rulesAiLimitWaitSec(err) {
     if (err && Number(err.status) === 429) return Math.max(1, Math.ceil(err.rate && Number.isFinite(err.rate.retryAfterSec) ? err.rate.retryAfterSec : 60));
     return 0;
 }
+// The simple search without AI for one topic (patterns in js/grammar-rules-local.js), through the same gate as an AI reply; null when
+// the topic needs AI.
+function localRuleSearch(langCode, topicId, text) {
+    const reply = rulesLocalReply(langCode, topicId, text, RULES_MAX_MATCHES, RULES_MATCH_MAX_CHARS);
+    if (!reply) return null;
+    const result = normalizeRuleMatches(JSON.stringify(reply), langCode, text);
+    result.local = true;
+    return result;
+}
+// ... and of a selection over every topic that has patterns (same shape as normalizeRuleScan).
+function localRuleScan(langCode, text) {
+    const found = new Map();
+    for (const { topic } of rulesAllTopics(langCode)) {
+        const reply = rulesLocalReply(langCode, topic.id, text, RULES_SCAN_MAX_PER_TOPIC, RULES_MATCH_MAX_CHARS);
+        if (!reply || !reply.matches.length) continue;
+        const r = normalizeRuleMatches(JSON.stringify(reply), langCode, text);
+        if (r.ok && r.matches.length) found.set(topic.id, r);
+    }
+    return { ok: true, found, local: true };
+}
 async function rulesCallAI(run, onWait, isCurrent) {
     try { return await run(); }
     catch (err) {

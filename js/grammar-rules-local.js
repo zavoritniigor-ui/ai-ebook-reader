@@ -410,8 +410,9 @@ function rulesLocalPatterns(langCode, topicId) {
 }
 function rulesHasLocalSearch(langCode, topicId) { return !!rulesLocalPatterns(langCode, topicId); }
 // The fragments one topic's patterns find in `text`, in text order, as an AI-shaped reply ({language, matches:[{text, occurrence}]})
-// for normalizeRuleMatches -- or null when the topic has no local patterns.
-function rulesLocalReply(langCode, topicId, text, max = RULES_MAX_MATCHES) {
+// -- or null when the topic has no local patterns. js/grammar-rules.js passes it through normalizeRuleMatches like an AI reply.
+// Self-contained on purpose (only resolveGrammarSurface from js/grammar-analysis.js): js/grammar-rules.js uses this file, not the reverse.
+function rulesLocalReply(langCode, topicId, text, max = 40, maxChars = 120) {
     const patterns = rulesLocalPatterns(langCode, topicId);
     if (!patterns) return null;
     const spans = [];
@@ -431,7 +432,7 @@ function rulesLocalReply(langCode, topicId, text, max = RULES_MAX_MATCHES) {
     for (const [start, end] of spans) {
         if (taken.some(([a, b]) => start < b && end > a)) continue;
         const surface = text.slice(start, end);
-        if (surface.length > RULES_MATCH_MAX_CHARS || /[\r\n]| {2}/.test(surface)) continue;
+        if (surface.length > maxChars || /[\r\n]| {2}/.test(surface)) continue;
         const found = typeof resolveGrammarSurface === 'function' ? resolveGrammarSurface(text, surface) : null;
         const nth = found ? found.positions.indexOf(start) + 1 : 0;
         if (!nth) continue;
@@ -440,23 +441,4 @@ function rulesLocalReply(langCode, topicId, text, max = RULES_MAX_MATCHES) {
         if (matches.length >= max) break;
     }
     return { language: langCode, matches };
-}
-// The local search for one topic, through the same gate as an AI reply; null when the topic needs AI.
-function localRuleSearch(langCode, topicId, text) {
-    const reply = rulesLocalReply(langCode, topicId, text);
-    if (!reply) return null;
-    const result = normalizeRuleMatches(JSON.stringify(reply), langCode, text);
-    result.local = true;
-    return result;
-}
-// The local scan of a selection over every topic that has patterns (same shape as normalizeRuleScan).
-function localRuleScan(langCode, text) {
-    const found = new Map();
-    for (const { topic } of rulesAllTopics(langCode)) {
-        const reply = rulesLocalReply(langCode, topic.id, text, RULES_SCAN_MAX_PER_TOPIC);
-        if (!reply || !reply.matches.length) continue;
-        const r = normalizeRuleMatches(JSON.stringify(reply), langCode, text);
-        if (r.ok && r.matches.length) found.set(topic.id, r);
-    }
-    return { ok: true, found, local: true };
 }
