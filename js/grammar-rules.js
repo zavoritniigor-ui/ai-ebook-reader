@@ -562,7 +562,8 @@ function renderRulesTree() {
     const scanStatus = ruleEl('p', 'rules-status rules-scan-status'); scanStatus.id = 'rules-scan-status'; scanStatus.setAttribute('role', 'status'); scanStatus.setAttribute('aria-live', 'polite');
     if (rulesScan && rulesScan.lang === rulesState.lang && rulesScan.status === 'running') { scanStatus.textContent = t('rulesRunning'); scanBtn.disabled = true; }
     else if (rulesScan && rulesScan.lang === rulesState.lang && rulesScan.status === 'failed') scanStatus.textContent = t('rulesFailed');
-    else if (scan) scanStatus.textContent = (scan.found.size ? t('rulesScanFound').replace('{n}', scan.found.size) : t('rulesScanNone')) + ' «' + scan.sourceText.slice(0, 90) + (scan.sourceText.length > 90 ? '…' : '') + '»';
+    else if (scan) scanStatus.textContent = (scan.found.size ? t('rulesScanFound').replace('{n}', scan.found.size) : t('rulesScanNone')) + ' «' + scan.sourceText.slice(0, 90) + (scan.sourceText.length > 90 ? '…' : '') + '»'
+        + (scan.local ? ' (' + t('rulesLocalTag') + ')' + (scan.limitNote ? ' ' + scan.limitNote : '') : '');
     else scanStatus.textContent = t('rulesScanHint');
     content.appendChild(scanStatus);
 
@@ -693,9 +694,59 @@ function rulesSelectionSource({ selectionOnly = false } = {}) {
     if (flat.text.length > RULES_SCAN_MAX_CHARS) { flat.text = flat.text.slice(0, RULES_SCAN_MAX_CHARS); flat.segs = flat.segs.filter(sg => sg.textStart < RULES_SCAN_MAX_CHARS); }
     return flat;
 }
+// ---- The free AI limit (owner 2026-12-14: «Можливо ліміт з грок», «Так, роби», «Потрібно зробити щоб пошук правил працював без аі
+// коли вичерпано ліміт») ----
+// A short limit (Groq asks to wait up to RULES_LIMIT_AUTO_WAIT_SEC) is waited out and the request repeated once; a longer one, or any other
+// failure, falls back to the simple search WITHOUT AI (js/grammar-rules-local.js) and the status line says how long the limit lasts.
+const RULES_LIMIT_AUTO_WAIT_SEC = 20;
+function rulesAiLimitWaitSec(err) {
+    const left = typeof groqLimitRemainingSec === 'function' ? groqLimitRemainingSec() : 0;
+    if (left > 0) return left;
+    if (err && Number(err.status) === 429) return Math.max(1, Math.ceil(err.rate && Number.isFinite(err.rate.retryAfterSec) ? err.rate.retryAfterSec : 60));
+    return 0;
+}
+// The simple search without AI for one topic (patterns in js/grammar-rules-local.js), through the same gate as an AI reply; null when
+// the topic needs AI.
+function localRuleSearch(langCode, topicId, text) {
+    const reply = rulesLocalReply(langCode, topicId, text, RULES_MAX_MATCHES, RULES_MATCH_MAX_CHARS);
+    if (!reply) return null;
+    const result = normalizeRuleMatches(JSON.stringify(reply), langCode, text);
+    result.local = true;
+    return result;
+}
+// ... and of a selection over every topic that has patterns (same shape as normalizeRuleScan).
+function localRuleScan(langCode, text) {
+    const found = new Map();
+    for (const { topic } of rulesAllTopics(langCode)) {
+        const reply = rulesLocalReply(langCode, topic.id, text, RULES_SCAN_MAX_PER_TOPIC, RULES_MATCH_MAX_CHARS);
+        if (!reply || !reply.matches.length) continue;
+        const r = normalizeRuleMatches(JSON.stringify(reply), langCode, text);
+        if (r.ok && r.matches.length) found.set(topic.id, r);
+    }
+    return { ok: true, found, local: true };
+}
+async function rulesCallAI(run, onWait, isCurrent) {
+    try { return await run(); }
+    catch (err) {
+        const wait = rulesAiLimitWaitSec(err);
+        if (!(wait > 0 && wait <= RULES_LIMIT_AUTO_WAIT_SEC) || !isCurrent()) throw err;
+        onWait(wait);
+        await new Promise(resolve => setTimeout(resolve, wait * 1000 + 300));
+        if (!isCurrent()) throw err;
+        return await run();
+    }
+}
+// «Ліміт … спробуйте за N хв.» for a failed request, or '' when no limit is known.
+function rulesLimitNote(err) {
+    const sec = rulesAiLimitWaitSec(err);
+    return sec > 0 ? t('rulesLimit').replace('{n}', Math.max(1, Math.ceil(sec / 60))) : '';
+}
+function rulesLocalStatus(result) {
+    return (result.matches.length ? t('rulesLocalFound').replace('{n}', result.matches.length) : t('rulesLocalNone')) + (result.limitNote ? ' ' + result.limitNote : '');
+}
 async function runRuleSelectionScan() {
     const status = msg => { const st = document.getElementById('rules-scan-status'); if (st) st.textContent = msg; };
-    if (!aiAvailable() || !navigator.onLine) { status(t('needKey')); return; }
+    const noAI = !aiAvailable() || !navigator.onLine;
     const flat = rulesSelectionSource();
     if (!flat) { status(t('rulesScanHint')); return; }
     const detected = rulesStudyLang(flat.text) || (typeof langForText === 'function' ? langForText(flat.text).slice(0, 2) : '');
@@ -708,15 +759,22 @@ async function runRuleSelectionScan() {
     renderRulesTree();
     updateRulesTab();
     let result;
-    try {
-        let out;
-        try { out = await callAI(buildRuleScanPrompt(langCode, flat.text, explainLangName()), undefined, 'rules_search', undefined, { maxOutputTokens: 3000 }); }
-        catch (err) { if (err && err.reason === 'truncated' && err.partial) out = err.partial; else throw err; }
+    if (noAI) result = localRuleScan(langCode, flat.text);   // no key or offline: the simple search without AI
+    else try {
+        const out = await rulesCallAI(async () => {
+            try { return await callAI(buildRuleScanPrompt(langCode, flat.text, explainLangName()), undefined, 'rules_search', undefined, { maxOutputTokens: 3000 }); }
+            catch (err) { if (err && err.reason === 'truncated' && err.partial) return err.partial; throw err; }
+        }, n => { if (rulesScan === scan) status(t('rulesLimitWait').replace('{n}', n)); }, () => rulesScan === scan);
         result = normalizeRuleScan(out, langCode, flat.text);
-    } catch (err) { result = { ok: false, found: new Map() }; }
+    } catch (err) {
+        // The AI request itself failed (the free limit, no answer): the simple search without AI instead.
+        result = localRuleScan(langCode, flat.text);
+        result.limitNote = rulesLimitNote(err);
+    }
     if (rulesScan !== scan) return;   // a newer scan replaced this one
     scan.status = !result.ok ? 'failed' : result.found.size ? 'ready' : 'none';
     scan.found = result.found;
+    scan.local = !!result.local; scan.limitNote = result.limitNote || '';
     if (!rulesState.topic) { rulesState.status = scan.status === 'failed' ? 'failed' : scan.status === 'ready' ? 'ready' : 'idle'; renderRulesTree(); }
     updateRulesTab();
 }
@@ -749,7 +807,8 @@ function openRuleTopic(topic) {
         renderRuleMatches();
         rulesState.status = 'ready';
         const exc = hit.matches.filter(m => m.exception).length;
-        setRulesStatus(t('rulesFound').replace('{n}', hit.matches.length) + (exc ? ' · ' + t('rulesExceptionsCount').replace('{n}', exc) : ''));
+        setRulesStatus(scan.local ? rulesLocalStatus({ matches: hit.matches, limitNote: scan.limitNote })
+            : t('rulesFound').replace('{n}', hit.matches.length) + (exc ? ' · ' + t('rulesExceptionsCount').replace('{n}', exc) : ''));
         updateRulesTab();
         return;
     }
@@ -809,32 +868,42 @@ async function runRuleSearch(force = false) {
     const topic = rulesState.topic;
     if (!topic) return;
     const myToken = ++rulesState.token;
-    if (!aiAvailable() || !navigator.onLine) { setRulesStatus(t('needKey')); return; }
+    const noAI = !aiAvailable() || !navigator.onLine;
+    if (noAI && !rulesHasLocalSearch(rulesState.lang, topic.id)) { setRulesStatus(t('needKey')); return; }
     const flat = collectVisibleText();
     if (!flat.text.trim()) { clearRuleHighlights(); rulesState.status = 'idle'; setRulesStatus(t('rulesNoText')); updateRulesTab(); return; }
     clearRuleHighlights();
     rulesState.text = flat.text;
     const langCode = rulesState.lang;
     const key = [langCode, topic.id, state.uiLang, rulesHash(flat.text)].join('|');
-    let result = !force && rulesSearchCache.get(key);
-    if (!result) {
+    let result = !force && !noAI && rulesSearchCache.get(key);
+    if (noAI) result = localRuleSearch(langCode, topic.id, flat.text);   // no key or offline: the simple search without AI
+    else if (!result) {
         setRulesStatus(t('rulesRunning')); rulesState.status = 'running'; updateRulesTab();
         document.getElementById('rules-find')?.setAttribute('disabled', '');
+        const isCurrent = () => myToken === rulesState.token && rulesState.topic === topic;
         try {
             const prompt = buildRuleSearchPrompt(topic, langCode, flat.text, explainLangName());
-            const out = await callAI(prompt, undefined, 'rules_search');
+            const out = await rulesCallAI(() => callAI(prompt, undefined, 'rules_search'),
+                n => { if (isCurrent()) setRulesStatus(t('rulesLimitWait').replace('{n}', n)); }, isCurrent);
             result = normalizeRuleMatches(out, langCode, flat.text);
             if (result.ok) rulesBounded(rulesSearchCache, key, result);
-        } catch (err) { result = { ok: false, error: 'request_failed', matches: [] }; }
+        } catch (err) {
+            // The AI request itself failed (the free limit, no answer): the simple search without AI, when this rule has one.
+            const limitNote = rulesLimitNote(err);
+            result = localRuleSearch(langCode, topic.id, flat.text) || { ok: false, error: 'request_failed', matches: [] };
+            result.limitNote = limitNote;
+        }
         document.getElementById('rules-find')?.removeAttribute('disabled');
     }
     if (myToken !== rulesState.token || rulesState.topic !== topic) return;     // замінено новим запитом / іншою темою
-    if (!result.ok) { rulesState.status = 'failed'; setRulesStatus(t('rulesFailed')); updateRulesTab(); return; }
+    if (!result.ok) { rulesState.status = 'failed'; setRulesStatus(result.limitNote ? result.limitNote + ' ' + t('rulesLocalUnavailable') : t('rulesFailed')); updateRulesTab(); return; }
     rulesState.matches = result.matches;
     paintRuleMatches(flat, result.matches);
     renderRuleMatches();
     rulesState.status = result.matches.length ? 'ready' : 'none';
     const exc = result.matches.filter(m => m.exception).length;
+    if (result.local) { setRulesStatus(rulesLocalStatus(result)); updateRulesTab(); return; }
     setRulesStatus(result.matches.length ? t('rulesFound').replace('{n}', result.matches.length) + (exc ? ' · ' + t('rulesExceptionsCount').replace('{n}', exc) : '') : t('rulesNone'));
     updateRulesTab();
 }

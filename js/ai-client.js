@@ -570,13 +570,16 @@ function groqMaxTokens(task, options) {
 // at most 10 min), and js/translation.js says WHY the answer carries OpenAI's mark. Other Groq models are NOT a way round it -- measured on the same
 // 40 French words: gpt-oss-20b and qwen3.8-27b write Russian words into Ukrainian («дети», «несмотря на», «инакше»; one even drops a Chinese character into
 // a sentence), llama-3.3-70b answers 404; only gpt-oss-120b (and OpenAI) translate acceptably. A paid Groq plan (no daily cap) is the real remedy.
-let groqCooldownUntil = 0, groqLimitedAt = 0;
+let groqCooldownUntil = 0, groqLimitedAt = 0, groqLimitLiftsAt = 0;
 function groqNoteLimit(err) {
     const wait = err && err.rate && Number.isFinite(err.rate.retryAfterSec) ? err.rate.retryAfterSec : 20;
     groqLimitedAt = Date.now();
     groqCooldownUntil = groqLimitedAt + Math.min(Math.max(wait, 3), 600) * 1000;
+    groqLimitLiftsAt = groqLimitedAt + Math.max(wait, 0) * 1000;   // uncapped: a daily limit can say hours (the rules panel tells the user)
 }
 const groqCoolingDown = () => Date.now() < groqCooldownUntil;
+// Seconds until the last Groq limit lifts (0 = not limited): js/grammar-rules.js waits a short one out and names a long one.
+const groqLimitRemainingSec = () => Math.max(0, Math.ceil((Math.max(groqCooldownUntil, groqLimitLiftsAt) - Date.now()) / 1000));
 const groqLimitedRecently = () => Date.now() - groqLimitedAt < 60000;   // for the note beside the backup's mark
 // With OpenAI as a backup, Groq is not waited for as long as a slow provider would be: past this it counts as "not answering".
 const GROQ_FIRST_TIMEOUT_MS = { translation: 3000, practice_reading: 60000, practice_review: 20000, rules_search: 30000, grammar_analysis: 30000, sentence_structure: 30000 };

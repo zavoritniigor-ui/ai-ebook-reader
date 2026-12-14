@@ -75,7 +75,7 @@ const I18N_ES = {
     rulesCatalogueSoon: 'El catálogo de este idioma llegará en la próxima actualización.', rulesNoTopics: 'No se encontró nada.',
     rulesBack: 'Todos los temas', rulesTheory: 'Teoría', rulesFind: 'Buscar en esta página', rulesClear: 'Quitar el resaltado',
     rulesRunning: 'Buscando en el texto de la página…', rulesFound: 'Encontrado en esta página: {n}', rulesLevelHint: 'Nivel MCER en el que se suele estudiar este tema (aproximado)',
-    rulesNone: 'No hay nada de este tipo en la parte visible de la página.', rulesFailed: 'Algo salió mal. Inténtalo de nuevo.',
+    rulesNone: 'No hay nada de este tipo en la parte visible de la página.', rulesFailed: 'Algo salió mal. Inténtalo de nuevo.', rulesLimitWait: 'Se agotó el límite de la IA gratuita para este minuto. Espero {n} s y vuelvo a intentarlo…', rulesLimit: 'Se agotó el límite de la IA gratuita. Inténtalo de nuevo en {n} min.', rulesLocalFound: 'Búsqueda simple sin IA: {n} encontrados. Puede omitir algunos o confundirse.', rulesLocalNone: 'La búsqueda simple sin IA no encontró nada.', rulesLocalTag: 'búsqueda simple sin IA', rulesLocalUnavailable: 'Este tema no se puede buscar sin IA.',
     rulesNoText: 'No hay texto en pantalla para buscar.', rulesChanged: 'La página cambió: vuelve a buscar.', rulesExplain: 'Explicar según la teoría',
     rulesAskPlaceholder: 'Pregunta a la IA sobre esto…', rulesAskBtn: 'Preguntar',
     needKeyStruct: 'El análisis de la frase necesita la clave de IA.', structTooLong: 'Selecciona una frase más corta para analizar (hasta 400 caracteres).',
