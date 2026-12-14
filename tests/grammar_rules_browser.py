@@ -81,7 +81,7 @@ if not c.js('state.translateMode'):
     c.js('els.translateBtn.click()'); time.sleep(0.3)
 c.js("state.targetLang='uk'")
 c.js("""(()=>{ aiAvailable=()=>true; showToast=()=>{}; window.__calls=[]; window.__reply=null; window.__explain='Крок 1. Допоміжне дієслово.\\n\\nКрок 2. Participe passé.';
-  callAI=async (prompt, signal, task)=>{ __calls.push({task, prompt}); if (task==='rules_search') { if (window.__slow) { await new Promise(r => setTimeout(r, 1800)); window.__slow = false; } if (__reply instanceof Error) throw __reply; return __reply; } if (task==='rules_explain') return __explain; return 'ok'; }; return 1; })()""")
+  callAI=async (prompt, signal, task)=>{ __calls.push({task, prompt}); if (task==='rules_search') { if (window.__slow) { await new Promise(r => setTimeout(r, 1800)); window.__slow = false; } if (window.__queue && __queue.length) { const q = __queue.shift(); if (q instanceof Error) throw q; return q; } if (__reply instanceof Error) throw __reply; return __reply; } if (task==='rules_explain') return __explain; return 'ok'; }; return 1; })()""")
 
 # ---- 3. panel + menu ----
 c.js("document.getElementById('btn-rules').click()"); time.sleep(0.5)
@@ -185,8 +185,55 @@ bad_reply("23 an empty match list is a legitimate 'nothing found', not an error"
 c.js("__calls.length = 0; clearRuleHighlights(); rulesSearchCache.clear(); __reply = %s; openRuleTopic(GRAMMAR_RULES.fr.sections.flatMap(s => s.topics).find(x => x.id === 'imparfait')); 1" % json.dumps(GOLD([{"text": "Marie", "note": "a"}, {"text": "Marie a mangé", "note": "overlap"}, {"text": "a\nmangé"}, {"text": "x" * 200}])))
 check("24 overlapping, multi-line and over-long fragments are dropped; the valid one is kept",
       "rulesState.matches.length === 1 && rulesState.matches[0].text === 'Marie'", timeout=8)
-c.js("__reply = new Error('offline'); rulesSearchCache.clear(); document.getElementById('rules-find').click(); 1")
+# a rule the simple search without AI can't find (agreement of the sequence of tenses needs meaning): the plain failure note
+c.js("__reply = new Error('offline'); rulesSearchCache.clear(); openRuleTopic(GRAMMAR_RULES.fr.sections.flatMap(s => s.topics).find(x => x.id === 'concordance-temps')); 1")
 check("25 a failing request ends in the failure note (no stuck 'searching' state)", "document.getElementById('rules-status').textContent === t('rulesFailed') && !document.getElementById('rules-find').disabled", timeout=8)
+
+# ---- 8b. the free AI limit and the simple search without AI (owner 2026-12-14) ----
+LIMIT = lambda sec: "Object.assign(new Error('limit'), {reason: 'http', status: 429, rate: {retryAfterSec: %s}})" % sec
+PC_TOPIC = "openRuleTopic(GRAMMAR_RULES.fr.sections.flatMap(s => s.topics).find(x => x.id === 'passe-compose'))"
+c.js("__calls.length = 0; clearRuleHighlights(); rulesSearchCache.clear(); __reply = new Error('offline'); %s; 1" % PC_TOPIC)
+check("25a a failing request falls back to the simple search without AI: passé composé is found by its forms, painted, and the status says it is the simple search",
+      """(() => { const got = rulesState.matches.map(m => m.text).join('|'); return got === 'a mangé|Elle est partie|Nous avons fini' && CSS.highlights.has('rule-match') && [...CSS.highlights.get('rule-match')].map(r => r.toString()).join('|') === got
+         && document.getElementById('rules-status').textContent === t('rulesLocalFound').replace('{n}', 3) && !document.getElementById('rules-find').disabled || JSON.stringify({got, st: document.getElementById('rules-status').textContent}); })()""", timeout=8)
+c.js("__calls.length = 0; clearRuleHighlights(); rulesSearchCache.clear(); window.__queue = [%s, %s]; document.getElementById('rules-find').click(); 1" % (LIMIT(1), json.dumps(PC)))
+check("25b a short limit (Groq: wait 1 s) is waited out with a note in the status line...", "document.getElementById('rules-status').textContent === t('rulesLimitWait').replace('{n}', 1)", timeout=2)
+check("25c ... and the request is repeated once by itself: the AI result is shown", "__calls.filter(x => x.task === 'rules_search').length === 2 && document.getElementById('rules-status').textContent.startsWith(t('rulesFound').replace('{n}', 3)) && !window.__queue.length", timeout=8)
+c.js("__calls.length = 0; clearRuleHighlights(); rulesSearchCache.clear(); __reply = %s; document.getElementById('rules-find').click(); 1" % LIMIT(600))
+check("25d a long limit is not waited for: one request, the simple search's result, and how long the limit lasts in minutes",
+      "__calls.filter(x => x.task === 'rules_search').length === 1 && rulesState.matches.length === 3 && document.getElementById('rules-status').textContent === t('rulesLocalFound').replace('{n}', 3) + ' ' + t('rulesLimit').replace('{n}', 10)", timeout=8)
+c.js("__calls.length = 0; clearRuleHighlights(); rulesSearchCache.clear(); __reply = %s; openRuleTopic(GRAMMAR_RULES.fr.sections.flatMap(s => s.topics).find(x => x.id === 'concordance-temps')); 1" % LIMIT(600))
+check("25e a rule the simple search can't find: the limit note and that this topic needs AI",
+      "document.getElementById('rules-status').textContent === t('rulesLimit').replace('{n}', 10) + ' ' + t('rulesLocalUnavailable') && !CSS.highlights.has('rule-match')", timeout=8)
+check("25f only the rules that need meaning have no simple search; every other topic of both catalogues has one",
+      """(() => { const none = l => GRAMMAR_RULES[l].sections.flatMap(s => s.topics).filter(x => !rulesHasLocalSearch(l, x.id)).map(x => x.id).join(',');
+         return none('fr') === 'concordance-temps,accord-adjectif,place-adjectif,genre-noms,adverbes-places' && none('en') === 'zero-article,adjective-order' || JSON.stringify({fr: none('fr'), en: none('en')}); })()""")
+check("25g the simple search finds typical forms of other rules (French and English) and only whole words",
+      """(() => { const f = (l, id, text) => rulesLocalReply(l, id, text).matches.map(m => m.text).join('|'); const cases = [
+           ['fr', 'subjonctif-present', 'Il faut que tu fasses tes devoirs.', 'que tu fasses'], ['fr', 'futur-proche', 'Je vais partir bientôt.', 'Je vais partir'],
+           ['fr', 'imparfait', 'Elle était fatiguée et il chantait.', 'Elle était|il chantait'], ['fr', 'negation', 'Il ne voulait pas sortir.', 'ne voulait pas'],
+           ['fr', 'a-de-en', 'Je vais à Paris en marchant.', 'à Paris'], ['fr', 'pronoms-y-en', "J'en veux. Il y a du pain.", "J'en veux|Il y a"],
+           ['en', 'present-perfect', 'She has lived here for ten years.', 'has lived'], ['en', 'conditional-third', 'If I had known, I would have come.', 'If I had known, I would have come'],
+           ['en', 'question-tags', "He speaks slowly, doesn't he?", "doesn't he"], ['en', 'past-continuous', 'He was sleeping when I called.', 'was sleeping'],
+           ['en', 'superlatives', 'It is the most beautiful book.', 'the most beautiful'], ['en', 'for-since-ago-during', 'I have lived here since January.', 'since January'],
+           ['en', 'articles-a-an', 'Banana and an apple.', 'an apple']];
+         const bad = cases.filter(([l, id, text, want]) => f(l, id, text) !== want).map(([l, id, text]) => id + ': ' + f(l, id, text)); return bad.length === 0 || JSON.stringify(bad); })()""")
+check("25j no pattern backtracks for long: every pattern over long repetitive pages takes well under a second in total",
+      """(() => { const texts = ['a '.repeat(1500), 'aaaa'.repeat(750), 'if '.repeat(1000), "ne l'a ".repeat(400), 'x, '.repeat(1000), 'If I had, I would, '.repeat(150), 'never have I '.repeat(230), ('qui ' + 'mot '.repeat(5)).repeat(120)];
+         const t0 = performance.now(); for (const topics of Object.values(RULES_LOCAL_PATTERNS)) for (const list of Object.values(topics)) for (const e of list) { const re = e instanceof RegExp ? e : e.re;
+           for (const text of texts) { re.lastIndex = 0; let n = 0; while (re.exec(text) && n++ < 5000) {} } }
+         const ms = performance.now() - t0; return ms < 1500 || ms; })()""")
+# the selection search falls back too
+c.js("""(() => { __calls.length = 0; __reply = new Error('offline'); rulesScan = null; clearRuleHighlights(); rulesState.topic = null; renderRulesTree();
+  const w = document.createTreeWalker(els.pages, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.nodeValue.includes('Marie a mangé')) break;
+  const r = document.createRange(); r.selectNodeContents(n); state.lastSelectedRange = r; runRuleSelectionScan(); return 1; })()""")
+check("25h a failing selection search falls back to the simple search: passé composé gets its dot, the status says it is the simple search",
+      """(() => { const sc = rulesScan; const st = document.getElementById('rules-scan-status').textContent; return !!sc && sc.status === 'ready' && sc.local === true && sc.found.has('passe-compose') && sc.found.get('passe-compose').matches.length === 3
+         && st.includes(t('rulesLocalTag')) && !!document.querySelector('#rules-content .rules-topic[data-topic="passe-compose"] .rules-dot') || JSON.stringify({st, s: sc && sc.status}); })()""", timeout=8)
+c.js("document.querySelector('#rules-content .rules-topic[data-topic=\"passe-compose\"]').click(); 1")
+check("25i opening the found topic shows its examples with the simple-search status", "rulesState.matches.length === 3 && document.getElementById('rules-status').textContent === t('rulesLocalFound').replace('{n}', 3)", timeout=5)
+c.js("rulesScan = null; state.lastSelectedRange = null; clearRuleHighlights(); __reply = %s; rulesSearchCache.clear(); openRuleTopic(GRAMMAR_RULES.fr.sections.flatMap(s => s.topics).find(x => x.id === 'imparfait')); 1" % json.dumps(GOLD([])))
+c.wait("document.getElementById('rules-status').textContent === t('rulesNone')", timeout=8)
 
 # ---- 9. page change, overlays, i18n ----
 c.js("__reply = %s; rulesSearchCache.clear(); document.getElementById('rules-find').click(); 1" % json.dumps(GOLD([{"text": "Marie", "note": "a"}])))
@@ -196,7 +243,7 @@ check("26 when the page changes the highlights and list are dropped and the lear
       "!CSS.highlights.has('rule-match') && document.querySelectorAll('#rules-content .rules-match').length === 0 && document.getElementById('rules-status').textContent === t('rulesChanged')", timeout=5)
 check("27 the panel takes part in the Back-button overlay stack", "topOpenOverlay() === 'rules' && (closeTopOverlay('rules'), !document.getElementById('rules-panel').classList.contains('expanded'))")
 check("28 every panel string exists in all 8 UI languages with its own text",
-      """(() => { const keys = ['btnRules','tRules','panelRules','rulesLangLabel','rulesSearchPlaceholder','rulesCatalogueSoon','rulesNoTopics','rulesBack','rulesTheory','rulesFind','rulesClear','rulesRunning','rulesFound','rulesNone','rulesFailed','rulesNoText','rulesChanged','rulesExplain','rulesAskPlaceholder','rulesAskBtn','rulesHide','rulesPillRunning','rulesPillReady','rulesPillFailed','rulesDetails','rulesException','rulesExceptionsCount','wheelRules'];
+      """(() => { const keys = ['btnRules','tRules','panelRules','rulesLangLabel','rulesSearchPlaceholder','rulesCatalogueSoon','rulesNoTopics','rulesBack','rulesTheory','rulesFind','rulesClear','rulesRunning','rulesFound','rulesNone','rulesFailed','rulesNoText','rulesChanged','rulesExplain','rulesAskPlaceholder','rulesAskBtn','rulesHide','rulesPillRunning','rulesPillReady','rulesPillFailed','rulesDetails','rulesException','rulesExceptionsCount','wheelRules','rulesLimitWait','rulesLimit','rulesLocalFound','rulesLocalNone','rulesLocalTag','rulesLocalUnavailable'];
          const langs = ['uk','en','fr','ru','zh','ko','hi','ga']; const bad = []; for (const k of keys) for (const l of langs) { const v = I18N[k] && I18N[k][l]; if (!v) bad.push(k + ':' + l); else if (l !== 'en' && v === I18N[k].en && !/^[^a-z]*$/i.test(v) && !['btnRules','panelRules','rulesException'].includes(k)) bad.push('fallback ' + k + ':' + l); }
          return bad.length === 0 || JSON.stringify(bad); })()""")
 
