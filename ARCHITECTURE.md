@@ -25,7 +25,7 @@ Vendor: `jszip`, `mammoth`, `marked`, `pdf.mjs` (module) + `js/pdf-worker-setup.
 `selection-drag` → `cefr-lexicon-data` → `learning-stats` →
 `reading-ribbon` → `book-marks` → `navigation` → `pdf-zoom-pan` → `ui-tooltip` → `translation` → `dictionaries` →
 `sentence-structure` → `grammar-svo` → `grammar-analysis` → `grammar-conjugation` → `grammar-english` → `grammar-prompts` → `grammar-panel` → `grammar-lookup` →
-`grammar-run` → `grammar-rules-data-fr/en` → `grammar-rules-details-fr/en` → `grammar-rules` →
+`grammar-run` → `grammar-rules-data-fr/en` → `grammar-rules-details-fr/en` → `grammar-rules-local` → `grammar-rules` →
 `ai-client` → `practice-session` → `practice-worksheet` → `dictation` → `offline-catalog` → `offline-dict-catalog` →
 `offline-translate` → `offline-dict` → `device-llm-catalog` → `device-llm` → `pdf-ink` → `text-ink` → `pdf-crop` → `pdf-qr` →
 `pdf-outline` → `pdf-thumbnails` → `pdf-continuous` → `pdf-contrast` → `publication-files` → `pdf-render` →
@@ -115,6 +115,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `grammar-panel.js`, `grammar-lookup.js`, `grammar-run.js` | Grammar panel rendering and `focusGrammarItem`; «your own word» lookup; `runGrammarAnalysis`, Practice button |
 | `sentence-structure.js` | sentence parts coloured in the text |
 | `grammar-rules.js` (+ `grammar-rules-data-*`, `grammar-rules-details-*`) | Rules panel: catalog and rules found on the page |
+| `grammar-rules-local.js` | Rules panel: simple search without AI (patterns per topic) when the AI limit is used up or there is no AI |
 | `practice-session.js`, `practice-worksheet.js` | Practice: generated readings and the workspace |
 | `tts.js`, `local-speech.js` | read aloud (browser voices; local Kokoro server for en/fr) |
 | `dictation.js` | microphone input for Ask AI, sound/mic diagnostics |
