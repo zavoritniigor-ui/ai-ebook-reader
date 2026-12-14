@@ -16,7 +16,6 @@ Read before your first edit; add your row; remove it after your merge ([how](doc
 | Claude Code, cloud session «Додати реалістичного метелика» | `claude/butterfly` | new `js/butterfly.js` + switch row/CSS in `index.html`, `tests/butterfly_browser.py`; butterfly off in ants/ladybug tests | PR open, merge on the owner's go | 2026-12-10 |
 | Claude Code, cloud session «Професійні вдосконалення» | `claude/subjonctif-stems` | `js/grammar-rules-details-fr.js`, `js/grammar-rules-data-fr.js` (subjonctif stems, verb stems in présent/futur/conditionnel/passé composé/passé simple), `tests/grammar_rules_browser.py` 33b | PR open, merge on the owner's go | 2026-12-14 |
 | Claude Code on the owner's computer | — | «Analects» OCR highlight offset (`js/pdf-render.js`); waits for the owner's PDF file | not started | 2026-10-31 |
-| Claude Code, cloud session «Вдосконалення AI букрідера» | `claude/home-bg-blur` | start-screen photo blur 3.5px → 1.5px (`index.html` `--home-blur`), `tests/start_screen_browser.py` | PR open, merge on the owner's go | 2026-12-14 |
 
 New browser suites go into `tests/ci_browser_suites.txt` (one line), not into `ci.yml`.
 
