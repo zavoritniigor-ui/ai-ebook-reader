@@ -17,6 +17,7 @@
 Винятки:
 • Неправильні дієслова: être (je suis, nous sommes, ils sont), avoir (j’ai, nous avons, ils ont), aller (je vais, ils vont), faire (vous faites, ils font), dire (vous dites), venir, pouvoir, vouloir, savoir тощо — форми треба вчити.
 • Орфографічні зміни в -er: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• Дієслова з кількома основами — форми je/tu/il, nous/vous та ils різні: boire → je bois, nous buvons, ils boivent; prendre → je prends, nous prenons, ils prennent; venir → je viens, nous venons, ils viennent; devoir → je dois, nous devons, ils doivent; recevoir → je reçois, nous recevons, ils reçoivent.
 • У tu-формі -er дієслів завжди -es (tu parles), але в наказовому способі -s відпадає (parle !).
 • Не всі дієслова на -ir відмінюються як finir: partir, sortir, dormir, sentir, servir — je pars, nous partons (без -iss-); ouvrir, offrir, souffrir, cueillir — як -er (j’ouvre, tu ouvres).`,
         en: `Rules:
@@ -27,6 +28,7 @@
 Exceptions:
 • Irregular verbs: être (je suis, nous sommes, ils sont), avoir (j’ai, nous avons, ils ont), aller (je vais, ils vont), faire (vous faites, ils font), dire (vous dites), venir, pouvoir, vouloir, savoir etc. — the forms must be learned.
 • Spelling changes in -er verbs: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• Verbs with several stems — the je/tu/il, nous/vous and ils forms differ: boire → je bois, nous buvons, ils boivent; prendre → je prends, nous prenons, ils prennent; venir → je viens, nous venons, ils viennent; devoir → je dois, nous devons, ils doivent; recevoir → je reçois, nous recevons, ils reçoivent.
 • -er verbs take -es in the tu-form but drop the -s in the imperative (parle !).
 • Not every -ir verb goes like finir: partir, sortir, dormir, sentir, servir — je pars, nous partons (no -iss-); ouvrir, offrir, souffrir, cueillir go like -er (j’ouvre, tu ouvres).`,
         fr: `Règles:
@@ -37,6 +39,7 @@ Exceptions:
 Exceptions:
 • Verbes irréguliers : être (je suis, nous sommes, ils sont), avoir (j’ai, nous avons, ils ont), aller (je vais, ils vont), faire (vous faites, ils font), dire (vous dites), venir, pouvoir, vouloir, savoir etc. — les formes doivent être apprises.
 • Changements orthographiques dans les verbes -er : manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• Verbes à plusieurs radicaux — les formes je/tu/il, nous/vous et ils diffèrent : boire → je bois, nous buvons, ils boivent; prendre → je prends, nous prenons, ils prennent; venir → je viens, nous venons, ils viennent; devoir → je dois, nous devons, ils doivent; recevoir → je reçois, nous recevons, ils reçoivent.
 • Les verbes -er prennent -es sous la forme tu mais abandonnent -s à l'impératif (parle !).
 • Tous les verbes -ir ne ressemblent pas à finir : partir, sortir, dormir, sentir, servir — je pars, nous partons (pas de -iss-) ; ouvrir, offrir, souffrir, cueillir va comme -er (j’ouvre, tu ouvres).`,
         ru: `Правила:
@@ -47,6 +50,7 @@ Exceptions:
 Исключения:
 • Неправильные глаголы: être (je suis, nous sommes, ils sont), avoir (j’ai, nous avons, ils ont), aller (je vais, ils vont), faire (vous faites, ils font), dire (vous dites), venir, pouvoir, vouloir, savoir и т. д. — формы необходимо выучить.
 • Изменения правописания глаголов -er: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• Глаголы с несколькими основами — формы je/tu/il, nous/vous и ils различаются: boire → je bois, nous buvons, ils boivent; prendre → je prends, nous prenons, ils prennent; venir → je viens, nous venons, ils viennent; devoir → je dois, nous devons, ils doivent; recevoir → je reçois, nous recevons, ils reçoivent.
 • Глаголы -er принимают -es в форме tu, но отбрасывают -s в повелительном наклонении (parle !).
 • Не каждый глагол -ir выглядит как finir: partir, sortir, dormir, sentir, servir — je pars, nous partons (нет -iss-); ouvrir, offrir, souffrir, cueillir идет как -er (j’ouvre, tu ouvres).`,
         es: `Reglas:
@@ -57,6 +61,7 @@ Exceptions:
 Excepciones:
 • Verbos irregulares: être (je suis, nous sommes, ils sont), avoir (j’ai, nous avons, ils ont), aller (je vais, ils vont), faire (vous faites, ils font), dire (vous dites), venir, pouvoir, vouloir, savoir, etc. — las formas deben aprenderse.
 • Cambios ortográficos en los verbos -er: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• Verbos con varias raíces: las formas je/tu/il, nous/vous e ils son distintas: boire → je bois, nous buvons, ils boivent; prendre → je prends, nous prenons, ils prennent; venir → je viens, nous venons, ils viennent; devoir → je dois, nous devons, ils doivent; recevoir → je reçois, nous recevons, ils reçoivent.
 • Los verbos -er toman -es en la forma tu pero eliminan el -s en imperativo (¡parle!).
 • No todos los verbos -ir son así: finir: partir, sortir, dormir, sentir, servir — je pars, nous partons (no -iss-); ouvrir, offrir, souffrir, cueillir es como -er (j’ouvre, tu ouvres).`,
         zh: `规则:
@@ -67,6 +72,7 @@ Excepciones:
 例外:
 • 不规则动词：être (je suis, nous sommes, ils sont)、avoir (j’ai, nous avons, ils ont)、aller (je vais, ils vont)、faire (vous faites, ils font)、dire (vous dites)、venir, pouvoir, vouloir, savoir 等 - 形式必须学习。
 • -er 动词的拼写变化：manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• 有多个词干的动词：je/tu/il、nous/vous 和 ils 的形式各不相同：boire → je bois, nous buvons, ils boivent; prendre → je prends, nous prenons, ils prennent; venir → je viens, nous venons, ils viennent; devoir → je dois, nous devons, ils doivent; recevoir → je reçois, nous recevons, ils reçoivent。
 • -er 动词采用 tu 形式的 -es，但在祈使句中删除 -s（parle！）。
 • 并非每个 -ir 动词都像 finir：partir, sortir, dormir, sentir, servir — je pars, nous partons（没有 -iss-）； ouvrir, offrir, souffrir, cueillir 就像 -er (j’ouvre, tu ouvres) 一样。`,
         ko: `규칙:
@@ -77,6 +83,7 @@ Excepciones:
 예외:
 • 불규칙 동사: être (je suis, nous sommes, ils sont), avoir (j’ai, nous avons, ils ont), aller (je vais, ils vont), faire (vous faites, ils font), dire (vous dites), venir, pouvoir, vouloir, savoir 등 — 형태를 배워야 합니다.
 • -er 동사의 철자 변경: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• 어간이 여러 개인 동사: je/tu/il, nous/vous, ils 형태가 서로 다릅니다: boire → je bois, nous buvons, ils boivent; prendre → je prends, nous prenons, ils prennent; venir → je viens, nous venons, ils viennent; devoir → je dois, nous devons, ils doivent; recevoir → je reçois, nous recevons, ils reçoivent.
 • -er 동사는 tu 형식에서 -es를 취하지만 명령형에서는 -s를 삭제합니다(parle !).
 • 모든 -ir 동사가 finir: partir, sortir, dormir, sentir, servir — je pars, nous partons (-iss- 없음)와 같은 것은 아닙니다. ouvrir, offrir, souffrir, cueillir는 -er (j’ouvre, tu ouvres)처럼 됩니다.`,
         hi: `नियम:
@@ -87,6 +94,7 @@ Excepciones:
 अपवाद:
 • अनियमित क्रियाएँ: être (je suis, nous sommes, ils sont), avoir (j’ai, nous avons, ils ont), aller (je vais, ils vont), faire (vous faites, ils font), dire (vous dites), venir, pouvoir, vouloir, savoir आदि — रूप याद करने होते हैं।
 • -er क्रियाओं में वर्तनी-परिवर्तन: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• कई आधार वाली क्रियाएँ: je/tu/il, nous/vous और ils के रूप अलग होते हैं: boire → je bois, nous buvons, ils boivent; prendre → je prends, nous prenons, ils prennent; venir → je viens, nous venons, ils viennent; devoir → je dois, nous devons, ils doivent; recevoir → je reçois, nous recevons, ils reçoivent।
 • -er क्रियाओं के tu रूप में -es आता है, लेकिन आज्ञार्थक में -s हटता है (parle !)।
 • हर -ir क्रिया का रूपांतरण finir जैसा नहीं होता: partir, sortir, dormir, sentir, servir — je pars, nous partons (-iss- नहीं); ouvrir, offrir, souffrir, cueillir का रूपांतरण -er जैसा होता है (j’ouvre, tu ouvres)।`,
         ga: `Rialacha:
@@ -97,6 +105,7 @@ Excepciones:
 Eisceachtaí:
 • Briathra neamhrialta: être (je suis, nous sommes, ils sont), avoir (j’ai, nous avons, ils ont), aller (je vais, ils vont), faire (vous faites, ils font), dire (vous dites), venir, pouvoir, vouloir, savoir srl. — ní mór na foirmeacha a fhoghlaim.
 • Athruithe litrithe i mbriathra -er: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• Briathra le roinnt fréamhacha: bíonn foirmeacha je/tu/il, nous/vous agus ils difriúil: boire → je bois, nous buvons, ils boivent; prendre → je prends, nous prenons, ils prennent; venir → je viens, nous venons, ils viennent; devoir → je dois, nous devons, ils doivent; recevoir → je reçois, nous recevons, ils reçoivent.
 • Glacann briathra -er -es san fhoirm tu, ach fágtar -s ar lár sa mhodh ordaitheach (parle !).
 • Ní réimnítear gach briathar -ir mar finir: partir, sortir, dormir, sentir, servir — je pars, nous partons (gan -iss-); réimnítear ouvrir, offrir, souffrir, cueillir mar bhriathra -er (j’ouvre, tu ouvres).`,
         ar: `القواعد:
@@ -107,6 +116,7 @@ Eisceachtaí:
 الاستثناءات:
 • الأفعال الشاذة: être (je suis, nous sommes, ils sont)، avoir (j’ai, nous avons, ils ont)، aller (je vais, ils vont)، faire (vous faites, ils font)، dire (vous dites)، وvenir وpouvoir وvouloir وsavoir وغيرها — يجب حفظ صيغها.
 • تغيرات إملائية في أفعال ‎-er: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• أفعال بعدة جذور: تختلف صيغ je/tu/il وnous/vous وils: boire → je bois, nous buvons, ils boivent؛ prendre → je prends, nous prenons, ils prennent؛ venir → je viens, nous venons, ils viennent؛ devoir → je dois, nous devons, ils doivent؛ recevoir → je reçois, nous recevons, ils reçoivent.
 • أفعال ‎-er تأخذ ‎-es مع tu لكنها تُسقط ‎-s في الأمر (parle !).
 • ليس كل فعل ‎-ir يُصرَّف مثل finir: partir, sortir, dormir, sentir, servir — je pars, nous partons (بلا ‎-iss-)؛ وouvrir, offrir, souffrir, cueillir تُصرَّف مثل ‎-er (j’ouvre, tu ouvres).`
     });
@@ -118,7 +128,7 @@ Eisceachtaí:
 • Participe passé: -er → -é, -ir → -i, -re → -u (parlé, fini, vendu).
 • Заперечення охоплює допоміжне: je n’ai pas parlé.
 Винятки:
-• Неправильні participes: avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu.
+• Неправильні participes: avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu, boire → bu, lire → lu, dire → dit, pouvoir → pu, devoir → dû, savoir → su, vouloir → voulu, croire → cru, connaître → connu, recevoir → reçu, vivre → vécu, mourir → mort, naître → né, offrir → offert, asseoir → assis.
 • Деякі дієслова руху беруть avoir, коли мають прямий додаток: j’ai sorti la voiture, il a monté les valises, elle a descendu l’escalier (але: elle est sortie).
 • Узгодження participe: з être — з підметом (elles sont parties); з avoir — лише з COD перед дієсловом (les lettres qu’il a écrites); у зворотних — з COD, коли він перед дієсловом: elle s’est lavée, але elle s’est lavé les mains, ils se sont parlé.`,
         en: `Rules:
@@ -127,7 +137,7 @@ Eisceachtaí:
 • Participles: -er → -é, -ir → -i, -re → -u (parlé, fini, vendu).
 • The negation wraps the auxiliary: je n’ai pas parlé.
 Exceptions:
-• Irregular participles: avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu.
+• Irregular participles: avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu, boire → bu, lire → lu, dire → dit, pouvoir → pu, devoir → dû, savoir → su, vouloir → voulu, croire → cru, connaître → connu, recevoir → reçu, vivre → vécu, mourir → mort, naître → né, offrir → offert, asseoir → assis.
 • Some motion verbs take avoir when they have a direct object: j’ai sorti la voiture, il a monté les valises, elle a descendu l’escalier (but: elle est sortie).
 • Agreement: with être the participle agrees with the subject (elles sont parties); with avoir only with a direct object placed BEFORE the verb (les lettres qu’il a écrites); in reflexives with the direct object when it comes before the verb: elle s’est lavée, but elle s’est lavé les mains, ils se sont parlé.`,
         fr: `Règles:
@@ -136,7 +146,7 @@ Exceptions:
 • Participes : -er → -é, -ir → -i, -re → -u (parlé, fini, vendu).
 • La négation enveloppe le verbe auxiliaire : je n’ai pas parlé.
 Exceptions:
-• Participes irréguliers : avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu.
+• Participes irréguliers : avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu, boire → bu, lire → lu, dire → dit, pouvoir → pu, devoir → dû, savoir → su, vouloir → voulu, croire → cru, connaître → connu, recevoir → reçu, vivre → vécu, mourir → mort, naître → né, offrir → offert, asseoir → assis.
 • Certains verbes de mouvement prennent avoir lorsqu'ils ont un complément d’objet direct : j’ai sorti la voiture, il a monté les valises, elle a descendu l’escalier (mais : elle est sortie).
 • Accord : avec être, le participe s’accorde avec le sujet (elles sont parties) ; avec avoir, uniquement avec le COD placé AVANT le verbe (les lettres qu’il a écrites) ; pour les verbes pronominaux, avec le COD placé avant le verbe : elle s’est lavée, mais elle s’est lavé les mains, ils se sont parlé.`,
         ru: `Правила:
@@ -145,7 +155,7 @@ Exceptions:
 • Причастия: -er → -é, -ir → -i, -re → -u (parlé, fini, vendu).
 • Отрицание оборачивает вспомогательный глагол: je n’ai pas parlé.
 Исключения:
-• Неправильные причастия: avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu.
+• Неправильные причастия: avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu, boire → bu, lire → lu, dire → dit, pouvoir → pu, devoir → dû, savoir → su, vouloir → voulu, croire → cru, connaître → connu, recevoir → reçu, vivre → vécu, mourir → mort, naître → né, offrir → offert, asseoir → assis.
 • Некоторые глаголы движения принимают avoir, когда у них есть прямой объект: j’ai sorti la voiture, il a monté les valises, elle a descendu l’escalier (но: elle est sortie).
 • Согласование: с être причастие согласуется с подлежащим (elles sont parties); с avoir — только с прямым дополнением перед глаголом (les lettres qu’il a écrites); у возвратных глаголов — с прямым дополнением, если оно перед глаголом: elle s’est lavée, но elle s’est lavé les mains, ils se sont parlé.`,
         es: `Reglas:
@@ -154,7 +164,7 @@ Exceptions:
 • Participios: -er → -é, -ir → -i, -re → -u (parlé, fini, vendu).
 • La negación envuelve el verbo auxiliar: je n’ai pas parlé.
 Excepciones:
-• Participios irregulares: avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu.
+• Participios irregulares: avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu, boire → bu, lire → lu, dire → dit, pouvoir → pu, devoir → dû, savoir → su, vouloir → voulu, croire → cru, connaître → connu, recevoir → reçu, vivre → vécu, mourir → mort, naître → né, offrir → offert, asseoir → assis.
 • Algunos verbos de movimiento toman avoir cuando tienen un objeto directo: j’ai sorti la voiture, il a monté les valises, elle a descendu l’escalier (pero: elle est sortie).
 • Concordancia: con être, el participio concuerda con el sujeto (elles sont parties); con avoir, solo con el complemento directo que precede al verbo (les lettres qu’il a écrites); en los pronominales, con el complemento directo antepuesto: elle s’est lavée, pero elle s’est lavé les mains, ils se sont parlé.`,
         zh: `规则:
@@ -163,7 +173,7 @@ Excepciones:
 • 分词：-er → -é, -ir → -i, -re → -u (parlé, fini, vendu)。
 • 否定包含助动词：je n’ai pas parlé.
 例外:
-• 不规则分词：avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu.
+• 不规则分词：avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu, boire → bu, lire → lu, dire → dit, pouvoir → pu, devoir → dû, savoir → su, vouloir → voulu, croire → cru, connaître → connu, recevoir → reçu, vivre → vécu, mourir → mort, naître → né, offrir → offert, asseoir → assis.
 • 一些动作动词在有直接宾语时采用 avoir：j’ai sorti la voiture, il a monté les valises, elle a descendu l’escalier（但是：elle est sortie）。
 • 配合：用 être 时，分词与主语保持性数一致 (elles sont parties)；用 avoir 时，仅与动词前的直接宾语配合 (les lettres qu’il a écrites)；代词式动词也与位于动词前的直接宾语配合：elle s’est lavée，但 elle s’est lavé les mains, ils se sont parlé。`,
         ko: `규칙:
@@ -172,7 +182,7 @@ Excepciones:
 • 분사: -er → -é, -ir → -i, -re → -u (parlé, fini, vendu).
 • 부정은 조동사를 감싸줍니다: je n’ai pas parlé.
 예외:
-• 불규칙 분사: avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu.
+• 불규칙 분사: avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu, boire → bu, lire → lu, dire → dit, pouvoir → pu, devoir → dû, savoir → su, vouloir → voulu, croire → cru, connaître → connu, recevoir → reçu, vivre → vécu, mourir → mort, naître → né, offrir → offert, asseoir → assis.
 • 일부 동작 동사는 직접 목적어가 있는 경우 avoir를 취합니다: j’ai sorti la voiture, il a monté les valises, elle a descendu l’escalier(그러나: elle est sortie).
 • 일치: être를 쓰면 분사의 성·수를 주어에 맞춥니다 (elles sont parties). avoir를 쓰면 동사 앞에 놓인 직접목적어와만 일치시킵니다 (les lettres qu’il a écrites). 대명동사도 직접목적어가 동사 앞에 올 때 일치시킵니다: elle s’est lavée, 그러나 elle s’est lavé les mains, ils se sont parlé.`,
         hi: `नियम:
@@ -181,7 +191,7 @@ Excepciones:
 • कृदंत: -er → -é, -ir → -i, -re → -u (parlé, fini, vendu)।
 • नकार के दोनों अंश सहायक क्रिया के दोनों ओर आते हैं: je n’ai pas parlé.
 अपवाद:
-• अनियमित कृदंत: avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu.
+• अनियमित कृदंत: avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu, boire → bu, lire → lu, dire → dit, pouvoir → pu, devoir → dû, savoir → su, vouloir → voulu, croire → cru, connaître → connu, recevoir → reçu, vivre → vécu, mourir → mort, naître → né, offrir → offert, asseoir → assis.
 • कुछ गति-क्रियाओं का प्रत्यक्ष कर्म होने पर avoir आता है: j’ai sorti la voiture, il a monté les valises, elle a descendu l’escalier (लेकिन elle est sortie)।
 • सामंजस्य: être के साथ कृदंत कर्ता के अनुसार (elles sont parties); avoir के साथ केवल क्रिया से पहले आए प्रत्यक्ष कर्म के अनुसार (les lettres qu’il a écrites); निजवाचक क्रियाओं में भी पहले आए प्रत्यक्ष कर्म के अनुसार: elle s’est lavée, लेकिन elle s’est lavé les mains, ils se sont parlé।`,
         ga: `Rialacha:
@@ -190,7 +200,7 @@ Excepciones:
 • Rangabhálacha: -er → -é, -ir → -i, -re → -u (parlé, fini, vendu).
 • Tagann an diúltú timpeall ar an mbriathar cúnta: je n’ai pas parlé.
 Eisceachtaí:
-• Rangabhálacha neamhrialta: avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu.
+• Rangabhálacha neamhrialta: avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu, boire → bu, lire → lu, dire → dit, pouvoir → pu, devoir → dû, savoir → su, vouloir → voulu, croire → cru, connaître → connu, recevoir → reçu, vivre → vécu, mourir → mort, naître → né, offrir → offert, asseoir → assis.
 • Glacann roinnt briathra gluaiseachta avoir nuair atá cuspóir díreach acu: j’ai sorti la voiture, il a monté les valises, elle a descendu l’escalier (ach elle est sortie).
 • Réiteach: le être, réitíonn an rangabháil leis an ainmní (elles sont parties); le avoir, leis an gcuspóir díreach amháin má thagann sé ROIMH an mbriathar (les lettres qu’il a écrites); le briathra athfhillteacha, leis an gcuspóir díreach roimh an mbriathar: elle s’est lavée, ach elle s’est lavé les mains, ils se sont parlé.`,
         ar: `القواعد:
@@ -199,7 +209,7 @@ Eisceachtaí:
 • أسماء المفعول: ‎-er → -é، ‎-ir → -i، ‎-re → -u (parlé, fini, vendu).
 • النفي يحيط بالفعل المساعد: je n’ai pas parlé.
 الاستثناءات:
-• أسماء مفعول شاذة: avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu.
+• أسماء مفعول شاذة: avoir → eu, être → été, faire → fait, prendre → pris, voir → vu, mettre → mis, écrire → écrit, ouvrir → ouvert, venir → venu, boire → bu, lire → lu, dire → dit, pouvoir → pu, devoir → dû, savoir → su, vouloir → voulu, croire → cru, connaître → connu, recevoir → reçu, vivre → vécu, mourir → mort, naître → né, offrir → offert, asseoir → assis.
 • بعض أفعال الحركة تأخذ avoir عندما يكون لها مفعول مباشر: j’ai sorti la voiture, il a monté les valises, elle a descendu l’escalier (لكن: elle est sortie).
 • المطابقة: مع être يطابق اسم المفعول الفاعل (elles sont parties)؛ ومع avoir فقط مع مفعول مباشر يأتي قبل الفعل (les lettres qu’il a écrites)؛ وفي الأفعال الانعكاسية مع المفعول المباشر إذا جاء قبل الفعل: elle s’est lavée، لكن elle s’est lavé les mains، ils se sont parlé.`
     });
@@ -376,70 +386,70 @@ Eisceachtaí:
 • -er: il parla, ils parlèrent; -ir/-re: il finit, ils finirent, il vendit, ils vendirent.
 • Позначає завершені події в розповіді (ouvrit la porte, entra).
 Винятки:
-• Дуже неправильні основи: être → il fut, ils furent; avoir → il eut; faire → il fit; venir/tenir → il vint, ils vinrent, il tint; voir → il vit; dire → il dit; prendre → il prit.
+• Дуже неправильні основи: être → il fut, ils furent; avoir → il eut; faire → il fit; venir/tenir → il vint, ils vinrent, il tint; voir → il vit; dire → il dit; prendre → il prit; mettre → il mit; écrire → il écrivit; naître → il naquit; mourir → il mourut; boire → il but; lire → il lut; pouvoir → il put; vouloir → il voulut; savoir → il sut; devoir → il dut; croire → il crut; connaître → il connut; vivre → il vécut; recevoir → il reçut.
 • На практиці читачеві треба впізнавати саме 3-тю особу (il/elle/ils/elles).`,
         en: `Rules:
 • Only in literature, historical texts and tales; in speech the passé composé is used.
 • -er: il parla, ils parlèrent; -ir/-re: il finit, ils finirent, il vendit, ils vendirent.
 • Marks completed events in narration (ouvrit la porte, entra).
 Exceptions:
-• Strongly irregular stems: être → il fut, ils furent; avoir → il eut; faire → il fit; venir/tenir → il vint, ils vinrent, il tint; voir → il vit; dire → il dit; prendre → il prit.
+• Strongly irregular stems: être → il fut, ils furent; avoir → il eut; faire → il fit; venir/tenir → il vint, ils vinrent, il tint; voir → il vit; dire → il dit; prendre → il prit; mettre → il mit; écrire → il écrivit; naître → il naquit; mourir → il mourut; boire → il but; lire → il lut; pouvoir → il put; vouloir → il voulut; savoir → il sut; devoir → il dut; croire → il crut; connaître → il connut; vivre → il vécut; recevoir → il reçut.
 • In practice a reader mostly needs to recognise the 3rd person (il/elle/ils/elles).`,
         fr: `Règles:
 • Uniquement dans la littérature, les textes historiques et les contes ; dans le discours, le passé composé est utilisé.
 • -er : il parla, ils parlèrent; -ir/-re : il finit, ils finirent, il vendit, ils vendirent.
 • Marque les événements terminés dans la narration (ouvrit la porte, entra).
 Exceptions:
-• Tiges fortement irrégulières : être → il fut, ils furent; avoir → il eut; faire → il fit; venir/tenir → il vint, ils vinrent, il tint; voir → il vit; dire → il dit; prendre → il prit.
+• Radicaux très irréguliers : être → il fut, ils furent; avoir → il eut; faire → il fit; venir/tenir → il vint, ils vinrent, il tint; voir → il vit; dire → il dit; prendre → il prit; mettre → il mit; écrire → il écrivit; naître → il naquit; mourir → il mourut; boire → il but; lire → il lut; pouvoir → il put; vouloir → il voulut; savoir → il sut; devoir → il dut; croire → il crut; connaître → il connut; vivre → il vécut; recevoir → il reçut.
 • En pratique, un lecteur a surtout besoin de reconnaître la 3ème personne (il/elle/ils/elles).`,
         ru: `Правила:
 • Только в литературе, исторических текстах и сказках; в речи используется passé composé.
 • -er: il parla, ils parlèrent; -ir/-re: il finit, ils finirent, il vendit, ils vendirent.
 • Отмечает завершенные события в повествовании (ouvrit la porte, entra).
 Исключения:
-• Сильно неровные стебли: être → il fut, ils furent; avoir → il eut; faire → il fit; venir/tenir → il vint, ils vinrent, il tint; voir → il vit; dire → il dit; prendre → il prit.
+• Сильно неправильные основы: être → il fut, ils furent; avoir → il eut; faire → il fit; venir/tenir → il vint, ils vinrent, il tint; voir → il vit; dire → il dit; prendre → il prit; mettre → il mit; écrire → il écrivit; naître → il naquit; mourir → il mourut; boire → il but; lire → il lut; pouvoir → il put; vouloir → il voulut; savoir → il sut; devoir → il dut; croire → il crut; connaître → il connut; vivre → il vécut; recevoir → il reçut.
 • На практике читателю чаще всего приходится распознавать (il/elle/ils/elles) от третьего лица.`,
         es: `Reglas:
 • Sólo en literatura, textos históricos y cuentos; en el habla se utiliza el passé composé.
 • -er: il parla, ils parlèrent; -ir/-re: il finit, ils finirent, il vendit, ils vendirent.
 • Marca eventos completados en la narración (ouvrit la porte, entra).
 Excepciones:
-• Tallos muy irregulares: être → il fut, ils furent; avoir → il eut; faire → il fit; venir/tenir → il vint, ils vinrent, il tint; voir → il vit; dire → il dit; prendre → il prit.
+• Raíces muy irregulares: être → il fut, ils furent; avoir → il eut; faire → il fit; venir/tenir → il vint, ils vinrent, il tint; voir → il vit; dire → il dit; prendre → il prit; mettre → il mit; écrire → il écrivit; naître → il naquit; mourir → il mourut; boire → il but; lire → il lut; pouvoir → il put; vouloir → il voulut; savoir → il sut; devoir → il dut; croire → il crut; connaître → il connut; vivre → il vécut; recevoir → il reçut.
 • En la práctica, un lector necesita principalmente reconocer la tercera persona (il/elle/ils/elles).`,
         zh: `规则:
 • 仅出现在文学、历史文本和故事中；在语音中使用 passé composé。
 • -er：il parla, ils parlèrent; -ir/-re：il finit, ils finirent, il vendit, ils vendirent.
 • 在旁白中标记已完成的事件 (ouvrit la porte, entra)。
 例外:
-• 严重不规则的茎：être → il fut, ils furent; avoir → il eut; faire → il fit; venir/tenir → il vint, ils vinrent, il tint; voir → il vit; dire → il dit; prendre → il prit.
+• 严重不规则的词干：être → il fut, ils furent; avoir → il eut; faire → il fit; venir/tenir → il vint, ils vinrent, il tint; voir → il vit; dire → il dit; prendre → il prit; mettre → il mit; écrire → il écrivit; naître → il naquit; mourir → il mourut; boire → il but; lire → il lut; pouvoir → il put; vouloir → il voulut; savoir → il sut; devoir → il dut; croire → il crut; connaître → il connut; vivre → il vécut; recevoir → il reçut.
 • 实际上，读者大多需要识别第三人称 (il/elle/ils/elles)。`,
         ko: `규칙:
 • 문학, 역사서, 동화에만 해당됩니다. 연설에서는 passé composé가 사용됩니다.
 • -er: il parla, ils parlèrent; -ir/-re: il finit, ils finirent, il vendit, ils vendirent.
 • (ouvrit la porte, entra) 내레이션에서 완료된 이벤트를 표시합니다.
 예외:
-• 매우 불규칙 어간: être → il fut, ils furent; avoir → il eut; faire → il fit; venir/tenir → il vint, ils vinrent, il tint; voir → il vit; dire → il dit; prendre → il prit.
+• 매우 불규칙 어간: être → il fut, ils furent; avoir → il eut; faire → il fit; venir/tenir → il vint, ils vinrent, il tint; voir → il vit; dire → il dit; prendre → il prit; mettre → il mit; écrire → il écrivit; naître → il naquit; mourir → il mourut; boire → il but; lire → il lut; pouvoir → il put; vouloir → il voulut; savoir → il sut; devoir → il dut; croire → il crut; connaître → il connut; vivre → il vécut; recevoir → il reçut.
 • 실제로 독자는 대부분 3인칭 (il/elle/ils/elles)를 인식해야 합니다.`,
         hi: `नियम:
 • केवल साहित्य, ऐतिहासिक लेखन और कथाओं में; बोलचाल में passé composé आता है।
 • -er: il parla, ils parlèrent; -ir/-re: il finit, ils finirent, il vendit, ils vendirent.
 • कथा में पूर्ण घटनाएँ दर्शाता है (ouvrit la porte, entra)।
 अपवाद:
-• अत्यधिक अनियमित आधार: être → il fut, ils furent; avoir → il eut; faire → il fit; venir/tenir → il vint, ils vinrent, il tint; voir → il vit; dire → il dit; prendre → il prit.
+• अत्यधिक अनियमित आधार: être → il fut, ils furent; avoir → il eut; faire → il fit; venir/tenir → il vint, ils vinrent, il tint; voir → il vit; dire → il dit; prendre → il prit; mettre → il mit; écrire → il écrivit; naître → il naquit; mourir → il mourut; boire → il but; lire → il lut; pouvoir → il put; vouloir → il voulut; savoir → il sut; devoir → il dut; croire → il crut; connaître → il connut; vivre → il vécut; recevoir → il reçut.
 • व्यवहार में पाठक को मुख्यतः तृतीय पुरुष पहचानना आवश्यक है (il/elle/ils/elles)।`,
         ga: `Rialacha:
 • I litríocht, i dtéacsanna stairiúla agus i scéalta amháin; sa chaint, úsáidtear an passé composé.
 • -er: il parla, ils parlèrent; -ir/-re: il finit, ils finirent, il vendit, ils vendirent.
 • Léiríonn sé eachtraí críochnaithe sa scéalaíocht (ouvrit la porte, entra).
 Eisceachtaí:
-• Fréamhacha atá an-neamhrialta: être → il fut, ils furent; avoir → il eut; faire → il fit; venir/tenir → il vint, ils vinrent, il tint; voir → il vit; dire → il dit; prendre → il prit.
+• Fréamhacha atá an-neamhrialta: être → il fut, ils furent; avoir → il eut; faire → il fit; venir/tenir → il vint, ils vinrent, il tint; voir → il vit; dire → il dit; prendre → il prit; mettre → il mit; écrire → il écrivit; naître → il naquit; mourir → il mourut; boire → il but; lire → il lut; pouvoir → il put; vouloir → il voulut; savoir → il sut; devoir → il dut; croire → il crut; connaître → il connut; vivre → il vécut; recevoir → il reçut.
 • Go praiticiúil, is ar an tríú pearsa is mó a chaithfidh an léitheoir aithint (il/elle/ils/elles).`,
         ar: `القواعد:
 • فقط في الأدب والنصوص التاريخية والحكايات؛ وفي الكلام يُستعمل الـ passé composé.
 • ‎-er: il parla, ils parlèrent؛ ‎-ir/-re: il finit, ils finirent, il vendit, ils vendirent.
 • يدل على أحداث منتهية في السرد (ouvrit la porte, entra).
 الاستثناءات:
-• جذور شاذة جدًا: être → il fut, ils furent؛ avoir → il eut؛ faire → il fit؛ venir/tenir → il vint, ils vinrent, il tint؛ voir → il vit؛ dire → il dit؛ prendre → il prit.
+• جذور شاذة جدًا: être → il fut, ils furent؛ avoir → il eut؛ faire → il fit؛ venir/tenir → il vint, ils vinrent, il tint؛ voir → il vit؛ dire → il dit؛ prendre → il prit؛ mettre → il mit؛ écrire → il écrivit؛ naître → il naquit؛ mourir → il mourut؛ boire → il but؛ lire → il lut؛ pouvoir → il put؛ vouloir → il voulut؛ savoir → il sut؛ devoir → il dut؛ croire → il crut؛ connaître → il connut؛ vivre → il vécut؛ recevoir → il reçut.
 • عمليًا يحتاج القارئ غالبًا إلى التعرف على صيغة الغائب (il/elle/ils/elles).`
     });
 
@@ -449,70 +459,80 @@ Eisceachtaí:
 • Вживається для майбутньої дії, прогнозів і ввічливих наказів (tu feras attention).
 • Після quand/lorsque/dès que, якщо головне в futur, підрядне також у futur (quand tu arriveras, je partirai) — як і в українській («коли приїдеш, я піду»), але на відміну від англійської (when you arrive).
 Винятки (особливі основи):
-• être → je serai; avoir → j’aurai; aller → j’irai; faire → je ferai; pouvoir → je pourrai; vouloir → je voudrai; savoir → je saurai; voir → je verrai; venir → je viendrai; envoyer → j’enverrai; devoir → je devrai.
+• être → je serai; avoir → j’aurai; aller → j’irai; faire → je ferai; pouvoir → je pourrai; vouloir → je voudrai; savoir → je saurai; voir → je verrai; venir → je viendrai; envoyer → j’enverrai; devoir → je devrai; recevoir → je recevrai; tenir → je tiendrai; courir → je courrai; mourir → je mourrai; falloir → il faudra; pleuvoir → il pleuvra.
+• Дієслова на -er з орфографічними змінами беруть форму je у présent + -rai, -ras…: appeler → j’appellerai, jeter → je jetterai, acheter → j’achèterai, payer → je paierai, employer → j’emploierai (але envoyer → j’enverrai).
 • Після si — не futur, а présent (si tu viens, nous partirons).`,
         en: `Rules:
 • Infinitive (-re loses its -e) + -ai, -as, -a, -ons, -ez, -ont: je parlerai, nous finirons, il vendra.
 • Used for future actions, predictions and polite orders (tu feras attention).
 • After quand/lorsque/dès que, if the main clause is future, the subordinate clause is future too (quand tu arriveras, je partirai) — unlike English.
 Exceptions (irregular stems):
-• être → je serai; avoir → j’aurai; aller → j’irai; faire → je ferai; pouvoir → je pourrai; vouloir → je voudrai; savoir → je saurai; voir → je verrai; venir → je viendrai; envoyer → j’enverrai; devoir → je devrai.
+• être → je serai; avoir → j’aurai; aller → j’irai; faire → je ferai; pouvoir → je pourrai; vouloir → je voudrai; savoir → je saurai; voir → je verrai; venir → je viendrai; envoyer → j’enverrai; devoir → je devrai; recevoir → je recevrai; tenir → je tiendrai; courir → je courrai; mourir → je mourrai; falloir → il faudra; pleuvoir → il pleuvra.
+• -er verbs with spelling changes build on the présent je-form + -rai, -ras…: appeler → j’appellerai, jeter → je jetterai, acheter → j’achèterai, payer → je paierai, employer → j’emploierai (but envoyer → j’enverrai).
 • After si — not the future but the présent (si tu viens, nous partirons).`,
         fr: `Règles:
 • Infinitif (-re perd son -e) + -ai, -as, -a, -ons, -ez, -ont : je parlerai, nous finirons, il vendra.
 • Utilisé pour les actions futures, les prédictions et les ordres de politesse (tu feras attention).
 • Après quand/lorsque/dès que, si la proposition principale est future, la proposition subordonnée est également future (quand tu arriveras, je partirai) — contrairement à l'anglais.
 Exceptions (radicaux irréguliers):
-• être → je serai; avoir → j’aurai; aller → j’irai; faire → je ferai; pouvoir → je pourrai; vouloir → je voudrai; savoir → je saurai; voir → je verrai; venir → je viendrai; envoyer → j’enverrai; devoir → je devrai.
+• être → je serai; avoir → j’aurai; aller → j’irai; faire → je ferai; pouvoir → je pourrai; vouloir → je voudrai; savoir → je saurai; voir → je verrai; venir → je viendrai; envoyer → j’enverrai; devoir → je devrai; recevoir → je recevrai; tenir → je tiendrai; courir → je courrai; mourir → je mourrai; falloir → il faudra; pleuvoir → il pleuvra.
+• Les verbes en -er à changement orthographique partent de la forme je du présent + -rai, -ras… : appeler → j’appellerai, jeter → je jetterai, acheter → j’achèterai, payer → je paierai, employer → j’emploierai (mais envoyer → j’enverrai).
 • Après si — pas le futur mais le présent (si tu viens, nous partirons).`,
         ru: `Правила:
 • Инфинитив (-re теряет -e) + -ai, -as, -a, -ons, -ez, -ont: je parlerai, nous finirons, il vendra.
 • Используется для будущих действий, прогнозов и вежливых приказов (tu feras attention).
 • После quand/lorsque/dès que, если главное предложение стоит в будущем, придаточное предложение тоже будет в будущем (quand tu arriveras, je partirai) — в отличие от английского языка.
 Исключения (неправильные основы):
-• être → je serai; avoir → j’aurai; aller → j’irai; faire → je ferai; pouvoir → je pourrai; vouloir → je voudrai; savoir → je saurai; voir → je verrai; venir → je viendrai; envoyer → j’enverrai; devoir → je devrai.
+• être → je serai; avoir → j’aurai; aller → j’irai; faire → je ferai; pouvoir → je pourrai; vouloir → je voudrai; savoir → je saurai; voir → je verrai; venir → je viendrai; envoyer → j’enverrai; devoir → je devrai; recevoir → je recevrai; tenir → je tiendrai; courir → je courrai; mourir → je mourrai; falloir → il faudra; pleuvoir → il pleuvra.
+• Глаголы на -er с изменением написания строятся от формы je в présent + -rai, -ras…: appeler → j’appellerai, jeter → je jetterai, acheter → j’achèterai, payer → je paierai, employer → j’emploierai (но envoyer → j’enverrai).
 • После si — не будущее, а présent (si tu viens, nous partirons).`,
         es: `Reglas:
 • Infinitivo (-re pierde su -e) + -ai, -as, -a, -ons, -ez, -ont: je parlerai, nous finirons, il vendra.
 • Utilizado para acciones futuras, predicciones y órdenes educadas (tu feras attention).
 • Después de quand/lorsque/dès que, si la cláusula principal es futura, la cláusula subordinada también es futura (quand tu arriveras, je partirai), a diferencia del inglés.
 Excepciones (raíces irregulares):
-• être → je serai; avoir → j’aurai; aller → j’irai; faire → je ferai; pouvoir → je pourrai; vouloir → je voudrai; savoir → je saurai; voir → je verrai; venir → je viendrai; envoyer → j’enverrai; devoir → je devrai.
+• être → je serai; avoir → j’aurai; aller → j’irai; faire → je ferai; pouvoir → je pourrai; vouloir → je voudrai; savoir → je saurai; voir → je verrai; venir → je viendrai; envoyer → j’enverrai; devoir → je devrai; recevoir → je recevrai; tenir → je tiendrai; courir → je courrai; mourir → je mourrai; falloir → il faudra; pleuvoir → il pleuvra.
+• Los verbos en -er con cambio ortográfico parten de la forma je del présent + -rai, -ras…: appeler → j’appellerai, jeter → je jetterai, acheter → j’achèterai, payer → je paierai, employer → j’emploierai (pero envoyer → j’enverrai).
 • Después del si, no el futuro sino el présent (si tu viens, nous partirons).`,
         zh: `规则:
 • 不定式（-re 失去 -e）+ -ai, -as, -a, -ons, -ez, -ont：je parlerai, nous finirons, il vendra.
 • 用于未来的行动、预测和礼貌命令 (tu feras attention)。
 • 在 quand/lorsque/dès que 之后，如果主句是将来时，从句也是将来时 (quand tu arriveras, je partirai) — 与英语不同。
 例外（不规则词干）:
-• être → je serai; avoir → j’aurai; aller → j’irai; faire → je ferai; pouvoir → je pourrai; vouloir → je voudrai; savoir → je saurai; voir → je verrai; venir → je viendrai; envoyer → j’enverrai; devoir → je devrai.
+• être → je serai; avoir → j’aurai; aller → j’irai; faire → je ferai; pouvoir → je pourrai; vouloir → je voudrai; savoir → je saurai; voir → je verrai; venir → je viendrai; envoyer → j’enverrai; devoir → je devrai; recevoir → je recevrai; tenir → je tiendrai; courir → je courrai; mourir → je mourrai; falloir → il faudra; pleuvoir → il pleuvra.
+• 有拼写变化的 -er 动词以 présent 中 je 的形式为基础 + -rai, -ras…：appeler → j’appellerai, jeter → je jetterai, acheter → j’achèterai, payer → je paierai, employer → j’emploierai（但 envoyer → j’enverrai）。
 • si 之后 — 不是未来，而是 présent (si tu viens, nous partirons)。`,
         ko: `규칙:
 • 부정사 (-re는 -e를 잃음) + -ai, -as, -a, -ons, -ez, -ont: je parlerai, nous finirons, il vendra.
 • 향후 행동, 예측, 정중한 명령 (tu feras attention)에 사용됩니다.
 • quand/lorsque/dès que 이후 주절이 미래이면 종속절도 미래입니다. (quand tu arriveras, je partirai) — 영어와는 다릅니다.
 예외(불규칙 어간):
-• être → je serai; avoir → j’aurai; aller → j’irai; faire → je ferai; pouvoir → je pourrai; vouloir → je voudrai; savoir → je saurai; voir → je verrai; venir → je viendrai; envoyer → j’enverrai; devoir → je devrai.
+• être → je serai; avoir → j’aurai; aller → j’irai; faire → je ferai; pouvoir → je pourrai; vouloir → je voudrai; savoir → je saurai; voir → je verrai; venir → je viendrai; envoyer → j’enverrai; devoir → je devrai; recevoir → je recevrai; tenir → je tiendrai; courir → je courrai; mourir → je mourrai; falloir → il faudra; pleuvoir → il pleuvra.
+• 철자가 바뀌는 -er 동사는 présent의 je형 + -rai, -ras…로 만듭니다: appeler → j’appellerai, jeter → je jetterai, acheter → j’achèterai, payer → je paierai, employer → j’emploierai (단, envoyer → j’enverrai).
 • si 이후 — 미래가 아닌 présent (si tu viens, nous partirons).`,
         hi: `नियम:
 • अनंत रूप (-re से -e हटता है) + -ai, -as, -a, -ons, -ez, -ont: je parlerai, nous finirons, il vendra.
 • भविष्य के कार्यों, पूर्वानुमानों और विनम्र आदेशों के लिए (tu feras attention)।
 • quand/lorsque/dès que के बाद मुख्य उपवाक्य भविष्य में हो तो अधीन उपवाक्य भी भविष्य में आता है (quand tu arriveras, je partirai) — अंग्रेज़ी से अलग।
 अपवाद (अनियमित आधार):
-• être → je serai; avoir → j’aurai; aller → j’irai; faire → je ferai; pouvoir → je pourrai; vouloir → je voudrai; savoir → je saurai; voir → je verrai; venir → je viendrai; envoyer → j’enverrai; devoir → je devrai.
+• être → je serai; avoir → j’aurai; aller → j’irai; faire → je ferai; pouvoir → je pourrai; vouloir → je voudrai; savoir → je saurai; voir → je verrai; venir → je viendrai; envoyer → j’enverrai; devoir → je devrai; recevoir → je recevrai; tenir → je tiendrai; courir → je courrai; mourir → je mourrai; falloir → il faudra; pleuvoir → il pleuvra.
+• वर्तनी-परिवर्तन वाली -er क्रियाएँ présent के je रूप + -rai, -ras… से बनती हैं: appeler → j’appellerai, jeter → je jetterai, acheter → j’achèterai, payer → je paierai, employer → j’emploierai (लेकिन envoyer → j’enverrai)।
 • si के बाद भविष्य नहीं, présent आता है (si tu viens, nous partirons)।`,
         ga: `Rialacha:
 • Infinideach (cailltear -e ó -re) + -ai, -as, -a, -ons, -ez, -ont: je parlerai, nous finirons, il vendra.
 • Le haghaidh gníomhartha sa todhchaí, tuartha agus orduithe cúirtéiseacha (tu feras attention).
 • Tar éis quand/lorsque/dès que, má tá an príomhchlásal san fháistineach, bíonn an fochlásal san fháistineach freisin (quand tu arriveras, je partirai) — murab ionann agus an Béarla.
 Eisceachtaí (fréamhacha neamhrialta):
-• être → je serai; avoir → j’aurai; aller → j’irai; faire → je ferai; pouvoir → je pourrai; vouloir → je voudrai; savoir → je saurai; voir → je verrai; venir → je viendrai; envoyer → j’enverrai; devoir → je devrai.
+• être → je serai; avoir → j’aurai; aller → j’irai; faire → je ferai; pouvoir → je pourrai; vouloir → je voudrai; savoir → je saurai; voir → je verrai; venir → je viendrai; envoyer → j’enverrai; devoir → je devrai; recevoir → je recevrai; tenir → je tiendrai; courir → je courrai; mourir → je mourrai; falloir → il faudra; pleuvoir → il pleuvra.
+• Briathra -er le hathrú litrithe: foirm je an présent + -rai, -ras…: appeler → j’appellerai, jeter → je jetterai, acheter → j’achèterai, payer → je paierai, employer → j’emploierai (ach envoyer → j’enverrai).
 • Tar éis si, úsáidtear an présent seachas an fáistineach (si tu viens, nous partirons).`,
         ar: `القواعد:
 • المصدر (‎-re يفقد ‎-e) + ‎-ai, -as, -a, -ons, -ez, -ont: je parlerai, nous finirons, il vendra.
 • يُستعمل للأحداث المستقبلية والتوقعات والأوامر المهذبة (tu feras attention).
 • بعد quand/lorsque/dès que، إذا كانت الجملة الرئيسية في المستقبل فالتابعة في المستقبل أيضًا (quand tu arriveras, je partirai) — بخلاف الإنجليزية.
 الاستثناءات (جذور شاذة):
-• être → je serai؛ avoir → j’aurai؛ aller → j’irai؛ faire → je ferai؛ pouvoir → je pourrai؛ vouloir → je voudrai؛ savoir → je saurai؛ voir → je verrai؛ venir → je viendrai؛ envoyer → j’enverrai؛ devoir → je devrai.
+• être → je serai؛ avoir → j’aurai؛ aller → j’irai؛ faire → je ferai؛ pouvoir → je pourrai؛ vouloir → je voudrai؛ savoir → je saurai؛ voir → je verrai؛ venir → je viendrai؛ envoyer → j’enverrai؛ devoir → je devrai؛ recevoir → je recevrai؛ tenir → je tiendrai؛ courir → je courrai؛ mourir → je mourrai؛ falloir → il faudra؛ pleuvoir → il pleuvra.
+• أفعال ‎-er ذات التغير الإملائي تُبنى من صيغة je في الـ présent + ‎-rai, -ras…: appeler → j’appellerai, jeter → je jetterai, acheter → j’achèterai, payer → je paierai, employer → j’emploierai (لكن envoyer → j’enverrai).
 • بعد si — لا المستقبل بل الـ présent (si tu viens, nous partirons).`
     });
 
@@ -794,7 +814,7 @@ Eisceachtaí:
 • Вживається для ввічливих прохань (je voudrais un café), порад (tu devrais), здогадів і нереальної умови (si j’avais le temps, je voyagerais).
 • Після si — imparfait, а в головному реченні conditionnel présent.
 Винятки:
-• Ті самі особливі основи, що й у futur: être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais.
+• Ті самі особливі основи, що й у futur: être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais, devoir → devrais, voir → verrais, envoyer → enverrais, tenir → tiendrais, recevoir → recevrais, appeler → appellerais, acheter → achèterais.
 • Після si у значенні «якщо» conditionnel не вживається (si j’avais…, а не si j’aurais…); після si = «чи» в непрямому питанні — можна (je me demande s’il viendrait).
 • Для непідтвердженої новини в пресі (le ministre aurait démissionné — нібито).`,
         en: `Rules:
@@ -802,7 +822,7 @@ Eisceachtaí:
 • Used for polite requests (je voudrais un café), advice (tu devrais), conjecture and unreal conditions (si j’avais le temps, je voyagerais).
 • After si — imparfait, with the conditional in the main clause.
 Exceptions:
-• Same irregular stems as the future: être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais.
+• Same irregular stems as the future: être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais, devoir → devrais, voir → verrais, envoyer → enverrais, tenir → tiendrais, recevoir → recevrais, appeler → appellerais, acheter → achèterais.
 • Never the conditional after si meaning «if» (si j’avais…, not si j’aurais…); after si meaning «whether» it is fine (je me demande s’il viendrait).
 • In the press for unconfirmed news (le ministre aurait démissionné — allegedly).`,
         fr: `Règles:
@@ -810,7 +830,7 @@ Exceptions:
 • Utilisé pour les demandes polies (je voudrais un café), les conseils (tu devrais), les conjectures et les conditions irréelles (si j’avais le temps, je voyagerais).
 • Après si, on emploie l’imparfait, avec le conditionnel dans la proposition principale.
 Exceptions:
-• Mêmes radicaux irréguliers que le futur : être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais.
+• Mêmes radicaux irréguliers que le futur : être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais, devoir → devrais, voir → verrais, envoyer → enverrais, tenir → tiendrais, recevoir → recevrais, appeler → appellerais, acheter → achèterais.
 • Jamais de conditionnel après si introduisant une condition (si j’avais…, et non si j’aurais…) ; il est possible après si dans une interrogation indirecte (je me demande s’il viendrait).
 • Dans la presse pour des informations non confirmées (le ministre aurait démissionné — prétendument).`,
         ru: `Правила:
@@ -818,7 +838,7 @@ Exceptions:
 • Используется для вежливых просьб (je voudrais un café), советов (tu devrais), предположений и нереальных условий (si j’avais le temps, je voyagerais).
 • После si употребляется imparfait, а в главном предложении — условное наклонение.
 Исключения:
-• Те же неправильные основы, что и будущее: être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais.
+• Те же неправильные основы, что и будущее: être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais, devoir → devrais, voir → verrais, envoyer → enverrais, tenir → tiendrais, recevoir → recevrais, appeler → appellerais, acheter → achèterais.
 • После si со значением «если» условное наклонение не употребляется (si j’avais…, а не si j’aurais…); после si со значением «ли» оно возможно (je me demande s’il viendrait).
 • В прессе по неподтвержденным новостям (le ministre aurait démissionné — якобы).`,
         es: `Reglas:
@@ -826,7 +846,7 @@ Exceptions:
 • Utilizado para solicitudes educadas (je voudrais un café), consejos (tu devrais), conjeturas y condiciones irreales (si j’avais le temps, je voyagerais).
 • Después de si se usa el imparfait, con el condicional en la oración principal.
 Excepciones:
-• Los mismos raíces irregulares que el futuro: être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais.
+• Las mismas raíces irregulares que el futuro: être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais, devoir → devrais, voir → verrais, envoyer → enverrais, tenir → tiendrais, recevoir → recevrais, appeler → appellerais, acheter → achèterais.
 • Nunca se usa el condicional después de si que introduce una condición (si j’avais…, no si j’aurais…); sí puede usarse tras si en una interrogativa indirecta (je me demande s’il viendrait).
 • En la prensa por noticias no confirmadas (le ministre aurait démissionné — supuestamente).`,
         zh: `规则:
@@ -834,7 +854,7 @@ Excepciones:
 • 用于礼貌请求 (je voudrais un café)、建议 (tu devrais)、猜想和不真实的条件 (si j’avais le temps, je voyagerais)。
 • si 后用 imparfait，主句用条件式。
 例外:
-• 与未来相同的不规则词干：être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais.
+• 与未来相同的不规则词干：être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais, devoir → devrais, voir → verrais, envoyer → enverrais, tenir → tiendrais, recevoir → recevrais, appeler → appellerais, acheter → achèterais.
 • si 表示“如果”时，后面不能用条件式 (si j’avais…，而不是 si j’aurais…)；si 表示“是否”时可以用 (je me demande s’il viendrait)。
 • 在媒体上发布未经证实的消息（le ministre aurait démissionné - 据称）。`,
         ko: `규칙:
@@ -842,7 +862,7 @@ Excepciones:
 • 정중한 요청 (je voudrais un café), 조언 (tu devrais), 추측 및 비현실적인 조건 (si j’avais le temps, je voyagerais)에 사용됩니다.
 • si 뒤에는 imparfait를, 주절에는 조건법을 씁니다.
 예외:
-• 미래와 동일한 불규칙 어간: être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais.
+• 미래와 동일한 불규칙 어간: être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais, devoir → devrais, voir → verrais, envoyer → enverrais, tenir → tiendrais, recevoir → recevrais, appeler → appellerais, acheter → achèterais.
 • si가 «만약»을 뜻하면 뒤에 조건법을 쓰지 않습니다 (si j’avais…, si j’aurais… 아님). 간접의문에서 «~인지»를 뜻할 때는 가능합니다 (je me demande s’il viendrait).
 • 확인되지 않은 소식에 대한 언론 보도(le ministre aurait démissionné — 추정)`,
         hi: `नियम:
@@ -850,7 +870,7 @@ Excepciones:
 • विनम्र अनुरोध (je voudrais un café), सलाह (tu devrais), अनुमान और अवास्तविक शर्तों के लिए (si j’avais le temps, je voyagerais)।
 • si के बाद imparfait और मुख्य उपवाक्य में शर्तवाचक रूप आता है।
 अपवाद:
-• भविष्य वाले ही अनियमित आधार: être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais.
+• भविष्य वाले ही अनियमित आधार: être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais, devoir → devrais, voir → verrais, envoyer → enverrais, tenir → tiendrais, recevoir → recevrais, appeler → appellerais, acheter → achèterais.
 • «यदि» के अर्थ वाले si के बाद शर्तवाचक रूप नहीं आता (si j’avais…, न कि si j’aurais…); अप्रत्यक्ष प्रश्न में «क्या…» के अर्थ वाले si के बाद आ सकता है (je me demande s’il viendrait)।
 • समाचारों में अपुष्ट सूचना के लिए (le ministre aurait démissionné — कथित रूप से)।`,
         ga: `Rialacha:
@@ -858,7 +878,7 @@ Excepciones:
 • Le haghaidh iarratais chúirtéiseacha (je voudrais un café), comhairle (tu devrais), tuairimíochta agus coinníollacha neamhréadúla (si j’avais le temps, je voyagerais).
 • Tar éis si, úsáidtear an imparfait, agus an modh coinníollach sa phríomhchlásal.
 Eisceachtaí:
-• Na fréamhacha neamhrialta céanna leis an bhfáistineach: être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais.
+• Na fréamhacha neamhrialta céanna leis an bhfáistineach: être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais, devoir → devrais, voir → verrais, envoyer → enverrais, tenir → tiendrais, recevoir → recevrais, appeler → appellerais, acheter → achèterais.
 • Ní úsáidtear an modh coinníollach tar éis si a chiallaíonn «má» (si j’avais…, seachas si j’aurais…); tá sé ceadaithe tar éis si i gceist indíreach (je me demande s’il viendrait).
 • Sa phreas le haghaidh eolais neamh dheimhnithe (le ministre aurait démissionné — de réir tuairiscí).`,
         ar: `القواعد:
@@ -866,7 +886,7 @@ Eisceachtaí:
 • يُستعمل للطلبات المهذبة (je voudrais un café)، والنصيحة (tu devrais)، والتخمين، والشروط غير الواقعية (si j’avais le temps, je voyagerais).
 • بعد si — الـ imparfait، مع الشرطي في الجملة الرئيسية.
 الاستثناءات:
-• الجذور الشاذة نفسها كما في المستقبل: être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais.
+• الجذور الشاذة نفسها كما في المستقبل: être → serais, avoir → aurais, aller → irais, faire → ferais, pouvoir → pourrais, vouloir → voudrais, savoir → saurais, venir → viendrais, devoir → devrais, voir → verrais, envoyer → enverrais, tenir → tiendrais, recevoir → recevrais, appeler → appellerais, acheter → achèterais.
 • لا شرطي أبدًا بعد si بمعنى «إذا» (si j’avais…، وليس si j’aurais…)؛ أما بعد si بمعنى «هل» فيجوز (je me demande s’il viendrait).
 • في الصحافة للأخبار غير المؤكدة (le ministre aurait démissionné — على ما يُقال).`
     });
@@ -1039,92 +1059,132 @@ Eisceachtaí:
 
     D('subjonctif-present', {
         uk: `Правила:
-• Утворення: que + основа ils (présent) + -e, -es, -e, -ions, -iez, -ent (qu’ils parlent → que je parle).
+• Утворення: que + основа + -e, -es, -e, -ions, -iez, -ent. Для je, tu, il, ils основа — форма ils у présent без -ent (qu’ils parlent → que je parle); для nous, vous — форма nous у présent без -ons (nous parlons → que nous parlions).
+• Заперечення — ne … pas навколо дієслова: que je ne trouve pas, que nous ne trouvions pas.
 • Вживається після: необхідності (il faut que), бажання/наказу (vouloir que, exiger que), емоцій (être content que, regretter que), сумніву (douter que, il se peut que), а також сполучників bien que, pour que, avant que, afin que, à moins que, jusqu’à ce que.
 • Якщо підмет головного й підрядного ТОЙ САМИЙ, вживають інфінітив: je veux partir (не je veux que je parte).
 Винятки:
-• Неправильні: être → que je sois, qu’il soit; avoir → que j’aie, qu’il ait; aller → que j’aille; faire → que je fasse; pouvoir → que je puisse; savoir → que je sache; vouloir → que je veuille.
+• Основа не така, як в інфінітиві, але її дає те саме правило (форма ils у présent): finir → que je finisse, dire → que je dise, lire → que je lise, écrire → que j’écrive, mettre → que je mette, partir → que je parte, sortir → que je sorte, dormir → que je dorme, connaître → que je connaisse, attendre → que j’attende, entendre → que j’entende.
+• Дві основи: якщо в présent у дієслова дві основи, вони переходять і сюди — одна для je, tu, il, ils, інша для nous, vous: boire (ils boivent, nous buvons) → que je boive, qu’ils boivent, але que nous buvions, que vous buviez. Так само prendre (que je prenne / que nous prenions), venir (vienne / venions), devoir (doive / devions), recevoir (reçoive / recevions), voir (voie / voyions), croire (croie / croyions), appeler (appelle / appelions), acheter (achète / achetions), aller (que j’aille / que nous allions), vouloir (que je veuille / que nous voulions).
+• Власна основа (не з présent), закінчення звичайні: faire → que je fasse, que nous fassions; pouvoir → que je puisse; savoir → que je sache; falloir → qu’il faille; valoir → qu’il vaille; pleuvoir → qu’il pleuve.
+• être і avoir: que je sois, que tu sois, qu’il soit, que nous soyons, que vous soyez, qu’ils soient; que j’aie, que tu aies, qu’il ait, que nous ayons, que vous ayez, qu’ils aient (aie, aies, ait, aient звучать однаково [ɛ]); c’est → ce soit, il y a → il y ait.
 • У nous/vous збігається з imparfait (que nous parlions).
 • Після penser/croire/espérer у ствердженні — indicatif, а в запереченні чи питанні (je ne pense pas que) — subjonctif.
 • Après que (після того як) вживають indicatif, хоча багато хто помилково вживає subjonctif.`,
         en: `Rules:
-• Formation: que + ils-stem (présent) + -e, -es, -e, -ions, -iez, -ent (qu’ils parlent → que je parle).
+• Formation: que + stem + -e, -es, -e, -ions, -iez, -ent. For je, tu, il, ils the stem is the présent ils-form minus -ent (qu’ils parlent → que je parle); for nous, vous it is the présent nous-form minus -ons (nous parlons → que nous parlions).
+• Negation — ne … pas around the verb: que je ne trouve pas, que nous ne trouvions pas.
 • Used after: necessity (il faut que), wish/order (vouloir que, exiger que), emotion (être content que, regretter que), doubt (douter que, il se peut que), and the conjunctions bien que, pour que, avant que, afin que, à moins que, jusqu’à ce que.
 • If the subject of both clauses is the SAME, use the infinitive: je veux partir (not je veux que je parte).
 Exceptions:
-• Irregular: être → que je sois, qu’il soit; avoir → que j’aie, qu’il ait; aller → que j’aille; faire → que je fasse; pouvoir → que je puisse; savoir → que je sache; vouloir → que je veuille.
+• The stem differs from the infinitive, but the same rule gives it (the présent ils-form): finir → que je finisse, dire → que je dise, lire → que je lise, écrire → que j’écrive, mettre → que je mette, partir → que je parte, sortir → que je sorte, dormir → que je dorme, connaître → que je connaisse, attendre → que j’attende, entendre → que j’entende.
+• Two stems: if a verb has two stems in the présent, both carry over — one for je, tu, il, ils, the other for nous, vous: boire (ils boivent, nous buvons) → que je boive, qu’ils boivent, but que nous buvions, que vous buviez. Likewise prendre (que je prenne / que nous prenions), venir (vienne / venions), devoir (doive / devions), recevoir (reçoive / recevions), voir (voie / voyions), croire (croie / croyions), appeler (appelle / appelions), acheter (achète / achetions), aller (que j’aille / que nous allions), vouloir (que je veuille / que nous voulions).
+• Own stem (not from the présent), regular endings: faire → que je fasse, que nous fassions; pouvoir → que je puisse; savoir → que je sache; falloir → qu’il faille; valoir → qu’il vaille; pleuvoir → qu’il pleuve.
+• être and avoir: que je sois, que tu sois, qu’il soit, que nous soyons, que vous soyez, qu’ils soient; que j’aie, que tu aies, qu’il ait, que nous ayons, que vous ayez, qu’ils aient (aie, aies, ait, aient are all pronounced [ɛ]); c’est → ce soit, il y a → il y ait.
 • In nous/vous it equals the imparfait (que nous parlions).
 • After penser/croire/espérer in the affirmative — indicative; in the negative or a question (je ne pense pas que) — subjunctive.
 • Après que takes the indicative, although many wrongly use the subjunctive.`,
         fr: `Règles:
-• Formation : que + radical de la forme ils au présent + -e, -es, -e, -ions, -iez, -ent (qu’ils parlent → que je parle).
+• Formation : que + radical + -e, -es, -e, -ions, -iez, -ent. Pour je, tu, il, ils, le radical est la forme ils du présent sans -ent (qu’ils parlent → que je parle) ; pour nous, vous, c’est la forme nous du présent sans -ons (nous parlons → que nous parlions).
+• Négation : ne … pas autour du verbe : que je ne trouve pas, que nous ne trouvions pas.
 • Utilisé après : nécessité (il faut que), souhait/ordre (vouloir que, exiger que), émotion (être content que, regretter que), doute (douter que, il se peut que) et les conjonctions bien que, pour que, avant que, afin que, à moins que, jusqu’à ce que.
 • Si le sujet des deux propositions est le MÊME, utilisez l'infinitif : je veux partir (et non je veux que je parte).
 Exceptions:
-• Irrégulier : être → que je sois, qu’il soit; avoir → que j’aie, qu’il ait; aller → que j’aille; faire → que je fasse; pouvoir → que je puisse; savoir → que je sache; vouloir → que je veuille.
+• Le radical diffère de l’infinitif, mais la même règle le donne (forme ils du présent) : finir → que je finisse, dire → que je dise, lire → que je lise, écrire → que j’écrive, mettre → que je mette, partir → que je parte, sortir → que je sorte, dormir → que je dorme, connaître → que je connaisse, attendre → que j’attende, entendre → que j’entende.
+• Deux radicaux : si le verbe a deux radicaux au présent, on les retrouve ici — l’un pour je, tu, il, ils, l’autre pour nous, vous : boire (ils boivent, nous buvons) → que je boive, qu’ils boivent, mais que nous buvions, que vous buviez. De même prendre (que je prenne / que nous prenions), venir (vienne / venions), devoir (doive / devions), recevoir (reçoive / recevions), voir (voie / voyions), croire (croie / croyions), appeler (appelle / appelions), acheter (achète / achetions), aller (que j’aille / que nous allions), vouloir (que je veuille / que nous voulions).
+• Radical propre (pas tiré du présent), terminaisons régulières : faire → que je fasse, que nous fassions; pouvoir → que je puisse; savoir → que je sache; falloir → qu’il faille; valoir → qu’il vaille; pleuvoir → qu’il pleuve.
+• être et avoir : que je sois, que tu sois, qu’il soit, que nous soyons, que vous soyez, qu’ils soient; que j’aie, que tu aies, qu’il ait, que nous ayons, que vous ayez, qu’ils aient (aie, aies, ait, aient se prononcent tous [ɛ]) ; c’est → ce soit, il y a → il y ait.
 • Dans nous/vous, cela équivaut à l’imparfait (que nous parlions).
 • Après penser/croire/espérer à la forme affirmative : indicatif ; à la forme négative ou interrogative (je ne pense pas que) : subjonctif.
 • Après que adopte le mode indicatif, bien que beaucoup utilisent à tort le mode subjonctif.`,
         ru: `Правила:
-• Образование: que + основа формы ils в présent + -e, -es, -e, -ions, -iez, -ent (qu’ils parlent → que je parle).
+• Образование: que + основа + -e, -es, -e, -ions, -iez, -ent. Для je, tu, il, ils основа — форма ils в présent без -ent (qu’ils parlent → que je parle); для nous, vous — форма nous в présent без -ons (nous parlons → que nous parlions).
+• Отрицание — ne … pas вокруг глагола: que je ne trouve pas, que nous ne trouvions pas.
 • Используется после: необходимости (il faut que), желания/приказа (vouloir que, exiger que), эмоции (être content que, regretter que), сомнения (douter que, il se peut que) и союзов bien que, pour que, avant que, afin que, à moins que, jusqu’à ce que.
 • Если подлежащее в обоих предложениях ОДИНАКОВОЕ, используйте инфинитив: je veux partir (не je veux que je parte).
 Исключения:
-• Неправильные формы: être → que je sois, qu’il soit; avoir → que j’aie, qu’il ait; aller → que j’aille; faire → que je fasse; pouvoir → que je puisse; savoir → que je sache; vouloir → que je veuille.
+• Основа не такая, как в инфинитиве, но её даёт то же правило (форма ils в présent): finir → que je finisse, dire → que je dise, lire → que je lise, écrire → que j’écrive, mettre → que je mette, partir → que je parte, sortir → que je sorte, dormir → que je dorme, connaître → que je connaisse, attendre → que j’attende, entendre → que j’entende.
+• Две основы: если у глагола в présent две основы, они переходят и сюда — одна для je, tu, il, ils, другая для nous, vous: boire (ils boivent, nous buvons) → que je boive, qu’ils boivent, но que nous buvions, que vous buviez. Так же prendre (que je prenne / que nous prenions), venir (vienne / venions), devoir (doive / devions), recevoir (reçoive / recevions), voir (voie / voyions), croire (croie / croyions), appeler (appelle / appelions), acheter (achète / achetions), aller (que j’aille / que nous allions), vouloir (que je veuille / que nous voulions).
+• Собственная основа (не из présent), окончания обычные: faire → que je fasse, que nous fassions; pouvoir → que je puisse; savoir → que je sache; falloir → qu’il faille; valoir → qu’il vaille; pleuvoir → qu’il pleuve.
+• être и avoir: que je sois, que tu sois, qu’il soit, que nous soyons, que vous soyez, qu’ils soient; que j’aie, que tu aies, qu’il ait, que nous ayons, que vous ayez, qu’ils aient (aie, aies, ait, aient звучат одинаково [ɛ]); c’est → ce soit, il y a → il y ait.
 • В nous/vous он равен imparfait (que nous parlions).
 • После penser/croire/espérer в утвердительной форме — изъявительное наклонение; в отрицательной или вопросительной форме (je ne pense pas que) — сослагательное.
 • Après que принимает изъявительное наклонение, хотя многие ошибочно используют сослагательное наклонение.`,
         es: `Reglas:
-• Formación: que + raíz de la forma ils del présent + -e, -es, -e, -ions, -iez, -ent (qu’ils parlent → que je parle).
+• Formación: que + raíz + -e, -es, -e, -ions, -iez, -ent. Para je, tu, il, ils la raíz es la forma ils del présent sin -ent (qu’ils parlent → que je parle); para nous, vous, la forma nous del présent sin -ons (nous parlons → que nous parlions).
+• Negación: ne … pas alrededor del verbo: que je ne trouve pas, que nous ne trouvions pas.
 • Usado después de: necesidad (il faut que), deseo/orden (vouloir que, exiger que), emoción (être content que, regretter que), duda (douter que, il se peut que) y las conjunciones bien que, pour que, avant que, afin que, à moins que, jusqu’à ce que.
 • Si el sujeto de ambas cláusulas es el MISMO, use el infinitivo: je veux partir (no je veux que je parte).
 Excepciones:
-• Irregular: être → que je sois, qu’il soit; avoir → que j’aie, qu’il ait; aller → que j’aille; faire → que je fasse; pouvoir → que je puisse; savoir → que je sache; vouloir → que je veuille.
+• La raíz difiere del infinitivo, pero la da la misma regla (forma ils del présent): finir → que je finisse, dire → que je dise, lire → que je lise, écrire → que j’écrive, mettre → que je mette, partir → que je parte, sortir → que je sorte, dormir → que je dorme, connaître → que je connaisse, attendre → que j’attende, entendre → que j’entende.
+• Dos raíces: si el verbo tiene dos raíces en el présent, ambas pasan aquí — una para je, tu, il, ils y otra para nous, vous: boire (ils boivent, nous buvons) → que je boive, qu’ils boivent, pero que nous buvions, que vous buviez. Igual prendre (que je prenne / que nous prenions), venir (vienne / venions), devoir (doive / devions), recevoir (reçoive / recevions), voir (voie / voyions), croire (croie / croyions), appeler (appelle / appelions), acheter (achète / achetions), aller (que j’aille / que nous allions), vouloir (que je veuille / que nous voulions).
+• Raíz propia (no sale del présent), terminaciones regulares: faire → que je fasse, que nous fassions; pouvoir → que je puisse; savoir → que je sache; falloir → qu’il faille; valoir → qu’il vaille; pleuvoir → qu’il pleuve.
+• être y avoir: que je sois, que tu sois, qu’il soit, que nous soyons, que vous soyez, qu’ils soient; que j’aie, que tu aies, qu’il ait, que nous ayons, que vous ayez, qu’ils aient (aie, aies, ait, aient se pronuncian igual [ɛ]); c’est → ce soit, il y a → il y ait.
 • En nous/vous es igual al imparfait (que nous parlions).
 • Después de penser/croire/espérer en afirmativa se usa el indicativo; en negativa o interrogativa (je ne pense pas que), el subjuntivo.
 • Après que toma el modo indicativo, aunque muchos usan erróneamente el modo subjuntivo.`,
         zh: `规则:
-• 构成：que + présent 中 ils 形式的词干 + -e, -es, -e, -ions, -iez, -ent (qu’ils parlent → que je parle)。
+• 构成：que + 词干 + -e, -es, -e, -ions, -iez, -ent。je、tu、il、ils 的词干是 présent 中 ils 形式去掉 -ent (qu’ils parlent → que je parle)；nous、vous 的词干是 présent 中 nous 形式去掉 -ons (nous parlons → que nous parlions)。
+• 否定：ne … pas 放在动词两边：que je ne trouve pas, que nous ne trouvions pas。
 • 用在：必要性 (il faut que)、愿望/命令 (vouloir que, exiger que)、情感 (être content que, regretter que)、怀疑 (douter que, il se peut que) 和连词 bien que, pour que, avant que, afin que, à moins que, jusqu’à ce que.
 • 如果两个子句的主语相同，则使用不定式：je veux partir（而不是 je veux que je parte）。
 例外:
-• 不规则：être → que je sois, qu’il soit; avoir → que j’aie, qu’il ait; aller → que j’aille; faire → que je fasse; pouvoir → que je puisse; savoir → que je sache; vouloir → que je veuille.
+• 词干与不定式不同，但仍按同一规则得出（présent 中 ils 的形式）：finir → que je finisse, dire → que je dise, lire → que je lise, écrire → que j’écrive, mettre → que je mette, partir → que je parte, sortir → que je sorte, dormir → que je dorme, connaître → que je connaisse, attendre → que j’attende, entendre → que j’entende。
+• 两个词干：如果动词在 présent 中有两个词干，这里也保留：一个用于 je、tu、il、ils，另一个用于 nous、vous：boire (ils boivent, nous buvons) → que je boive, qu’ils boivent，但 que nous buvions, que vous buviez。同样：prendre (que je prenne / que nous prenions), venir (vienne / venions), devoir (doive / devions), recevoir (reçoive / recevions), voir (voie / voyions), croire (croie / croyions), appeler (appelle / appelions), acheter (achète / achetions), aller (que j’aille / que nous allions), vouloir (que je veuille / que nous voulions)。
+• 特有词干（不来自 présent），词尾规则：faire → que je fasse, que nous fassions; pouvoir → que je puisse; savoir → que je sache; falloir → qu’il faille; valoir → qu’il vaille; pleuvoir → qu’il pleuve。
+• être 和 avoir：que je sois, que tu sois, qu’il soit, que nous soyons, que vous soyez, qu’ils soient; que j’aie, que tu aies, qu’il ait, que nous ayons, que vous ayez, qu’ils aient（aie, aies, ait, aient 发音相同 [ɛ]）；c’est → ce soit, il y a → il y ait。
 • 在 nous/vous 中，它等于 imparfait (que nous parlions)。
 • penser/croire/espérer 的肯定式后用直陈式；否定式或疑问式 (je ne pense pas que) 后用虚拟式。
 • Après que 采用直陈式，尽管许多人错误地使用了虚拟式。`,
         ko: `규칙:
-• 형태: que + présent의 ils형 어간 + -e, -es, -e, -ions, -iez, -ent (qu’ils parlent → que je parle).
+• 형태: que + 어간 + -e, -es, -e, -ions, -iez, -ent. je, tu, il, ils의 어간은 présent ils형에서 -ent를 뺀 것이고 (qu’ils parlent → que je parle), nous, vous의 어간은 présent nous형에서 -ons를 뺀 것입니다 (nous parlons → que nous parlions).
+• 부정: 동사 앞뒤에 ne … pas: que je ne trouve pas, que nous ne trouvions pas.
 • 뒤에 사용됨: 필요성 (il faut que), 소원/주문 (vouloir que, exiger que), 감정 (être content que, regretter que), 의심 (douter que, il se peut que) 및 접속사 bien que, pour que, avant que, afin que, à moins que, jusqu’à ce que.
 • 두 절의 주어가 동일한 경우 부정사 je veux partir(je veux que je parte 아님)를 사용하세요.
 예외:
-• 불규칙: être → que je sois, qu’il soit; avoir → que j’aie, qu’il ait; aller → que j’aille; faire → que je fasse; pouvoir → que je puisse; savoir → que je sache; vouloir → que je veuille.
+• 어간이 부정사와 다르지만 같은 규칙(présent의 ils형)으로 만들어집니다: finir → que je finisse, dire → que je dise, lire → que je lise, écrire → que j’écrive, mettre → que je mette, partir → que je parte, sortir → que je sorte, dormir → que je dorme, connaître → que je connaisse, attendre → que j’attende, entendre → que j’entende.
+• 두 어간: présent에서 어간이 두 개인 동사는 여기서도 그대로입니다. 하나는 je, tu, il, ils, 다른 하나는 nous, vous: boire (ils boivent, nous buvons) → que je boive, qu’ils boivent, 하지만 que nous buvions, que vous buviez. 같은 방식: prendre (que je prenne / que nous prenions), venir (vienne / venions), devoir (doive / devions), recevoir (reçoive / recevions), voir (voie / voyions), croire (croie / croyions), appeler (appelle / appelions), acheter (achète / achetions), aller (que j’aille / que nous allions), vouloir (que je veuille / que nous voulions).
+• 고유 어간 (présent에서 오지 않음), 어미는 규칙적: faire → que je fasse, que nous fassions; pouvoir → que je puisse; savoir → que je sache; falloir → qu’il faille; valoir → qu’il vaille; pleuvoir → qu’il pleuve.
+• être와 avoir: que je sois, que tu sois, qu’il soit, que nous soyons, que vous soyez, qu’ils soient; que j’aie, que tu aies, qu’il ait, que nous ayons, que vous ayez, qu’ils aient (aie, aies, ait, aient 발음은 모두 [ɛ]); c’est → ce soit, il y a → il y ait.
 • nous/vous에서는 imparfait (que nous parlions)와 같습니다.
 • penser/croire/espérer의 긍정형 뒤에는 직설법을, 부정형이나 의문형 (je ne pense pas que) 뒤에는 접속법을 씁니다.
 • Après que는 직설법을 사용하지만 접속법을 잘못 사용하는 경우가 많습니다.`,
         hi: `नियम:
-• रचना: que + présent में ils रूप का आधार + -e, -es, -e, -ions, -iez, -ent (qu’ils parlent → que je parle)।
+• रचना: que + आधार + -e, -es, -e, -ions, -iez, -ent। je, tu, il, ils के लिए आधार présent का ils रूप है, -ent हटाकर (qu’ils parlent → que je parle); nous, vous के लिए présent का nous रूप, -ons हटाकर (nous parlons → que nous parlions)।
+• निषेध: क्रिया के दोनों ओर ne … pas: que je ne trouve pas, que nous ne trouvions pas।
 • इनके बाद आता है: आवश्यकता (il faut que), इच्छा/आदेश (vouloir que, exiger que), भावना (être content que, regretter que), संदेह (douter que, il se peut que) और समुच्चयबोधक bien que, pour que, avant que, afin que, à moins que, jusqu’à ce que.
 • दोनों उपवाक्यों का कर्ता समान हो तो अनंत रूप आता है: je veux partir (je veux que je parte नहीं)।
 अपवाद:
-• अनियमित रूप: être → que je sois, qu’il soit; avoir → que j’aie, qu’il ait; aller → que j’aille; faire → que je fasse; pouvoir → que je puisse; savoir → que je sache; vouloir → que je veuille.
+• आधार इनफ़िनिटिव से अलग है, पर वही नियम उसे देता है (présent का ils रूप): finir → que je finisse, dire → que je dise, lire → que je lise, écrire → que j’écrive, mettre → que je mette, partir → que je parte, sortir → que je sorte, dormir → que je dorme, connaître → que je connaisse, attendre → que j’attende, entendre → que j’entende।
+• दो आधार: यदि présent में क्रिया के दो आधार हों, तो वे यहाँ भी आते हैं — एक je, tu, il, ils के लिए, दूसरा nous, vous के लिए: boire (ils boivent, nous buvons) → que je boive, qu’ils boivent, लेकिन que nous buvions, que vous buviez। इसी तरह prendre (que je prenne / que nous prenions), venir (vienne / venions), devoir (doive / devions), recevoir (reçoive / recevions), voir (voie / voyions), croire (croie / croyions), appeler (appelle / appelions), acheter (achète / achetions), aller (que j’aille / que nous allions), vouloir (que je veuille / que nous voulions)।
+• अपना आधार (présent से नहीं), अंत सामान्य: faire → que je fasse, que nous fassions; pouvoir → que je puisse; savoir → que je sache; falloir → qu’il faille; valoir → qu’il vaille; pleuvoir → qu’il pleuve।
+• être और avoir: que je sois, que tu sois, qu’il soit, que nous soyons, que vous soyez, qu’ils soient; que j’aie, que tu aies, qu’il ait, que nous ayons, que vous ayez, qu’ils aient (aie, aies, ait, aient का उच्चारण एक जैसा [ɛ]); c’est → ce soit, il y a → il y ait।
 • nous/vous में यह imparfait के समान है (que nous parlions)।
 • penser/croire/espérer के सकारात्मक रूप के बाद निश्चयार्थक विधि आती है; नकारात्मक या प्रश्नवाचक रूप (je ne pense pas que) के बाद विधिलिंग आता है।
 • Après que के साथ निश्चयार्थक विधि आती है, हालाँकि कई लोग ग़लती से विधिलिंग लगाते हैं।`,
         ga: `Rialacha:
-• Foirmiú: que + fréamh na foirme ils sa présent + -e, -es, -e, -ions, -iez, -ent (qu’ils parlent → que je parle).
+• Foirmiú: que + fréamh + -e, -es, -e, -ions, -iez, -ent. Do je, tu, il, ils is í an fhréamh foirm ils an présent gan -ent (qu’ils parlent → que je parle); do nous, vous, foirm nous an présent gan -ons (nous parlons → que nous parlions).
+• Diúltach: ne … pas timpeall an bhriathair: que je ne trouve pas, que nous ne trouvions pas.
 • Úsáidtear tar éis riachtanais (il faut que), mianta/orduithe (vouloir que, exiger que), mothúchán (être content que, regretter que), amhrais (douter que, il se peut que) agus na gcónasc bien que, pour que, avant que, afin que, à moins que, jusqu’à ce que.
 • Más ionann ainmní an dá chlásal, úsáidtear an infinideach: je veux partir (seachas je veux que je parte).
 Eisceachtaí:
-• Foirmeacha neamhrialta: être → que je sois, qu’il soit; avoir → que j’aie, qu’il ait; aller → que j’aille; faire → que je fasse; pouvoir → que je puisse; savoir → que je sache; vouloir → que je veuille.
+• Tá an fhréamh difriúil ón infinideach, ach tugann an riail chéanna í (foirm ils an présent): finir → que je finisse, dire → que je dise, lire → que je lise, écrire → que j’écrive, mettre → que je mette, partir → que je parte, sortir → que je sorte, dormir → que je dorme, connaître → que je connaisse, attendre → que j’attende, entendre → que j’entende.
+• Dhá fhréamh: má tá dhá fhréamh ag an mbriathar sa présent, tagann siad anseo freisin — ceann do je, tu, il, ils, an ceann eile do nous, vous: boire (ils boivent, nous buvons) → que je boive, qu’ils boivent, ach que nous buvions, que vous buviez. Mar an gcéanna prendre (que je prenne / que nous prenions), venir (vienne / venions), devoir (doive / devions), recevoir (reçoive / recevions), voir (voie / voyions), croire (croie / croyions), appeler (appelle / appelions), acheter (achète / achetions), aller (que j’aille / que nous allions), vouloir (que je veuille / que nous voulions).
+• Fréamh dá cuid féin (ní ón présent), deirí rialta: faire → que je fasse, que nous fassions; pouvoir → que je puisse; savoir → que je sache; falloir → qu’il faille; valoir → qu’il vaille; pleuvoir → qu’il pleuve.
+• être agus avoir: que je sois, que tu sois, qu’il soit, que nous soyons, que vous soyez, qu’ils soient; que j’aie, que tu aies, qu’il ait, que nous ayons, que vous ayez, qu’ils aient (fuaimnítear aie, aies, ait, aient mar an gcéanna [ɛ]); c’est → ce soit, il y a → il y ait.
 • Sna foirmeacha nous/vous, is ionann é agus an imparfait (que nous parlions).
 • Tar éis penser/croire/espérer san fhoirm dhearfach, úsáidtear an modh táscach; san fhoirm dhiúltach nó i gceist (je ne pense pas que), úsáidtear an modh foshuiteach.
 • Glacann Après que an modh táscach, cé go n-úsáideann go leor daoine an foshuiteach go mícheart.`,
         ar: `القواعد:
-• التكوين: que + جذر ils (في الـ présent) + ‎-e, -es, -e, -ions, -iez, -ent (qu’ils parlent → que je parle).
+• التكوين: que + الجذر + ‎-e, -es, -e, -ions, -iez, -ent. مع je وtu وil وils الجذر هو صيغة ils في الـ présent بدون ‎-ent (qu’ils parlent → que je parle)؛ ومع nous وvous هو صيغة nous في الـ présent بدون ‎-ons (nous parlons → que nous parlions).
+• النفي: ne … pas حول الفعل: que je ne trouve pas, que nous ne trouvions pas.
 • يُستعمل بعد: الضرورة (il faut que)، والرغبة أو الأمر (vouloir que, exiger que)، والمشاعر (être content que, regretter que)، والشك (douter que, il se peut que)، وأدوات الربط bien que, pour que, avant que, afin que, à moins que, jusqu’à ce que.
 • إذا كان فاعل الجملتين واحدًا، يُستعمل المصدر: je veux partir (وليس je veux que je parte).
 الاستثناءات:
-• الشاذ: être → que je sois, qu’il soit؛ avoir → que j’aie, qu’il ait؛ aller → que j’aille؛ faire → que je fasse؛ pouvoir → que je puisse؛ savoir → que je sache؛ vouloir → que je veuille.
+• الجذر يختلف عن المصدر، لكن القاعدة نفسها تعطيه (صيغة ils في الـ présent): finir → que je finisse, dire → que je dise, lire → que je lise, écrire → que j’écrive, mettre → que je mette, partir → que je parte, sortir → que je sorte, dormir → que je dorme, connaître → que je connaisse, attendre → que j’attende, entendre → que j’entende.
+• جذران: إذا كان للفعل جذران في الـ présent فإنهما ينتقلان إلى هنا أيضًا — أحدهما لـ je وtu وil وils والآخر لـ nous وvous: boire (ils boivent, nous buvons) → que je boive, qu’ils boivent، لكن que nous buvions, que vous buviez. وكذلك prendre (que je prenne / que nous prenions)، venir (vienne / venions)، devoir (doive / devions)، recevoir (reçoive / recevions)، voir (voie / voyions)، croire (croie / croyions)، appeler (appelle / appelions)، acheter (achète / achetions)، aller (que j’aille / que nous allions)، vouloir (que je veuille / que nous voulions).
+• جذر خاص (ليس من الـ présent) ونهايات عادية: faire → que je fasse, que nous fassions؛ pouvoir → que je puisse؛ savoir → que je sache؛ falloir → qu’il faille؛ valoir → qu’il vaille؛ pleuvoir → qu’il pleuve.
+• être وavoir: que je sois, que tu sois, qu’il soit, que nous soyons, que vous soyez, qu’ils soient؛ que j’aie, que tu aies, qu’il ait, que nous ayons, que vous ayez, qu’ils aient (تُنطق aie وaies وait وaient كلها [ɛ])؛ c’est → ce soit, il y a → il y ait.
 • مع nous/vous يساوي الـ imparfait (que nous parlions).
 • بعد penser/croire/espérer في الإثبات — الإخباري؛ وفي النفي أو السؤال (je ne pense pas que) — الـ subjonctif.
 • Après que تأخذ الإخباري، مع أن كثيرين يستعملون الـ subjonctif خطأً.`
@@ -5498,13 +5558,13 @@ Eisceachtaí:
         ['vous', 'vous auriez voulu', 'vous seriez venu(e)(s)'],
         ['ils / elles', 'ils / elles auraient voulu', 'ils seraient venus · elles seraient venues']]);
     TBL('subjonctif-present', [
-        ['PERSON', 'parler', 'finir', 'être', 'avoir', 'aller', 'faire'],
-        ['que je', 'parle', 'finisse', 'sois', 'aie', 'aille', 'fasse'],
-        ['que tu', 'parles', 'finisses', 'sois', 'aies', 'ailles', 'fasses'],
-        ['qu’il / qu’elle', 'parle', 'finisse', 'soit', 'ait', 'aille', 'fasse'],
-        ['que nous', 'parlions', 'finissions', 'soyons', 'ayons', 'allions', 'fassions'],
-        ['que vous', 'parliez', 'finissiez', 'soyez', 'ayez', 'alliez', 'fassiez'],
-        ['qu’ils / qu’elles', 'parlent', 'finissent', 'soient', 'aient', 'aillent', 'fassent']]);
+        ['PERSON', 'parler', 'finir', 'être', 'avoir', 'aller', 'faire', 'boire'],
+        ['que je', 'parle', 'finisse', 'sois', 'aie', 'aille', 'fasse', 'boive'],
+        ['que tu', 'parles', 'finisses', 'sois', 'aies', 'ailles', 'fasses', 'boives'],
+        ['qu’il / qu’elle', 'parle', 'finisse', 'soit', 'ait', 'aille', 'fasse', 'boive'],
+        ['que nous', 'parlions', 'finissions', 'soyons', 'ayons', 'allions', 'fassions', 'buvions'],
+        ['que vous', 'parliez', 'finissiez', 'soyez', 'ayez', 'alliez', 'fassiez', 'buviez'],
+        ['qu’ils / qu’elles', 'parlent', 'finissent', 'soient', 'aient', 'aillent', 'fassent', 'boivent']]);
     TBL('subjonctif-passe', [
         ['PERSON', 'avoir (subjonctif) + fini', 'être (subjonctif) + parti'],
         ['que je', 'j’aie fini', 'je sois parti (ч.) / partie (ж.)'],
