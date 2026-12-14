@@ -2527,9 +2527,9 @@
         /* Start-screen backdrop: a soft, blurred photo behind the home screen (media/home-bg-*.webp), veiled with the theme's
            own background colour so the buttons and recent books stay as readable as on the plain screen. Only while the
            home screen is shown; a book never gets it. */
-        main:has(#home-screen) { --home-bg: url("media/home-bg-library.webp"); --home-veil: 52%; isolation: isolate; }
+        main:has(#home-screen) { --home-bg: url("media/home-bg-library.webp"); --home-veil: 52%; --home-blur: 1.5px; isolation: isolate; }
         main:has(#home-screen)::before { content: ""; position: absolute; inset: -32px; z-index: -2; pointer-events: none;
-            background: var(--home-bg) center / cover no-repeat; filter: blur(3.5px) saturate(1.05); }
+            background: var(--home-bg) center / cover no-repeat; filter: blur(var(--home-blur)) saturate(1.05); }
         main:has(#home-screen)::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
             background: linear-gradient(180deg, color-mix(in srgb, var(--bg-color) calc(var(--home-veil) - 12%), transparent) 0%,
                 color-mix(in srgb, var(--bg-color) var(--home-veil), transparent) 40%, color-mix(in srgb, var(--bg-color) calc(var(--home-veil) + 22%), transparent) 100%); }

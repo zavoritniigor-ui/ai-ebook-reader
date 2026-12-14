@@ -63,6 +63,8 @@ backdrop = "getComputedStyle(document.querySelector('main'), '::before').backgro
 check('1 The start screen shows the library photo behind it', c.js(f"{backdrop}.includes('media/home-bg-library.webp')"))
 check('1 The library photo file loads as an image', c.js("""fetch('media/home-bg-library.webp')
     .then(r => r.ok && (r.headers.get('content-type') || '').startsWith('image/'))"""))
+check('1 The photo is only lightly blurred (1.5px), so the library stays recognisable', c.js(
+    "getComputedStyle(document.querySelector('main'), '::before').filter.includes('blur(1.5px)')"))
 
 # With no book open, the theme is still reachable: Settings → «Тема» changes and saves it, and follows a change made elsewhere.
 check('2 The menu has a theme row while no book is open', c.js("!!document.getElementById('menu-theme') && !state.format"))
