@@ -14,6 +14,7 @@
 Винятки:
 • Be, have: I am / you are / he is; I have / he has.
 • -s, -sh, -ch, -x, -o → +es (watches, goes); приголосна + y → -ies (studies), але голосна + y → +s (plays).
+• Вимова -s/-es: /s/ після p, t, k, f (works, stops, laughs); /z/ після дзвінких звуків і голосних (plays, lives, calls); /ɪz/ після s, z, sh, ch, x, ge (watches, fixes, uses); особливо: does /dʌz/, says /sez/.
 • Після does/doesn’t закінчення -s зникає: she doesn’t work (а не works).
 • Модальні дієслова не мають -s: she can swim.`,
         en: `Rules:
@@ -23,6 +24,7 @@
 Exceptions:
 • Be, have: I am / you are / he is; I have / he has.
 • -s, -sh, -ch, -x, -o → +es (watches, goes); consonant + y → -ies (studies), but vowel + y → +s (plays).
+• Pronunciation of -s/-es: /s/ after p, t, k, f (works, stops, laughs); /z/ after voiced sounds and vowels (plays, lives, calls); /ɪz/ after s, z, sh, ch, x, ge (watches, fixes, uses); special: does /dʌz/, says /sez/.
 • After does/doesn’t the -s disappears: she doesn’t work (not works).
 • Modal verbs take no -s: she can swim.`,
         fr: `Règles:
@@ -32,6 +34,7 @@ Exceptions:
 Exceptions:
 • Be, have : I am / you are / he is; I have / he has.
 • -s, -sh, -ch, -x, -o → +es (watches, goes) ; consonne + y → -ies (studies), mais voyelle + y → +s (plays).
+• Prononciation de -s/-es : /s/ après p, t, k, f (works, stops, laughs) ; /z/ après les sons sonores et les voyelles (plays, lives, calls) ; /ɪz/ après s, z, sh, ch, x, ge (watches, fixes, uses) ; à part : does /dʌz/, says /sez/.
 • Après does/doesn’t disparaît le -s : she doesn’t work (et non works).
 • Les verbes modaux ne prennent pas de -s : she can swim.`,
         ru: `Правила:
@@ -41,6 +44,7 @@ Exceptions:
 Исключения:
 • Be, have: I am / you are / he is; I have / he has.
 • -s, -sh, -ch, -x, -o → +es (watches, goes); согласная + y → -ies (studies), но гласная + y → +s (plays).
+• Произношение -s/-es: /s/ после p, t, k, f (works, stops, laughs); /z/ после звонких звуков и гласных (plays, lives, calls); /ɪz/ после s, z, sh, ch, x, ge (watches, fixes, uses); особо: does /dʌz/, says /sez/.
 • После does/doesn’t -s исчезает: she doesn’t work (не works).
 • Модальные глаголы не принимают -s: she can swim.`,
         es: `Reglas:
@@ -50,6 +54,7 @@ Exceptions:
 Excepciones:
 • Be, have: I am / you are / he is; I have / he has.
 • -s, -sh, -ch, -x, -o → +es (watches, goes); consonante + y → -ies (studies), pero vocal + y → +s (plays).
+• Pronunciación de -s/-es: /s/ después de p, t, k, f (works, stops, laughs); /z/ después de sonidos sonoros y vocales (plays, lives, calls); /ɪz/ después de s, z, sh, ch, x, ge (watches, fixes, uses); aparte: does /dʌz/, says /sez/.
 • Después de does/doesn’t, el -s desaparece: she doesn’t work (no works).
 • Los verbos modales no llevan -s: she can swim.`,
         zh: `规则:
@@ -59,6 +64,7 @@ Excepciones:
 例外:
 • Be, have：I am / you are / he is; I have / he has.
 • -s, -sh, -ch, -x, -o → +es (watches, goes);辅音 + y → -ies (studies)，但元音 + y → +s (plays)。
+• -s/-es 的发音：在 p, t, k, f 之后读 /s/ (works, stops, laughs)；在浊音和元音之后读 /z/ (plays, lives, calls)；在 s, z, sh, ch, x, ge 之后读 /ɪz/ (watches, fixes, uses)；特殊：does /dʌz/, says /sez/。
 • 在 does/doesn’t 之后，-s 消失：she doesn’t work（不是 works）。
 • 情态动词不带-s：she can swim.`,
         ko: `규칙:
@@ -68,6 +74,7 @@ Excepciones:
 예외:
 • Be, have: I am / you are / he is; I have / he has.
 • -s, -sh, -ch, -x, -o → +es (watches, goes); 자음 + y → -ies (studies), 모음 + y → +s (plays).
+• -s/-es 발음: p, t, k, f 뒤에서 /s/ (works, stops, laughs); 유성음과 모음 뒤에서 /z/ (plays, lives, calls); s, z, sh, ch, x, ge 뒤에서 /ɪz/ (watches, fixes, uses); 특별한 경우: does /dʌz/, says /sez/.
 • does/doesn’t 이후에는 -s가 사라집니다: she doesn’t work(works 아님)
 • 조동사는 -s를 취하지 않습니다: she can swim.`,
         hi: `नियम:
@@ -77,6 +84,7 @@ Excepciones:
 अपवाद:
 • Be, have: I am / you are / he is; I have / he has.
 • -s, -sh, -ch, -x, -o → +es (watches, goes); व्यंजन + y → -ies (studies), लेकिन स्वर + y → +s (plays)।
+• -s/-es का उच्चारण: p, t, k, f के बाद /s/ (works, stops, laughs); घोष ध्वनियों और स्वरों के बाद /z/ (plays, lives, calls); s, z, sh, ch, x, ge के बाद /ɪz/ (watches, fixes, uses); विशेष: does /dʌz/, says /sez/।
 • does/doesn’t के बाद -s गायब हो जाता है: she doesn’t work (works नहीं)।
 • भाववाचक सहायक क्रियाएँ कोई -s नहीं लेती हैं: she can swim.`,
         ga: `Rialacha:
@@ -86,6 +94,7 @@ Excepciones:
 Eisceachtaí:
 • Be, have: I am / you are / he is; I have / he has.
 • -s, -sh, -ch, -x, -o → +es (watches, goes); consan + y → -ies (studies), ach guta + y → +s (plays).
+• Fuaimniú -s/-es: /s/ i ndiaidh p, t, k, f (works, stops, laughs); /z/ i ndiaidh fuaimeanna glóracha agus gutaí (plays, lives, calls); /ɪz/ i ndiaidh s, z, sh, ch, x, ge (watches, fixes, uses); ar leith: does /dʌz/, says /sez/.
 • Tar éis does/doesn’t, imíonn an -s: she doesn’t work (seachas works).
 • Ní ghlacann briathra módúla -s: she can swim.`,
         ar: `القواعد:
@@ -95,6 +104,7 @@ Eisceachtaí:
 الاستثناءات:
 • Be وhave: I am / you are / he is; I have / he has.
 • ‎-s, -sh, -ch, -x, -o → +es (watches, goes)؛ حرف ساكن + y → ‎-ies (studies)، أما حرف علة + y → ‎+s (plays).
+• نطق ‎-s/-es: /s/ بعد p, t, k, f (works, stops, laughs)؛ /z/ بعد الأصوات المجهورة وحروف العلة (plays, lives, calls)؛ /ɪz/ بعد s, z, sh, ch, x, ge (watches, fixes, uses)؛ وبشكل خاص: does /dʌz/, says /sez/.
 • بعد does/doesn’t تختفي ‎-s: she doesn’t work (وليس works).
 • الأفعال الناقصة (modal) لا تأخذ ‎-s: she can swim.`
     });
@@ -107,7 +117,7 @@ Eisceachtaí:
 Винятки:
 • Дієслова стану зазвичай без continuous: know, like, love, want, believe, understand, need, belong, own, seem (I know, не I am knowing).
 • Деякі дієслова мають обидва значення: I think it’s good (думка) / I’m thinking about it (процес); I see (бачу) / I’m seeing him (зустрічаюсь).
-• Орфографія -ing: make → making, run → running, lie → lying.`,
+• Орфографія -ing: make → making, run → running, lie → lying, stop → stopping, begin → beginning, visit → visiting, see → seeing, be → being, travel → travelling (UK) / traveling (US).`,
         en: `Rules:
 • Am/is/are + verb-ing: I am reading, they are playing.
 • An action now, a temporary situation, an arranged plan (we are meeting tomorrow).
@@ -115,7 +125,7 @@ Eisceachtaí:
 Exceptions:
 • State verbs normally avoid the continuous: know, like, love, want, believe, understand, need, belong, own, seem (I know, not I am knowing).
 • Some verbs have both meanings: I think it’s good (opinion) / I’m thinking about it (process); I see (understand) / I’m seeing him (meeting).
-• -ing spelling: make → making, run → running, lie → lying.`,
+• -ing spelling: make → making, run → running, lie → lying, stop → stopping, begin → beginning, visit → visiting, see → seeing, be → being, travel → travelling (UK) / traveling (US).`,
         fr: `Règles:
 • Am/is/are + verbe en -ing : I am reading, they are playing.
 • Une action maintenant, une situation temporaire, un plan arrangé (we are meeting tomorrow).
@@ -123,7 +133,7 @@ Exceptions:
 Exceptions:
 • Les verbes statifs évitent normalement le continuous : know, like, love, want, believe, understand, need, belong, own, seem (I know, pas I am knowing).
 • Certains verbes ont les deux sens : I think it’s good (opinion) / I’m thinking about it (processus) ; I see (comprendre) / I’m seeing him (réunion).
-• Orthographe de -ing : make → making, run → running, lie → lying.`,
+• Orthographe de -ing : make → making, run → running, lie → lying, stop → stopping, begin → beginning, visit → visiting, see → seeing, be → being, travel → travelling (UK) / traveling (US).`,
         ru: `Правила:
 • Am/is/are + глагол на -ing: I am reading, they are playing.
 • Действие сейчас, временная ситуация, продуманный план (we are meeting tomorrow).
@@ -131,7 +141,7 @@ Exceptions:
 Исключения:
 • Стативные глаголы обычно избегают continuous: know, like, love, want, believe, understand, need, belong, own, seem (I know, а не I am knowing).
 • Некоторые глаголы имеют оба значения: I think it’s good (мнение) / I’m thinking about it (процесс); I see (понимание) / I’m seeing him (встреча).
-• Написание -ing: make → making, run → running, lie → lying.`,
+• Написание -ing: make → making, run → running, lie → lying, stop → stopping, begin → beginning, visit → visiting, see → seeing, be → being, travel → travelling (UK) / traveling (US).`,
         es: `Reglas:
 • Am/is/are + verbo en -ing: I am reading, they are playing.
 • Una acción ahora, una situación temporal, un plan arreglado (we are meeting tomorrow).
@@ -139,7 +149,7 @@ Exceptions:
 Excepciones:
 • Los verbos estativos normalmente evitan el continuous: know, like, love, want, believe, understand, need, belong, own, seem (I know, no I am knowing).
 • Algunos verbos tienen ambos significados: I think it’s good (opinión) / I’m thinking about it (proceso); I see (comprender) / I’m seeing him (reunión).
-• Ortografía -ing: make → making, run → running, lie → lying.`,
+• Ortografía -ing: make → making, run → running, lie → lying, stop → stopping, begin → beginning, visit → visiting, see → seeing, be → being, travel → travelling (UK) / traveling (US).`,
         zh: `规则:
 • Am/is/are + 动词的 -ing 形式：I am reading, they are playing.
 • 现在的行动，临时的情况，安排好的计划(we are meeting tomorrow)。
@@ -147,7 +157,7 @@ Excepciones:
 例外:
 • 静态动词通常避免 continuous：know, like, love, want, believe, understand, need, belong, own, seem（I know，而不是 I am knowing）。
 • 一些动词具有两种含义：I think it’s good（意见）/I’m thinking about it（过程）； I see（理解）/I’m seeing him（会议）。
-• -ing 拼写：make → making, run → running, lie → lying.`,
+• -ing 拼写：make → making, run → running, lie → lying, stop → stopping, begin → beginning, visit → visiting, see → seeing, be → being, travel → travelling (UK) / traveling (US).`,
         ko: `규칙:
 • Am/is/are + 동사의 -ing형: I am reading, they are playing.
 • 지금의 행동, 일시적인 상황, 정해진 계획 (we are meeting tomorrow).
@@ -155,7 +165,7 @@ Excepciones:
 예외:
 • 상태 동사는 일반적으로 continuous: know, like, love, want, believe, understand, need, belong, own, seem(I know, I am knowing 아님)를 피합니다.
 • 일부 동사에는 두 가지 의미가 모두 있습니다: I think it’s good(의견) / I’m thinking about it(과정); I see(이해) / I’m seeing him(회의).
-• -ing 철자: make → making, run → running, lie → lying.`,
+• -ing 철자: make → making, run → running, lie → lying, stop → stopping, begin → beginning, visit → visiting, see → seeing, be → being, travel → travelling (UK) / traveling (US).`,
         hi: `नियम:
 • Am/is/are + क्रिया का -ing रूप: I am reading, they are playing.
 • अभी एक कार्रवाई, एक अस्थायी स्थिति, एक व्यवस्थित योजना (we are meeting tomorrow)।
@@ -163,7 +173,7 @@ Excepciones:
 अपवाद:
 • स्थितिसूचक क्रियाएँ आमतौर पर continuous से बचती हैं: know, like, love, want, believe, understand, need, belong, own, seem (I know, I am knowing नहीं)।
 • कुछ क्रियाओं के दोनों अर्थ होते हैं: I think it’s good (राय) / I’m thinking about it (प्रक्रिया); I see (समझें) / I’m seeing him (बैठक)।
-• -ing वर्तनी: make → making, run → running, lie → lying.`,
+• -ing वर्तनी: make → making, run → running, lie → lying, stop → stopping, begin → beginning, visit → visiting, see → seeing, be → being, travel → travelling (UK) / traveling (US).`,
         ga: `Rialacha:
 • Am/is/are + foirm -ing an bhriathair: I am reading, they are playing.
 • Gníomh anois, staid shealadach nó socrú atá déanta (we are meeting tomorrow).
@@ -171,7 +181,7 @@ Excepciones:
 Eisceachtaí:
 • De ghnáth ní úsáidtear briathra staide sa continuous: know, like, love, want, believe, understand, need, belong, own, seem (I know, seachas I am knowing).
 • Tá an dá bhrí ag roinnt briathra: I think it’s good (tuairim) / I’m thinking about it (próiseas); I see (tuigim) / I’m seeing him (ag bualadh leis).
-• Litriú -ing: make → making, run → running, lie → lying.`,
+• Litriú -ing: make → making, run → running, lie → lying, stop → stopping, begin → beginning, visit → visiting, see → seeing, be → being, travel → travelling (UK) / traveling (US).`,
         ar: `القواعد:
 • Am/is/are + الفعل مع ‎-ing: I am reading, they are playing.
 • حدث يجري الآن، أو وضع مؤقت، أو خطة متفق عليها (we are meeting tomorrow).
@@ -179,7 +189,7 @@ Eisceachtaí:
 الاستثناءات:
 • أفعال الحالة لا تأتي عادةً في الصيغة المستمرة (continuous): know, like, love, want, believe, understand, need, belong, own, seem (I know، وليس I am knowing).
 • لبعض الأفعال معنيان: I think it’s good (رأي) / I’m thinking about it (عملية تفكير)؛ I see (أفهم) / I’m seeing him (لقاء).
-• تهجئة ‎-ing: make → making, run → running, lie → lying.`
+• تهجئة ‎-ing: make → making, run → running, lie → lying, stop → stopping, begin → beginning, visit → visiting, see → seeing, be → being, travel → travelling (UK) / traveling (US).`
     });
 
     D('present-perfect', {
@@ -189,7 +199,7 @@ Eisceachtaí:
 • Маркери: already, yet, just, ever, never, recently, so far, since, for.
 Винятки:
 • З конкретним минулим часом — не present perfect, а past simple: I saw him yesterday (не I have seen him yesterday).
-• Неправильні participles: be → been, go → gone/been, do → done, see → seen, take → taken, write → written.
+• Неправильні participles: be → been, go → gone/been, do → done, see → seen, take → taken, write → written, eat → eaten, give → given, know → known, speak → spoken, break → broken, forget → forgotten, buy → bought, think → thought, make → made, find → found, read → read /red/, put → put.
 • Have gone (пішов і ще там) ≠ have been (був і повернувся).
 • Брит. і амер. англійська: американці частіше вживають past simple з already/just/yet.`,
         en: `Rules:
@@ -198,7 +208,7 @@ Eisceachtaí:
 • Markers: already, yet, just, ever, never, recently, so far, since, for.
 Exceptions:
 • With a definite past time use the past simple: I saw him yesterday (not I have seen him yesterday).
-• Irregular participles: be → been, go → gone/been, do → done, see → seen, take → taken, write → written.
+• Irregular participles: be → been, go → gone/been, do → done, see → seen, take → taken, write → written, eat → eaten, give → given, know → known, speak → spoken, break → broken, forget → forgotten, buy → bought, think → thought, make → made, find → found, read → read /red/, put → put.
 • Have gone (went and is still there) ≠ have been (went and came back).
 • British vs American: Americans often use the past simple with already/just/yet.`,
         fr: `Règles:
@@ -207,7 +217,7 @@ Exceptions:
 • Marqueurs : already, yet, just, ever, never, recently, so far, since, for.
 Exceptions:
 • Avec une heure passée définie, utilisez le past simple : I saw him yesterday (pas I have seen him yesterday).
-• Participes irréguliers : be → been, go → gone/been, do → done, see → seen, take → taken, write → written.
+• Participes irréguliers : be → been, go → gone/been, do → done, see → seen, take → taken, write → written, eat → eaten, give → given, know → known, speak → spoken, break → broken, forget → forgotten, buy → bought, think → thought, make → made, find → found, read → read /red/, put → put.
 • Have gone (y est allé et est toujours là) ≠ have been (y est allé et est revenu).
 • Britanniques contre Américains : les Américains utilisent souvent le past simple avec le already/just/yet.`,
         ru: `Правила:
@@ -216,7 +226,7 @@ Exceptions:
 • Маркеры: already, yet, just, ever, never, recently, so far, since, for.
 Исключения:
 • Для определенного времени прошлого используйте past simple: I saw him yesterday (не I have seen him yesterday).
-• Неправильные причастия: be → been, go → gone/been, do → done, see → seen, take → taken, write → written.
+• Неправильные причастия: be → been, go → gone/been, do → done, see → seen, take → taken, write → written, eat → eaten, give → given, know → known, speak → spoken, break → broken, forget → forgotten, buy → bought, think → thought, make → made, find → found, read → read /red/, put → put.
 • Have gone (ушел и остался там) ≠ have been (ушел и вернулся).
 • Британцы против американцев: американцы часто используют past simple с already/just/yet.`,
         es: `Reglas:
@@ -225,7 +235,7 @@ Exceptions:
 • Marcadores: already, yet, just, ever, never, recently, so far, since, for.
 Excepciones:
 • Con un pasado definido utilizar el past simple: I saw him yesterday (no I have seen him yesterday).
-• Participios irregulares: be → been, go → gone/been, do → done, see → seen, take → taken, write → written.
+• Participios irregulares: be → been, go → gone/been, do → done, see → seen, take → taken, write → written, eat → eaten, give → given, know → known, speak → spoken, break → broken, forget → forgotten, buy → bought, think → thought, make → made, find → found, read → read /red/, put → put.
 • Have gone (fue y sigue allí) ≠ have been (fue y volvió).
 • Británico versus estadounidense: los estadounidenses suelen utilizar el past simple con el already/just/yet.`,
         zh: `规则:
@@ -234,7 +244,7 @@ Excepciones:
 • 标记：already, yet, just, ever, never, recently, so far, since, for.
 例外:
 • 对于明确的过去时间，请使用 past simple：I saw him yesterday（而不是 I have seen him yesterday）。
-• 不规则分词：be → been, go → gone/been, do → done, see → seen, take → taken, write → written.
+• 不规则分词：be → been, go → gone/been, do → done, see → seen, take → taken, write → written, eat → eaten, give → given, know → known, speak → spoken, break → broken, forget → forgotten, buy → bought, think → thought, make → made, find → found, read → read /red/, put → put.
 • Have gone（去了并且还在）≠ have been（去了又回来了）。
 • 英国 vs 美国：美国人经常使用 past simple 和 already/just/yet.`,
         ko: `규칙:
@@ -243,7 +253,7 @@ Excepciones:
 • 마커: already, yet, just, ever, never, recently, so far, since, for.
 예외:
 • 확실한 과거 시간에는 past simple: I saw him yesterday(I have seen him yesterday 아님)를 사용하세요.
-• 불규칙 분사: be → been, go → gone/been, do → done, see → seen, take → taken, write → written.
+• 불규칙 분사: be → been, go → gone/been, do → done, see → seen, take → taken, write → written, eat → eaten, give → given, know → known, speak → spoken, break → broken, forget → forgotten, buy → bought, think → thought, make → made, find → found, read → read /red/, put → put.
 • Have gone(갔다가 아직 있음) ≠ have been(갔다가 돌아옴)
 • 영국 대 미국: 미국인은 종종 past simple를 already/just/yet.와 함께 사용합니다.`,
         hi: `नियम:
@@ -252,7 +262,7 @@ Excepciones:
 • मार्कर: already, yet, just, ever, never, recently, so far, since, for.
 अपवाद:
 • एक निश्चित भूतकाल के साथ past simple: I saw him yesterday (I have seen him yesterday नहीं) का उपयोग करें।
-• अनियमित कृदंत: be → been, go → gone/been, do → done, see → seen, take → taken, write → written.
+• अनियमित कृदंत: be → been, go → gone/been, do → done, see → seen, take → taken, write → written, eat → eaten, give → given, know → known, speak → spoken, break → broken, forget → forgotten, buy → bought, think → thought, make → made, find → found, read → read /red/, put → put.
 • Have gone (गया और अभी भी वहीं है) ≠ have been (गया और वापस आया)।
 • ब्रिटिश बनाम अमेरिकी: अमेरिकी अक्सर already/just/yet. के साथ past simple का उपयोग करते हैं`,
         ga: `Rialacha:
@@ -261,7 +271,7 @@ Excepciones:
 • Focail chomhartha: already, yet, just, ever, never, recently, so far, since, for.
 Eisceachtaí:
 • Le ham cinnte san am atá caite, úsáidtear an past simple: I saw him yesterday (seachas I have seen him yesterday).
-• Rangabhálacha neamhrialta: be → been, go → gone/been, do → done, see → seen, take → taken, write → written.
+• Rangabhálacha neamhrialta: be → been, go → gone/been, do → done, see → seen, take → taken, write → written, eat → eaten, give → given, know → known, speak → spoken, break → broken, forget → forgotten, buy → bought, think → thought, make → made, find → found, read → read /red/, put → put.
 • Have gone (chuaigh agus tá fós ann) ≠ have been (chuaigh agus tháinig ar ais).
 • Béarla na Breataine agus Mheiriceá: is minice a úsáideann Meiriceánaigh an past simple le already/just/yet.`,
         ar: `القواعد:
@@ -270,7 +280,7 @@ Eisceachtaí:
 • العلامات: already, yet, just, ever, never, recently, so far, since, for.
 الاستثناءات:
 • مع زمن ماضٍ محدد يُستعمل الماضي البسيط (past simple): I saw him yesterday (وليس I have seen him yesterday).
-• أسماء مفعول شاذة: be → been, go → gone/been, do → done, see → seen, take → taken, write → written.
+• أسماء مفعول شاذة: be → been, go → gone/been, do → done, see → seen, take → taken, write → written, eat → eaten, give → given, know → known, speak → spoken, break → broken, forget → forgotten, buy → bought, think → thought, make → made, find → found, read → read /red/, put → put.
 • Have gone (ذهب وما زال هناك) ≠ have been (ذهب ثم عاد).
 • البريطانية والأمريكية: الأمريكيون كثيرًا ما يستعملون الماضي البسيط مع already/just/yet.`
     });
@@ -361,92 +371,102 @@ Eisceachtaí:
     D('past-simple', {
         uk: `Правила:
 • Правильні дієслова: +ed (walked); неправильні — окремі форми (go → went, see → saw).
+• Найчастіші неправильні дієслова (past simple — participle): be → was/were — been; have → had — had; do → did — done; go → went — gone; get → got — got (US gotten); make → made — made; say → said — said; take → took — taken; come → came — come; see → saw — seen; know → knew — known; think → thought — thought; give → gave — given; find → found — found; tell → told — told; buy → bought — bought; bring → brought — brought; write → wrote — written; eat → ate — eaten; begin → began — begun; put, cut, let, set, hit, cost — форма та сама.
 • Заперечення й питання — did + основа: I didn’t go, did you see him?
 • Завершена дія в минулому з відомим часом (yesterday, last year, in 2010, ago).
 Винятки:
-• Орфографія: stop → stopped, study → studied, love → loved, play → played.
-• Вимова -ed: /t/ (walked), /d/ (played), /ɪd/ (wanted).
+• Орфографія: stop → stopped, study → studied, love → loved, play → played, prefer → preferred, visit → visited, open → opened, travel → travelled (UK) / traveled (US), panic → panicked.
+• Вимова -ed: /t/ після p, k, f, s, sh, ch (walked, stopped, laughed, watched); /d/ після дзвінких звуків і голосних (played, lived, called); /ɪd/ після t і d (wanted, needed).
 • Be: was/were; з did не вживається (did you be — помилка).
 • Після did основа без -ed: I didn’t walk.`,
         en: `Rules:
 • Regular verbs: +ed (walked); irregular verbs have special forms (go → went, see → saw).
+• Most common irregular verbs (past simple — participle): be → was/were — been; have → had — had; do → did — done; go → went — gone; get → got — got (US gotten); make → made — made; say → said — said; take → took — taken; come → came — come; see → saw — seen; know → knew — known; think → thought — thought; give → gave — given; find → found — found; tell → told — told; buy → bought — bought; bring → brought — brought; write → wrote — written; eat → ate — eaten; begin → began — begun; put, cut, let, set, hit, cost — the same form.
 • Negatives and questions — did + base verb: I didn’t go, did you see him?
 • A completed past action with a known time (yesterday, last year, in 2010, ago).
 Exceptions:
-• Spelling: stop → stopped, study → studied, love → loved, play → played.
-• -ed pronunciation: /t/ (walked), /d/ (played), /ɪd/ (wanted).
+• Spelling: stop → stopped, study → studied, love → loved, play → played, prefer → preferred, visit → visited, open → opened, travel → travelled (UK) / traveled (US), panic → panicked.
+• -ed pronunciation: /t/ after p, k, f, s, sh, ch (walked, stopped, laughed, watched); /d/ after voiced sounds and vowels (played, lived, called); /ɪd/ after t and d (wanted, needed).
 • Be: was/were; not used with did (did you be is wrong).
 • After did the base form has no -ed: I didn’t walk.`,
         fr: `Règles:
 • Verbes réguliers : +ed (walked) ; les verbes irréguliers ont des formes spéciales (go → went, see → saw).
+• Verbes irréguliers les plus fréquents (past simple — participe) : be → was/were — been; have → had — had; do → did — done; go → went — gone; get → got — got (US gotten); make → made — made; say → said — said; take → took — taken; come → came — come; see → saw — seen; know → knew — known; think → thought — thought; give → gave — given; find → found — found; tell → told — told; buy → bought — bought; bring → brought — brought; write → wrote — written; eat → ate — eaten; begin → began — begun; put, cut, let, set, hit, cost — même forme.
 • Phrases et questions négatives — did + forme de base du verbe : I didn’t go, did you see him?
 • Une action passée terminée avec une heure connue (yesterday, last year, in 2010, ago).
 Exceptions:
-• Orthographe : stop → stopped, study → studied, love → loved, play → played.
-• Prononciation de -ed : /t/ (walked), /d/ (played), /ɪd/ (wanted).
+• Orthographe : stop → stopped, study → studied, love → loved, play → played, prefer → preferred, visit → visited, open → opened, travel → travelled (UK) / traveled (US), panic → panicked.
+• Prononciation de -ed : /t/ après p, k, f, s, sh, ch (walked, stopped, laughed, watched) ; /d/ après les sons sonores et les voyelles (played, lived, called) ; /ɪd/ après t et d (wanted, needed).
 • Be : was/were ; non utilisé avec did (did you be est faux).
 • Après did, le formulaire de base n'a pas de -ed : I didn’t walk.`,
         ru: `Правила:
 • Правильные глаголы: +ed (walked); неправильные глаголы имеют особые формы (go → went, see → saw).
+• Самые частые неправильные глаголы (past simple — participle): be → was/were — been; have → had — had; do → did — done; go → went — gone; get → got — got (US gotten); make → made — made; say → said — said; take → took — taken; come → came — come; see → saw — seen; know → knew — known; think → thought — thought; give → gave — given; find → found — found; tell → told — told; buy → bought — bought; bring → brought — brought; write → wrote — written; eat → ate — eaten; begin → began — begun; put, cut, let, set, hit, cost — форма та же.
 • Отрицательные предложения и вопросы — did + базовая форма глагола: I didn’t go, did you see him?
 • Завершенное прошлое действие с известным временем (yesterday, last year, in 2010, ago).
 Исключения:
-• Правописание: stop → stopped, study → studied, love → loved, play → played.
-• Произношение -ed: /t/ (walked), /d/ (played), /ɪd/ (wanted).
+• Правописание: stop → stopped, study → studied, love → loved, play → played, prefer → preferred, visit → visited, open → opened, travel → travelled (UK) / traveled (US), panic → panicked.
+• Произношение -ed: /t/ после p, k, f, s, sh, ch (walked, stopped, laughed, watched); /d/ после звонких звуков и гласных (played, lived, called); /ɪd/ после t и d (wanted, needed).
 • Be: was/were; не используется с did (did you be неверен).
 • После did в базовой форме нет -ed: I didn’t walk.`,
         es: `Reglas:
 • Verbos regulares: +ed (walked); los verbos irregulares tienen formas especiales (go → went, see → saw).
+• Verbos irregulares más frecuentes (past simple — participio): be → was/were — been; have → had — had; do → did — done; go → went — gone; get → got — got (US gotten); make → made — made; say → said — said; take → took — taken; come → came — come; see → saw — seen; know → knew — known; think → thought — thought; give → gave — given; find → found — found; tell → told — told; buy → bought — bought; bring → brought — brought; write → wrote — written; eat → ate — eaten; begin → began — begun; put, cut, let, set, hit, cost — misma forma.
 • Oraciones negativas y preguntas — did + forma base del verbo: I didn’t go, did you see him?
 • Una acción pasada completada con un tiempo conocido (yesterday, last year, in 2010, ago).
 Excepciones:
-• Ortografía: stop → stopped, study → studied, love → loved, play → played.
-• Pronunciación de -ed: /t/ (walked), /d/ (played), /ɪd/ (wanted).
+• Ortografía: stop → stopped, study → studied, love → loved, play → played, prefer → preferred, visit → visited, open → opened, travel → travelled (UK) / traveled (US), panic → panicked.
+• Pronunciación de -ed: /t/ después de p, k, f, s, sh, ch (walked, stopped, laughed, watched); /d/ después de sonidos sonoros y vocales (played, lived, called); /ɪd/ después de t y d (wanted, needed).
 • Be: was/were; no se usa con did (did you be es incorrecto).
 • Después de did el formulario base no tiene -ed: I didn’t walk.`,
         zh: `规则:
 • 规则动词：+ed (walked)；不规则动词有特殊形式(go → went, see → saw)。
+• 最常见的不规则动词（past simple — 分词）：be → was/were — been; have → had — had; do → did — done; go → went — gone; get → got — got (US gotten); make → made — made; say → said — said; take → took — taken; come → came — come; see → saw — seen; know → knew — known; think → thought — thought; give → gave — given; find → found — found; tell → told — told; buy → bought — bought; bring → brought — brought; write → wrote — written; eat → ate — eaten; begin → began — begun; put, cut, let, set, hit, cost — 形式不变。
 • 否定句和疑问句 - did + 动词的基本形式：I didn’t go, did you see him?
 • 过去完成的动作，时间已知为 (yesterday, last year, in 2010, ago)。
 例外:
-• 拼写：stop → stopped, study → studied, love → loved, play → played.
-• -ed 发音：/t/ (walked)、/d/ (played)、/ɪd/ (wanted)。
+• 拼写：stop → stopped, study → studied, love → loved, play → played, prefer → preferred, visit → visited, open → opened, travel → travelled (UK) / traveled (US), panic → panicked.
+• -ed 发音：在 p, k, f, s, sh, ch 之后读 /t/ (walked, stopped, laughed, watched)；在浊音和元音之后读 /d/ (played, lived, called)；在 t 和 d 之后读 /ɪd/ (wanted, needed)。
 • Be: was/were;不与did一起使用（did you be是错误的）。
 • 在did之后，基本形式没有-ed：I didn’t walk.`,
         ko: `규칙:
 • 일반 동사: +ed (walked); 불규칙 동사는 특별한 형태인 (go → went, see → saw)를 가집니다.
+• 가장 흔한 불규칙 동사 (past simple — 분사): be → was/were — been; have → had — had; do → did — done; go → went — gone; get → got — got (US gotten); make → made — made; say → said — said; take → took — taken; come → came — come; see → saw — seen; know → knew — known; think → thought — thought; give → gave — given; find → found — found; tell → told — told; buy → bought — bought; bring → brought — brought; write → wrote — written; eat → ate — eaten; begin → began — begun; put, cut, let, set, hit, cost — 형태 동일.
 • 부정문 및 의문문 — did + 동사 기본형: I didn’t go, did you see him?
 • 알려진 시간 (yesterday, last year, in 2010, ago)로 완료된 과거 작업.
 예외:
-• 철자: stop → stopped, study → studied, love → loved, play → played.
-• -ed 발음: /t/ (walked), /d/ (played), /ɪd/ (wanted).
+• 철자: stop → stopped, study → studied, love → loved, play → played, prefer → preferred, visit → visited, open → opened, travel → travelled (UK) / traveled (US), panic → panicked.
+• -ed 발음: p, k, f, s, sh, ch 뒤에서 /t/ (walked, stopped, laughed, watched); 유성음과 모음 뒤에서 /d/ (played, lived, called); t와 d 뒤에서 /ɪd/ (wanted, needed).
 • Be: was/were; did와 함께 사용되지 않습니다(did you be가 잘못되었습니다).
 • did 이후 기본 양식에는 -ed가 없습니다: I didn’t walk.`,
         hi: `नियम:
 • नियमित क्रियाएँ: +ed (walked); अनियमित क्रियाओं के विशेष रूप (go → went, see → saw) होते हैं।
+• सबसे आम अनियमित क्रियाएँ (past simple — participle): be → was/were — been; have → had — had; do → did — done; go → went — gone; get → got — got (US gotten); make → made — made; say → said — said; take → took — taken; come → came — come; see → saw — seen; know → knew — known; think → thought — thought; give → gave — given; find → found — found; tell → told — told; buy → bought — bought; bring → brought — brought; write → wrote — written; eat → ate — eaten; begin → began — begun; put, cut, let, set, hit, cost — रूप वही।
 • नकारात्मक वाक्य और प्रश्न - did + क्रिया का मूल रूप: I didn’t go, did you see him?
 • ज्ञात समय (yesterday, last year, in 2010, ago) के साथ पूर्ण की गई पिछली कार्रवाई।
 अपवाद:
-• वर्तनी: stop → stopped, study → studied, love → loved, play → played.
-• -ed उच्चारण: /t/ (walked), /d/ (played), /ɪd/ (wanted)।
+• वर्तनी: stop → stopped, study → studied, love → loved, play → played, prefer → preferred, visit → visited, open → opened, travel → travelled (UK) / traveled (US), panic → panicked.
+• -ed का उच्चारण: p, k, f, s, sh, ch के बाद /t/ (walked, stopped, laughed, watched); घोष ध्वनियों और स्वरों के बाद /d/ (played, lived, called); t और d के बाद /ɪd/ (wanted, needed)।
 • Be: was/were; did के साथ प्रयोग नहीं किया गया (did you be गलत है)।
 • did के बाद आधार फॉर्म में कोई -ed नहीं है: I didn’t walk.`,
         ga: `Rialacha:
 • Briathra rialta: +ed (walked); tá foirmeacha speisialta ag briathra neamhrialta (go → went, see → saw).
+• Na briathra neamhrialta is coitianta (past simple — rangabháil): be → was/were — been; have → had — had; do → did — done; go → went — gone; get → got — got (US gotten); make → made — made; say → said — said; take → took — taken; come → came — come; see → saw — seen; know → knew — known; think → thought — thought; give → gave — given; find → found — found; tell → told — told; buy → bought — bought; bring → brought — brought; write → wrote — written; eat → ate — eaten; begin → began — begun; put, cut, let, set, hit, cost — an fhoirm chéanna.
 • Diúltú agus ceisteanna: did + bunfhoirm an bhriathair: I didn’t go, did you see him?
 • Gníomh críochnaithe san am atá caite le ham aitheanta (yesterday, last year, in 2010, ago).
 Eisceachtaí:
-• Litriú: stop → stopped, study → studied, love → loved, play → played.
-• Fuaimniú -ed: /t/ (walked), /d/ (played), /ɪd/ (wanted).
+• Litriú: stop → stopped, study → studied, love → loved, play → played, prefer → preferred, visit → visited, open → opened, travel → travelled (UK) / traveled (US), panic → panicked.
+• Fuaimniú -ed: /t/ i ndiaidh p, k, f, s, sh, ch (walked, stopped, laughed, watched); /d/ i ndiaidh fuaimeanna glóracha agus gutaí (played, lived, called); /ɪd/ i ndiaidh t agus d (wanted, needed).
 • Be: was/were; ní úsáidtear le did é (tá did you be mícheart).
 • Tar éis did, níl -ed ar an mbunfhoirm: I didn’t walk.`,
         ar: `القواعد:
 • الأفعال القياسية: ‎+ed (walked)؛ والأفعال الشاذة لها صيغ خاصة (go → went, see → saw).
+• أكثر الأفعال الشاذة شيوعًا (past simple — اسم المفعول): be → was/were — been؛ have → had — had؛ do → did — done؛ go → went — gone؛ get → got — got (US gotten)؛ make → made — made؛ say → said — said؛ take → took — taken؛ come → came — come؛ see → saw — seen؛ know → knew — known؛ think → thought — thought؛ give → gave — given؛ find → found — found؛ tell → told — told؛ buy → bought — bought؛ bring → brought — brought؛ write → wrote — written؛ eat → ate — eaten؛ begin → began — begun؛ put, cut, let, set, hit, cost — الصيغة نفسها.
 • النفي والاستفهام — did + الفعل الأساسي: I didn’t go, did you see him?
 • حدث منتهٍ في الماضي في وقت معروف (yesterday, last year, in 2010, ago).
 الاستثناءات:
-• التهجئة: stop → stopped, study → studied, love → loved, play → played.
-• نطق ‎-ed: /t/ (walked)، /d/ (played)، /ɪd/ (wanted).
+• التهجئة: stop → stopped, study → studied, love → loved, play → played, prefer → preferred, visit → visited, open → opened, travel → travelled (UK) / traveled (US), panic → panicked.
+• نطق ‎-ed: /t/ بعد p, k, f, s, sh, ch (walked, stopped, laughed, watched)؛ /d/ بعد الأصوات المجهورة وحروف العلة (played, lived, called)؛ /ɪd/ بعد t وd (wanted, needed).
 • Be: was/were؛ ولا يُستعمل مع did (did you be خطأ).
 • بعد did يأتي الفعل الأساسي بلا ‎-ed: I didn’t walk.`
     });
@@ -2548,9 +2568,10 @@ Eisceachtaí:
 • Зазвичай +s: book → books.
 • -s, -x, -ch, -sh, -z → +es: box → boxes, watch → watches.
 • Приголосна + y → -ies: city → cities; голосна + y → +s: day → days.
-• -f/-fe → -ves: knife → knives, leaf → leaves.
+• -f/-fe → -ves: knife → knives, leaf → leaves, wife → wives, life → lives (roof → roofs, chief → chiefs, belief → beliefs).
+• Вимова -s/-es: /s/ (cats, books), /z/ (dogs, days), /ɪz/ (boxes, watches, roses).
 Винятки:
-• Неправильні: man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people.
+• Неправильні: man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people, crisis → crises, analysis → analyses, phenomenon → phenomena, cactus → cacti.
 • Незмінні: sheep, fish, deer, series, species.
 • -o: potatoes, tomatoes, heroes (але photos, pianos).
 • Лише множина: scissors, trousers, glasses, clothes; news і слова на -ics (mathematics, physics) — з дієсловом в однині.`,
@@ -2558,9 +2579,10 @@ Eisceachtaí:
 • Usually +s: book → books.
 • -s, -x, -ch, -sh, -z → +es: box → boxes, watch → watches.
 • Consonant + y → -ies: city → cities; vowel + y → +s: day → days.
-• -f/-fe → -ves: knife → knives, leaf → leaves.
+• -f/-fe → -ves: knife → knives, leaf → leaves, wife → wives, life → lives (roof → roofs, chief → chiefs, belief → beliefs).
+• Pronunciation of -s/-es: /s/ (cats, books), /z/ (dogs, days), /ɪz/ (boxes, watches, roses).
 Exceptions:
-• Irregular: man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people.
+• Irregular: man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people, crisis → crises, analysis → analyses, phenomenon → phenomena, cactus → cacti.
 • Unchanged: sheep, fish, deer, series, species.
 • -o: potatoes, tomatoes, heroes (but photos, pianos).
 • Plural only: scissors, trousers, glasses, clothes; news and -ics words (mathematics, physics) take a singular verb.`,
@@ -2568,9 +2590,10 @@ Exceptions:
 • Généralement +s : book → books.
 • -s, -x, -ch, -sh, -z → +es : box → boxes, watch → watches.
 • Consonne + y → -ies : city → cities ; voyelle + y → +s : day → days.
-• -f/-fe → -ves : knife → knives, leaf → leaves.
+• -f/-fe → -ves : knife → knives, leaf → leaves, wife → wives, life → lives (roof → roofs, chief → chiefs, belief → beliefs).
+• Prononciation de -s/-es : /s/ (cats, books), /z/ (dogs, days), /ɪz/ (boxes, watches, roses).
 Exceptions:
-• Irrégulier : man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people.
+• Irrégulier : man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people, crisis → crises, analysis → analyses, phenomenon → phenomena, cactus → cacti.
 • Inchangé : sheep, fish, deer, series, species.
 • -o : potatoes, tomatoes, heroes (mais photos, pianos).
 • Pluriel uniquement : les mots scissors, trousers, glasses, clothes; news et -ics (mathematics, physics) prennent un verbe au singulier.`,
@@ -2578,9 +2601,10 @@ Exceptions:
 • Обычно +s: book → books.
 • -s, -x, -ch, -sh, -z → +es: box → boxes, watch → watches.
 • Согласная + y → -ies: city → cities; гласная + y → +s: day → days.
-• -f/-fe → -ves: knife → knives, leaf → leaves.
+• -f/-fe → -ves: knife → knives, leaf → leaves, wife → wives, life → lives (roof → roofs, chief → chiefs, belief → beliefs).
+• Произношение -s/-es: /s/ (cats, books), /z/ (dogs, days), /ɪz/ (boxes, watches, roses).
 Исключения:
-• Неправильные формы: man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people.
+• Неправильные формы: man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people, crisis → crises, analysis → analyses, phenomenon → phenomena, cactus → cacti.
 • Без изменений: sheep, fish, deer, series, species.
 • -o: potatoes, tomatoes, heroes (но photos, pianos).
 • Только во множественном числе: слова scissors, trousers, glasses, clothes; news и -ics (mathematics, physics) принимают глагол в единственном числе.`,
@@ -2588,9 +2612,10 @@ Exceptions:
 • Normalmente +s: book → books.
 • -s, -x, -ch, -sh, -z → +es: box → boxes, watch → watches.
 • Consonante + y → -ies: city → cities; vocal + y → +s: day → days.
-• -f/-fe → -ves: knife → knives, leaf → leaves.
+• -f/-fe → -ves: knife → knives, leaf → leaves, wife → wives, life → lives (roof → roofs, chief → chiefs, belief → beliefs).
+• Pronunciación de -s/-es: /s/ (cats, books), /z/ (dogs, days), /ɪz/ (boxes, watches, roses).
 Excepciones:
-• Irregular: man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people.
+• Irregular: man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people, crisis → crises, analysis → analyses, phenomenon → phenomena, cactus → cacti.
 • Sin cambios: sheep, fish, deer, series, species.
 • -o: potatoes, tomatoes, heroes (pero photos, pianos).
 • Solo plural: las palabras scissors, trousers, glasses, clothes; news y -ics (mathematics, physics) toman un verbo en singular.`,
@@ -2598,9 +2623,10 @@ Excepciones:
 • 通常为 +s：book → books.
 • -s, -x, -ch, -sh, -z → +es：box → boxes, watch → watches.
 • 辅音 + y → -ies：city → cities；元音+y → +s：day → days.
-• -f/-fe → -ves：knife → knives, leaf → leaves.
+• -f/-fe → -ves：knife → knives, leaf → leaves, wife → wives, life → lives (roof → roofs, chief → chiefs, belief → beliefs).
+• -s/-es 的发音：/s/ (cats, books), /z/ (dogs, days), /ɪz/ (boxes, watches, roses)。
 例外:
-• 不规则：man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people.
+• 不规则：man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people, crisis → crises, analysis → analyses, phenomenon → phenomena, cactus → cacti.
 • 不变：sheep, fish, deer, series, species.
 • -o：potatoes, tomatoes, heroes（但 photos, pianos）。
 • 仅限复数：scissors, trousers, glasses, clothes; news 和 -ics 单词 (mathematics, physics) 采用单数动词。`,
@@ -2608,9 +2634,10 @@ Excepciones:
 • 보통 +s: book → books.
 • -s, -x, -ch, -sh, -z → +es: box → boxes, watch → watches.
 • 자음 + y → -ies: city → cities; 모음 + y → +s: day → days.
-• -f/-fe → -ves: knife → knives, leaf → leaves.
+• -f/-fe → -ves: knife → knives, leaf → leaves, wife → wives, life → lives (roof → roofs, chief → chiefs, belief → beliefs).
+• -s/-es 발음: /s/ (cats, books), /z/ (dogs, days), /ɪz/ (boxes, watches, roses).
 예외:
-• 불규칙: man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people.
+• 불규칙: man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people, crisis → crises, analysis → analyses, phenomenon → phenomena, cactus → cacti.
 • 변경되지 않음: sheep, fish, deer, series, species.
 • -o: potatoes, tomatoes, heroes(그러나 photos, pianos).
 • 복수형만 사용: scissors, trousers, glasses, clothes; news 및 -ics 단어 (mathematics, physics)는 단수 동사를 취합니다.`,
@@ -2618,9 +2645,10 @@ Excepciones:
 • सामान्यतः +s: book → books.
 • -s, -x, -ch, -sh, -z → +es: box → boxes, watch → watches.
 • व्यंजन + y → -ies: city → cities; स्वर + y → +s: day → days.
-• -f/-fe → -ves: knife → knives, leaf → leaves.
+• -f/-fe → -ves: knife → knives, leaf → leaves, wife → wives, life → lives (roof → roofs, chief → chiefs, belief → beliefs).
+• -s/-es का उच्चारण: /s/ (cats, books), /z/ (dogs, days), /ɪz/ (boxes, watches, roses)।
 अपवाद:
-• अनियमित रूप: man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people.
+• अनियमित रूप: man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people, crisis → crises, analysis → analyses, phenomenon → phenomena, cactus → cacti.
 • अपरिवर्तित रूप: sheep, fish, deer, series, species.
 • -o: potatoes, tomatoes, heroes (लेकिन photos, pianos)।
 • केवल बहुवचन: scissors, trousers, glasses, clothes; news तथा -ics पर समाप्त शब्दों (mathematics, physics) के साथ एकवचन क्रिया आती है।`,
@@ -2628,9 +2656,10 @@ Excepciones:
 • De ghnáth +s: book → books.
 • -s, -x, -ch, -sh, -z → +es: box → boxes, watch → watches.
 • Consan + y → -ies: city → cities; guta + y → +s: day → days.
-• -f/-fe → -ves: knife → knives, leaf → leaves.
+• -f/-fe → -ves: knife → knives, leaf → leaves, wife → wives, life → lives (roof → roofs, chief → chiefs, belief → beliefs).
+• Fuaimniú -s/-es: /s/ (cats, books), /z/ (dogs, days), /ɪz/ (boxes, watches, roses).
 Eisceachtaí:
-• Neamhrialta: man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people.
+• Neamhrialta: man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people, crisis → crises, analysis → analyses, phenomenon → phenomena, cactus → cacti.
 • Gan athrú: sheep, fish, deer, series, species.
 • -o: potatoes, tomatoes, heroes (ach photos, pianos).
 • Iolra amháin: scissors, trousers, glasses, clothes; news agus focail dar críoch -ics (mathematics, physics) a ghlacann briathar uatha.`,
@@ -2638,9 +2667,10 @@ Eisceachtaí:
 • عادةً ‎+s: book → books.
 • ‎-s, -x, -ch, -sh, -z → +es: box → boxes, watch → watches.
 • حرف ساكن + y → ‎-ies: city → cities؛ حرف علة + y → ‎+s: day → days.
-• ‎-f/-fe → -ves: knife → knives, leaf → leaves.
+• ‎-f/-fe → -ves: knife → knives, leaf → leaves, wife → wives, life → lives (roof → roofs, chief → chiefs, belief → beliefs).
+• نطق ‎-s/-es: /s/ (cats, books), /z/ (dogs, days), /ɪz/ (boxes, watches, roses).
 الاستثناءات:
-• الشاذ: man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people.
+• الشاذ: man → men, woman → women, child → children, foot → feet, tooth → teeth, mouse → mice, person → people, crisis → crises, analysis → analyses, phenomenon → phenomena, cactus → cacti.
 • لا يتغير: sheep, fish, deer, series, species.
 • ‎-o: potatoes, tomatoes, heroes (لكن photos, pianos).
 • جمع فقط: scissors, trousers, glasses, clothes؛ وnews والكلمات المنتهية بـ ‎-ics (mathematics, physics) يأتي بعدها فعل مفرد.`
@@ -2836,7 +2866,7 @@ Eisceachtaí:
         uk: `Правила:
 • Однослівні прикметники: +er (tall → taller); двоскладові на -y: -ier (happy → happier); довгі — more + adj (more interesting).
 • Than для порівняння: she is taller than her brother.
-• Приголосна подвоюється: big → bigger; -e + r: nice → nicer.
+• Приголосна подвоюється: big → bigger; -e + r: nice → nicer; hot → hotter, thin → thinner, wet → wetter; busy → busier, early → earlier.
 Винятки:
 • Неправильні: good → better, bad → worse, far → farther/further, little → less, many/much → more.
 • Двоскладові: clever → cleverer / more clever, simple → simpler.
@@ -2845,7 +2875,7 @@ Eisceachtaí:
         en: `Rules:
 • One-syllable adjectives: +er (tall → taller); two-syllable in -y: -ier (happy → happier); long ones — more + adj (more interesting).
 • Than introduces the comparison: she is taller than her brother.
-• Consonant doubling: big → bigger; -e + r: nice → nicer.
+• Consonant doubling: big → bigger; -e + r: nice → nicer; hot → hotter, thin → thinner, wet → wetter; busy → busier, early → earlier.
 Exceptions:
 • Irregular: good → better, bad → worse, far → farther/further, little → less, many/much → more.
 • Some two-syllable: clever → cleverer / more clever, simple → simpler.
@@ -2854,7 +2884,7 @@ Exceptions:
         fr: `Règles:
 • Adjectifs d'une syllabe : +er (tall → taller) ; deux syllabes dans -y : -ier (happy → happier) ; les longs — more + adjectif (more interesting).
 • Than introduit la comparaison : she is taller than her brother.
-• Doublage de consonnes : big → bigger; -e + r : nice → nicer.
+• Doublage de consonnes : big → bigger; -e + r : nice → nicer; hot → hotter, thin → thinner, wet → wetter; busy → busier, early → earlier.
 Exceptions:
 • Irrégulier : good → better, bad → worse, far → farther/further, little → less, many/much → more.
 • Quelques deux syllabes : clever → cleverer / more clever, simple → simpler.
@@ -2863,7 +2893,7 @@ Exceptions:
         ru: `Правила:
 • Односложные прилагательные: +er (tall → taller); двусложный в -y: -ier (happy → happier); длинные — more + прил (more interesting).
 • Than представляет сравнение: she is taller than her brother.
-• Удвоение согласных: big → bigger; -e + r: nice → nicer.
+• Удвоение согласных: big → bigger; -e + r: nice → nicer; hot → hotter, thin → thinner, wet → wetter; busy → busier, early → earlier.
 Исключения:
 • Неправильные формы: good → better, bad → worse, far → farther/further, little → less, many/much → more.
 • Какое-то двусложное слово: clever → cleverer / more clever, simple → simpler.
@@ -2872,7 +2902,7 @@ Exceptions:
         es: `Reglas:
 • Adjetivos de una sílaba: +er (tall → taller); bisílaba en -y: -ier (happy → happier); los largos — more + adjetivo (more interesting).
 • Than presenta la comparación: she is taller than her brother.
-• Duplicación de consonantes: big → bigger; -e + r: nice → nicer.
+• Duplicación de consonantes: big → bigger; -e + r: nice → nicer; hot → hotter, thin → thinner, wet → wetter; busy → busier, early → earlier.
 Excepciones:
 • Irregular: good → better, bad → worse, far → farther/further, little → less, many/much → more.
 • Algunas dos sílabas: clever → cleverer / more clever, simple → simpler.
@@ -2881,7 +2911,7 @@ Excepciones:
         zh: `规则:
 • 单音节形容词：+er (tall → taller)； -y 中的双音节：-ier (happy → happier)；长的 — more + 形容词 (more interesting)。
 • Than介绍对比：she is taller than her brother.
-• 双辅音：big → bigger; -e + r：nice → nicer.
+• 双辅音：big → bigger; -e + r：nice → nicer; hot → hotter, thin → thinner, wet → wetter; busy → busier, early → earlier.
 例外:
 • 不规则：good → better, bad → worse, far → farther/further, little → less, many/much → more.
 • 一些双音节：clever → cleverer / more clever, simple → simpler.
@@ -2890,7 +2920,7 @@ Excepciones:
         ko: `규칙:
 • 1음절 형용사: +er (tall → taller); -y의 2음절: -ier (happy → happier); 긴 것 — more + 형용사 (more interesting).
 • Than는 비교를 소개합니다: she is taller than her brother.
-• 자음 이중화: big → bigger; -e + r: nice → nicer.
+• 자음 이중화: big → bigger; -e + r: nice → nicer; hot → hotter, thin → thinner, wet → wetter; busy → busier, early → earlier.
 예외:
 • 불규칙: good → better, bad → worse, far → farther/further, little → less, many/much → more.
 • 일부 2음절: clever → cleverer / more clever, simple → simpler.
@@ -2899,7 +2929,7 @@ Excepciones:
         hi: `नियम:
 • एक अक्षरांश वाले विशेषण: +er (tall → taller); -y पर समाप्त दो अक्षरांश वाले: -ier (happy → happier); लंबे विशेषण: more + विशेषण (more interesting)।
 • तुलना में Than आता है: she is taller than her brother.
-• व्यंजन का द्वित्व: big → bigger; -e + r: nice → nicer.
+• व्यंजन का द्वित्व: big → bigger; -e + r: nice → nicer; hot → hotter, thin → thinner, wet → wetter; busy → busier, early → earlier.
 अपवाद:
 • अनियमित रूप: good → better, bad → worse, far → farther/further, little → less, many/much → more.
 • कुछ दो अक्षरांश वाले विशेषण: clever → cleverer / more clever, simple → simpler.
@@ -2908,7 +2938,7 @@ Excepciones:
         ga: `Rialacha:
 • Aidiachtaí aonsiollacha: +er (tall → taller); dhá shiolla dar críoch -y: -ier (happy → happier); cinn fhada: more + aidiacht (more interesting).
 • Cuireann Than an chomparáid in iúl: she is taller than her brother.
-• Dúbailt an chonsain: big → bigger; -e + r: nice → nicer.
+• Dúbailt an chonsain: big → bigger; -e + r: nice → nicer; hot → hotter, thin → thinner, wet → wetter; busy → busier, early → earlier.
 Eisceachtaí:
 • Neamhrialta: good → better, bad → worse, far → farther/further, little → less, many/much → more.
 • Roinnt aidiachtaí dhá shiolla: clever → cleverer / more clever, simple → simpler.
@@ -2917,7 +2947,7 @@ Eisceachtaí:
         ar: `القواعد:
 • الصفات ذات المقطع الواحد: ‎+er (tall → taller)؛ وذات المقطعين المنتهية بـ ‎-y: ‎-ier (happy → happier)؛ والطويلة — more + الصفة (more interesting).
 • Than تُدخل المقارنة: she is taller than her brother.
-• مضاعفة الحرف الساكن: big → bigger؛ ‎-e + r: nice → nicer.
+• مضاعفة الحرف الساكن: big → bigger؛ ‎-e + r: nice → nicer؛ hot → hotter, thin → thinner, wet → wetter؛ busy → busier, early → earlier.
 الاستثناءات:
 • الشاذ: good → better, bad → worse, far → farther/further, little → less, many/much → more.
 • بعض الصفات ذات المقطعين: clever → cleverer / more clever, simple → simpler.
@@ -2927,7 +2957,7 @@ Eisceachtaí:
 
     D('superlatives', {
         uk: `Правила:
-• The + adj-est (the tallest); двоскладові на -y: the happiest; довгі — the most + adj (the most beautiful).
+• The + adj-est (the tallest); двоскладові на -y: the happiest; довгі — the most + adj (the most beautiful); big → the biggest, nice → the nicest, busy → the busiest.
 • Після найвищого ступеня — in/of: the tallest in the class, the best of all.
 • Наявність the майже обов’язкова.
 Винятки:
@@ -2936,7 +2966,7 @@ Eisceachtaí:
 • Без the, коли немає порівняння з групою: she is happiest when she sings.
 • Один із найбільш…: one of the most important.`,
         en: `Rules:
-• The + adj-est (the tallest); two-syllable in -y: the happiest; long ones — the most + adj (the most beautiful).
+• The + adj-est (the tallest); two-syllable in -y: the happiest; long ones — the most + adj (the most beautiful); big → the biggest, nice → the nicest, busy → the busiest.
 • After a superlative — in/of: the tallest in the class, the best of all.
 • The is almost always required.
 Exceptions:
@@ -2945,7 +2975,7 @@ Exceptions:
 • No the when there is no comparison with a group: she is happiest when she sings.
 • One of the most…: one of the most important.`,
         fr: `Règles:
-• The + adjectif-est (the tallest) ; deux syllabes dans -y : the happiest ; les longs — the most + adjectif (the most beautiful).
+• The + adjectif-est (the tallest) ; deux syllabes dans -y : the happiest ; les longs — the most + adjectif (the most beautiful); big → the biggest, nice → the nicest, busy → the busiest.
 • Après un superlatif — in/of : the tallest in the class, the best of all.
 • The est presque toujours requis.
 Exceptions:
@@ -2954,7 +2984,7 @@ Exceptions:
 • Pas de the lorsqu'il n'y a pas de comparaison avec un groupe : she is happiest when she sings.
 • L'un des plus… : one of the most important.`,
         ru: `Правила:
-• The + прил (the tallest); двусложный в -y: the happiest; длинные — the most + прил (the most beautiful).
+• The + прил (the tallest); двусложный в -y: the happiest; длинные — the most + прил (the most beautiful); big → the biggest, nice → the nicest, busy → the busiest.
 • После превосходной степени — in/of: the tallest in the class, the best of all.
 • The требуется почти всегда.
 Исключения:
@@ -2963,7 +2993,7 @@ Exceptions:
 • Нет the, когда нет сравнения с группой: she is happiest when she sings.
 • Один из самых…: one of the most important.`,
         es: `Reglas:
-• The + ajuste (the tallest); bisílaba en -y: the happiest; los largos — the most + adjetivo (the most beautiful).
+• The + ajuste (the tallest); bisílaba en -y: the happiest; los largos — the most + adjetivo (the most beautiful); big → the biggest, nice → the nicest, busy → the busiest.
 • Después de un superlativo: in/of: the tallest in the class, the best of all.
 • Casi siempre se requiere The.
 Excepciones:
@@ -2972,7 +3002,7 @@ Excepciones:
 • No hay the cuando no hay comparación con un grupo: she is happiest when she sings.
 • Uno de los más…: one of the most important.`,
         zh: `规则:
-• The + 形容词-est (the tallest); -y 中的双音节：the happiest；长的 — the most + 形容词 (the most beautiful)。
+• The + 形容词-est (the tallest); -y 中的双音节：the happiest；长的 — the most + 形容词 (the most beautiful); big → the biggest, nice → the nicest, busy → the busiest。
 • 最高级之后 — in/of：the tallest in the class, the best of all.
 • The 几乎总是必需的。
 例外:
@@ -2981,7 +3011,7 @@ Excepciones:
 • 没有与组进行比较时没有 the：she is happiest when she sings.
 • 最…之一：one of the most important.`,
         ko: `규칙:
-• The + 조정 (the tallest); -y의 2음절: the happiest; 긴 것 — the most + 형용사 (the most beautiful).
+• The + 조정 (the tallest); -y의 2음절: the happiest; 긴 것 — the most + 형용사 (the most beautiful); big → the biggest, nice → the nicest, busy → the busiest.
 • 최상급 뒤에 오는 — in/of: the tallest in the class, the best of all.
 • The는 거의 항상 필수입니다.
 예외:
@@ -2990,7 +3020,7 @@ Excepciones:
 • 그룹과 비교가 없을 때 the 없음: she is happiest when she sings.
 • 가장…: one of the most important.`,
         hi: `नियम:
-• The + विशेषण-est (the tallest); -y पर समाप्त दो अक्षरांश वाले: the happiest; लंबे विशेषण: the most + विशेषण (the most beautiful)।
+• The + विशेषण-est (the tallest); -y पर समाप्त दो अक्षरांश वाले: the happiest; लंबे विशेषण: the most + विशेषण (the most beautiful); big → the biggest, nice → the nicest, busy → the busiest।
 • उत्तमावस्था के बाद in/of: the tallest in the class, the best of all.
 • The लगभग हमेशा आवश्यक है।
 अपवाद:
@@ -2999,7 +3029,7 @@ Excepciones:
 • समूह से तुलना न होने पर the नहीं: she is happiest when she sings.
 • «सबसे अधिक… में से एक»: one of the most important.`,
         ga: `Rialacha:
-• The + aidiacht-est (the tallest); dhá shiolla dar críoch -y: the happiest; cinn fhada: the most + aidiacht (the most beautiful).
+• The + aidiacht-est (the tallest); dhá shiolla dar críoch -y: the happiest; cinn fhada: the most + aidiacht (the most beautiful); big → the biggest, nice → the nicest, busy → the busiest.
 • Tar éis sárchéime, in/of: the tallest in the class, the best of all.
 • Bíonn The ag teastáil beagnach i gcónaí.
 Eisceachtaí:
@@ -3008,7 +3038,7 @@ Eisceachtaí:
 • Gan the nuair nach bhfuil comparáid le grúpa i gceist: she is happiest when she sings.
 • Ceann de na cinn is…: one of the most important.`,
         ar: `القواعد:
-• The + الصفة ‎-est (the tallest)؛ وذات المقطعين المنتهية بـ ‎-y: the happiest؛ والطويلة — the most + الصفة (the most beautiful).
+• The + الصفة ‎-est (the tallest)؛ وذات المقطعين المنتهية بـ ‎-y: the happiest؛ والطويلة — the most + الصفة (the most beautiful)؛ big → the biggest, nice → the nicest, busy → the busiest.
 • بعد صيغة التفضيل — in/of: the tallest in the class, the best of all.
 • The مطلوبة دائمًا تقريبًا.
 الاستثناءات:
@@ -3206,7 +3236,7 @@ Eisceachtaí:
 
     D('adverbs-manner', {
         uk: `Правила:
-• Прикметник + -ly: quick → quickly, careful → carefully; приголосна + y → -ily: happy → happily.
+• Прикметник + -ly: quick → quickly, careful → carefully; приголосна + y → -ily: happy → happily; gentle → gently, basic → basically, full → fully, true → truly.
 • Ставляться після дієслова або його об’єкта: she sings beautifully; he did it carefully.
 • Модифікують дієслово, прикметник або інший прислівник.
 Винятки:
@@ -3216,7 +3246,7 @@ Eisceachtaí:
 • Дієслова зв’язки беруть прикметник: it smells good, не well (але he is well — здоровий).
 • Прикметники на -ly: friendly, lovely, lonely — не прислівники.`,
         en: `Rules:
-• Adjective + -ly: quick → quickly, careful → carefully; consonant + y → -ily: happy → happily.
+• Adjective + -ly: quick → quickly, careful → carefully; consonant + y → -ily: happy → happily; gentle → gently, basic → basically, full → fully, true → truly.
 • Placed after the verb or its object: she sings beautifully; he did it carefully.
 • They modify a verb, an adjective or another adverb.
 Exceptions:
@@ -3226,7 +3256,7 @@ Exceptions:
 • Linking verbs take adjectives: it smells good, not well (but he is well — healthy).
 • Adjectives in -ly: friendly, lovely, lonely — not adverbs.`,
         fr: `Règles:
-• Adjectif + -ly : quick → quickly, careful → carefully ; consonne + y → -ily : happy → happily.
+• Adjectif + -ly : quick → quickly, careful → carefully ; consonne + y → -ily : happy → happily; gentle → gently, basic → basically, full → fully, true → truly.
 • Placé après le verbe ou son complément : she sings beautifully; he did it carefully.
 • Ils modifient un verbe, un adjectif ou un autre adverbe.
 Exceptions:
@@ -3236,7 +3266,7 @@ Exceptions:
 • Les verbes de liaison prennent des adjectifs : it smells good, pas well (mais he is well — sain).
 • Adjectifs dans -ly : friendly, lovely, lonely — pas des adverbes.`,
         ru: `Правила:
-• Прилагательное + -ly: quick → quickly, careful → carefully; согласная + y → -ily: happy → happily.
+• Прилагательное + -ly: quick → quickly, careful → carefully; согласная + y → -ily: happy → happily; gentle → gently, basic → basically, full → fully, true → truly.
 • Размещается после глагола или его дополнения: she sings beautifully; he did it carefully.
 • Они изменяют глагол, прилагательное или другое наречие.
 Исключения:
@@ -3246,7 +3276,7 @@ Exceptions:
 • Глаголы-связки принимают прилагательные: it smells good, а не well (а he is well — здоровый).
 • Прилагательные в -ly: friendly, lovely, lonely — не наречия.`,
         es: `Reglas:
-• Adjetivo + -ly: quick → quickly, careful → carefully; consonante + y → -ily: happy → happily.
+• Adjetivo + -ly: quick → quickly, careful → carefully; consonante + y → -ily: happy → happily; gentle → gently, basic → basically, full → fully, true → truly.
 • Colocado después del verbo o su objeto: she sings beautifully; he did it carefully.
 • Modifican un verbo, un adjetivo u otro adverbio.
 Excepciones:
@@ -3256,7 +3286,7 @@ Excepciones:
 • Los verbos de enlace toman adjetivos: it smells good, no well (sino he is well: saludable).
 • Adjetivos en -ly: friendly, lovely, lonely, no adverbios.`,
         zh: `规则:
-• 形容词 + -ly：quick → quickly, careful → carefully；辅音+y → -ily：happy → happily.
+• 形容词 + -ly：quick → quickly, careful → carefully；辅音+y → -ily：happy → happily; gentle → gently, basic → basically, full → fully, true → truly.
 • 放在动词或其宾语后面：she sings beautifully; he did it carefully.
 • 它们修饰动词、形容词或另一个副词。
 例外:
@@ -3266,7 +3296,7 @@ Excepciones:
 • 连接动词采用形容词：it smells good，而不是 well（但 he is well - 健康）。
 • -ly 中的形容词：friendly, lovely, lonely — 不是副词。`,
         ko: `규칙:
-• 형용사 + -ly: quick → quickly, careful → carefully; 자음 + y → -ily: happy → happily.
+• 형용사 + -ly: quick → quickly, careful → carefully; 자음 + y → -ily: happy → happily; gentle → gently, basic → basically, full → fully, true → truly.
 • 동사 또는 목적어 뒤에 위치: she sings beautifully; he did it carefully.
 • 동사, 형용사 또는 다른 부사를 수식합니다.
 예외:
@@ -3276,7 +3306,7 @@ Excepciones:
 • 연결 동사는 형용사를 취합니다: well가 아닌 it smells good(그러나 he is well — 건강).
 • -ly의 형용사: friendly, lovely, lonely — 부사가 아닙니다.`,
         hi: `नियम:
-• विशेषण + -ly: quick → quickly, careful → carefully; व्यंजन + y → -ily: happy → happily.
+• विशेषण + -ly: quick → quickly, careful → carefully; व्यंजन + y → -ily: happy → happily; gentle → gently, basic → basically, full → fully, true → truly.
 • क्रिया या उसके कर्म के बाद आते हैं: she sings beautifully; he did it carefully.
 • ये क्रिया, विशेषण या अन्य क्रियाविशेषण की विशेषता बताते हैं।
 अपवाद:
@@ -3286,7 +3316,7 @@ Excepciones:
 • योजक क्रियाओं के साथ विशेषण आता है: it smells good, well नहीं (लेकिन he is well — स्वस्थ)।
 • -ly पर समाप्त विशेषण: friendly, lovely, lonely — क्रियाविशेषण नहीं हैं।`,
         ga: `Rialacha:
-• Aidiacht + -ly: quick → quickly, careful → carefully; consan + y → -ily: happy → happily.
+• Aidiacht + -ly: quick → quickly, careful → carefully; consan + y → -ily: happy → happily; gentle → gently, basic → basically, full → fully, true → truly.
 • Cuirtear tar éis an bhriathair nó a chuspóra iad: she sings beautifully; he did it carefully.
 • Cáilíonn siad briathar, aidiacht nó dobhriathar eile.
 Eisceachtaí:
@@ -3296,7 +3326,7 @@ Eisceachtaí:
 • Glacann briathra ceangail aidiachtaí: it smells good, seachas well (ach he is well — sláintiúil).
 • Aidiachtaí dar críoch -ly: friendly, lovely, lonely — ní dobhriathra iad.`,
         ar: `القواعد:
-• الصفة + ‎-ly: quick → quickly, careful → carefully؛ حرف ساكن + y → ‎-ily: happy → happily.
+• الصفة + ‎-ly: quick → quickly, careful → carefully؛ حرف ساكن + y → ‎-ily: happy → happily؛ gentle → gently, basic → basically, full → fully, true → truly.
 • يأتي بعد الفعل أو مفعوله: she sings beautifully; he did it carefully.
 • يصف فعلًا أو صفة أو ظرفًا آخر.
 الاستثناءات:

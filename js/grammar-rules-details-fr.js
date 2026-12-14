@@ -16,7 +16,7 @@
 • Présent передає дію зараз, звичку, загальну істину, а з розкладом — і близьке майбутнє (le train part à neuf heures).
 Винятки:
 • Неправильні дієслова: être (je suis, nous sommes, ils sont), avoir (j’ai, nous avons, ils ont), aller (je vais, ils vont), faire (vous faites, ils font), dire (vous dites), venir, pouvoir, vouloir, savoir тощо — форми треба вчити.
-• Орфографічні зміни в -er: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• Орфографічні зміни в -er: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye, jeter → je jette, lever → je lève, préférer → je préfère, nous préférons, essayer → j’essaie.
 • Дієслова з кількома основами — форми je/tu/il, nous/vous та ils різні: boire → je bois, nous buvons, ils boivent; prendre → je prends, nous prenons, ils prennent; venir → je viens, nous venons, ils viennent; devoir → je dois, nous devons, ils doivent; recevoir → je reçois, nous recevons, ils reçoivent.
 • У tu-формі -er дієслів завжди -es (tu parles), але в наказовому способі -s відпадає (parle !).
 • Не всі дієслова на -ir відмінюються як finir: partir, sortir, dormir, sentir, servir — je pars, nous partons (без -iss-); ouvrir, offrir, souffrir, cueillir — як -er (j’ouvre, tu ouvres).`,
@@ -27,7 +27,7 @@
 • The présent expresses an action now, a habit, a general truth, and with a timetable also the near future (le train part à neuf heures).
 Exceptions:
 • Irregular verbs: être (je suis, nous sommes, ils sont), avoir (j’ai, nous avons, ils ont), aller (je vais, ils vont), faire (vous faites, ils font), dire (vous dites), venir, pouvoir, vouloir, savoir etc. — the forms must be learned.
-• Spelling changes in -er verbs: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• Spelling changes in -er verbs: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye, jeter → je jette, lever → je lève, préférer → je préfère, nous préférons, essayer → j’essaie.
 • Verbs with several stems — the je/tu/il, nous/vous and ils forms differ: boire → je bois, nous buvons, ils boivent; prendre → je prends, nous prenons, ils prennent; venir → je viens, nous venons, ils viennent; devoir → je dois, nous devons, ils doivent; recevoir → je reçois, nous recevons, ils reçoivent.
 • -er verbs take -es in the tu-form but drop the -s in the imperative (parle !).
 • Not every -ir verb goes like finir: partir, sortir, dormir, sentir, servir — je pars, nous partons (no -iss-); ouvrir, offrir, souffrir, cueillir go like -er (j’ouvre, tu ouvres).`,
@@ -38,7 +38,7 @@ Exceptions:
 • Le présent exprime une action actuelle, une habitude, une vérité générale, et avec un calendrier également le futur proche (le train part à neuf heures).
 Exceptions:
 • Verbes irréguliers : être (je suis, nous sommes, ils sont), avoir (j’ai, nous avons, ils ont), aller (je vais, ils vont), faire (vous faites, ils font), dire (vous dites), venir, pouvoir, vouloir, savoir etc. — les formes doivent être apprises.
-• Changements orthographiques dans les verbes -er : manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• Changements orthographiques dans les verbes -er : manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye, jeter → je jette, lever → je lève, préférer → je préfère, nous préférons, essayer → j’essaie.
 • Verbes à plusieurs radicaux — les formes je/tu/il, nous/vous et ils diffèrent : boire → je bois, nous buvons, ils boivent; prendre → je prends, nous prenons, ils prennent; venir → je viens, nous venons, ils viennent; devoir → je dois, nous devons, ils doivent; recevoir → je reçois, nous recevons, ils reçoivent.
 • Les verbes -er prennent -es sous la forme tu mais abandonnent -s à l'impératif (parle !).
 • Tous les verbes -ir ne ressemblent pas à finir : partir, sortir, dormir, sentir, servir — je pars, nous partons (pas de -iss-) ; ouvrir, offrir, souffrir, cueillir va comme -er (j’ouvre, tu ouvres).`,
@@ -49,7 +49,7 @@ Exceptions:
 • présent выражает действие сейчас, привычку, общую истину, а с расписанием также и ближайшее будущее (le train part à neuf heures).
 Исключения:
 • Неправильные глаголы: être (je suis, nous sommes, ils sont), avoir (j’ai, nous avons, ils ont), aller (je vais, ils vont), faire (vous faites, ils font), dire (vous dites), venir, pouvoir, vouloir, savoir и т. д. — формы необходимо выучить.
-• Изменения правописания глаголов -er: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• Изменения правописания глаголов -er: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye, jeter → je jette, lever → je lève, préférer → je préfère, nous préférons, essayer → j’essaie.
 • Глаголы с несколькими основами — формы je/tu/il, nous/vous и ils различаются: boire → je bois, nous buvons, ils boivent; prendre → je prends, nous prenons, ils prennent; venir → je viens, nous venons, ils viennent; devoir → je dois, nous devons, ils doivent; recevoir → je reçois, nous recevons, ils reçoivent.
 • Глаголы -er принимают -es в форме tu, но отбрасывают -s в повелительном наклонении (parle !).
 • Не каждый глагол -ir выглядит как finir: partir, sortir, dormir, sentir, servir — je pars, nous partons (нет -iss-); ouvrir, offrir, souffrir, cueillir идет как -er (j’ouvre, tu ouvres).`,
@@ -60,7 +60,7 @@ Exceptions:
 • El présent expresa una acción ahora, un hábito, una verdad general, y con un cronograma también el futuro cercano (le train part à neuf heures).
 Excepciones:
 • Verbos irregulares: être (je suis, nous sommes, ils sont), avoir (j’ai, nous avons, ils ont), aller (je vais, ils vont), faire (vous faites, ils font), dire (vous dites), venir, pouvoir, vouloir, savoir, etc. — las formas deben aprenderse.
-• Cambios ortográficos en los verbos -er: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• Cambios ortográficos en los verbos -er: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye, jeter → je jette, lever → je lève, préférer → je préfère, nous préférons, essayer → j’essaie.
 • Verbos con varias raíces: las formas je/tu/il, nous/vous e ils son distintas: boire → je bois, nous buvons, ils boivent; prendre → je prends, nous prenons, ils prennent; venir → je viens, nous venons, ils viennent; devoir → je dois, nous devons, ils doivent; recevoir → je reçois, nous recevons, ils reçoivent.
 • Los verbos -er toman -es en la forma tu pero eliminan el -s en imperativo (¡parle!).
 • No todos los verbos -ir son así: finir: partir, sortir, dormir, sentir, servir — je pars, nous partons (no -iss-); ouvrir, offrir, souffrir, cueillir es como -er (j’ouvre, tu ouvres).`,
@@ -71,7 +71,7 @@ Excepciones:
 • présent 表达了现在的行动、习惯、普遍真理，以及时间表，也表达了不久的将来的 (le train part à neuf heures)。
 例外:
 • 不规则动词：être (je suis, nous sommes, ils sont)、avoir (j’ai, nous avons, ils ont)、aller (je vais, ils vont)、faire (vous faites, ils font)、dire (vous dites)、venir, pouvoir, vouloir, savoir 等 - 形式必须学习。
-• -er 动词的拼写变化：manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• -er 动词的拼写变化：manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye, jeter → je jette, lever → je lève, préférer → je préfère, nous préférons, essayer → j’essaie.
 • 有多个词干的动词：je/tu/il、nous/vous 和 ils 的形式各不相同：boire → je bois, nous buvons, ils boivent; prendre → je prends, nous prenons, ils prennent; venir → je viens, nous venons, ils viennent; devoir → je dois, nous devons, ils doivent; recevoir → je reçois, nous recevons, ils reçoivent。
 • -er 动词采用 tu 形式的 -es，但在祈使句中删除 -s（parle！）。
 • 并非每个 -ir 动词都像 finir：partir, sortir, dormir, sentir, servir — je pars, nous partons（没有 -iss-）； ouvrir, offrir, souffrir, cueillir 就像 -er (j’ouvre, tu ouvres) 一样。`,
@@ -82,7 +82,7 @@ Excepciones:
 • présent는 현재의 행동, 습관, 일반적인 진실을 표현하며 시간표와 함께 가까운 미래의 (le train part à neuf heures)도 표현합니다.
 예외:
 • 불규칙 동사: être (je suis, nous sommes, ils sont), avoir (j’ai, nous avons, ils ont), aller (je vais, ils vont), faire (vous faites, ils font), dire (vous dites), venir, pouvoir, vouloir, savoir 등 — 형태를 배워야 합니다.
-• -er 동사의 철자 변경: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• -er 동사의 철자 변경: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye, jeter → je jette, lever → je lève, préférer → je préfère, nous préférons, essayer → j’essaie.
 • 어간이 여러 개인 동사: je/tu/il, nous/vous, ils 형태가 서로 다릅니다: boire → je bois, nous buvons, ils boivent; prendre → je prends, nous prenons, ils prennent; venir → je viens, nous venons, ils viennent; devoir → je dois, nous devons, ils doivent; recevoir → je reçois, nous recevons, ils reçoivent.
 • -er 동사는 tu 형식에서 -es를 취하지만 명령형에서는 -s를 삭제합니다(parle !).
 • 모든 -ir 동사가 finir: partir, sortir, dormir, sentir, servir — je pars, nous partons (-iss- 없음)와 같은 것은 아닙니다. ouvrir, offrir, souffrir, cueillir는 -er (j’ouvre, tu ouvres)처럼 됩니다.`,
@@ -93,7 +93,7 @@ Excepciones:
 • présent अभी का कार्य, आदत, सामान्य सत्य और समय-सारणी के साथ निकट भविष्य भी दर्शाता है (le train part à neuf heures)।
 अपवाद:
 • अनियमित क्रियाएँ: être (je suis, nous sommes, ils sont), avoir (j’ai, nous avons, ils ont), aller (je vais, ils vont), faire (vous faites, ils font), dire (vous dites), venir, pouvoir, vouloir, savoir आदि — रूप याद करने होते हैं।
-• -er क्रियाओं में वर्तनी-परिवर्तन: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• -er क्रियाओं में वर्तनी-परिवर्तन: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye, jeter → je jette, lever → je lève, préférer → je préfère, nous préférons, essayer → j’essaie.
 • कई आधार वाली क्रियाएँ: je/tu/il, nous/vous और ils के रूप अलग होते हैं: boire → je bois, nous buvons, ils boivent; prendre → je prends, nous prenons, ils prennent; venir → je viens, nous venons, ils viennent; devoir → je dois, nous devons, ils doivent; recevoir → je reçois, nous recevons, ils reçoivent।
 • -er क्रियाओं के tu रूप में -es आता है, लेकिन आज्ञार्थक में -s हटता है (parle !)।
 • हर -ir क्रिया का रूपांतरण finir जैसा नहीं होता: partir, sortir, dormir, sentir, servir — je pars, nous partons (-iss- नहीं); ouvrir, offrir, souffrir, cueillir का रूपांतरण -er जैसा होता है (j’ouvre, tu ouvres)।`,
@@ -104,7 +104,7 @@ Excepciones:
 • Léiríonn an présent gníomh anois, nós, fírinne ghinearálta, agus le hamchlár, an neastodhchaí freisin (le train part à neuf heures).
 Eisceachtaí:
 • Briathra neamhrialta: être (je suis, nous sommes, ils sont), avoir (j’ai, nous avons, ils ont), aller (je vais, ils vont), faire (vous faites, ils font), dire (vous dites), venir, pouvoir, vouloir, savoir srl. — ní mór na foirmeacha a fhoghlaim.
-• Athruithe litrithe i mbriathra -er: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• Athruithe litrithe i mbriathra -er: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye, jeter → je jette, lever → je lève, préférer → je préfère, nous préférons, essayer → j’essaie.
 • Briathra le roinnt fréamhacha: bíonn foirmeacha je/tu/il, nous/vous agus ils difriúil: boire → je bois, nous buvons, ils boivent; prendre → je prends, nous prenons, ils prennent; venir → je viens, nous venons, ils viennent; devoir → je dois, nous devons, ils doivent; recevoir → je reçois, nous recevons, ils reçoivent.
 • Glacann briathra -er -es san fhoirm tu, ach fágtar -s ar lár sa mhodh ordaitheach (parle !).
 • Ní réimnítear gach briathar -ir mar finir: partir, sortir, dormir, sentir, servir — je pars, nous partons (gan -iss-); réimnítear ouvrir, offrir, souffrir, cueillir mar bhriathra -er (j’ouvre, tu ouvres).`,
@@ -115,7 +115,7 @@ Eisceachtaí:
 • الـ présent يعبّر عن حدث يجري الآن، وعن العادة والحقيقة العامة، ومع المواعيد الثابتة عن المستقبل القريب أيضًا (le train part à neuf heures).
 الاستثناءات:
 • الأفعال الشاذة: être (je suis, nous sommes, ils sont)، avoir (j’ai, nous avons, ils ont)، aller (je vais, ils vont)، faire (vous faites, ils font)، dire (vous dites)، وvenir وpouvoir وvouloir وsavoir وغيرها — يجب حفظ صيغها.
-• تغيرات إملائية في أفعال ‎-er: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye.
+• تغيرات إملائية في أفعال ‎-er: manger → nous mangeons, commencer → nous commençons, appeler → j’appelle, acheter → j’achète, payer → je paie/je paye, jeter → je jette, lever → je lève, préférer → je préfère, nous préférons, essayer → j’essaie.
 • أفعال بعدة جذور: تختلف صيغ je/tu/il وnous/vous وils: boire → je bois, nous buvons, ils boivent؛ prendre → je prends, nous prenons, ils prennent؛ venir → je viens, nous venons, ils viennent؛ devoir → je dois, nous devons, ils doivent؛ recevoir → je reçois, nous recevons, ils reçoivent.
 • أفعال ‎-er تأخذ ‎-es مع tu لكنها تُسقط ‎-s في الأمر (parle !).
 • ليس كل فعل ‎-ir يُصرَّف مثل finir: partir, sortir, dormir, sentir, servir — je pars, nous partons (بلا ‎-iss-)؛ وouvrir, offrir, souffrir, cueillir تُصرَّف مثل ‎-er (j’ouvre, tu ouvres).`
@@ -2080,7 +2080,7 @@ Eisceachtaí:
 • Кілька іменників: якщо різного роду — чоловічий рід множини (un homme et une femme contents).
 Винятки:
 • Подвоєння: bon → bonne, gentil → gentille, gros → grosse, muet → muette.
-• Особливі: beau → belle (bel перед голосним), nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active.
+• Особливі: beau → belle (bel перед голосним), nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active, fou → folle, frais → fraîche, sec → sèche, faux → fausse, cher → chère, public → publique, grec → grecque, menteur → menteuse, créateur → créatrice.
 • Множина: -al → -aux (national → nationaux; але banal, final, fatal, naval → -als), beau/nouveau → +x.
 • Незмінні: кольори від іменників (orange, marron), compounds (bleu foncé), demi/nu перед іменником.`,
         en: `Rules:
@@ -2089,7 +2089,7 @@ Eisceachtaí:
 • Several nouns: if of mixed gender — masculine plural (un homme et une femme contents).
 Exceptions:
 • Doubling: bon → bonne, gentil → gentille, gros → grosse, muet → muette.
-• Special: beau → belle (bel before a vowel), nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active.
+• Special: beau → belle (bel before a vowel), nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active, fou → folle, frais → fraîche, sec → sèche, faux → fausse, cher → chère, public → publique, grec → grecque, menteur → menteuse, créateur → créatrice.
 • Plurals: -al → -aux (national → nationaux; but banal, final, fatal, naval → -als), beau/nouveau → +x.
 • Invariable: colours from nouns (orange, marron), compounds (bleu foncé), demi/nu before the noun.`,
         fr: `Règles:
@@ -2098,7 +2098,7 @@ Exceptions:
 • Plusieurs noms : si de genre mixte — masculin pluriel (un homme et une femme contents).
 Exceptions:
 • Doublage : bon → bonne, gentil → gentille, gros → grosse, muet → muette.
-• Spécial : beau → belle (bel avant une voyelle), nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active.
+• Spécial : beau → belle (bel avant une voyelle), nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active, fou → folle, frais → fraîche, sec → sèche, faux → fausse, cher → chère, public → publique, grec → grecque, menteur → menteuse, créateur → créatrice.
 • Pluriel : -al → -aux (national → nationaux ; mais banal, final, fatal, naval → -als), beau/nouveau → +x.
 • Invariable : couleurs des noms (orange, marron), composés (bleu foncé), demi/nu avant le nom.`,
         ru: `Правила:
@@ -2107,7 +2107,7 @@ Exceptions:
 • Несколько существительных: если смешанного рода — мужского рода во множественном числе (un homme et une femme contents).
 Исключения:
 • Удвоение: bon → bonne, gentil → gentille, gros → grosse, muet → muette.
-• Специальный вариант: beau → belle (bel перед гласной), nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active.
+• Специальный вариант: beau → belle (bel перед гласной), nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active, fou → folle, frais → fraîche, sec → sèche, faux → fausse, cher → chère, public → publique, grec → grecque, menteur → menteuse, créateur → créatrice.
 • Множественное число: -al → -aux (national → nationaux; но banal, final, fatal, naval → -als), beau/nouveau → +x.
 • Неизменяемые: цвета от существительных (orange, marron), составные (bleu foncé), demi/nu перед существительным.`,
         es: `Reglas:
@@ -2116,7 +2116,7 @@ Exceptions:
 • Varios sustantivos: si es de género mixto, plural masculino (un homme et une femme contents).
 Excepciones:
 • Duplicación: bon → bonne, gentil → gentille, gros → grosse, muet → muette.
-• Especial: beau → belle (bel antes de una vocal), nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active.
+• Especial: beau → belle (bel antes de una vocal), nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active, fou → folle, frais → fraîche, sec → sèche, faux → fausse, cher → chère, public → publique, grec → grecque, menteur → menteuse, créateur → créatrice.
 • Plurales: -al → -aux (national → nationaux; pero banal, final, fatal, naval → -als), beau/nouveau → +x.
 • Invariable: colores de los sustantivos (orange, marron), compuestos (bleu foncé), demi/nu antes del sustantivo.`,
         zh: `规则:
@@ -2125,7 +2125,7 @@ Excepciones:
 • 几个名词：如果是混合性别 — 阳性复数 (un homme et une femme contents)。
 例外:
 • 加倍：bon → bonne, gentil → gentille, gros → grosse, muet → muette.
-• 特殊：beau → belle（元音前的 bel）、nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active.
+• 特殊：beau → belle（元音前的 bel）、nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active, fou → folle, frais → fraîche, sec → sèche, faux → fausse, cher → chère, public → publique, grec → grecque, menteur → menteuse, créateur → créatrice.
 • 复数：-al → -aux（national → nationaux；但 banal, final, fatal, naval → -als）、beau/nouveau → +x.
 • 不变：来自名词 (orange, marron) 的颜色，名词前的复合词 (bleu foncé)、demi/nu。`,
         ko: `규칙:
@@ -2134,7 +2134,7 @@ Excepciones:
 • 여러 명사: 혼합 성별인 경우 — 남성 복수형 (un homme et une femme contents).
 예외:
 • 더블링: bon → bonne, gentil → gentille, gros → grosse, muet → muette.
-• 특수: beau → belle(모음 앞의 bel), nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active.
+• 특수: beau → belle(모음 앞의 bel), nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active, fou → folle, frais → fraîche, sec → sèche, faux → fausse, cher → chère, public → publique, grec → grecque, menteur → menteuse, créateur → créatrice.
 • 복수형: -al → -aux(national → nationaux; 그러나 banal, final, fatal, naval → -als), beau/nouveau → +x.
 • 불변: 명사 앞의 (orange, marron), 복합어 (bleu foncé), demi/nu의 색상.`,
         hi: `नियम:
@@ -2143,7 +2143,7 @@ Excepciones:
 • कई संज्ञाएँ हों और उनके लिंग अलग हों तो पुल्लिंग बहुवचन (un homme et une femme contents)।
 अपवाद:
 • द्वित्व: bon → bonne, gentil → gentille, gros → grosse, muet → muette.
-• विशेष रूप: beau → belle (स्वर से पहले bel), nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active.
+• विशेष रूप: beau → belle (स्वर से पहले bel), nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active, fou → folle, frais → fraîche, sec → sèche, faux → fausse, cher → chère, public → publique, grec → grecque, menteur → menteuse, créateur → créatrice.
 • बहुवचन: -al → -aux (national → nationaux; लेकिन banal, final, fatal, naval → -als), beau/nouveau → +x.
 • अपरिवर्तनीय: संज्ञाओं से बने रंग (orange, marron), संयुक्त रंगनाम (bleu foncé), संज्ञा से पहले demi/nu।`,
         ga: `Rialacha:
@@ -2152,7 +2152,7 @@ Excepciones:
 • Le roinnt ainmfhocal d’inscní éagsúla, úsáidtear an firinscneach iolra (un homme et une femme contents).
 Eisceachtaí:
 • Dúbailt: bon → bonne, gentil → gentille, gros → grosse, muet → muette.
-• Foirmeacha speisialta: beau → belle (bel roimh ghuta), nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active.
+• Foirmeacha speisialta: beau → belle (bel roimh ghuta), nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active, fou → folle, frais → fraîche, sec → sèche, faux → fausse, cher → chère, public → publique, grec → grecque, menteur → menteuse, créateur → créatrice.
 • Iolraí: -al → -aux (national → nationaux; ach banal, final, fatal, naval → -als), beau/nouveau → +x.
 • Do-athraithe: dathanna ó ainmfhocail (orange, marron), dathanna comhshuite (bleu foncé), demi/nu roimh an ainmfhocal.`,
         ar: `القواعد:
@@ -2161,7 +2161,7 @@ Eisceachtaí:
 • عدة أسماء: إذا اختلف جنسها — المذكر الجمع (un homme et une femme contents).
 الاستثناءات:
 • المضاعفة: bon → bonne, gentil → gentille, gros → grosse, muet → muette.
-• حالات خاصة: beau → belle (وbel قبل حرف علة)، nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active.
+• حالات خاصة: beau → belle (وbel قبل حرف علة)، nouveau → nouvelle, vieux → vieille, blanc → blanche, long → longue, doux → douce, heureux → heureuse, actif → active, fou → folle, frais → fraîche, sec → sèche, faux → fausse, cher → chère, public → publique, grec → grecque, menteur → menteuse, créateur → créatrice.
 • الجمع: ‎-al → -aux (national → nationaux؛ لكن banal, final, fatal, naval → -als)، وbeau/nouveau → ‎+x.
 • لا تتغير: الألوان المأخوذة من أسماء (orange, marron)، والمركبة (bleu foncé)، وdemi/nu قبل الاسم.`
     });
