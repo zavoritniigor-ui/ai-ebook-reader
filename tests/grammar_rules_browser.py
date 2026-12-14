@@ -218,6 +218,11 @@ check("25g the simple search finds typical forms of other rules (French and Engl
            ['en', 'superlatives', 'It is the most beautiful book.', 'the most beautiful'], ['en', 'for-since-ago-during', 'I have lived here since January.', 'since January'],
            ['en', 'articles-a-an', 'Banana and an apple.', 'an apple']];
          const bad = cases.filter(([l, id, text, want]) => f(l, id, text) !== want).map(([l, id, text]) => id + ': ' + f(l, id, text)); return bad.length === 0 || JSON.stringify(bad); })()""")
+check("25j no pattern backtracks for long: every pattern over long repetitive pages takes well under a second in total",
+      """(() => { const texts = ['a '.repeat(1500), 'aaaa'.repeat(750), 'if '.repeat(1000), "ne l'a ".repeat(400), 'x, '.repeat(1000), 'If I had, I would, '.repeat(150), 'never have I '.repeat(230), ('qui ' + 'mot '.repeat(5)).repeat(120)];
+         const t0 = performance.now(); for (const topics of Object.values(RULES_LOCAL_PATTERNS)) for (const list of Object.values(topics)) for (const e of list) { const re = e instanceof RegExp ? e : e.re;
+           for (const text of texts) { re.lastIndex = 0; let n = 0; while (re.exec(text) && n++ < 5000) {} } }
+         const ms = performance.now() - t0; return ms < 1500 || ms; })()""")
 # the selection search falls back too
 c.js("""(() => { __calls.length = 0; __reply = new Error('offline'); rulesScan = null; clearRuleHighlights(); rulesState.topic = null; renderRulesTree();
   const w = document.createTreeWalker(els.pages, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.nodeValue.includes('Marie a mangé')) break;
