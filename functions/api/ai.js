@@ -74,8 +74,14 @@ function rateDetails(upstream, text) {
     return Object.keys(rate).length ? rate : undefined;
 }
 
-export async function onRequestGet({ env }) {
-    const groq = secret(env, 'groq'), openai = secret(env, 'openai');
+// The site's Groq key is for the owner only (owner, 2026-12-15): Groq's free plan now gives 100 requests a DAY per account, a few
+// minutes of reading, so sharing it with visitors only empties it. Everyone else is told there is no shared Groq key, so the app
+// never tries it for them and goes to OpenAI; a request sent anyway is refused like one with no key.
+const OWNER_ONLY = new Set(['groq']);
+const sharedKey = (env, provider, owner) => owner || !OWNER_ONLY.has(provider) ? secret(env, provider) : '';
+export async function onRequestGet({ request, env }) {
+    const owner = request ? await isOwner(request, env) : false;
+    const groq = sharedKey(env, 'groq', owner), openai = sharedKey(env, 'openai', owner);
     return json({ groq: !!groq, openai: !!openai, format: { groq: KEY_FORMAT.groq.test(groq), openai: KEY_FORMAT.openai.test(openai) } });
 }
 
@@ -87,6 +93,7 @@ export async function onRequestPost({ request, env }) {
     if (!key) return json({ error: 'no shared key' }, 503);
     if (!sameOrigin(request, url)) return json({ error: 'forbidden' }, 403);
     const owner = await isOwner(request, env);
+    if (!sharedKey(env, provider, owner)) return json({ error: 'no shared key' }, 503);
     if (!owner && rateLimited(request.headers.get('cf-connecting-ip') || 'unknown')) return json({ error: 'rate limited' }, 429);
     if (Number(request.headers.get('content-length') || 0) > MAX_BODY_BYTES) return json({ error: 'too large' }, 413);
     const raw = await request.text();
