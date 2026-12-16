@@ -13,9 +13,9 @@ const asOwnerH = { origin: O, cookie: OWNER };
 const get = async (e, h) => JSON.stringify(await (await onRequestGet({ request: new Request(O + '/api/ai', { headers: h || {} }), env: e })).json());
 const ok = (name, cond) => { if (!cond) { console.log('FAIL', name); process.exit(1); } console.log('PASS', name); };
 // The site's Groq key is the owner's only (Groq's free plan: 100 requests a day per account): a visitor is told it does not exist.
-ok('GET for a visitor: Groq is not shared, OpenAI is (no key values)', await get(env) === '{"groq":false,"openai":true,"format":{"groq":false,"openai":true}}');
-ok('GET without a request at all: the visitor\'s view', JSON.stringify(await (await onRequestGet({ env })).json()) === '{"groq":false,"openai":true,"format":{"groq":false,"openai":true}}');
-ok('GET for the owner: both shared keys', await get(env, { cookie: OWNER }) === '{"groq":true,"openai":true,"format":{"groq":true,"openai":true}}');
+ok('GET for a visitor: Groq is not shared, OpenAI is (no key values)', await get(env) === '{"groq":false,"openai":true,"openrouter":false,"format":{"groq":false,"openai":true,"openrouter":false}}');
+ok('GET without a request at all: the visitor\'s view', JSON.stringify(await (await onRequestGet({ env })).json()) === '{"groq":false,"openai":true,"openrouter":false,"format":{"groq":false,"openai":true,"openrouter":false}}');
+ok('GET for the owner: both shared keys', await get(env, { cookie: OWNER }) === '{"groq":true,"openai":true,"openrouter":false,"format":{"groq":true,"openai":true,"openrouter":false}}');
 ok('a made-up owner cookie sees no Groq', (await get(env, { cookie: 'reader_owner=' + '0'.repeat(64) })).startsWith('{"groq":false'));
 ok('an OpenAI key stored as GROQ_API_KEY is reported as the wrong format', JSON.parse(await get({ ...env, GROQ_API_KEY: OPENAI_KEY }, { cookie: OWNER })).format.groq === false);
 sent = null;
@@ -109,6 +109,26 @@ sent = null; r = await onRequestPost({ request: req('?provider=openai', { model:
 ok('no OWNER_KEY on the site: nobody is the owner, the usual model list holds', r.status === 400 && !sent);
 sent = null; r = await onRequestPost({ request: req('?provider=groq', { model: 'openai/gpt-oss-120b' }, { origin: O, cookie: OWNER, 'cf-connecting-ip': '4.4.4.4' }), env: noOwnerEnv });
 ok('... and the site\'s Groq key serves nobody', r.status === 503 && !sent);
+// ---- OpenRouter (owner, 2026-12-16): gpt-oss-120b with Crusoe first, the owner's paid key only ----
+const ORKEY = 'sk-or-v1-' + 'a1'.repeat(32);
+const orEnv = { ...env, OPENROUTER_API_KEY: ' ' + ORKEY + '\n' };
+ok('GET for a visitor: no OpenRouter even when the site has its key', JSON.parse(await get(orEnv)).openrouter === false);
+ok('GET for the owner: OpenRouter, and its key looks like one', JSON.parse(await get(orEnv, { cookie: OWNER })).openrouter === true && JSON.parse(await get(orEnv, { cookie: OWNER })).format.openrouter === true);
+ok('a Groq key stored as OPENROUTER_API_KEY is reported as the wrong format', JSON.parse(await get({ ...orEnv, OPENROUTER_API_KEY: 'gsk_TESTabcdefghijklmnopqrstuvwxyz' }, { cookie: OWNER })).format.openrouter === false);
+globalThis.fetch = async (url, opt) => { sent = { url, opt, body: JSON.parse(opt.body) }; return new Response('{"choices":[]}', { headers: { 'content-type': 'application/json' } }); };
+sent = null; r = await onRequestPost({ request: req('?provider=openrouter', { model: 'openai/gpt-oss-120b', max_tokens: 300 }, { origin: O, 'cf-connecting-ip': '3.3.3.1' }), env: orEnv });
+ok('a visitor\'s OpenRouter request: 503 like no key, nothing is spent', r.status === 503 && !sent);
+sent = null; r = await onRequestPost({ request: req('?provider=openrouter', { model: 'openai/gpt-oss-120b', max_tokens: 300, messages: [],
+    provider: { order: ['cerebras'], allow_fallbacks: true }, reasoning_format: 'hidden', models: ['openai/gpt-5.5'], plugins: [{ id: 'web' }], tools: [1] }, asOwnerH), env: orEnv });
+ok('the owner\'s request goes to OpenRouter with the server key (trimmed)', r.status === 200 && sent.url === 'https://openrouter.ai/api/v1/chat/completions' && sent.opt.headers.authorization === 'Bearer ' + ORKEY);
+ok('... routed by the SERVER: Crusoe first, fallbacks allowed under the price cap, slow ones last', JSON.stringify(sent.body.provider) === '{"order":["crusoe"],"allow_fallbacks":true,"max_price":{"prompt":0.4,"completion":0.8},"preferred_min_throughput":150}');
+ok('... the request\'s own routing, model fallbacks, plugins, tools and Groq\'s reasoning_format are dropped', !('models' in sent.body) && !('plugins' in sent.body) && !('tools' in sent.body) && !('reasoning_format' in sent.body) && sent.body.max_tokens === 300);
+// Without the owner there is no OpenRouter at all; were it ever shared, its budget field would be capped like the others (max_tokens).
+sent = null; r = await onRequestPost({ request: req('?provider=openrouter', { model: 'openai/gpt-oss-120b' }, asOwnerH), env });
+ok('no OPENROUTER_API_KEY on the site: 503, nothing sent (the app then stays on Groq)', r.status === 503 && !sent);
+globalThis.fetch = async () => new Response('{"error":{"code":402,"message":"Insufficient credits. Account user_SECRET","metadata":{"limit_source":"key"}}}', { status: 402 });
+r = await onRequestPost({ request: req('?provider=openrouter', { model: 'openai/gpt-oss-120b' }, asOwnerH), env: orEnv }); const ot = await r.text();
+ok('OpenRouter out of credit: 402 reaches the app, no account details', r.status === 402 && JSON.parse(ot).status === 402 && !ot.includes('SECRET') && !ot.includes('Insufficient'));
 console.log('ALL SHARED AI PROXY CHECKS PASSED');
 // The owner's sign-in (functions/_owner.js, functions/api/owner.js) is checked here too: CI runs this file (.github is protected).
 await import('./owner_gate_test.mjs');
