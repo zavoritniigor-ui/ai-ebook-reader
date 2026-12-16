@@ -1,11 +1,10 @@
 # Copyright (c) 2026 Zavoritnii Ihor. All rights reserved. Proprietary software, see LICENSE.
 # Copying, modification, distribution or commercial use without written permission is prohibited.
-"""Full screen on phones and tablets (owner, 2026-11-15: «щоб застосунок відкривався на весь екран на телефоні і планшеті
-при цьому легко переходив в режим з доступними системними кнопками»; js/pwa-lifecycle.js, the «На весь екран» switch).
+"""No full screen (owner, 2026-12-16: «більше заважає, ніж допомагає»; js/pwa-lifecycle.js).
 
-A wished-for full screen (on by default on every device since 2026-12-03, else what the switch stored) starts at the first tap — a browser enters
-it only from a gesture — and again at the first tap after the system left it; the switch off leaves it at once and keeps the
-system bars; the switch on enters at once; the choice is remembered. No network.
+The reader never enters full screen: no «На весь екран» switch, a tap leaves the system bars where they are, whatever the old
+version remembered. The old remembered choice is dropped. A page left full screen by the old version leaves it, while a part
+of the page that a player puts in full screen (a video) is left alone. No network.
 """
 import os, time
 from browser_cdp import CDP
@@ -32,35 +31,28 @@ def tap(x=200, y=300):
         c.call('Input.dispatchMouseEvent', type=kind, x=x, y=y, button='left', clickCount=1)
 
 
-def gesture(expression):   # as a real tap on the switch: the click carries a user gesture
+def gesture(expression):   # as a real tap: the call carries a user gesture
     c.call('Runtime.evaluate', expression=expression, userGesture=True, awaitPromise=True)
 
 
-def boot(stored):
-    c.call('Page.navigate', url=URL); c.wait(READY, timeout=30)
-    c.js("localStorage.clear(); localStorage.setItem('reader_onboarding_done','1'); %s 1" % ("localStorage.setItem('reader_fullscreen', %r);" % stored if stored else ''))
-    c.call('Page.reload'); c.wait(READY, timeout=30); time.sleep(0.4)
-
-
-boot('1')
-check('1 the switch is in the «Aa» sheet and shown on (the reader wants full screen); not yet full screen before any gesture',
-      "!document.getElementById('btn-fullscreen').hidden && document.getElementById('btn-fullscreen').getAttribute('aria-checked') === 'true' && !document.fullscreenElement")
-tap()
-check('2 the first tap enters full screen', "!!document.fullscreenElement", timeout=3)
-c.js("document.exitFullscreen(); 1")   # what the system Back gesture does
-check('3 the system can leave it (Back): the page is no longer full screen', "!document.fullscreenElement", timeout=3)
-tap()
-check('4 the next tap enters it again, because the reader still wants it', "!!document.fullscreenElement", timeout=3)
-gesture("document.getElementById('btn-fullscreen').click()")
-check('5 the switch off leaves full screen at once and is remembered', "!document.fullscreenElement && localStorage.getItem('reader_fullscreen') === '0' && document.getElementById('btn-fullscreen').getAttribute('aria-checked') === 'false'", timeout=3)
-tap()
-check('6 ... and a later tap no longer enters it: the system bars stay', "!document.fullscreenElement")
-c.call('Page.removeScriptToEvaluateOnNewDocument', identifier=c.old_defaults)   # the app's real defaults from here on
-boot(None)
-check('7 nothing stored: full screen is wanted by default on every device (owner, 2026-12-03), a mouse one too', "fullscreenWanted() === true && !matchMedia('(pointer: coarse)').matches")
-gesture("document.getElementById('btn-fullscreen').click()")
-check('8 the switch then turns it off (stores 0)', "localStorage.getItem('reader_fullscreen') === '0' && !document.fullscreenElement", timeout=3)
-gesture("document.getElementById('btn-fullscreen').click()")
-check('9 the switch on enters at once (its click is the gesture) and stores 1', "!!document.fullscreenElement && localStorage.getItem('reader_fullscreen') === '1'", timeout=3)
-check('10 the texts exist in every menu language', "['mFullscreen', 'mFullscreenDesc'].every(k => ['uk','en','fr','ru','zh','ko','hi','ga'].every(l => I18N[k][l]))")
+c.call('Page.removeScriptToEvaluateOnNewDocument', identifier=c.old_defaults)   # the app's real defaults
+c.call('Page.navigate', url=URL); c.wait(READY, timeout=30)
+# What the old version left behind: full screen wanted (its default) and remembered.
+c.js("localStorage.clear(); localStorage.setItem('reader_onboarding_done','1'); localStorage.setItem('reader_fullscreen','1'); 1")
+c.call('Page.reload'); c.wait(READY, timeout=30); time.sleep(0.4)
+check('1 no full-screen switch in the page and no texts for it', "!document.getElementById('btn-fullscreen') && !document.getElementById('i-fullscreen') && !('mFullscreen' in I18N) && !('mFullscreenDesc' in I18N)")
+check('2 the old remembered choice is dropped', "localStorage.getItem('reader_fullscreen') === null")
+tap(); time.sleep(0.6)
+check('3 the first tap leaves the system bars: no full screen', "!document.fullscreenElement")
+tap(); time.sleep(0.6)
+check('4 ... nor any later tap', "!document.fullscreenElement")
+gesture("document.documentElement.requestFullscreen()")
+check('5 (setup) the page in full screen, as the old version left it', "document.fullscreenElement === document.documentElement", timeout=3)
+c.js("leaveAppFullscreen(); 1")
+check('6 the app leaves a whole-page full screen', "!document.fullscreenElement", timeout=3)
+gesture("(() => { const v = document.createElement('div'); v.id = 'fs-test-player'; document.body.appendChild(v); return v.requestFullscreen(); })()")
+check('7 (setup) a player element in full screen', "document.fullscreenElement && document.fullscreenElement.id === 'fs-test-player'", timeout=3)
+c.js("leaveAppFullscreen(); 1"); time.sleep(0.6)
+check('8 ... is left alone', "document.fullscreenElement && document.fullscreenElement.id === 'fs-test-player'")
+c.js("document.exitFullscreen(); document.getElementById('fs-test-player').remove(); 1")
 print('ALL FULLSCREEN CHECKS PASSED')

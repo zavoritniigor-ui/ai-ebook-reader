@@ -50,7 +50,7 @@ def check(name, expression, timeout=0):
 
 c.call('Page.navigate', url=URL)
 c.wait("document.readyState==='complete' && !document.body.inert && typeof aiFastProvider==='function'", timeout=30)
-c.js("localStorage.clear(); localStorage.setItem('reader_fullscreen', '0'); state.openaiKey = ''; state.groqKey = ''; state.apiKey = ''; state.activeAiProvider = 'gemini'; state.aiRouting = 'auto'; showUpdateBanner=()=>{}; document.getElementById('sw-update-banner')?.remove(); 1")
+c.js("localStorage.clear(); state.openaiKey = ''; state.groqKey = ''; state.apiKey = ''; state.activeAiProvider = 'gemini'; state.aiRouting = 'auto'; showUpdateBanner=()=>{}; document.getElementById('sw-update-banner')?.remove(); 1")
 check('1 the app learns the site offers OpenRouter to this device', "sharedAiProviders.openrouter === true && sharedAiProviders.groq === true", timeout=5)
 check('2 every text task starts on OpenRouter, a picture keeps Groq, OpenAI is the backup',
       "['translation','grammar_analysis','sentence_structure','rules_search','ask','default'].every(t => aiProviderForTask(t) === 'openrouter') && aiProviderForTask('vision') === 'groq' && aiBackupProvider('openrouter') === 'openai'")

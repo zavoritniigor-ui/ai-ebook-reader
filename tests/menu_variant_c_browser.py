@@ -4,8 +4,9 @@
 та на виду має бути функція сканера»).
 
 The drawer is navigation: four tiles on top (open, scanner, my books, library), the book being read, a short list; settings
-live on a sub-page of the same drawer; the page's look (text size, theme, full screen) is the «Aa» sheet opened from the ✦
-wheel. The new defaults: study mode, full screen and the local voice start on (the local voice only once its server answers).
+live on a sub-page of the same drawer; the page's look (text size, theme) is the «Aa» sheet opened from the ✦
+wheel. The new defaults: study mode and the local voice start on (the local voice only once its server answers); full screen is
+gone (owner, 2026-12-16).
 No network.
 """
 import os, time
@@ -44,7 +45,7 @@ check('1 four tiles on top, in order: open, scanner, my books, library; all visi
 check('2 the scanner tile is on screen without scrolling the menu', "document.getElementById('app-header').scrollTop === 0 && " + VISIBLE + "('btn-scanner')")
 check('3 the main view is short: contents, statistics, demo, share, settings; no switches, selects or tools in it',
       "['toggle-toc-desktop','reading-stats-button','btn-demo-textbook','btn-share-app','btn-menu-settings'].every(" + VISIBLE + ")"
-      " && !['btn-tts','btn-translate-mode','btn-ink','btn-region','btn-print-page','btn-rules','ui-lang','theme-select','btn-fullscreen','zoom-in'].some(" + VISIBLE + ")"
+      " && !['btn-tts','btn-translate-mode','btn-ink','btn-region','btn-print-page','btn-rules','ui-lang','theme-select','zoom-in'].some(" + VISIBLE + ")"
       " && document.querySelectorAll('#menu-main [role=switch]:not(#menu-actions *), #menu-main select').length === 0")
 check('4 no book open: no «Зараз читаєте» card', "document.getElementById('menu-current-book').hidden")
 c.js("document.getElementById('btn-menu-settings').click(); 1"); time.sleep(0.3)
@@ -61,8 +62,8 @@ c.js("closeFullMenu(); 1"); time.sleep(0.3)
 check('8 the ✦ wheel has «Вигляд» (the «Aa» sheet) in place of the theme item',
       "(() => { const labels = [...document.querySelectorAll('#quick-menu .qm-item .qm-label')].map(e => e.dataset.i18n); return labels.includes('mView') && !labels.includes('tTheme'); })()")
 c.js("openViewSheet(); 1"); time.sleep(0.3)
-check('9 the sheet shows text size, three themes and full screen; the page above it stays visible (no backdrop)',
-      "['zoom-in','zoom-out','btn-fullscreen','view-sheet-done'].every(" + VISIBLE + ") && document.querySelectorAll('#view-sheet [data-theme-pick]').length === 3"
+check('9 the sheet shows text size and three themes, and no full-screen switch (owner, 2026-12-16); the page above it stays visible (no backdrop)',
+      "['zoom-in','zoom-out','view-sheet-done'].every(" + VISIBLE + ") && !document.getElementById('btn-fullscreen') && document.querySelectorAll('#view-sheet [data-theme-pick]').length === 3"
       " && document.getElementById('view-sheet').getBoundingClientRect().top > innerHeight * 0.3 && document.getElementById('menu-backdrop').hidden")
 c.js("document.querySelector('#view-sheet [data-theme-pick=sepia]').click(); 1"); time.sleep(0.2)
 check('10 a theme card sets the theme, remembers it and marks itself', "document.body.dataset.theme === 'sepia' && localStorage.getItem('reader_theme') === 'sepia' && document.querySelector('#view-sheet .vs-theme.on').dataset.themePick === 'sepia'")
@@ -89,8 +90,8 @@ check('15 every new text exists in every menu language',
 # The real defaults: without the suites' stored old choices (tests/browser_cdp.py).
 c.call('Page.removeScriptToEvaluateOnNewDocument', identifier=c.old_defaults)
 boot()
-check('16 a new reader starts with study mode, full screen and the local voice on',
-      "state.translateMode === true && document.body.classList.contains('mode-translate-on') && fullscreenWanted() === true && localSpeechEnabled() === true")
+check('16 a new reader starts with study mode and the local voice on, and never in full screen (owner, 2026-12-16)',
+      "state.translateMode === true && document.body.classList.contains('mode-translate-on') && !document.fullscreenElement && localSpeechEnabled() === true")
 check('17 ... but the local voice takes a phrase only once its server has answered', "(localSpeechHealth = {at: Date.now(), ok: false}, localSpeechReady('fr') === false)")
 # The old app wrote its study mode on every exit (pagehide), so the stored value is set at the new page's start, after that write.
 def reload_with_stored(source):
