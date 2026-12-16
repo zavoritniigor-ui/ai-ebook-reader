@@ -19,6 +19,10 @@ const OPENAI_REASONING_EFFORT = 'low';
 const GROQ_MODEL = 'openai/gpt-oss-120b';
 const GEMINI_MODEL = 'gemini-3.6-flash';
 const GROQ_VISION_MODEL = 'qwen/qwen3.8-27b';   // qwen3.6 was withdrawn by Groq (404): every photo check silently went to OpenAI
+// The same gpt-oss-120b through OpenRouter (functions/api/ai.js: the site's OPENROUTER_API_KEY, Crusoe first, owner only; owner 2026-12-16):
+// paid per token but cheap, and no daily cap like Groq's free plan. Text only (no picture model on that key).
+const OPENROUTER_MODEL = 'openai/gpt-oss-120b';
+const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
 // ---- OpenAI pool accounting ------------------------------------------------------------------------------------------------
 // Tokens this device spent today (UTC) on each pool model, from the usage OpenAI reports with every reply (also a cut-off or refused-as-invalid one: it
@@ -177,6 +181,17 @@ const AI_PROVIDERS = {
     groq: { name: 'Groq', key: 'groqKey', storage: 'reader_groq_key', input: 'groq-key-input' },
     gemini: { name: 'Gemini', key: 'apiKey', storage: 'reader_gemini_key', input: 'api-key-input' }
 };
+// Providers used ONLY through the site's key (/api/ai): no own-key field in the key dialog (js/ui-tooltip.js walks AI_PROVIDERS).
+const AI_SHARED_ONLY_PROVIDERS = { openrouter: { name: 'OpenRouter' } };
+const isAiProvider = p => typeof p === 'string' && (Object.hasOwn(AI_PROVIDERS, p) || Object.hasOwn(AI_SHARED_ONLY_PROVIDERS, p));
+const aiProviderName = p => (Object.hasOwn(AI_PROVIDERS, p) ? AI_PROVIDERS[p] : Object.hasOwn(AI_SHARED_ONLY_PROVIDERS, p) ? AI_SHARED_ONLY_PROVIDERS[p] : { name: 'AI' }).name;
+// The fast first provider: gpt-oss-120b through OpenRouter when the site gives this device that key (the owner), else Groq; null = neither.
+// OpenRouter has no picture model here, so a photo question keeps Groq's.
+const AI_FAST_PROVIDERS = new Set(['openrouter', 'groq']);
+function aiFastProvider(task) {
+    if (task !== 'vision' && aiEffectiveKey('openrouter')) return 'openrouter';
+    return aiEffectiveKey('groq') ? 'groq' : null;
+}
 const aiRequests = new Set();
 function aiProviderKey(provider = state.activeAiProvider) {
     return Object.hasOwn(AI_PROVIDERS, provider) ? state[AI_PROVIDERS[provider].key] : '';
@@ -186,7 +201,7 @@ function aiProviderKey(provider = state.activeAiProvider) {
 // OPENAI_API_KEY), the request goes to /api/ai and the SERVER adds the key -- it never reaches the browser. SHARED_AI_KEY is
 // only a marker "via the server", not a key. An own key always wins; the key dialog shows only own keys (aiProviderKey).
 const SHARED_AI_KEY = '\u0000shared';
-const sharedAiProviders = { groq: false, openai: false };
+const sharedAiProviders = { groq: false, openai: false, openrouter: false };
 function aiEffectiveKey(provider) {
     return aiProviderKey(provider) || (sharedAiProviders[provider] === true ? SHARED_AI_KEY : '');
 }
@@ -208,6 +223,7 @@ async function loadSharedAiProviders() {
         const usable = p => !!data && data[p] === true && !(data.format && data.format[p] === false);
         sharedAiProviders.groq = usable('groq');
         sharedAiProviders.openai = usable('openai');
+        sharedAiProviders.openrouter = usable('openrouter');
     } catch (e) { /* offline / no server function (local test server): own keys only */ }
 }
 // The site's shared keys are learned once at start. When that probe could not reach the site (the app was opened offline, a flaky
@@ -245,15 +261,18 @@ function aiProviderForTask(task) {
     // EVERY task starts on Groq whenever a Groq key can be used -- the learner's own OR the site's shared one. Own OpenAI / Gemini
     // keys do not take requests away from it: they are only the backup (aiBackupProvider). (A saved OpenAI key used to win here:
     // with no own Groq key every grammar / breakdown / Ask request went to OpenAI and was slow, although the site has a Groq key.)
-    if (aiEffectiveKey('groq')) return 'groq';
+    // gpt-oss-120b through OpenRouter (Crusoe) takes Groq's place when the site offers it to this device (the owner's key).
+    const fast = aiFastProvider(task);
+    if (fast) return fast;
     const wanted = AI_ROUTE_OPENAI_TASKS.has(task) ? 'openai' : null;
     const own = wanted && aiProviderKey(wanted) ? wanted : active;
     // No own key for it: the shared server key, Groq first; none -> the active one (asks for a key).
     return aiProviderKey(own) ? own : sharedAiProvider('groq') || own;
 }
-// Where a request goes when Groq did not answer: OpenAI (own or shared key), else the active provider; null = nowhere.
+// Where a request goes when Groq (or OpenRouter in its place) did not answer: OpenAI (own or shared key), else the active provider; null = nowhere.
+// OpenRouter already moves to another provider of the same model itself when Crusoe is down, so its own failure (no credit, outage) goes to OpenAI.
 function aiBackupProvider(provider) {
-    if (state.aiRouting === 'off' || provider !== 'groq') return null;
+    if (state.aiRouting === 'off' || !AI_FAST_PROVIDERS.has(provider)) return null;
     if (aiEffectiveKey('openai')) return 'openai';
     const active = state.activeAiProvider;
     return active !== 'groq' && aiEffectiveKey(active) ? active : null;
@@ -267,7 +286,7 @@ function translationProviders() {
     return backup ? [first, backup] : [first];
 }
 function missingAiKey(provider = state.activeAiProvider) {
-    return t('aiAddKey').replace('{provider}', AI_PROVIDERS[provider]?.name || 'AI');
+    return t('aiAddKey').replace('{provider}', aiProviderName(provider));
 }
 function cancelAIRequests() {
     for (const controller of aiRequests) controller.abort();
@@ -277,7 +296,7 @@ function cancelAIRequests() {
 }
 function aiHttpError(provider, status, providerMessage = '', rate = null) {
     const key = status === 401 || status === 403 ? 'aiAuthError' : status === 429 ? 'aiRateError' : 'aiRequestError';
-    return new AiRequestError(t(key).replace('{provider}', AI_PROVIDERS[provider].name), 'http', { status, providerMessage, rate });
+    return new AiRequestError(t(key).replace('{provider}', aiProviderName(provider)), 'http', { status, providerMessage, rate });
 }
 // What a 429 says: WHICH limit was hit (RPM/RPD requests, TPM/TPD tokens per minute/day), its numbers and when to come back. Through the site's
 // /api/ai it arrives ready as {rate:{...}}; with an own key it is the provider's own text ("... on tokens per minute (TPM): Limit 8000, Used 6905,
@@ -589,6 +608,9 @@ const groqLimitedRecently = () => Date.now() - groqLimitedAt < 60000;   // for t
 // With OpenAI as a backup, Groq is not waited for as long as a slow provider would be: past this it counts as "not answering".
 const GROQ_FIRST_TIMEOUT_MS = { translation: 3000, practice_reading: 60000, practice_review: 20000, rules_search: 30000, grammar_analysis: 30000, sentence_structure: 30000 };
 function groqFirstTimeout(task) { return GROQ_FIRST_TIMEOUT_MS[task] || 20000; }
+// OpenRouter adds its own hop (~0.1-0.3 s) and Crusoe is a little slower than Groq: a word gets one more second before the backup is asked.
+const OPENROUTER_FIRST_TIMEOUT_MS = { translation: 4000 };
+function fastFirstTimeout(provider, task) { return provider === 'openrouter' && OPENROUTER_FIRST_TIMEOUT_MS[task] || groqFirstTimeout(task); }
 
 // Groq streams like OpenAI for the reading tasks that show their answer as it is written (Ask AI, language level: the task's
 // OpenAI profile has stream:true). Before 2026-10-31 only OpenAI streamed, and since every request starts on Groq the reader
@@ -597,7 +619,7 @@ function groqFirstTimeout(task) { return GROQ_FIRST_TIMEOUT_MS[task] || 20000; }
 async function parseGroqStream(reader, signal, onDelta, idleMs = AI_STREAM_IDLE_MS) {
     const decoder = new TextDecoder();
     const started = performance.now();
-    let buffer = '', result = '', finish = null, usage = null, firstTokenMs = null, sawEvent = false, done = false;
+    let buffer = '', result = '', finish = null, usage = null, firstTokenMs = null, sawEvent = false, done = false, via = null;
     const take = (line) => {
         if (!line.startsWith('data:')) return;
         const payload = line.slice(5).trim();
@@ -617,6 +639,7 @@ async function parseGroqStream(reader, signal, onDelta, idleMs = AI_STREAM_IDLE_
         if (choice && choice.finish_reason) finish = choice.finish_reason;
         const u = data.usage || (data.x_groq && data.x_groq.usage);
         if (u && typeof u === 'object') usage = u;
+        if (!via && typeof data.provider === 'string') via = data.provider;   // OpenRouter: which provider really served it (Crusoe…)
     };
     while (!done) {
         if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
@@ -632,7 +655,7 @@ async function parseGroqStream(reader, signal, onDelta, idleMs = AI_STREAM_IDLE_
     if (!sawEvent) throw new AiRequestError(t('aiInvalidResponse'), 'envelope_invalid', { providerMessage: 'no SSE events' });
     // A stream that ended without [DONE] and without a finish reason was cut by the connection, not completed.
     if (!done && !finish) throw new AiRequestError(t('aiNetworkError'), 'network', { partial: result, providerMessage: 'stream ended early' });
-    return { result, finish, usage, firstTokenMs };
+    return { result, finish, usage, firstTokenMs, via };
 }
 async function callGroq(prompt, dataUrl, key, signal, task = 'default', options = {}, onDelta) {
     const profile = GROQ_TASK_PROFILES[task] || GROQ_TASK_PROFILES.default;
@@ -650,9 +673,22 @@ async function callGroq(prompt, dataUrl, key, signal, task = 'default', options 
     const data = await aiJsonRequest('groq', key, 'https://api.groq.com/openai/v1/chat/completions', body, signal, options.timeoutMs || aiTaskTimeout(task));
     return groqResultFromJson(data, meta, dataUrl ? GROQ_VISION_MODEL : GROQ_MODEL);
 }
+// gpt-oss-120b through OpenRouter: the same Chat Completions as Groq, with OpenRouter's own names -- max_tokens for the budget (it also counts the
+// hidden reasoning, like Groq's max_completion_tokens) and reasoning:{effort, exclude} for Groq's reasoning_effort / reasoning_format:'hidden'.
+// The provider routing (Crusoe first, price cap) is added by the server, never here.
+async function callOpenRouter(prompt, key, signal, task = 'default', options = {}, onDelta) {
+    const body = { model: OPENROUTER_MODEL, max_tokens: groqMaxTokens(task, options), reasoning: { effort: 'low', exclude: true },
+        messages: [{ role: 'user', content: prompt }] };
+    const meta = options.meta || {};
+    if (onDelta && (OPENAI_TASK_PROFILES[task] || {}).stream) return callGroqStreaming(body, key, signal, task, options, onDelta, meta, 'openrouter');
+    const data = await aiJsonRequest('openrouter', key, OPENROUTER_URL, body, signal, options.timeoutMs || aiTaskTimeout(task));
+    return groqResultFromJson(data, meta, OPENROUTER_MODEL);
+}
+const aiViaName = v => typeof v === 'string' && /^[A-Za-z0-9 ._()-]{1,40}$/.test(v) ? v : undefined;
 function groqResultFromJson(data, meta, model) {
     const choice = Array.isArray(data.choices) ? data.choices[0] : null;
     meta.model = typeof data.model === 'string' ? data.model : model;
+    if (aiViaName(data.provider)) meta.via = aiViaName(data.provider);
     meta.finish = (choice && choice.finish_reason) || null;
     if (data.usage && typeof data.usage === 'object') meta.usage = { in: data.usage.prompt_tokens, out: data.usage.completion_tokens, reasoning: data.usage.completion_tokens_details?.reasoning_tokens };
     const content = choice && choice.message ? choice.message.content : undefined;
@@ -662,9 +698,10 @@ function groqResultFromJson(data, meta, model) {
 // The request-level timeout covers only the wait for the reply to start (groqFirstTimeout while a backup is ready); once text
 // flows, each read has its own idle limit (AI_STREAM_IDLE_MS). A reply that is not an event stream (a proxy or provider that
 // ignored stream:true, a test stub) is read as an ordinary completion.
-async function callGroqStreaming(body, key, signal, task, options, onDelta, meta) {
-    const url = aiEndpoint('groq', key, 'https://api.groq.com/openai/v1/chat/completions');
-    const headers = Object.assign({ 'Content-Type': 'application/json' }, aiAuthHeaders('groq', key));
+async function callGroqStreaming(body, key, signal, task, options, onDelta, meta, provider = 'groq') {
+    const url = aiEndpoint(provider, key, provider === 'openrouter' ? OPENROUTER_URL : 'https://api.groq.com/openai/v1/chat/completions');
+    const model = provider === 'openrouter' ? OPENROUTER_MODEL : GROQ_MODEL;
+    const headers = Object.assign({ 'Content-Type': 'application/json' }, aiAuthHeaders(provider, key));
     let res;
     try {
         res = await fetchStreamingWithTimeout(url, { method: 'POST', headers, body: JSON.stringify(Object.assign({}, body, { stream: true })), signal }, options.timeoutMs || aiTaskTimeout(task));
@@ -673,12 +710,12 @@ async function callGroqStreaming(body, key, signal, task, options, onDelta, meta
         // fetchStreamingWithTimeout aborts its own controller on the timeout: an AbortError the caller did not ask for is a timeout.
         throw new AiRequestError(t('aiNetworkError'), err && err.name === 'AbortError' ? 'timeout' : 'network');
     }
-    if (!res.ok) throw await aiResponseError('groq', res);
+    if (!res.ok) throw await aiResponseError(provider, res);
     if (!/text\/event-stream/i.test(res.headers.get('content-type') || '')) {
         let data;
         try { data = await res.json(); if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error(); }
         catch (_) { throw new AiRequestError(t('aiInvalidResponse'), 'envelope_invalid'); }
-        const text = groqResultFromJson(data, meta, GROQ_MODEL);
+        const text = groqResultFromJson(data, meta, model);
         if (typeof text === 'string' && text && onDelta) onDelta(text, text);
         return text;
     }
@@ -690,7 +727,8 @@ async function callGroqStreaming(body, key, signal, task, options, onDelta, meta
         if (signal?.aborted || (err && err.name === 'AbortError')) throw new DOMException('Cancelled', 'AbortError');
         throw err;
     }
-    meta.model = GROQ_MODEL;
+    meta.model = model;
+    if (aiViaName(streamed.via)) meta.via = aiViaName(streamed.via);
     meta.finish = streamed.finish;
     meta.firstTokenMs = streamed.firstTokenMs;
     if (streamed.usage) meta.usage = { in: streamed.usage.prompt_tokens, out: streamed.usage.completion_tokens, reasoning: streamed.usage.completion_tokens_details?.reasoning_tokens };
@@ -704,7 +742,9 @@ function callAIVision(prompt, dataUrl, signal, options) { return requestAI(promp
 // (aiBackupProvider: OpenAI). A caller that chose the provider itself (options.provider -- translation) runs its own order.
 // Shared key only: when the shared provider refuses (bad key, quota, provider outage), the request is repeated ONCE on the
 // other shared provider, so visitors keep working.
-const SHARED_FALLBACK_STATUS = s => s === 401 || s === 403 || s === 429 || s >= 500;
+// 402: OpenRouter's «no credit left on the key».
+const SHARED_FALLBACK_STATUS = s => s === 401 || s === 402 || s === 403 || s === 429 || s >= 500;
+const sharedKeyRefused = (provider, status) => status === 401 || status === 403 || (provider === 'openrouter' && status === 402);
 // The on-device model (js/device-llm.js) answers when no cloud AI can: offline or without any key at once, otherwise after Groq
 // and its backup both failed. Not for a picture (it reads text only) and not for a caller that chose its provider itself
 // (translation runs its own order and asks the device in js/translation.js).
@@ -738,14 +778,14 @@ async function requestDeviceAI(prompt, signal, task, onDelta, options) {
 async function requestCloudAI(prompt, dataUrl, signal, task = 'default', onDelta, options = {}) {
     const probe = ensureSharedAiProviders();
     if (probe) await probe;   // only while the site's shared keys are still unknown; otherwise the request starts at once, as always
-    const forced = options.provider && Object.hasOwn(AI_PROVIDERS, options.provider) ? options.provider : null;
+    const forced = isAiProvider(options.provider) ? options.provider : null;
     const provider = forced || aiProviderForTask(task);
     const backup = forced ? null : aiBackupProvider(provider);
     const meta = options.meta || (options.meta = {});   // one meta object for the caller, whichever provider answers
     // Translation selects its providers itself, but its forced Groq attempt still needs a short deadline
     // when a backup exists. Keep that deadline on the first attempt only; OpenAI retains its own budget.
-    const translationBackup = forced && task === 'translation' && provider === 'groq' && aiBackupProvider(provider);
-    const first = (backup || translationBackup) && !options.timeoutMs ? Object.assign({}, options, { timeoutMs: groqFirstTimeout(task) }) : options;
+    const translationBackup = forced && task === 'translation' && AI_FAST_PROVIDERS.has(provider) && aiBackupProvider(provider);
+    const first = (backup || translationBackup) && !options.timeoutMs ? Object.assign({}, options, { timeoutMs: fastFirstTimeout(provider, task) }) : options;
     try {
         if (provider === 'groq' && !dataUrl && groqCoolingDown()) {   // known to refuse for a while: no round trip, the backup answers at once
             recordAiRequest({ task, provider, ok: false, reason: 'cooldown', status: 429, skipped: true, ms: 0 });
@@ -756,25 +796,25 @@ async function requestCloudAI(prompt, dataUrl, signal, task = 'default', onDelta
         if (signal?.aborted || !err || err.name === 'AbortError') throw err;
         if (provider === 'groq' && !dataUrl && err.reason === 'http' && Number(err.status) === 429 && !err.skipped) groqNoteLimit(err);
         if (backup && err.reason) {
-            // A refused shared Groq key stays refused for this session: later requests start on the backup at once.
-            if ((err.status === 401 || err.status === 403) && aiEffectiveKey('groq') === SHARED_AI_KEY) sharedAiProviders.groq = false;
+            // A refused shared Groq / OpenRouter key stays refused for this session: later requests start on the backup at once.
+            if (sharedKeyRefused(provider, err.status) && aiEffectiveKey(provider) === SHARED_AI_KEY) sharedAiProviders[provider] = false;
             for (const k of Object.keys(meta)) delete meta[k];
             return requestAIOnce(prompt, dataUrl, signal, task, onDelta, Object.assign({}, options, { provider: backup }));
         }
-        const other = provider === 'groq' ? 'openai' : provider === 'openai' ? 'groq' : null;
+        const other = AI_FAST_PROVIDERS.has(provider) ? 'openai' : provider === 'openai' ? 'groq' : null;
         // options.noFallback: the request only makes sense on its own provider (a page translation needs OpenAI's JSON schema).
         const fallback = !options.noFallback && err.reason === 'http' && SHARED_FALLBACK_STATUS(Number(err.status))
             && aiEffectiveKey(provider) === SHARED_AI_KEY && other && aiEffectiveKey(other) === SHARED_AI_KEY;
         if (!fallback) throw err;
         // A refused key stays refused: later requests go straight to the other provider for this session.
-        if (err.status === 401 || err.status === 403) sharedAiProviders[provider] = false;
+        if (sharedKeyRefused(provider, err.status)) sharedAiProviders[provider] = false;
         return requestAIOnce(prompt, dataUrl, signal, task, onDelta, Object.assign({}, options, { provider: other }));
     }
 }
 async function requestAIOnce(prompt, dataUrl, signal, task = 'default', onDelta, options = {}) {
     if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
     // options.provider: a caller-chosen provider (translation asks Groq and OpenAI separately); otherwise the task routing decides.
-    const forced = options.provider && Object.hasOwn(AI_PROVIDERS, options.provider) ? options.provider : null;
+    const forced = isAiProvider(options.provider) ? options.provider : null;
     const provider = forced || aiProviderForTask(task), key = aiEffectiveKey(provider);
     if (!key) throw new Error(missingAiKey(provider));
     const controller = new AbortController();
@@ -795,6 +835,7 @@ async function requestAIOnce(prompt, dataUrl, signal, task = 'default', onDelta,
         switch (provider) {
             case 'openai': out = await callOpenAI(prompt, dataUrl, key, controller.signal, task, onDelta, options); break;
             case 'groq': out = await callGroq(prompt, dataUrl, key, controller.signal, task, options, onDelta); break;
+            case 'openrouter': out = await callOpenRouter(prompt, key, controller.signal, task, options, onDelta); break;
             case 'gemini': out = await callGemini(prompt, dataUrl, key, controller.signal, task, options); break;
         }
         if (!current()) throw new DOMException('Cancelled', 'AbortError');
@@ -803,7 +844,7 @@ async function requestAIOnce(prompt, dataUrl, signal, task = 'default', onDelta,
         if (!text) throw new AiRequestError(t('aiEmptyResponse'), 'empty_reply');
         meta.elapsedMs = Math.round(performance.now() - started);
         meta.rawChars = text.length;
-        recordAiRequest(Object.assign({ task, provider, model: meta.model, shared: key === SHARED_AI_KEY, ok: true, ms: meta.elapsedMs }, meta.firstTokenMs != null ? { firstMs: meta.firstTokenMs } : {}));
+        recordAiRequest(Object.assign({ task, provider, model: meta.model, shared: key === SHARED_AI_KEY, ok: true, ms: meta.elapsedMs }, meta.firstTokenMs != null ? { firstMs: meta.firstTokenMs } : {}, meta.via ? { via: meta.via } : {}));
         return text;
     } catch (err) {
         if (!current()) throw new DOMException('Cancelled', 'AbortError');

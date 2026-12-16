@@ -214,3 +214,5 @@ tests/alignment_page_text_browser.py
 tests/slider_steady_browser.py
 tests/my_words_browser.py
 tests/page_translate_browser.py
+# openrouter_route_browser.py: gpt-oss-120b through OpenRouter (Crusoe first) for the owner, Groq/OpenAI unchanged otherwise
+tests/openrouter_route_browser.py
