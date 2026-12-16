@@ -26,7 +26,7 @@ Vendor: `jszip`, `mammoth`, `marked`, `pdf.mjs` (module) + `js/pdf-worker-setup.
 `reading-ribbon` → `book-marks` → `navigation` → `pdf-zoom-pan` → `ui-tooltip` → `translation` → `dictionaries` →
 `sentence-structure` → `grammar-svo` → `grammar-analysis` → `grammar-conjugation` → `grammar-english` → `grammar-prompts` → `grammar-panel` → `grammar-lookup` →
 `grammar-run` → `grammar-rules-data-fr/en` → `grammar-rules-details-fr/en` → `grammar-rules-local` → `grammar-rules` →
-`ai-client` → `practice-session` → `practice-worksheet` → `dictation` → `offline-catalog` → `offline-dict-catalog` →
+`ai-client` → `translation-ai` → `page-translate` → `practice-session` → `practice-worksheet` → `dictation` → `offline-catalog` → `offline-dict-catalog` →
 `offline-translate` → `offline-dict` → `device-llm-catalog` → `device-llm` → `pdf-ink` → `text-ink` → `pdf-crop` → `pdf-qr` →
 `pdf-outline` → `pdf-thumbnails` → `pdf-continuous` → `pdf-contrast` → `publication-files` → `pdf-render` →
 `book-audio` → `book-speech` → `formats` → `comics` → `onboarding` → `library-queue` → `library` → `book-shelf` → `saved-links` →
@@ -109,6 +109,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `device-llm.js` (+ `device-llm-catalog.js`) | on-device AI model |
 | `ai-client.js` | provider routing (Groq first, OpenAI backup), streaming, quotas, request log |
 | `translation-ai.js` | the two translation paths (machine / AI with word alignment), request chunks, cleanup of model output |
+| `page-translate.js` | a PDF page that fills the screen translated as a whole in the background (every word in its sentence), so a tap answers at once |
 | `grammar-svo.js` | Ask AI / Language level tasks, `startAiTask`, `flattenRange` |
 | `grammar-analysis.js`, `grammar-prompts.js` | Grammar analysis (prompt, `normalizeGrammarAnalysis`, verb endings); Ask AI and level prompts |
 | `grammar-conjugation.js` (+ `dict/fr-verbs.json`, `tools/build_fr_verbs.py`) | French conjugation tables and adjective grids without AI: a tapped verb or adjective, every verb and adjective of a selection, the tense buttons; the AI only explains |
