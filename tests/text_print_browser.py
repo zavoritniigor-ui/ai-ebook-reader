@@ -34,7 +34,7 @@ Element.prototype.append = function (...nodes) {
 };''')
 c.call('Page.navigate', url=URL)
 c.wait("document.readyState==='complete' && !document.body.inert && typeof printCurrentReaderPage==='function'", timeout=30)
-c.js("localStorage.setItem('reader_onboarding_done','1'); localStorage.setItem('reader_fullscreen','0'); showUpdateBanner = () => {}; 1")
+c.js("localStorage.setItem('reader_onboarding_done','1'); showUpdateBanner = () => {}; 1")
 
 
 def check(name, expression):

@@ -19,7 +19,7 @@ c.call('Emulation.setDeviceMetricsOverride', width=W, height=H, deviceScaleFacto
 c.call('Emulation.setTouchEmulationEnabled', enabled=True, maxTouchPoints=5)
 c.call('Page.navigate', url=URL)
 c.wait("document.readyState==='complete' && !document.body.inert && typeof openBookFile==='function'", timeout=30)
-c.js("localStorage.setItem('reader_onboarding_done','1'); localStorage.setItem('reader_fullscreen','0'); showUpdateBanner = () => {}; 1")
+c.js("localStorage.setItem('reader_onboarding_done','1'); showUpdateBanner = () => {}; 1")
 MD = '# Swipes\n\n' + '\n\n'.join('Paragraph %d of a book long enough for several pages on a phone, so that swipes can turn them.' % i for i in range(1, 60))
 c.js("openBookFile(new File([%s], 'swipe.md')); 1" % json.dumps(MD))
 c.wait("state.bookKey && state.totalPagesInChapter > 4", timeout=30); time.sleep(1)
