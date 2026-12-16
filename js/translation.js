@@ -430,10 +430,18 @@ async function handleWordOrSelection(text, clientX, clientY, anchorRect, helpCon
         if (myLookup !== state.lookupToken || !task.current()) return;
         if (stored) state.translationCache[cacheKey] = stored;
     }
+    // The page this word stands on was already translated as a whole (js/page-translate.js): its answer, at once.
+    const pagePre = !state.translationCache[cacheKey] && lookupRoot === els.pages && typeof pageTranslationFor === 'function'
+        ? pageTranslationFor(cleanText, isMultiWord, contextSentence || cleanText, targetLang) : null;
     if (state.translationCache[cacheKey]) {
         const cached = state.translationCache[cacheKey];
         els.ttTranslation.innerHTML = typeof cached === 'string' ? cached : cached.html;
         alignmentResult = typeof cached === 'object' ? cached : null;
+    } else if (pagePre) {
+        const html = escapeHtml(pagePre.translation) + (pagePre.contextNote ? ` <span class="tt-context">(${escapeHtml(pagePre.contextNote)})</span>` : '') + ' <span class="tt-note">🧠</span>';
+        els.ttTranslation.innerHTML = html;
+        state.translationCache[cacheKey] = html;
+        storeTranslation(cacheKey, html, 'ai');
     } else {
         // Groq відповідає настільки швидко, що змагатися з машинним перекладом
         // немає сенсу: онлайн усе перекладає AI — і слова, і речення. Машинний

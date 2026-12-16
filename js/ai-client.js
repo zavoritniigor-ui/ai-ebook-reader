@@ -76,13 +76,15 @@ const OPENAI_TASK_PROFILES = {
     practice_reading: { reasoning: 'low', max_output_tokens: 8000, stream: false },
     // Proofreading of a generated Practice reading (js/practice-session.js reviewPracticeReading): only the sentences with a grammar error come back.
     practice_review: { reasoning: 'low', max_output_tokens: 3000, stream: false },
+    // A few sentences of a page that fills the screen, every word in its sentence (js/page-translate.js): ~1K tokens out per chunk.
+    page_translation: { reasoning: 'none', max_output_tokens: 6000, stream: false },
     language_level: { reasoning: 'low', max_output_tokens: 800, stream: true },
     vision: { reasoning: 'low', max_output_tokens: 1200, stream: false },
     default: { reasoning: 'low', max_output_tokens: 4096, stream: false }
 };
 
 // A long structured reply cannot fit the 45s default of fetchWithTimeout; per-task overrides (ms).
-const AI_TASK_TIMEOUT_MS = { practice_reading: 150000, rules_search: 90000 };
+const AI_TASK_TIMEOUT_MS = { practice_reading: 150000, rules_search: 90000, page_translation: 90000 };
 function aiTaskTimeout(task) { return AI_TASK_TIMEOUT_MS[task] || 45000; }
 
 // ===== Typed provider errors and the development diagnostics =====================================================
@@ -491,10 +493,13 @@ async function callOpenAI(prompt, dataUrl, key, signal, task = 'default', onDelt
         }
     } else {
         // Non-streaming response (translations, grammar, conjugation)
-        const data = await aiJsonRequest('openai', key, 'https://api.openai.com/v1/responses', {
+        const body = {
             model, input, store: false, max_output_tokens: options.maxOutputTokens || profile.max_output_tokens,
             reasoning: { effort: profile.reasoning }
-        }, signal, options.timeoutMs || aiTaskTimeout(task));
+        };
+        // options.jsonSchema {name, schema}: the reply is guaranteed to be JSON of that shape (Structured Outputs).
+        if (options.jsonSchema) body.text = { format: { type: 'json_schema', name: options.jsonSchema.name, strict: true, schema: options.jsonSchema.schema } };
+        const data = await aiJsonRequest('openai', key, 'https://api.openai.com/v1/responses', body, signal, options.timeoutMs || aiTaskTimeout(task));
         openaiNoteUsage(model, data.usage);   // before any check below: a cut-off or an error reply was paid for too
         const meta = options.meta || {};
         meta.model = typeof data.model === 'string' ? data.model : model;
@@ -757,7 +762,8 @@ async function requestCloudAI(prompt, dataUrl, signal, task = 'default', onDelta
             return requestAIOnce(prompt, dataUrl, signal, task, onDelta, Object.assign({}, options, { provider: backup }));
         }
         const other = provider === 'groq' ? 'openai' : provider === 'openai' ? 'groq' : null;
-        const fallback = err.reason === 'http' && SHARED_FALLBACK_STATUS(Number(err.status))
+        // options.noFallback: the request only makes sense on its own provider (a page translation needs OpenAI's JSON schema).
+        const fallback = !options.noFallback && err.reason === 'http' && SHARED_FALLBACK_STATUS(Number(err.status))
             && aiEffectiveKey(provider) === SHARED_AI_KEY && other && aiEffectiveKey(other) === SHARED_AI_KEY;
         if (!fallback) throw err;
         // A refused key stays refused: later requests go straight to the other provider for this session.

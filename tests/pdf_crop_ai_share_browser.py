@@ -26,7 +26,10 @@ window.fetch = (url, opts = {}) => {
   const u = String(url);
   const provider = u.includes('generativelanguage') ? 'gemini' : u.includes('api.groq.com') ? 'groq' : u.includes('api.openai.com') ? 'openai' : null;
   if (!provider) return realFetch(url, opts);
-  const body = JSON.parse(opts.body); __ai.push({provider, body, at: performance.now(), page: state.currentIndex});
+  const body = JSON.parse(opts.body);
+  // The background whole-page translation (js/page-translate.js) is not this suite's subject: refused, not recorded.
+  if (body.text && body.text.format && body.text.format.name === 'page_translation') return Promise.resolve(new Response('{}', {status: 503}));
+  __ai.push({provider, body, at: performance.now(), page: state.currentIndex});
   const answer = 'Answer about the crop: <b>ok</b>';
   const ok = provider === 'gemini' ? {candidates: [{content: {parts: [{text: answer}]}, finishReason: 'STOP'}]}
     : provider === 'groq' ? {model: 'vision', choices: [{message: {content: answer}, finish_reason: 'stop'}]}
