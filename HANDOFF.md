@@ -15,6 +15,7 @@ Read before your first edit; add your row; remove it after your merge ([how](doc
 | Claude Code, cloud session «Ігри: зміна основи дієслів» | `claude/verb-stem-games` | new `js/game-verbs.js` (two games in «Ігри»), CSS + script tag in `index.html`, `sw.js`, new `tests/games_verbs_browser.py` | PR open, merge on the owner's go | 2026-12-14 |
 | Claude Code, cloud session (contents / page links) | `ccr-72524a32-r9kl7y` | `js/formats.js` (internal links and FB2 sections in Word/FB2/HTML/RTF), `js/pdf-continuous.js` (contents jump position), new tests `book_contents_links_browser.py`, `pdf_contents_jump_browser.py` | PR not opened; commits on the branch | 2026-12-04 |
 | Claude Code, cloud session «Додати реалістичного метелика» | `claude/butterfly` | new `js/butterfly.js` + switch row/CSS in `index.html`, `tests/butterfly_browser.py`; butterfly off in ants/ladybug tests | PR open, merge on the owner's go | 2026-12-10 |
+| Claude Code, cloud session (page translation: fragments) | `claude/jolly-rubin-jdtu9y` | `js/page-translate.js`, the page hook in `js/translation.js`, `tests/page_translate_browser.py` | PR open, merge on the owner's go | 2026-12-16 |
 | Claude Code on the owner's computer | — | «Analects» OCR highlight offset (`js/pdf-render.js`); waits for the owner's PDF file | not started | 2026-10-31 |
 
 New browser suites go into `tests/ci_browser_suites.txt` (one line), not into `ci.yml`.

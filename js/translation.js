@@ -168,7 +168,10 @@ function installAlignment(source, result, root) {
     fragment.append(document.createTextNode(result.translation.slice(cursor)));
     const note = document.createElement('span'); note.className = 'tt-note';
     note.innerHTML = ' ' + (result.mark || '⚡');   // the provider that really answered (the mark is built from constants and an escaped i18n text)
-    els.ttTranslation.replaceChildren(fragment, note);
+    // A set expression the selection holds (js/page-translate.js), kept beside the linked words.
+    const extra = [];
+    if (result.contextNote) { const cx = document.createElement('span'); cx.className = 'tt-context'; cx.textContent = `(${result.contextNote})`; extra.push(document.createTextNode(' '), cx); }
+    els.ttTranslation.replaceChildren(fragment, ...extra, note);
 }
 function flashAlignment(index) {
     const link = activeAlignment?.links[index]; if (!link) return;
@@ -430,9 +433,9 @@ async function handleWordOrSelection(text, clientX, clientY, anchorRect, helpCon
         if (myLookup !== state.lookupToken || !task.current()) return;
         if (stored) state.translationCache[cacheKey] = stored;
     }
-    // The page this word stands on was already translated as a whole (js/page-translate.js): its answer, at once.
+    // The page this word or selection stands on was already translated as a whole (js/page-translate.js): its answer, at once.
     const pagePre = !state.translationCache[cacheKey] && lookupRoot === els.pages && typeof pageTranslationFor === 'function'
-        ? pageTranslationFor(cleanText, isMultiWord, contextSentence || cleanText, targetLang) : null;
+        ? pageTranslationFor(cleanText, isMultiWord, contextSentence || cleanText, targetLang, tapContextSentence, lookupNode) : null;
     if (state.translationCache[cacheKey]) {
         const cached = state.translationCache[cacheKey];
         els.ttTranslation.innerHTML = typeof cached === 'string' ? cached : cached.html;
@@ -440,8 +443,10 @@ async function handleWordOrSelection(text, clientX, clientY, anchorRect, helpCon
     } else if (pagePre) {
         const html = escapeHtml(pagePre.translation) + (pagePre.contextNote ? ` <span class="tt-context">(${escapeHtml(pagePre.contextNote)})</span>` : '') + ' <span class="tt-note">🧠</span>';
         els.ttTranslation.innerHTML = html;
-        state.translationCache[cacheKey] = html;
-        storeTranslation(cacheKey, html, 'ai');
+        // A selection's word links, as the AI path gives them (installed below).
+        alignmentResult = pagePre.alignment?.length ? { translation: pagePre.translation, alignment: pagePre.alignment, contextNote: pagePre.contextNote, mark: '🧠' } : null;
+        state.translationCache[cacheKey] = alignmentResult ? { ...alignmentResult, html } : html;
+        storeTranslation(cacheKey, state.translationCache[cacheKey], 'ai');
     } else {
         // Groq відповідає настільки швидко, що змагатися з машинним перекладом
         // немає сенсу: онлайн усе перекладає AI — і слова, і речення. Машинний
