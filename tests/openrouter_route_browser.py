@@ -83,8 +83,8 @@ c.js("els.ttCloseBtn.click(); window.__orStatus = 402; state.translationCache = 
 check('10 OpenRouter out of credit (402): the word is answered by OpenAI (🧠)',
       "els.ttTranslation.textContent.includes('груша точна') && els.ttTranslation.textContent.includes('🧠') && JSON.stringify(__calls.map(x => x.provider)) === '[\"openrouter\",\"openai\"]' || JSON.stringify([__calls.map(x => x.provider), els.ttTranslation.textContent])", timeout=8)
 c.js("window.__out = null; __calls.length = 0; callAI('x', new AbortController().signal, 'grammar_analysis').then(r => __out = r, e => __out = 'ERR ' + e.message); 1")
-check('11 ... and the refused key stays refused this session: grammar starts on OpenAI at once',
-      "sharedAiProviders.openrouter === false && __out !== null && __calls.length === 1 && __calls[0].provider === 'openai' || JSON.stringify([__out, __calls.map(x => x.provider)])", timeout=5)
+check('11 ... and the refused key stays refused this session: grammar goes to Groq at once, OpenRouter is not asked',
+      "sharedAiProviders.openrouter === false && __out !== null && __calls.length === 1 && __calls[0].provider === 'groq' || JSON.stringify([__out, __calls.map(x => x.provider)])", timeout=5)
 check('11b with OpenRouter gone, Groq takes the first place again', "aiProviderForTask('translation') === 'groq' && JSON.stringify(translationProviders()) === '[\"groq\",\"openai\"]'")
 
 # ---- a server hiccup (502) is not a refused key: the backup answers, OpenRouter stays first ----
