@@ -444,7 +444,8 @@ async function handleWordOrSelection(text, clientX, clientY, anchorRect, helpCon
         const html = escapeHtml(pagePre.translation) + (pagePre.contextNote ? ` <span class="tt-context">(${escapeHtml(pagePre.contextNote)})</span>` : '') + ' <span class="tt-note">🧠</span>';
         els.ttTranslation.innerHTML = html;
         // A selection's word links, as the AI path gives them (installed below).
-        alignmentResult = pagePre.alignment?.length ? { translation: pagePre.translation, alignment: pagePre.alignment, contextNote: pagePre.contextNote, mark: '🧠' } : null;
+        const pageLinks = pagePre.links ? validateAlignment(cleanText, pagePre.translation, pagePre.links) : [];
+        alignmentResult = pageLinks.length ? { translation: pagePre.translation, alignment: pageLinks, contextNote: pagePre.contextNote, mark: '🧠' } : null;
         state.translationCache[cacheKey] = alignmentResult ? { ...alignmentResult, html } : html;
         storeTranslation(cacheKey, state.translationCache[cacheKey], 'ai');
     } else {

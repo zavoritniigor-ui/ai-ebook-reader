@@ -225,7 +225,7 @@ function ptLocate(entry, text, hints) {
     return parts;
 }
 
-// A selection (a part of a sentence, a sentence, several, a paragraph) from the page: { translation, contextNote, alignment } or
+// A selection (a part of a sentence, a sentence, several, a paragraph) from the page: { translation, contextNote, links } or
 // null when any sentence it touches is not translated yet or its part cannot be cut out of the translation.
 function ptSelection(text, target, hints, node) {
     pages: for (const entry of ptEntries(target, node).reverse()) {
@@ -244,8 +244,7 @@ function ptSelection(text, target, hints, node) {
         // A selection that stops before the sentence's full stop: so does its translation.
         let translation = out.join(' ');
         if (!/[.!?…][«»"”’)\]]*$/.test(text.trim())) translation = translation.replace(/[.!?…]+$/, '');
-        const alignment = typeof validateAlignment === 'function' ? validateAlignment(text, translation, links) : [];
-        return { translation, contextNote: idioms.length ? idioms.slice(0, 2).join('; ') : null, alignment };
+        return { translation, contextNote: idioms.length ? idioms.slice(0, 2).join('; ') : null, links };
     }
     return null;
 }
@@ -260,7 +259,8 @@ function ptSentenceHit(sentence, target, node) {
     return null;
 }
 
-// The page's answer for a tapped word in its sentence, or for a selection: { translation, contextNote, alignment? } or null.
+// The page's answer for a tapped word in its sentence, or for a selection: { translation, contextNote, links? } or null; the
+// links (word → its piece of the translation) are checked into an alignment by js/translation.js.
 // hint: the sentence under the tap, which tells apart two copies of a selection on the page; node: a text node of the word
 // or selection, which names its page.
 function pageTranslationFor(text, isMultiWord, sentence, target, hint = '', node = null) {

@@ -138,7 +138,7 @@ S1 = "'Nous sommes allés à l’atelier avec ma mère.'"
 check("7 a part of a sentence: «à l'atelier» → «до майстерні»", f"(pageTranslationFor(\"à l'atelier\", true, {S1}, 'uk') || {{}}).translation === 'до майстерні'")
 check('7b two words rendered by one piece: «sommes allés» → «пішли»', f"(pageTranslationFor('sommes allés', true, {S1}, 'uk') || {{}}).translation === 'пішли'")
 check('7c ... the part\'s set expression and word links come with it', f"""(() => {{ const r = pageTranslationFor('avec ma mère', true, {S1}, 'uk') || {{}};
-  return r.translation === 'з мамою' && /разом із мамою/.test(r.contextNote || '') && r.alignment.length === 2; }})()""")
+  return r.translation === 'з мамою' && /разом із мамою/.test(r.contextNote || '') && r.links.length === 2 && validateAlignment('avec ma mère', r.translation, r.links).length === 2; }})()""")
 check('7d the full stop follows the selection', f"(pageTranslationFor('avec ma mère.', true, 'avec ma mère.', 'uk') || {{}}).translation === 'з мамою.'")
 check('7e a part the translation reorders around an outside word goes the usual way', f"pageTranslationFor('allés à l’atelier avec', true, {S1}, 'uk') === null")
 check('7f a part of one sentence and the next one', "(pageTranslationFor('avec ma mère. Elle a souri', true, '', 'uk') || {}).translation === 'з мамою. Вона усміхнулася'")
