@@ -8,6 +8,11 @@
 // JSON schema: gpt-5.4-mini merged sentences and got meanings wrong, so when the device's free gpt-5.4 pool is spent
 // (js/ai-client.js openaiModel) pages are not translated and taps go the usual way. A tap the page cannot answer (chunk
 // not back yet, a word the model skipped) also goes the usual way (js/translation.js).
+// A selection answers from the page too (owner, 2026-12-16: «слова миттєво, а речення чи уривки не працюють»): a sentence,
+// several sentences, a paragraph, or a part of a sentence. Each word carries the exact piece of the sentence's translation
+// that renders it ("c"), so a part of a sentence gets the matching part of that translation, and the selection its word
+// links (the same alignment the AI path shows). A part whose words the translation reorders around words outside it
+// cannot be cut out cleanly: it goes the usual way.
 const PT_FILL = 0.9;            // the page covers at least this share of the reader's width or height
 const PT_DWELL_MS = 1200;       // the same page stays the main one this long (no translating while paging through)
 const PT_CHUNK_CHARS = 420;     // ~70 words; counted in characters: a PDF whose text has no spaces («personnes.Cen’estpas») has few «words»
@@ -15,15 +20,19 @@ const PT_MAX_SENTENCES = 220;   // a page of tiny print (an index): not worth a 
 const PT_MAX_PAGES = 40;        // pages kept in memory this session
 const PT_SCHEMA = (() => {
     const pair = { type: 'object', additionalProperties: false, required: ['a', 'b'], properties: { a: { type: 'string' }, b: { type: 'string' } } };
+    const word = { type: 'object', additionalProperties: false, required: ['a', 'b', 'c'], properties: { a: { type: 'string' }, b: { type: 'string' }, c: { type: 'string' } } };
     return { type: 'object', additionalProperties: false, required: ['s'], properties: { s: { type: 'array', items: {
         type: 'object', additionalProperties: false, required: ['i', 't', 'w', 'x'],
-        properties: { i: { type: 'integer' }, t: { type: 'string' }, w: { type: 'array', items: pair }, x: { type: 'array', items: pair } } } } } };
+        properties: { i: { type: 'integer' }, t: { type: 'string' }, w: { type: 'array', items: word }, x: { type: 'array', items: pair } } } } } };
 })();
-const ptPages = new Map();      // `${book}|${page}|${target}` -> { sentences: Map(sentence -> result), pending, controller }
+const ptPages = new Map();      // `${book}|${page}|${target}` -> { order: [sentence], sentences: Map(sentence -> result), pending, controller }
 let ptCandidate = null, ptCandidateSince = 0;
 
 function ptNorm(s) { return String(s || '').toLowerCase().replace(/[’ʼ`]/g, "'").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''); }
 function ptSentenceKey(s) { return String(s || '').trim().slice(0, 400); }
+// Letters and digits only: a selection's text and the page's sentence differ in spaces (two PDF lines joined with or without
+// one), apostrophes and punctuation, never in letters.
+function ptLetters(s) { return String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ''); }
 function ptPageKey(page, target) { return (state.bookKey || '') + '|' + page + '|' + target; }
 
 // The page the reader is on, when it fills the screen; null otherwise (zoomed out to several small pages, not a PDF, ...).
@@ -68,7 +77,7 @@ function ptPrompt(sentences, ids, target) {
 Для кожного з цих речень:
 - "i": номер речення;
 - "t": природний переклад речення ${lang};
-- "w": кожне слово речення в порядку тексту як {"a":"слово точно як у тексті","b":"переклад"}. Слова — між пробілами й розділовими знаками; апостроф і дефіс лишаються всередині слова ("l’atelier", "J’ai", "appelez-moi"). Переклад — саме цього слова в цьому реченні (1–3 слова), правильне значення й форма. Службове слово, яке окремо не перекладається (артикль, допоміжне дієслово), — коротко назви його роль у дужках. Числа й розділові знаки пропускай; власні імена не перекладай. Повторене в реченні слово — один раз.
+- "w": кожне слово речення в порядку тексту як {"a":"слово точно як у тексті","b":"переклад","c":"шматок «t», яким це слово передано"}. Слова — між пробілами й розділовими знаками; апостроф і дефіс лишаються всередині слова ("l’atelier", "J’ai", "appelez-moi"). Переклад — саме цього слова в цьому реченні (1–3 слова), правильне значення й форма. Службове слово, яке окремо не перекладається (артикль, допоміжне дієслово), — коротко назви його роль у дужках. Числа й розділові знаки пропускай; власні імена не перекладай. Слово, що повторюється, — щоразу, де воно стоїть. "c" — скопійований літера в літеру шматок твого перекладу "t" (одне чи кілька слів, у тій формі, що в "t"); кілька слів оригіналу можуть мати той самий "c"; "" — якщо слово в "t" окремо не передане (артикль).
 - "x": сталі звороти й ідіоми речення, значення яких не виходить зі слів: {"a":"зворот","b":"значення"}; якщо немає — [].
 Якщо речення вже написане ${lang} — "t" повтори як є, "w" і "x" порожні.
 
@@ -93,7 +102,7 @@ function ptCanTranslate() {
 
 async function ptTranslateChunk(entry, sentences, ids, target) {
     const pairs = list => (Array.isArray(list) ? list : []).filter(p => p && typeof p.a === 'string' && typeof p.b === 'string' && p.a.trim() && p.b.trim())
-        .map(p => [p.a.trim(), p.b.trim()]);
+        .map(p => [p.a.trim(), p.b.trim(), typeof p.c === 'string' ? p.c.trim() : '']);
     try {
         const raw = await callAI(ptPrompt(sentences, ids, target), entry.controller.signal, 'page_translation', undefined,
             { provider: 'openai', anyPosition: true, noFallback: true, jsonSchema: { name: 'page_translation', schema: PT_SCHEMA } });
@@ -112,7 +121,7 @@ function ptStart(main) {
     if (ptPages.has(key) || !ptCanTranslate()) return;
     const sentences = ptPageSentences(main.layer);
     if (!sentences.length || sentences.length > PT_MAX_SENTENCES) return;
-    const entry = { sentences: new Map(), controller: new AbortController(), epoch: readerEpoch.book, target };
+    const entry = { order: sentences, sentences: new Map(), controller: new AbortController(), epoch: readerEpoch.book, target };
     ptPages.set(key, entry);
     while (ptPages.size > PT_MAX_PAGES) { const [k, old] = ptPages.entries().next().value; old.controller.abort(); ptPages.delete(k); }
     entry.pending = Promise.all(ptChunks(sentences).map(ids => ptTranslateChunk(entry, sentences, ids, target)));
@@ -129,14 +138,136 @@ function ptTick() {
 }
 setInterval(ptTick, 600);
 
-// The page's answer for a tapped word (or a whole tapped sentence) in its sentence: { translation, contextNote } or null.
-function pageTranslationFor(text, isMultiWord, sentence, target) {
-    const key = ptSentenceKey(sentence);
-    if (!key) return null;
-    let hit = null;
-    for (const e of ptPages.values()) if (e.epoch === readerEpoch.book && e.target === target && (hit = e.sentences.get(key))) break;
-    if (!hit) return null;
-    if (isMultiWord) return ptNorm(text) === ptNorm(key) ? { translation: hit.t, contextNote: null } : null;
+// The page entries this book and language can answer from, newest last; only the page the text stands on, when that is known
+// (the same sentence can stand on two pages, and the other one may not be translated yet).
+function ptEntries(target, node) {
+    const wrapper = node && (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement)?.closest?.('.pdf-page-wrapper');
+    const only = wrapper && Number(wrapper.dataset.page) ? ptPageKey(Number(wrapper.dataset.page), target) : null;
+    return [...ptPages.entries()].filter(([k, e]) => e.epoch === readerEpoch.book && e.target === target && (!only || k === only)).map(([, e]) => e);
+}
+
+// A sentence's words with their letter offsets in it (ptLetters), in text order; a word the model wrote differently is left out.
+function ptWordSpans(sentence, hit) {
+    const letters = ptLetters(sentence), out = [];
+    let cursor = 0;
+    for (const [a, , c] of hit.w) {
+        const l = ptLetters(a);
+        const at = l ? letters.indexOf(l, cursor) : -1;
+        if (at < 0) continue;
+        out.push({ a, c, from: at, to: at + l.length });
+        cursor = at + l.length;
+    }
+    return out;
+}
+
+// Where a word's piece "c" stands in the translation: its only copy, else the copy nearest to where the word stands in its sentence.
+function ptTargetSpan(t, c, share) {
+    if (!c) return null;
+    const hits = [];
+    for (let at = t.indexOf(c); at >= 0; at = t.indexOf(c, at + 1)) hits.push(at);
+    if (!hits.length) return undefined;   // the model's piece is not in its own translation: the part cannot be trusted
+    const want = share * t.length;
+    const at = hits.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a);
+    return { start: at, end: at + c.length };
+}
+
+// The translation of letters from..to of one sentence: the whole translation for the whole sentence, else the stretch of it that
+// renders the selected words. null when that stretch also renders a word outside the selection (the translation reorders them)
+// or a selected word's piece is not in the translation.
+function ptSentencePart(sentence, hit, from, to) {
+    const len = ptLetters(sentence).length;
+    const words = ptWordSpans(sentence, hit).map(w => ({ ...w, span: ptTargetSpan(hit.t, w.c, len ? w.from / len : 0) }));
+    if (words.some(w => w.span === undefined)) return null;
+    const inside = words.filter(w => w.from < to && w.to > from), outside = words.filter(w => !(w.from < to && w.to > from));
+    const links = inside.filter(w => w.span).map(w => ({ source: [w.a], target: w.c, confidence: 'high' }));
+    if (from === 0 && to >= len) return { text: hit.t, links };
+    const spans = inside.map(w => w.span).filter(Boolean);
+    if (!spans.length) return null;
+    const lo = Math.min(...spans.map(x => x.start)), hi = Math.max(...spans.map(x => x.end));
+    // A word outside the selection rendered inside the stretch: the stretch is not the selection's own translation.
+    // (One piece can render several words, «suis allée» → «пішла»: a piece the selection shares is its own.)
+    const shared = x => spans.some(y => y.start === x.start && y.end === x.end);
+    if (outside.some(w => w.span && w.span.start < hi && w.span.end > lo && !shared(w.span))) return null;
+    let text = hit.t.slice(lo, hi);
+    const stop = to >= len && /[.!?…]+$/.exec(hit.t);
+    if (stop && !text.endsWith(stop[0])) text += stop[0];
+    return { text, links };
+}
+
+// The page's sentences in reading order (an entry made without its order: the translated ones).
+function ptOrder(entry) { return entry.order || [...entry.sentences.keys()]; }
+
+// Where a selection stands among a page's sentences, by letters: [{ k, from, to }] (sentence index, letter offsets in it), or
+// null. Several copies of it on the page: the one inside a hint (the sentence it was picked in, the sentence under the tap).
+function ptLocate(entry, text, hints) {
+    const want = ptLetters(text);
+    if (!want) return null;
+    const keys = ptOrder(entry).map(ptLetters), starts = [];
+    let all = '';
+    for (const k of keys) { starts.push(all.length); all += k; }
+    const hits = [];
+    for (let at = all.indexOf(want); at >= 0 && hits.length < 20; at = all.indexOf(want, at + 1)) hits.push(at);
+    let at = hits.length === 1 ? hits[0] : null;
+    for (const hint of hints) {
+        const h = ptLetters(hint);
+        if (at !== null || hits.length < 2 || !h || h.length <= want.length) continue;
+        const holders = [];
+        for (let y = all.indexOf(h); y >= 0; y = all.indexOf(h, y + 1)) holders.push(y);
+        const inside = hits.filter(x => holders.some(y => x >= y && x + want.length <= y + h.length));
+        if (inside.length === 1) at = inside[0];
+    }
+    if (at === null) return null;
+    const end = at + want.length, parts = [];
+    keys.forEach((k, i) => {
+        const s0 = starts[i], s1 = s0 + k.length;
+        if (k.length && s0 < end && s1 > at) parts.push({ k: i, from: Math.max(at, s0) - s0, to: Math.min(end, s1) - s0 });
+    });
+    return parts;
+}
+
+// A selection (a part of a sentence, a sentence, several, a paragraph) from the page: { translation, contextNote, links } or
+// null when any sentence it touches is not translated yet or its part cannot be cut out of the translation.
+function ptSelection(text, target, hints, node) {
+    pages: for (const entry of ptEntries(target, node).reverse()) {
+        const parts = ptLocate(entry, text, hints);
+        if (!parts || !parts.length) continue;
+        const out = [], links = [], idioms = [];
+        for (const { k, from, to } of parts) {
+            const sentence = ptOrder(entry)[k], hit = entry.sentences.get(sentence);
+            if (!hit) continue pages;   // its chunk is not back yet (or failed): the usual way
+            const part = ptSentencePart(sentence, hit, from, to);
+            if (!part) continue pages;
+            out.push(part.text); links.push(...part.links);
+            const chosen = ptLetters(sentence).slice(from, to);
+            for (const [a, b] of hit.x) if (a.trim().split(/\s+/).length > 1 && chosen.includes(ptLetters(a))) idioms.push(`«${a}»: ${b}`);
+        }
+        // A selection that stops before the sentence's full stop: so does its translation.
+        let translation = out.join(' ');
+        if (!/[.!?…][«»"”’)\]]*$/.test(text.trim())) translation = translation.replace(/[.!?…]+$/, '');
+        return { translation, contextNote: idioms.length ? idioms.slice(0, 2).join('; ') : null, links };
+    }
+    return null;
+}
+
+// The sentence a tap stands in: by its text, else by its letters (the tap's sentence and the page's can differ in spaces).
+function ptSentenceHit(sentence, target, node) {
+    const key = ptSentenceKey(sentence), letters = ptLetters(sentence);
+    if (!key || !letters) return null;
+    const entries = ptEntries(target, node);
+    for (const e of entries) { const hit = e.sentences.get(key); if (hit) return hit; }
+    for (const e of entries) for (const [s, hit] of e.sentences) if (ptLetters(s) === letters) return hit;
+    return null;
+}
+
+// The page's answer for a tapped word in its sentence, or for a selection: { translation, contextNote, links? } or null; the
+// links (word → its piece of the translation) are checked into an alignment by js/translation.js.
+// hint: the sentence under the tap, which tells apart two copies of a selection on the page; node: a text node of the word
+// or selection, which names its page.
+function pageTranslationFor(text, isMultiWord, sentence, target, hint = '', node = null) {
+    if (isMultiWord) return ptSelection(text, target, [sentence, hint], node);
+    const hit = ptSentenceHit(sentence, target, node);
+    // No sentence of its own (⤢ from the sentence's last word: «world.»): found on the page like a selection.
+    if (!hit) return ptLetters(sentence) === ptLetters(text) ? ptSelection(text, target, [hint], node) : null;
     const word = ptNorm(text);
     if (!word) return null;
     const bare = w => w.replace(/^\p{L}{1,3}'/u, '');   // l'atelier ~ atelier, j'ai ~ ai

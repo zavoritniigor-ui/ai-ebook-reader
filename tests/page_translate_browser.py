@@ -2,7 +2,8 @@
 # Copying, modification, distribution or commercial use without written permission is prohibited.
 """Whole-page translation (js/page-translate.js): a PDF page that fills the screen is translated in the background, in
 chunks that each carry the whole page, with a strict JSON schema on gpt-5.4; a tapped word then answers from it at once,
-without a request of its own. No page request when the free gpt-5.4 pool is spent or Learning mode is off.
+without a request of its own, and so does a selection: a part of a sentence (the matching part of its translation, by each
+word's piece "c"), a sentence, several, a paragraph. No page request when the free gpt-5.4 pool is spent or Learning mode is off.
 The AI is mocked: no request leaves the browser."""
 import base64, json, os
 
@@ -41,7 +42,7 @@ c.js(r"""(() => {
       const s = [];
       for (let i = Number(range[1]); i <= Number(range[2]); i++) {
         const words = (lines[i].match(/[\p{L}\p{N}'’-]+/gu) || []).filter(w => /\p{L}/u.test(w));
-        s.push({ i, t: 'РЕЧЕННЯ ' + i, w: words.map(w => ({ a: w, b: 'ПЕР_' + w })), x: i === 0 ? [{ a: 'Hello world', b: 'привіт усім' }] : [] });
+        s.push({ i, t: words.map(w => 'Т_' + w).join(' ') + '.', w: words.map(w => ({ a: w, b: 'ПЕР_' + w, c: 'Т_' + w })), x: i === 0 ? [{ a: 'Hello world', b: 'привіт усім' }] : [] });
       }
       await new Promise(r => setTimeout(r, 150));
       return new Response(JSON.stringify({ status: 'completed', model: body.model, usage: { input_tokens: 10, output_tokens: 10, total_tokens: 20 },
@@ -88,9 +89,16 @@ check('2b ... with the set expression it stands in', "els.ttTranslation.textCont
 check('2c ... and no request of its own', "__calls.length === __before")
 
 # 3. A whole tapped sentence answers from the page too; a word of another page or another sentence does not.
-check('3 a whole sentence answers from the page', "(pageTranslationFor('Hello world.', true, 'Hello world.', 'uk') || {}).translation === 'РЕЧЕННЯ 0'")
+check('3 a whole sentence answers from the page', "(pageTranslationFor('Hello world.', true, 'Hello world.', 'uk') || {}).translation === 'Т_Hello Т_world.'")
 check('3b another target language does not', "pageTranslationFor('world', false, 'Hello world.', 'en') === null")
 check('3c an unknown sentence does not', "pageTranslationFor('world', false, 'Hello there world.', 'uk') === null")
+
+# 2d-2f. The popup's ⤢ widens the tapped word to the end of its sentence, then to the sentence: both from the page, no request.
+c.js("window.__before = __calls.length; els.ttExpandBtn.click(); 1")
+check('2d the word to the end of its sentence answers from the page', "els.ttOriginal.textContent === 'world.' && els.ttTranslation.textContent.startsWith('Т_world.')", timeout=8)
+check('2e ... with its word links and no request of its own', "!!els.ttTranslation.querySelector('[data-alignment]') && __calls.length === __before")
+c.js("els.ttExpandBtn.click(); 1")
+check('2f the whole sentence answers from the page', "els.ttOriginal.textContent === 'Hello world.' && els.ttTranslation.textContent.startsWith('Т_Hello Т_world.') && __calls.length === __before", timeout=8)
 
 # 4. Elided and joined forms: «l'atelier» / «atelier», «sommes allés» / «allés».
 c.js(r"""(() => {
@@ -114,6 +122,29 @@ c.js("new Promise(r => setTimeout(r, 3500))")
 check('6 Learning mode off: the page is not translated', "__calls.filter(x => x.task === 'page').length === __pageCalls")
 c.js("state.translateMode = true; 1")
 check('6b ... and on again: it is', "__calls.filter(x => x.task === 'page').length > __pageCalls", timeout=10)
+
+# 7. Selections: a part of a sentence is cut out of its translation by the words' pieces; the translation's own order
+# («Ми з мамою пішли …») that wraps a word outside the part makes it go the usual way.
+c.js(r"""(() => {
+  const one = 'Nous sommes allés à l’atelier avec ma mère.', two = 'Elle a souri.', three = 'Le chat dort.';
+  ptPages.set('t|2|uk', { epoch: readerEpoch.book, target: 'uk', controller: new AbortController(), order: [one, two, three],
+    sentences: new Map([
+      [one, { t: 'Ми з мамою пішли до майстерні.', x: [['avec ma mère', 'разом із мамою']], w: [['Nous', 'ми', 'Ми'], ['sommes', '(допоміжне)', 'пішли'], ['allés', 'пішли', 'пішли'],
+        ['à', 'до', 'до'], ['l’atelier', 'майстерні', 'майстерні'], ['avec', 'з', 'з'], ['ma', 'моєю', ''], ['mère', 'мамою', 'мамою']] }],
+      [two, { t: 'Вона усміхнулася.', x: [], w: [['Elle', 'вона', 'Вона'], ['a', '(допоміжне)', ''], ['souri', 'усміхнулася', 'усміхнулася']] }]]) });
+  return 1;
+})()""")
+S1 = "'Nous sommes allés à l’atelier avec ma mère.'"
+check("7 a part of a sentence: «à l'atelier» → «до майстерні»", f"(pageTranslationFor(\"à l'atelier\", true, {S1}, 'uk') || {{}}).translation === 'до майстерні'")
+check('7b two words rendered by one piece: «sommes allés» → «пішли»', f"(pageTranslationFor('sommes allés', true, {S1}, 'uk') || {{}}).translation === 'пішли'")
+check('7c ... the part\'s set expression and word links come with it', f"""(() => {{ const r = pageTranslationFor('avec ma mère', true, {S1}, 'uk') || {{}};
+  return r.translation === 'з мамою' && /разом із мамою/.test(r.contextNote || '') && r.links.length === 2 && validateAlignment('avec ma mère', r.translation, r.links).length === 2; }})()""")
+check('7d the full stop follows the selection', f"(pageTranslationFor('avec ma mère.', true, 'avec ma mère.', 'uk') || {{}}).translation === 'з мамою.'")
+check('7e a part the translation reorders around an outside word goes the usual way', f"pageTranslationFor('allés à l’atelier avec', true, {S1}, 'uk') === null")
+check('7f a part of one sentence and the next one', "(pageTranslationFor('avec ma mère. Elle a souri', true, '', 'uk') || {}).translation === 'з мамою. Вона усміхнулася'")
+check('7g a sentence whose lines were joined without a space', "(pageTranslationFor('Elle asouri.', true, 'Elle asouri.', 'uk') || {}).translation === 'Вона усміхнулася.'")
+check('7h a sentence of the page not translated yet: the usual way', "pageTranslationFor('Elle a souri. Le chat dort.', true, '', 'uk') === null")
+check('7i a word tap whose sentence differs from the page\'s in spaces', "(pageTranslationFor('souri', false, 'Elle asouri.', 'uk') || {}).translation === 'усміхнулася'")
 
 if failures:
     raise SystemExit('FAILED: ' + ', '.join(failures))
