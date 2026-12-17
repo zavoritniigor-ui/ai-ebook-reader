@@ -1,11 +1,12 @@
 // Copyright (c) 2026 Zavoritnii Ihor. All rights reserved. Proprietary software, see LICENSE.
 // Copying, modification, distribution or commercial use without written permission is prohibited.
 // Cloudflare Pages Function: /api/ai — спільний ключ AI для тих, хто не ввів власного (js/ai-client.js, SHARED_AI_KEY).
-// Ключі лежать ЛИШЕ в секретах Cloudflare Pages (Settings → Variables and Secrets: GROQ_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY) і ніколи
+// Ключі лежать ЛИШЕ в секретах Cloudflare Pages (Settings → Variables and Secrets: GROQ_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY,
+// CRUSOE_API_KEY) і ніколи
 // не потрапляють у браузер, у репозиторій чи в код застосунку.
-//   GET                          -> {"groq":bool,"openai":bool,"openrouter":bool,"format":{...}} — які спільні ключі налаштовані
+//   GET                          -> {"groq":bool,"openai":bool,"openrouter":bool,"crusoe":bool,"format":{...}} — які спільні ключі налаштовані
 //                                   і чи вони схожі на ключ свого провайдера (gsk_… / sk-… / sk-or-v1-…); самих ключів не розкриває
-//   POST ?provider=groq|openai|openrouter -> тіло запиту провайдера (те саме, що застосунок надсилає напряму з власним ключем);
+//   POST ?provider=groq|openai|openrouter|crusoe -> тіло запиту провайдера (те саме, що застосунок надсилає напряму з власним ключем);
 //                                   відповідь провайдера (JSON або потік SSE) передається як є
 // НЕ відкритий проксі: лише запити зі сторінок самого застосунку (Origin), лише моделі застосунку, обмежені розмір запиту й
 // бюджет відповіді, грубе обмеження частоти на IP (у межах одного екземпляра функції). Ліміт витрат варто поставити й у
@@ -14,8 +15,8 @@
 // будь-яка модель, бюджет відповіді такий, як просить застосунок (власник, 2026-11-23). Решта — як раніше.
 import { isOwner } from '../_owner.js';
 const URLS = { groq: 'https://api.groq.com/openai/v1/chat/completions', openai: 'https://api.openai.com/v1/responses',
-    openrouter: 'https://openrouter.ai/api/v1/chat/completions' };
-const SECRETS = { groq: 'GROQ_API_KEY', openai: 'OPENAI_API_KEY', openrouter: 'OPENROUTER_API_KEY' };
+    openrouter: 'https://openrouter.ai/api/v1/chat/completions', crusoe: 'https://api.inference.crusoecloud.com/v1/chat/completions' };
+const SECRETS = { groq: 'GROQ_API_KEY', openai: 'OPENAI_API_KEY', openrouter: 'OPENROUTER_API_KEY', crusoe: 'CRUSOE_API_KEY' };
 // Ті самі моделі, що в js/ai-client.js (GROQ_MODEL, GROQ_VISION_MODEL, OPENAI_MODEL) — змінюючи там, змініть і тут. Groq рахує ліміти
 // ОКРЕМО на кожну модель, тому до списку входять і запасні моделі Groq (js/ai-client.js, GROQ_LADDER); qwen3.6 з Groq прибрали (404).
 // gpt-5.4 / gpt-5.4-mini / gpt-5.4-nano — моделі з безкоштовних денних пулів OpenAI проєкту «Ebok rider» (250K і 2.5M токенів на добу).
@@ -23,20 +24,25 @@ const SECRETS = { groq: 'GROQ_API_KEY', openai: 'OPENAI_API_KEY', openrouter: 'O
 // заголовок Origin підробляється і чужий скрипт міг би витрачати на неї гроші.
 const MODELS = { groq: new Set(['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'qwen/qwen3.8-27b']),
     openai: new Set(['gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-nano']),
-    openrouter: new Set(['openai/gpt-oss-120b']) };
+    openrouter: new Set(['openai/gpt-oss-120b']), crusoe: new Set(['openai/gpt-oss-120b']) };
 // OpenRouter (owner, 2026-12-16): the same gpt-oss-120b as on Groq, but PAID per token through one OpenRouter key, served first by Crusoe
 // ($0.05 in / $0.25 out per million tokens, ~230 tokens/s on OpenRouter's page, 2026-12-16) -- Groq would not move the owner off its free plan.
 // The routing is set HERE, never taken from the request: Crusoe first; when it is down OpenRouter may use another provider of the same model,
 // but only one at most $0.40 in / $0.80 out per million (Groq and Cerebras fit; nothing dearer), and slow ones (under 150 tokens/s) go last.
 // Field names: openrouter.ai/docs (provider routing; provider slug «crusoe»).
 const OPENROUTER_ROUTING = { order: ['crusoe'], allow_fallbacks: true, max_price: { prompt: 0.4, completion: 0.8 }, preferred_min_throughput: 150 };
+// Crusoe directly (owner, 2026-12-17: «Хочу напряму Crusoe»): the same gpt-oss-120b from Crusoe's own Managed Inference (Intelligence Foundry),
+// OpenAI-compatible Chat Completions, no OpenRouter in between ($0.05 in / $0.25 out per million tokens on crusoe.ai, 2026-12-17). One key,
+// CRUSOE_API_KEY, paid per token from the Crusoe account's credit. Field names: docs.crusoecloud.com (serverless inference) and crusoe.ai/models.
 const MAX_BODY_BYTES = 6 * 1024 * 1024;   // запит із вирізаним фрагментом сторінки (data URL) буває кілька МБ
 const MAX_OUTPUT_TOKENS = 16000;
 const RATE_WINDOW_MS = 60000, RATE_MAX = 40;
 const hits = new Map();
 // Ключ, вставлений із телефона, часто має пробіл чи перенесення рядка на краю — провайдер тоді відповідає 401.
 const secret = (env, provider) => String(env[SECRETS[provider]] || '').trim();
-const KEY_FORMAT = { groq: /^gsk_[A-Za-z0-9]{20,}$/, openai: /^sk-[A-Za-z0-9_-]{20,}$/, openrouter: /^sk-or-v1-[A-Za-z0-9]{20,}$/ };
+// Crusoe does not publish its key's shape: only «one long token, no spaces», and not another provider's key pasted into the wrong secret.
+const KEY_FORMAT = { groq: /^gsk_[A-Za-z0-9]{20,}$/, openai: /^sk-[A-Za-z0-9_-]{20,}$/, openrouter: /^sk-or-v1-[A-Za-z0-9]{20,}$/,
+    crusoe: /^(?!gsk_|sk-)[\x21-\x7e]{20,}$/ };
 
 function json(body, status = 200) {
     return new Response(JSON.stringify(body), { status, headers: {
@@ -85,15 +91,15 @@ function rateDetails(upstream, text) {
 // The site's Groq key is for the owner only (owner, 2026-12-15): Groq's free plan now gives 100 requests a DAY per account, a few
 // minutes of reading, so sharing it with visitors only empties it. Everyone else is told there is no shared Groq key, so the app
 // never tries it for them and goes to OpenAI; a request sent anyway is refused like one with no key.
-// OpenRouter is the owner's too: it is a PAID key, and the Origin check can be faked, so a stranger's script could spend it. Visitors keep
+// OpenRouter and Crusoe are the owner's too: they are PAID keys, and the Origin check can be faked, so a stranger's script could spend it. Visitors keep
 // the free OpenAI pools. (To share it later, take it out of this set -- and set a credit limit on the key in OpenRouter first.)
-const OWNER_ONLY = new Set(['groq', 'openrouter']);
+const OWNER_ONLY = new Set(['groq', 'openrouter', 'crusoe']);
 const sharedKey = (env, provider, owner) => owner || !OWNER_ONLY.has(provider) ? secret(env, provider) : '';
 export async function onRequestGet({ request, env }) {
     const owner = request ? await isOwner(request, env) : false;
-    const groq = sharedKey(env, 'groq', owner), openai = sharedKey(env, 'openai', owner), openrouter = sharedKey(env, 'openrouter', owner);
-    return json({ groq: !!groq, openai: !!openai, openrouter: !!openrouter,
-        format: { groq: KEY_FORMAT.groq.test(groq), openai: KEY_FORMAT.openai.test(openai), openrouter: KEY_FORMAT.openrouter.test(openrouter) } });
+    const keys = Object.fromEntries(Object.keys(SECRETS).map(p => [p, sharedKey(env, p, owner)]));
+    return json({ ...Object.fromEntries(Object.entries(keys).map(([p, k]) => [p, !!k])),
+        format: Object.fromEntries(Object.entries(keys).map(([p, k]) => [p, KEY_FORMAT[p].test(k)])) });
 }
 
 export async function onRequestPost({ request, env }) {
@@ -114,7 +120,7 @@ export async function onRequestPost({ request, env }) {
     if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.model !== 'string' || (!owner && !MODELS[provider].has(body.model))) return json({ error: 'bad model' }, 400);
     // Бюджет відповіді — не більший за найбільший, що його просить застосунок; без нього провайдер узяв би свій максимум.
     if (!owner) {
-        const budgetField = provider === 'openai' ? 'max_output_tokens' : provider === 'openrouter' ? 'max_tokens' : 'max_completion_tokens';
+        const budgetField = provider === 'openai' ? 'max_output_tokens' : provider === 'openrouter' || provider === 'crusoe' ? 'max_tokens' : 'max_completion_tokens';
         const budget = Number(body[budgetField]);
         body[budgetField] = Number.isFinite(budget) && budget > 0 ? Math.min(Math.floor(budget), MAX_OUTPUT_TOKENS) : 2048;
     }
@@ -124,6 +130,7 @@ export async function onRequestPost({ request, env }) {
         body.provider = OPENROUTER_ROUTING;            // never the request's own: it could pick a dear provider or switch off the price cap
         for (const k of ['reasoning_format', 'models', 'route', 'plugins', 'transforms']) delete body[k];   // Groq-only field; OpenRouter's model fallbacks / plugins (web search is billed)
     }
+    if (provider === 'crusoe') for (const k of ['reasoning_format', 'provider', 'models', 'route', 'plugins', 'transforms']) delete body[k];   // Groq's / OpenRouter's own fields
     const upstream = await fetch(URLS[provider], {
         method: 'POST', body: JSON.stringify(body),
         headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` }

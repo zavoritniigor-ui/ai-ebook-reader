@@ -484,12 +484,16 @@ async function handleWordOrSelection(text, clientX, clientY, anchorRect, helpCon
         const providers = navigator.onLine && aiAvailable() ? translationProviders() : [];
         const askProvider = (p, info) => aiTranslateText(cleanText, srcCode, task.signal, targetLang, contextSentence, isMultiWord && cleanText.length <= 450, p || null, info);
         // 🧠 mini: OpenAI's smaller model answered -- this device used up the day's free pool of the big one (js/ai-client.js, openaiModel).
-        // ⚡: the fast gpt-oss-120b, from Groq or (the owner's key) OpenRouter with Crusoe first -- the same model, the same mark.
-        const markOf = (p, model) => (p === 'groq' || p === 'openrouter' ? '⚡' : '🧠') + (p === 'openai' && /mini/.test(model || '') ? ' mini' : '');
+        // ⚡: the fast gpt-oss-120b, from Groq or (the owner's keys) Crusoe directly or through OpenRouter -- the same model, the same mark.
+        const markOf = (p, model) => (p === 'groq' || p === 'openrouter' || p === 'crusoe' ? '⚡' : '🧠') + (p === 'openai' && /mini/.test(model || '') ? ' mini' : '');
         const answered = {};   // who REALLY answered: a refused shared Groq key is repeated on the shared OpenAI inside the request, the mark must follow
         let ai = await askProvider(providers[0] || null, answered);   // без ключа aiTranslateText сама повертає null
         let aiMark = markOf(answered.provider || providers[0], answered.model), aiBy = answered.provider || providers[0];
-        if (!ai && providers[1] && myLookup === state.lookupToken && task.current()) { const second = {}; ai = await askProvider(providers[1], second); aiBy = second.provider || providers[1]; aiMark = markOf(aiBy, second.model); }
+        // The next provider ONLY when the ones before gave no usable answer (Crusoe first: OpenRouter or Groq, then OpenAI).
+        for (const p of providers.slice(1)) {
+            if (ai || myLookup !== state.lookupToken || !task.current()) break;
+            const next = {}; ai = await askProvider(p, next); aiBy = next.provider || p; aiMark = markOf(aiBy, next.model);
+        }
         // OpenAI's mark after Groq refused for a quota (HTTP 429): say so, or the reader takes it for broken routing.
         if (ai && providers[0] === 'groq' && aiBy === 'openai' && groqLimitedRecently()) aiMark += ' · ' + escapeHtml(t('aiNoteGroqLimit'));
         aiDone = true;
