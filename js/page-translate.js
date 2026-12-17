@@ -116,8 +116,12 @@ function ptCanTranslate() { return ptProviders().length > 0; }
 function ptStore(entry, sentences, ids, raw) {
     const pairs = list => (Array.isArray(list) ? list : []).filter(p => p && typeof p.a === 'string' && typeof p.b === 'string' && p.a.trim() && p.b.trim())
         .map(p => [p.a.trim(), p.b.trim(), typeof p.c === 'string' ? p.c.trim() : '']);
+    // The outermost {...}: a model without the schema may wrap it in a ```json fence, and sanitizeAI (js/ai-client.js) drops only
+    // the backticks, leaving «json» in front.
+    const text = String(raw || ''), from = text.indexOf('{'), to = text.lastIndexOf('}');
     let data;
-    try { data = JSON.parse(String(raw || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')); } catch (e) { return 0; }
+    try { data = JSON.parse(text.slice(from, to + 1)); } catch (e) { return 0; }
+    if (from < 0) return 0;
     let kept = 0;
     for (const s of (data && Array.isArray(data.s) ? data.s : [])) {
         const text = s && Number.isInteger(s.i) && ids.includes(s.i) ? sentences[s.i] : null;
