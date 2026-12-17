@@ -707,6 +707,9 @@ async function callOpenRouter(prompt, key, signal, task = 'default', options = {
 async function callCrusoe(prompt, key, signal, task = 'default', options = {}, onDelta) {
     const body = { model: CRUSOE_MODEL, max_tokens: groqMaxTokens(task, options), reasoning_effort: 'low',
         messages: [{ role: 'system', content: 'Reasoning: low' }, { role: 'user', content: prompt }] };
+    // options.jsonSchema (a page translation, js/page-translate.js): the OpenAI-compatible Chat Completions field. If Crusoe refuses
+    // it (400), the page asks again without it.
+    if (options.jsonSchema) body.response_format = { type: 'json_schema', json_schema: { name: options.jsonSchema.name, strict: true, schema: options.jsonSchema.schema } };
     const meta = options.meta || {};
     // A stream tells its token count only when asked (OpenAI's stream_options; only beside stream:true, which callGroqStreaming adds).
     if (onDelta && (OPENAI_TASK_PROFILES[task] || {}).stream) return callGroqStreaming(Object.assign({}, body, { stream_options: { include_usage: true } }), key, signal, task, options, onDelta, meta, 'crusoe');
