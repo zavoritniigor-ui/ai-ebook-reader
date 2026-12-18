@@ -13,7 +13,11 @@
 // кабінеті провайдера — це єдиний справжній запобіжник від рахунку.
 // Власник (functions/_owner.js; пароль у схованому полі «Від розробника») — без обмежень сервера: без обмеження частоти,
 // будь-яка модель, бюджет відповіді такий, як просить застосунок (власник, 2026-11-23). Решта — як раніше.
+// Лічильник (functions/_meter.js, власник 2026-12-18): коли до проєкту під'єднано базу D1 (DB), кожен пристрій отримує номер у cookie,
+// а відвідувача спершу перевіряє ліміт (402 {error:'limit', reason}), і після відповіді записує її ціну з usage провайдера. Власника
+// лише записує, ніколи не зупиняє. Без DB — усе як раніше.
 import { isOwner } from '../_owner.js';
+import { metered, deviceOf, meterCheck, meterRecord, parseUsage, estimateUsage } from '../_meter.js';
 const URLS = { groq: 'https://api.groq.com/openai/v1/chat/completions', openai: 'https://api.openai.com/v1/responses',
     openrouter: 'https://openrouter.ai/api/v1/chat/completions', crusoe: 'https://api.inference.crusoecloud.com/v1/chat/completions',
     gemini: 'https://generativelanguage.googleapis.com/v1beta/models/' };
@@ -109,7 +113,7 @@ export async function onRequestGet({ request, env }) {
         format: Object.fromEntries(Object.entries(keys).map(([p, k]) => [p, KEY_FORMAT[p].test(k)])) });
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
     const url = new URL(request.url);
     const provider = url.searchParams.get('provider') || '';
     if (!Object.hasOwn(URLS, provider)) return json({ error: 'bad provider' }, 400);
@@ -138,6 +142,18 @@ export async function onRequestPost({ request, env }) {
         body.provider = OPENROUTER_ROUTING;            // never the request's own: it could pick a dear provider or switch off the price cap
         for (const k of ['reasoning_format', 'models', 'route', 'plugins', 'transforms']) delete body[k];   // Groq-only field; OpenRouter's model fallbacks / plugins (web search is billed)
     }
+    const model = body.model;
+    let meter = null;
+    if (metered(env)) {
+        const device = deviceOf(request);
+        meter = { device: device.id, setCookie: device.setCookie };
+        if (!owner) {
+            let verdict;
+            try { verdict = await meterCheck(env, request, device.id, request.headers.get('x-ai-task') || '', request.headers.get('x-ai-page') || ''); }
+            catch (e) { return withCookie(json({ error: 'meter' }, 503), meter); }   // a meter that cannot count lets no spending through
+            if (!verdict.ok) return withCookie(json({ error: 'limit', reason: verdict.reason }, 402), meter);
+        }
+    }
     let target = URLS[provider], auth = { authorization: `Bearer ${key}` };
     if (provider === 'gemini') {
         target += `${body.model}:${body.stream === true ? 'streamGenerateContent?alt=sse' : 'generateContent'}`;
@@ -164,6 +180,20 @@ export async function onRequestPost({ request, env }) {
         return json({ error: 'upstream', status: upstream.status, ...(rate ? { rate } : {}), ...(code ? { code } : {}), ...(param ? { param } : {}) },
             upstream.status === 429 ? 429 : upstream.status >= 500 ? 502 : upstream.status);
     }
-    return new Response(upstream.body, { status: 200, headers: {
-        'content-type': upstream.headers.get('content-type') || 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+    const headers = { 'content-type': upstream.headers.get('content-type') || 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' };
+    if (!meter || !upstream.body) return withCookie(new Response(upstream.body, { status: 200, headers }), meter);
+    // The reply goes to the app as it comes (a stream stays a stream); a copy is read to the end for its usage, after the reply.
+    const [toApp, toMeter] = upstream.body.tee();
+    const record = (async () => {
+        try {
+            const text = await new Response(toMeter).text();
+            await meterRecord(env, { device: meter.device, owner, provider, model, usage: parseUsage(text) || estimateUsage(raw, text) });
+        } catch (e) { /* not counted: the reply itself is already on its way */ }
+    })();
+    if (typeof waitUntil === 'function') waitUntil(record);
+    return withCookie(new Response(toApp, { status: 200, headers }), meter);
+}
+function withCookie(res, meter) {
+    if (meter && meter.setCookie) res.headers.append('set-cookie', meter.setCookie);
+    return res;
 }
