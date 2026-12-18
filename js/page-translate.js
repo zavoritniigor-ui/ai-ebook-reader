@@ -25,6 +25,12 @@
 // least recently opened pages go. All books together stay under PTC_TOTAL_BYTES: past that the least recently opened pages of
 // other books go first. «Пам'ять на пристрої» (js/storage-usage.js) shows each book's share and deletes it. Only sentences of the
 // strongest models are saved (PTC_STRONG); a weaker model's sentences serve this session only.
+// Books that turn sideways too (owner, 2026-12-18: «там, де йде перегортання сторінок якось в бік, то там не з'являється»):
+// EPUB, TXT and the formats read as TXT (Word, FB2, HTML, RTF, Markdown) lay a chapter out in CSS columns
+// (js/navigation.js). Their «page» is the sentences on screen now, cut as a tap cuts them (blockAncestorOf +
+// buildSentenceRanges, js/selection-pdf-order.js sentenceRangeAt), keyed by the chapter and those sentences: a font
+// size or a window size moves the column breaks, so a press translates only the sentences on screen that no page of the
+// chapter has translated yet, and the device keeps them by chapter (all its saved screens come back as one entry).
 const PT_FILL = 0.9;            // the page covers at least this share of the reader's width or height
 const PT_CHUNK_CHARS = 420;     // ~70 words; counted in characters: a PDF whose text has no spaces («personnes.Cen’estpas») has few «words»
 const PT_MAX_SENTENCES = 220;   // a page of tiny print (an index): not worth a whole-page request
@@ -47,6 +53,7 @@ function ptPageKey(page, target) { return (state.bookKey || '') + '|' + page + '
 
 // The page the reader is on, when it fills the screen; null otherwise (zoomed out to several small pages, not a PDF, ...).
 function ptMainPage() {
+    if (state.translateMode && (state.format === 'epub' || state.format === 'txt')) return ptFlowPage();
     if (state.format !== 'pdf' || !state.translateMode || typeof pdfContinuousReady === 'undefined' || !pdfContinuousReady) return null;
     const box = els.container.getBoundingClientRect();
     if (!box.width || !box.height) return null;
@@ -60,6 +67,122 @@ function ptMainPage() {
     const page = Number(best.w.dataset.page);
     const layer = best.w.querySelector('.pdf-text-layer');
     return page && layer ? { page, layer } : null;
+}
+
+// ---------- Books that turn sideways (EPUB, TXT, Word, FB2, HTML, RTF, Markdown) ----------
+let ptFlowCache = null;   // { sig, page }: the sentences on screen are read again only when the layout moved
+let ptFlowMissing = null; // { sig, any }: whether a sentence on screen is still untranslated
+function ptHash(str) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(36);
+}
+// The sentences on screen now, each whole (a sentence that runs on to the next page is still one), in reading order;
+// { flow: true, chapter: 'c3', page: 'c3:<hash>', sentences } or null (nothing on screen, no text).
+function ptFlowPage() {
+    // The sentence helpers come from other scripts (selection.js, tts.js, core-text.js); without them there is no page to read.
+    if (typeof blockAncestorOf !== 'function' || typeof buildSentenceRanges !== 'function' || typeof sentenceCuts !== 'function') return null;
+    try { return ptFlowRead(); } catch (e) { ptFlowCache = null; return null; }
+}
+
+function ptFlowRead() {
+    const box = els.container.getBoundingClientRect();
+    // A page turn slides the columns for a moment (#reader-pages transition): read the screen once it stands still.
+    if (!box.width || !box.height || !els.pages.firstChild || els.pages.classList.contains('anim')) return null;
+    const at = els.pages.getBoundingClientRect();
+    const sig = [state.bookKey, state.currentIndex, state.pageInChapter, Math.round(at.left), Math.round(at.top), els.container.scrollLeft, els.container.scrollTop,
+        Math.round(box.width), Math.round(box.height), els.pages.scrollWidth, els.pages.childElementCount, readerEpoch.book, readerEpoch.render].join('|');
+    if (ptFlowCache && ptFlowCache.sig === sig) return ptFlowCache.page;
+    const meets = r => r.width > 1 && r.height > 1 && Math.min(r.right, box.right) - Math.max(r.left, box.left) > 2
+        && Math.min(r.bottom, box.bottom) - Math.max(r.top, box.top) > 2;
+    const blocks = [];
+    const walker = document.createTreeWalker(els.pages, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    let node;
+    while ((node = walker.nextNode())) {
+        if (!/\S/.test(node.nodeValue) || !node.parentElement || !meets(node.parentElement.getBoundingClientRect())) continue;
+        range.selectNodeContents(node);
+        if (![...range.getClientRects()].some(meets)) continue;
+        const block = blockAncestorOf(node);
+        if (block && !blocks.includes(block)) blocks.push(block);
+    }
+    const sentences = [];
+    for (const block of blocks) {
+        const r = document.createRange();
+        r.selectNodeContents(block);
+        for (const s of buildSentenceRanges(r)) {
+            const text = ptSentenceKey(s.text);
+            if (/\p{L}{2}/u.test(text) && !sentences.includes(text) && [...s.range.getClientRects()].some(meets)) sentences.push(text);
+        }
+    }
+    const chapter = 'c' + state.currentIndex;
+    const page = sentences.length ? { flow: true, chapter, page: chapter + ':' + ptHash(sentences.join('\n')), sentences } : null;
+    ptFlowCache = { sig, page };
+    return page;
+}
+
+// A sentence some page of this book and language has translated already (and not by a weaker model).
+function ptKnown(sentence, target) {
+    const letters = ptLetters(sentence);
+    for (const e of ptPages.values()) {
+        if (e.epoch !== readerEpoch.book || e.target !== target) continue;
+        const hit = e.sentences.get(sentence);
+        if (hit) return e.weak && e.weak.has(sentence) ? null : hit;
+        for (const [s, h] of e.sentences) if (ptLetters(s) === letters) return e.weak && e.weak.has(s) ? null : h;
+    }
+    return null;
+}
+
+// Chunks of the given sentence indices only, a chunk never jumping over a sentence it leaves out (its prompt names one
+// stretch «речення a–b»).
+function ptChunksOf(sentences, indices) {
+    const chunks = [];
+    let cur = [], size = 0;
+    for (const i of indices) {
+        const s = sentences[i];
+        if (cur.length && (size + s.length > PT_CHUNK_CHARS || i !== cur[cur.length - 1] + 1)) { chunks.push(cur); cur = []; size = 0; }
+        cur.push(i); size += s.length;
+    }
+    if (cur.length) chunks.push(cur);
+    return chunks;
+}
+
+// The button on a sideways book: the sentences on screen that no page has yet go out, the whole screen as their context;
+// the ones already known go into this screen's entry as they are, so the device keeps the screen whole.
+function ptStartFlow(main) {
+    const target = state.targetLang, key = ptPageKey(main.page, target);
+    let entry = ptPages.get(key);
+    if (entry && !entry.done) return entry;
+    const providers = ptProviders();
+    if (!providers.length || main.sentences.length > PT_MAX_SENTENCES) return null;
+    if (!entry) {
+        entry = { order: main.sentences, sentences: new Map(), controller: new AbortController(), epoch: readerEpoch.book, target, providers, via: {}, failed: [],
+            page: main.page, book: ptcBookId(), weak: new Set(), done: true };
+        ptAdd(key, entry);
+    }
+    for (const s of entry.order) if (!entry.sentences.has(s)) { const hit = ptKnown(s, target); if (hit) entry.sentences.set(s, hit); }
+    const missing = entry.order.map((s, i) => entry.sentences.has(s) ? -1 : i).filter(i => i >= 0);
+    if (!missing.length) return entry;
+    entry.providers = providers;
+    return ptRun(entry, ptChunksOf(entry.order, missing));
+}
+
+// The button on a sideways book: hidden once every sentence on screen is known.
+function ptFlowButtonState(main) {
+    const target = state.targetLang, key = ptPageKey(main.page, target), entry = ptPages.get(key);
+    if (!entry && ptcTried.get(ptPageKey(main.chapter, target)) === 'pending') return null;   // saved sentences may be on their way
+    if (ptNote && ptNote.key === key && performance.now() < ptNote.until) return { main, label: ptNote.text, disabled: true };
+    if (entry && !entry.done) return { main, label: '⏳ ' + t('ptTranslating'), disabled: true, busy: true };
+    // what is known changes only when a page entry or a sentence comes or goes: asked again only then (every 0.6 s otherwise)
+    let size = ptPages.size;
+    for (const e of ptPages.values()) size += e.sentences.size * 7 + (e.done ? 1 : 0);
+    const sig = key + '|' + size + '|' + readerEpoch.book;
+    if (!ptFlowMissing || ptFlowMissing.sig !== sig) ptFlowMissing = { sig, any: main.sentences.some(s => !ptKnown(s, target)) };
+    const missing = ptFlowMissing.any;
+    if (!missing) return entry && performance.now() - entry.doneAt < PT_DONE_SHOWN_MS ? { main, label: '✓ ' + t('ptDone'), disabled: true } : null;
+    if (!ptCanTranslate()) return null;
+    if (entry && entry.failed.length) return { main, label: '⚠️ ' + t(entry.sentences.size ? 'ptPartial' : 'ptRetry'), action: 'flow' };
+    return { main, label: '🌐 ' + t('ptTranslatePage'), action: 'flow' };
 }
 
 // The page's sentences exactly as a tap finds them (selection-pdf-order.js sentenceRangeAt): the paragraph of the page's own
@@ -206,6 +329,7 @@ let ptNote = null;   // { page key, text, until }: a short answer to a press tha
 // «Дописати» / «Спробувати ще» when chunks came back empty. Hidden with no page, no text layer or no AI to ask.
 function ptButtonState() {
     const main = ptMainPage();
+    if (main && main.flow) return ptFlowButtonState(main);
     if (!main || !main.layer.querySelector('span')) return null;
     const key = ptPageKey(main.page, state.targetLang), entry = ptPages.get(key);
     if (!entry && ptcTried.get(key) === 'pending') return null;   // a saved translation may be on its way from the device
@@ -235,7 +359,8 @@ ptButton?.addEventListener('click', () => {
     const s = ptButtonState();
     if (!s || !s.action) return;
     const key = ptPageKey(s.main.page, state.targetLang), entry = ptPages.get(key);
-    if (s.action === 'finish' && entry) { entry.providers = ptProviders(); ptRun(entry, entry.failed); }
+    if (s.action === 'flow') { if (!ptStartFlow(s.main)) ptNote = { key, text: t('ptNoText'), until: performance.now() + 2500 }; }
+    else if (s.action === 'finish' && entry) { entry.providers = ptProviders(); ptRun(entry, entry.failed); }
     else {
         if (entry) { entry.controller.abort(); ptPages.delete(key); }
         if (!ptStart(s.main)) ptNote = { key, text: t('ptNoText'), until: performance.now() + 2500 };
@@ -249,7 +374,7 @@ function ptTick() {
     if (ptcTriedEpoch !== readerEpoch.book) { ptcTried.clear(); ptcTriedEpoch = readerEpoch.book; }
     if (document.visibilityState === 'hidden') return;
     const main = ptMainPage();
-    if (main) ptcRestore(main);
+    if (main) (main.flow ? ptcRestoreFlow : ptcRestore)(main);
     ptSyncButton();
 }
 
@@ -372,6 +497,40 @@ function ptcRestore(main) {
                     if (b) tx.objectStore('books').put(Object.assign(b, { at: now }));
                 }
             }
+        } catch (e) { /* nothing saved, or unreadable: the button as before */ }
+        finally { if (ptcTried.get(key) === 'pending') ptcTried.set(key, 'done'); ptSyncButton(); }
+    })();
+}
+
+// A sideways book: every screen of this chapter saved earlier comes back as one entry (the column breaks may have moved since).
+function ptcRestoreFlow(main) {
+    const target = state.targetLang, key = ptPageKey(main.chapter, target), book = ptcBookId(), epoch = readerEpoch.book;
+    if (ptPages.has(key) || ptcTried.has(key) || !book) return;
+    ptcTried.set(key, 'pending');
+    (async () => {
+        try {
+            const db = await ptcDb();
+            const rows = (await ptcReq(db.transaction('pages').objectStore('pages').index('book').getAll(book)))
+                .filter(r => r.target === target && r.f === PTC_FORMAT && typeof r.page === 'string' && r.page.startsWith(main.chapter + ':'));
+            if (!rows.length) return;
+            const order = [], sentences = new Map();
+            for (const rec of rows) {
+                const data = await ptcUnpack(rec.z);
+                (Array.isArray(data.o) ? data.o : []).map(String).forEach((text, i) => {
+                    const r = Array.isArray(data.s) && data.s[i];
+                    if (!Array.isArray(r) || typeof r[0] !== 'string' || sentences.has(text)) return;
+                    order.push(text);
+                    sentences.set(text, { t: r[0], w: Array.isArray(r[1]) ? r[1] : [], x: Array.isArray(r[2]) ? r[2] : [] });
+                });
+            }
+            if (epoch !== readerEpoch.book || ptPages.has(key) || !sentences.size) return;
+            ptAdd(key, { order, sentences, controller: new AbortController(), epoch, target, providers: ptProviders(), via: {}, failed: [],
+                done: true, doneAt: -Infinity, page: main.chapter, book, weak: new Set(), saved: true });
+            // opened now: the last to go when room is needed
+            const tx = db.transaction(['pages', 'books'], 'readwrite'), now = Date.now();
+            for (const rec of rows) tx.objectStore('pages').put(Object.assign(rec, { at: now }));
+            const b = await ptcReq(tx.objectStore('books').get(book));
+            if (b) tx.objectStore('books').put(Object.assign(b, { at: now }));
         } catch (e) { /* nothing saved, or unreadable: the button as before */ }
         finally { if (ptcTried.get(key) === 'pending') ptcTried.set(key, 'done'); ptSyncButton(); }
     })();
