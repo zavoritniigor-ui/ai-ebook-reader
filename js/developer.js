@@ -138,6 +138,7 @@ function renderDeveloperDialog() {
     d.querySelector('.dev-owner-key').placeholder = t('devOwnerKey');
     d.querySelector('.dev-owner').hidden = true;   // hidden again every time the dialog opens
     d.querySelector('.dev-usage').hidden = true;
+    devOwnerTr(d, false);   // the owner's «Мій переклад» (js/owner-translation.js): only once the server confirms the owner below
     devUsageLoad(d);
     const href = devMailHref();
     d.querySelector('.dev-write').href = href;
@@ -158,7 +159,7 @@ function devOwnerShow(d, r, failKey) {
     d.querySelector('.dev-owner-state').textContent = t(failKey || (r.owner ? 'devOwnerYes' : r.configured ? 'devOwnerNo' : 'devOwnerNoKey'));
     d.querySelector('.dev-owner-form').hidden = r.owner;
     d.querySelector('.dev-owner-out').hidden = !r.owner;
-    if (r.owner) devUsageLoad(d); else d.querySelector('.dev-usage').hidden = true;
+    if (r.owner) devUsageLoad(d); else { d.querySelector('.dev-usage').hidden = true; devOwnerTr(d, false); }
     // a game only the owner may play (js/game-say.js) asks the server again
     window.dispatchEvent(new Event('reader-owner-changed'));
 }
@@ -187,6 +188,7 @@ function devOwnerWire(d) {
 }
 // ---- the owner's window of limits (functions/api/usage.js): shown only on the owner's devices, nobody else gets the numbers
 let devUsageGen = 0;
+function devOwnerTr(d, show) { if (typeof ownerTrMount === 'function') ownerTrMount(d, show); }
 function devUsageFmt(text, vars) { return Object.keys(vars).reduce((s, k) => s.replace('{' + k + '}', vars[k]), text); }
 function devUsageRow(label, used, limit, left) {
     const row = document.createElement('div'), share = limit > 0 ? Math.min(1, used / limit) : 0;
@@ -202,7 +204,8 @@ async function devUsageLoad(d) {
     let data;
     try {
         const res = await fetch('/api/usage', { cache: 'no-store' });
-        if (res.status === 403) { if (gen === devUsageGen) box.hidden = true; return; }   // not the owner: nothing to show
+        if (res.status === 403) { if (gen === devUsageGen) { box.hidden = true; devOwnerTr(d, false); } return; }   // not the owner: nothing to show
+        if (gen === devUsageGen) devOwnerTr(d, res.ok);   // 200: the server itself says this device is the owner's
         data = await res.json();
     } catch (e) { data = null; }
     if (gen !== devUsageGen) return;

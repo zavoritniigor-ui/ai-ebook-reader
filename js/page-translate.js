@@ -103,11 +103,13 @@ function ptChunks(sentences) {
 }
 
 // Who translates a page, in order: the owner's Crusoe (shared key, owner only), then OpenAI gpt-5.4 while its pool lasts.
+// The owner's pick for pages (js/owner-translation.js, «Мій переклад»: Gemini Flash by default) goes before them.
 function ptProviders() {
     if (navigator.onLine === false || typeof aiEffectiveKey !== 'function') return [];
-    const list = [];
-    if (aiEffectiveKey('crusoe')) list.push('crusoe');
-    if (aiEffectiveKey('openai') && openaiModel() === OPENAI_MODEL) list.push('openai');
+    const own = typeof ownerTrPageProvider === 'function' ? ownerTrPageProvider() : null;
+    const list = own && (own !== 'openai' || openaiModel() === OPENAI_MODEL) ? [own] : [];
+    if (aiEffectiveKey('crusoe') && !list.includes('crusoe')) list.push('crusoe');
+    if (aiEffectiveKey('openai') && openaiModel() === OPENAI_MODEL && !list.includes('openai')) list.push('openai');
     return list;
 }
 function ptCanTranslate() { return ptProviders().length > 0; }
@@ -133,7 +135,7 @@ function ptStore(entry, sentences, ids, raw) {
 }
 
 async function ptAsk(provider, sentences, ids, target, signal) {
-    const schema = provider === 'openai' || !ptCrusoeNoSchema;
+    const schema = provider !== 'crusoe' || !ptCrusoeNoSchema;   // Gemini: js/ai-client.js callGemini drops the schema itself if refused
     return callAI(ptPrompt(sentences, ids, target, provider !== 'openai'), signal, 'page_translation', undefined,
         Object.assign({ provider, anyPosition: true, noFallback: true }, schema ? { jsonSchema: { name: 'page_translation', schema: PT_SCHEMA } } : {}));
 }
@@ -203,7 +205,8 @@ function ptButtonState() {
     if (!entry.sentences.size) return ptCanTranslate() ? { main, label: '⚠️ ' + t('ptRetry'), action: 'retry' } : null;
     if (entry.failed.length) return ptCanTranslate() ? { main, label: '⚠️ ' + t('ptPartial'), action: 'finish' } : null;
     if (performance.now() - entry.doneAt < PT_DONE_SHOWN_MS) {
-        const via = entry.providers.includes('crusoe') ? ' · ' + Object.keys(entry.via).map(p => p === 'crusoe' ? 'Crusoe' : 'OpenAI').join(' + ') : '';
+        const names = { crusoe: 'Crusoe', gemini: 'Gemini', openai: 'OpenAI' };
+        const via = entry.providers.some(p => p !== 'openai') ? ' · ' + Object.keys(entry.via).map(p => names[p] || p).join(' + ') : '';
         return { main, label: '✓ ' + t('ptDone') + via, disabled: true };
     }
     return null;

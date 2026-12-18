@@ -5,7 +5,7 @@
 // CRUSOE_API_KEY) і ніколи
 // не потрапляють у браузер, у репозиторій чи в код застосунку.
 //   GET                          -> {"groq":bool,"openai":bool,"openrouter":bool,"crusoe":bool,"format":{...}} — які спільні ключі налаштовані
-//                                   і чи вони схожі на ключ свого провайдера (gsk_… / sk-… / sk-or-v1-…); самих ключів не розкриває
+//                                   (gemini теж, лише власнику) і чи вони схожі на ключ свого провайдера (gsk_… / sk-… / sk-or-v1-…); самих ключів не розкриває
 //   POST ?provider=groq|openai|openrouter|crusoe -> тіло запиту провайдера (те саме, що застосунок надсилає напряму з власним ключем);
 //                                   відповідь провайдера (JSON або потік SSE) передається як є
 // НЕ відкритий проксі: лише запити зі сторінок самого застосунку (Origin), лише моделі застосунку, обмежені розмір запиту й
@@ -15,8 +15,13 @@
 // будь-яка модель, бюджет відповіді такий, як просить застосунок (власник, 2026-11-23). Решта — як раніше.
 import { isOwner } from '../_owner.js';
 const URLS = { groq: 'https://api.groq.com/openai/v1/chat/completions', openai: 'https://api.openai.com/v1/responses',
-    openrouter: 'https://openrouter.ai/api/v1/chat/completions', crusoe: 'https://api.inference.crusoecloud.com/v1/chat/completions' };
-const SECRETS = { groq: 'GROQ_API_KEY', openai: 'OPENAI_API_KEY', openrouter: 'OPENROUTER_API_KEY', crusoe: 'CRUSOE_API_KEY' };
+    openrouter: 'https://openrouter.ai/api/v1/chat/completions', crusoe: 'https://api.inference.crusoecloud.com/v1/chat/completions',
+    gemini: 'https://generativelanguage.googleapis.com/v1beta/models/' };
+const SECRETS = { groq: 'GROQ_API_KEY', openai: 'OPENAI_API_KEY', openrouter: 'OPENROUTER_API_KEY', crusoe: 'CRUSOE_API_KEY', gemini: 'GEMINI_API_KEY' };
+// Gemini (owner, 2026-12-18): the owner's own Google AI Studio key, for the owner's translation only (js/owner-translation.js). Google's native
+// generateContent API: the model is in the URL, not the body, so the app sends it as body.model and the proxy moves it into the path
+// (only a plain «gemini-…» name; nothing else can reach the URL). Key in the x-goog-api-key header (ai.google.dev/api).
+const GEMINI_MODEL_RE = /^gemini-[a-z0-9.-]{1,60}$/;
 // Ті самі моделі, що в js/ai-client.js (GROQ_MODEL, GROQ_VISION_MODEL, OPENAI_MODEL) — змінюючи там, змініть і тут. Groq рахує ліміти
 // ОКРЕМО на кожну модель, тому до списку входять і запасні моделі Groq (js/ai-client.js, GROQ_LADDER); qwen3.6 з Groq прибрали (404).
 // gpt-5.4 / gpt-5.4-mini / gpt-5.4-nano — моделі з безкоштовних денних пулів OpenAI проєкту «Ebok rider» (250K і 2.5M токенів на добу).
@@ -24,7 +29,7 @@ const SECRETS = { groq: 'GROQ_API_KEY', openai: 'OPENAI_API_KEY', openrouter: 'O
 // заголовок Origin підробляється і чужий скрипт міг би витрачати на неї гроші.
 const MODELS = { groq: new Set(['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'qwen/qwen3.8-27b']),
     openai: new Set(['gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-nano']),
-    openrouter: new Set(['openai/gpt-oss-120b']), crusoe: new Set(['openai/gpt-oss-120b']) };
+    openrouter: new Set(['openai/gpt-oss-120b']), crusoe: new Set(['openai/gpt-oss-120b']), gemini: new Set() };   // gemini: owner only, any gemini-* model
 // OpenRouter (owner, 2026-12-16): the same gpt-oss-120b as on Groq, but PAID per token through one OpenRouter key, served first by Crusoe
 // ($0.05 in / $0.25 out per million tokens, ~230 tokens/s on OpenRouter's page, 2026-12-16) -- Groq would not move the owner off its free plan.
 // The routing is set HERE, never taken from the request: Crusoe first; when it is down OpenRouter may use another provider of the same model,
@@ -42,7 +47,7 @@ const hits = new Map();
 const secret = (env, provider) => String(env[SECRETS[provider]] || '').trim();
 // Crusoe does not publish its key's shape: only «one long token, no spaces», and not another provider's key pasted into the wrong secret.
 const KEY_FORMAT = { groq: /^gsk_[A-Za-z0-9]{20,}$/, openai: /^sk-[A-Za-z0-9_-]{20,}$/, openrouter: /^sk-or-v1-[A-Za-z0-9]{20,}$/,
-    crusoe: /^(?!gsk_|sk-)[\x21-\x7e]{20,}$/ };
+    crusoe: /^(?!gsk_|sk-)[\x21-\x7e]{20,}$/, gemini: /^(?!gsk_|sk-)[A-Za-z0-9_-]{30,}$/ };
 
 function json(body, status = 200) {
     return new Response(JSON.stringify(body), { status, headers: {
@@ -93,7 +98,7 @@ function rateDetails(upstream, text) {
 // never tries it for them and goes to OpenAI; a request sent anyway is refused like one with no key.
 // OpenRouter and Crusoe are the owner's too: they are PAID keys, and the Origin check can be faked, so a stranger's script could spend it. Visitors keep
 // the free OpenAI pools. (To share it later, take it out of this set -- and set a credit limit on the key in OpenRouter first.)
-const OWNER_ONLY = new Set(['groq', 'openrouter', 'crusoe']);
+const OWNER_ONLY = new Set(['groq', 'openrouter', 'crusoe', 'gemini']);
 const sharedKey = (env, provider, owner) => owner || !OWNER_ONLY.has(provider) ? secret(env, provider) : '';
 export async function onRequestGet({ request, env }) {
     const owner = request ? await isOwner(request, env) : false;
@@ -119,6 +124,7 @@ export async function onRequestPost({ request, env }) {
     try { body = JSON.parse(raw); } catch (e) { return json({ error: 'bad json' }, 400); }
     if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.model !== 'string' || (!owner && !MODELS[provider].has(body.model))) return json({ error: 'bad model' }, 400);
     // Бюджет відповіді — не більший за найбільший, що його просить застосунок; без нього провайдер узяв би свій максимум.
+    if (provider === 'gemini' && !GEMINI_MODEL_RE.test(body.model)) return json({ error: 'bad model' }, 400);
     if (!owner) {
         const budgetField = provider === 'openai' ? 'max_output_tokens' : provider === 'openrouter' || provider === 'crusoe' ? 'max_tokens' : 'max_completion_tokens';
         const budget = Number(body[budgetField]);
@@ -130,10 +136,16 @@ export async function onRequestPost({ request, env }) {
         body.provider = OPENROUTER_ROUTING;            // never the request's own: it could pick a dear provider or switch off the price cap
         for (const k of ['reasoning_format', 'models', 'route', 'plugins', 'transforms']) delete body[k];   // Groq-only field; OpenRouter's model fallbacks / plugins (web search is billed)
     }
+    let target = URLS[provider], auth = { authorization: `Bearer ${key}` };
+    if (provider === 'gemini') {
+        target += `${body.model}:${body.stream === true ? 'streamGenerateContent?alt=sse' : 'generateContent'}`;
+        auth = { 'x-goog-api-key': key };
+        for (const k of ['model', 'stream', 'cachedContent']) delete body[k];   // the model is in the URL; Gemini refuses unknown fields
+    }
     if (provider === 'crusoe') for (const k of ['reasoning_format', 'provider', 'models', 'route', 'plugins', 'transforms']) delete body[k];   // Groq's / OpenRouter's own fields
-    const upstream = await fetch(URLS[provider], {
+    const upstream = await fetch(target, {
         method: 'POST', body: JSON.stringify(body),
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` }
+        headers: { 'content-type': 'application/json', ...auth }
     });
     // Тіло помилки провайдера не пересилаємо: воно може містити подробиці акаунта. Лише статус — застосунок покаже своє повідомлення.
     // Крім того — лише машинний код помилки (insufficient_quota, unsupported_parameter…) і назва поля, якщо вони мають вигляд коду: без них

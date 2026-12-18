@@ -1,0 +1,121 @@
+// Copyright (c) 2026 Zavoritnii Ihor. All rights reserved. Proprietary software, see LICENSE.
+// Copying, modification, distribution or commercial use without written permission is prohibited.
+// «Мій переклад» -- the owner's own translation setup (owner, 2026-12-18: «Crusoe і Gemini … особисто керую тільки я ними»).
+// For the owner only: the site's Crusoe and Gemini keys answer the owner alone (functions/api/ai.js OWNER_ONLY), and this block in
+// «Від розробника» is built only after the server has confirmed the owner (/api/usage answers 200; js/developer.js devUsageLoad).
+// Everyone else keeps exactly what they had: no block, no setting read, OpenAI as before.
+// - Words, phrases and sentences: the owner's order of Crusoe, Gemini (Flash-Lite) and OpenAI; each next one only when the ones before
+//   gave no usable answer (js/ai-client.js translationProviders, js/translation.js).
+// - OpenAI's model for those taps: GPT-5.4 or GPT-5.2 (js/ai-client.js callOpenAI; 5.2 refused -> 5.4).
+// - The whole page (js/page-translate.js ptProviders): one provider of the owner's choice first (Gemini Flash by default, in the
+//   background), then the others that can do it.
+// Kept on this device only (localStorage), never sent anywhere.
+const OWNER_TR_KEY = 'reader_owner_tr';
+const OWNER_TR_PROVIDERS = ['crusoe', 'gemini', 'openai'];
+const OWNER_TR_OPENAI = ['gpt-5.4', 'gpt-5.2'];
+const OWNER_TR_DEFAULT = { order: ['crusoe', 'gemini', 'openai'], openai: 'gpt-5.4', page: 'gemini' };
+const OWNER_TR_NAMES = { crusoe: 'Crusoe', gemini: 'Gemini', openai: 'OpenAI' };
+let ownerTrRefused = new Set();   // OpenAI models refused this session (js/ai-client.js callOpenAI)
+
+Object.assign(I18N, {
+    otrTitle: { uk: '🔀 Мій переклад', en: '🔀 My translation' },
+    otrNote: { uk: 'Лише для вас: інші користувачі цього не бачать і перекладають через OpenAI, як і раніше. Зберігається одразу на цьому пристрої.',
+        en: 'For you only: other users do not see this and keep translating with OpenAI. Saved at once on this device.' },
+    otrFirst: { uk: 'Слова й речення: спершу', en: 'Words and sentences: first' },
+    otrSecond: { uk: 'Якщо не відповів — далі', en: 'If it fails, then' },
+    otrThird: { uk: 'Останнім: {name}', en: 'Last: {name}' },
+    otrOpenai: { uk: 'Модель OpenAI для слів і речень', en: 'OpenAI model for words and sentences' },
+    otrPage: { uk: 'Переклад сторінки (у фоні)', en: 'Page translation (in the background)' },
+    otrNoKey: { uk: 'немає ключа', en: 'no key' }
+});
+
+function ownerTrSettings() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(OWNER_TR_KEY) || 'null'); } catch (e) { saved = null; }
+    const s = Object.assign({}, OWNER_TR_DEFAULT, saved && typeof saved === 'object' ? saved : {});
+    // A damaged or old value falls back to the default, and the order always holds each provider exactly once.
+    const order = Array.isArray(s.order) ? s.order.filter((p, i, a) => OWNER_TR_PROVIDERS.includes(p) && a.indexOf(p) === i) : [];
+    s.order = order.concat(OWNER_TR_PROVIDERS.filter(p => !order.includes(p)));
+    if (!OWNER_TR_OPENAI.includes(s.openai)) s.openai = OWNER_TR_DEFAULT.openai;
+    if (!OWNER_TR_PROVIDERS.includes(s.page)) s.page = OWNER_TR_DEFAULT.page;
+    return s;
+}
+function ownerTrSave(change) {
+    const s = Object.assign(ownerTrSettings(), change);
+    try { localStorage.setItem(OWNER_TR_KEY, JSON.stringify({ order: s.order, openai: s.openai, page: s.page })); } catch (e) { /* private mode: this session only */ }
+    return ownerTrSettings();
+}
+// The owner's device: the site offered it one of its owner-only keys (js/ai-client.js sharedAiOwner). Nobody else gets anything here.
+function ownerTrActive() { return typeof sharedAiOwner !== 'undefined' && sharedAiOwner === true; }
+
+// The taps' providers in the owner's order, those with a usable key; null for anyone else (the usual routing).
+function ownerTrTapProviders() {
+    if (!ownerTrActive()) return null;
+    const list = ownerTrSettings().order.filter(p => aiEffectiveKey(p));
+    return list.length ? list : null;
+}
+// OpenAI's model for a tap when the owner picked another one; null = the usual model.
+function ownerTrOpenaiModel(task) {
+    if (task !== 'translation' || !ownerTrActive()) return null;
+    const m = ownerTrSettings().openai;
+    return m !== OPENAI_MODEL && !ownerTrRefused.has(m) ? m : null;
+}
+function ownerTrOpenaiRefused(model) { ownerTrRefused.add(model); }
+// The provider the owner picked for whole pages, when it can be used now; null for anyone else.
+function ownerTrPageProvider() {
+    if (!ownerTrActive()) return null;
+    const p = ownerTrSettings().page;
+    return aiEffectiveKey(p) ? p : null;
+}
+
+// ---- the block in «Від розробника» (js/developer.js): built only when the server confirmed the owner, removed otherwise ----
+function ownerTrLabel(p) { return OWNER_TR_NAMES[p] + (aiEffectiveKey(p) ? '' : ' (' + t('otrNoKey') + ')'); }
+function ownerTrSelect(cls, values, label, current) {
+    const wrap = document.createElement('label'), cap = document.createElement('span'), sel = document.createElement('select');
+    wrap.className = 'otr-row'; cap.textContent = label; sel.className = cls;
+    for (const [value, text] of values) { const o = document.createElement('option'); o.value = value; o.textContent = text; sel.appendChild(o); }
+    sel.value = current;
+    wrap.append(cap, sel);
+    return wrap;
+}
+function ownerTrFill(box) {
+    const s = ownerTrSettings();
+    box.replaceChildren();
+    const title = document.createElement('p'), note = document.createElement('p'), third = document.createElement('p');
+    title.className = 'otr-title'; title.textContent = t('otrTitle');
+    note.className = 'otr-note'; note.textContent = t('otrNote');
+    const [first, second, last] = s.order;
+    third.className = 'otr-third'; third.textContent = t('otrThird').replace('{name}', ownerTrLabel(last));
+    const all = OWNER_TR_PROVIDERS.map(p => [p, ownerTrLabel(p)]);
+    const firstSel = ownerTrSelect('otr-first', all, t('otrFirst'), first);
+    const secondSel = ownerTrSelect('otr-second', all.filter(([p]) => p !== first), t('otrSecond'), second);
+    const openaiSel = ownerTrSelect('otr-openai', [['gpt-5.4', 'GPT-5.4'], ['gpt-5.2', 'GPT-5.2']], t('otrOpenai'), s.openai);
+    const pageSel = ownerTrSelect('otr-page', all, t('otrPage'), s.page);
+    box.append(title, note, firstSel, secondSel, third, openaiSel, pageSel);
+    firstSel.querySelector('select').onchange = e => {
+        const p = e.target.value, rest = s.order.filter(x => x !== p);
+        ownerTrSave({ order: [p, ...rest] }); ownerTrFill(box);
+    };
+    secondSel.querySelector('select').onchange = e => {
+        const p = e.target.value;
+        ownerTrSave({ order: [first, p, ...OWNER_TR_PROVIDERS.filter(x => x !== first && x !== p)] }); ownerTrFill(box);
+    };
+    openaiSel.querySelector('select').onchange = e => { ownerTrRefused.delete(e.target.value); ownerTrSave({ openai: e.target.value }); };
+    pageSel.querySelector('select').onchange = e => { ownerTrSave({ page: e.target.value }); };
+}
+// show: the server has just confirmed the owner. Anything else leaves no trace of the block in the page.
+function ownerTrMount(dialog, show) {
+    let box = dialog.querySelector('.owner-tr');
+    if (!show) { if (box) box.remove(); return; }
+    if (!box) {
+        box = document.createElement('div');
+        box.className = 'owner-tr';
+        const usage = dialog.querySelector('.dev-usage');
+        usage ? usage.after(box) : dialog.querySelector('.dev-body').prepend(box);
+    }
+    // The site's keys are asked again first: right after the owner's sign-in this device does not know Crusoe and Gemini yet.
+    loadSharedAiProviders().finally(() => { if (box.isConnected) ownerTrFill(box); });
+    ownerTrFill(box);
+}
+// The owner signed in or out in «Від розробника»: the site's keys for this device change with it.
+window.addEventListener('reader-owner-changed', () => { if (typeof loadSharedAiProviders === 'function') loadSharedAiProviders(); });

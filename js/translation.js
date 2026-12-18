@@ -485,7 +485,9 @@ async function handleWordOrSelection(text, clientX, clientY, anchorRect, helpCon
         const askProvider = (p, info) => aiTranslateText(cleanText, srcCode, task.signal, targetLang, contextSentence, isMultiWord && cleanText.length <= 450, p || null, info);
         // 🧠 mini: OpenAI's smaller model answered -- this device used up the day's free pool of the big one (js/ai-client.js, openaiModel).
         // ⚡: the fast gpt-oss-120b, from Groq or (the owner's keys) Crusoe directly or through OpenRouter -- the same model, the same mark.
-        const markOf = (p, model) => (p === 'groq' || p === 'openrouter' || p === 'crusoe' ? '⚡' : '🧠') + (p === 'openai' && /mini/.test(model || '') ? ' mini' : '');
+        // ✦: Gemini (the owner's own order, js/owner-translation.js); « 5.2»: the owner's GPT-5.2.
+        const markOf = (p, model) => (p === 'groq' || p === 'openrouter' || p === 'crusoe' ? '⚡' : p === 'gemini' ? '✦' : '🧠')
+            + (p === 'openai' && /mini/.test(model || '') ? ' mini' : p === 'openai' && /^gpt-5\.2/.test(model || '') ? ' 5.2' : '');
         const answered = {};   // who REALLY answered: a refused shared Groq key is repeated on the shared OpenAI inside the request, the mark must follow
         let ai = await askProvider(providers[0] || null, answered);   // без ключа aiTranslateText сама повертає null
         let aiMark = markOf(answered.provider || providers[0], answered.model), aiBy = answered.provider || providers[0];

@@ -2834,6 +2834,12 @@
         #developer-dialog .dev-usage-row.is-mid .dev-usage-fill { background: #ffb347; }
         #developer-dialog .dev-usage-row.is-high .dev-usage-fill { background: #ff5a5f; }
         #developer-dialog .dev-usage-left, #developer-dialog .dev-usage-note { color: var(--text-muted); font-size: 13px; }
+        /* The owner's «Мій переклад» (js/owner-translation.js): built only on the owner's device, after the server confirmed it. */
+        #developer-dialog .owner-tr { padding: 12px 14px; border-radius: 12px; border-left: 4px solid #4c8bf5; background: color-mix(in srgb, #4c8bf5 12%, transparent); display: flex; flex-direction: column; gap: 8px; }
+        #developer-dialog .otr-title { font-weight: 700; }
+        #developer-dialog .otr-note, #developer-dialog .otr-third { color: var(--text-muted); font-size: 13px; }
+        #developer-dialog .otr-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+        #developer-dialog .otr-row select { min-height: 36px; border-radius: 8px; padding: 0 8px; font: inherit; }
         /* The welcome video played when the app is opened (js/welcome.js). It is never enlarged past its own pixels (js/welcome.js sets
            --welcome-w): stretched over a tablet's dense screen it turned into squares (owner, 2026-10-28). It sits in the middle of its
            own dark blue, its edges fading into it, so the frame is not seen. */
@@ -3484,7 +3490,7 @@
     <script src="js/navigation.js?v=ffeddf3cd944"></script>
     <script src="js/pdf-zoom-pan.js?v=bca507a964d2"></script>
     <script src="js/ui-tooltip.js?v=98b472172f96"></script>
-    <script src="js/translation.js?v=6415c5c09dda"></script>
+    <script src="js/translation.js?v=09a8287d4ce7"></script>
     <script src="js/dictionaries.js?v=80ede6109a70"></script>
     <script src="js/sentence-structure.js?v=39d7f6a1449a"></script>
     <script src="js/grammar-svo.js?v=df7918025828"></script>
@@ -3501,9 +3507,9 @@
     <template id="rules-details-scripts"><script src="js/grammar-rules-details-fr.js?v=0281fee9c3b7"></script><script src="js/grammar-rules-details-en.js?v=2c6dce1f12a7"></script></template>
     <script src="js/grammar-rules-local.js?v=e53811dddf5e"></script>
     <script src="js/grammar-rules.js?v=99473a8ba651"></script>
-    <script src="js/ai-client.js?v=299f68b4a6c5"></script>
+    <script src="js/ai-client.js?v=6f9e5db448b1"></script>
     <script src="js/translation-ai.js?v=18ab134e1a5d"></script>
-    <script src="js/page-translate.js?v=357bf9c41127"></script>
+    <script src="js/page-translate.js?v=89cc5b9d22ac"></script>
     <script src="js/practice-session.js?v=c95d9ce72869"></script>
     <script src="js/practice-worksheet.js?v=b8d04b13afd6"></script>
     <script src="js/dictation.js?v=8acfcd6696b4"></script>
@@ -3536,7 +3542,8 @@
     <script src="js/scanner.js?v=8ea96b1f4189"></script>
     <script src="js/sync.js?v=01fd5d86deb6"></script>
     <script src="js/quick-wheel.js?v=ae3ff34b7289"></script>
-    <script src="js/developer.js?v=18a654338d1f"></script>
+    <script src="js/developer.js?v=9f07f7bf2739"></script>
+    <script src="js/owner-translation.js?v=28efc992aa1a"></script>
     <script src="js/ants.js?v=def84d2bebcd"></script>
     <script src="js/ants-acts.js?v=9540b4aea6b1"></script>
     <script src="js/ladybug.js?v=e6647b4f0b17"></script>
