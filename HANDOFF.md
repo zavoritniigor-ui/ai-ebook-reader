@@ -9,7 +9,6 @@ Read before your first edit; add your row; remove it after your merge ([how](doc
 
 | Agent | Branch | Files / area | State | Since |
 | --- | --- | --- | --- | --- |
-| Claude Code, cloud session «Crusoe напряму» | `claude/crusoe-direct` | `functions/api/ai.js` (CRUSOE_API_KEY, owner only), `js/ai-client.js` (Crusoe first, backup chain), `js/translation.js` (provider loop), `tests/crusoe_route_browser.py`, `tests/shared_ai_proxy_test.mjs` | PR open, merge on the owner's go | 2026-12-17 |
 | Claude Code, cloud session «Прибрати повний екран» | `claude/no-fullscreen` | `js/pwa-lifecycle.js` (full screen removed), switch row in `index.html`, `i18n-es`/`i18n-ar` strings, `tests/fullscreen_browser.py` + menu/defaults tests | PR open, merge on the owner's go | 2026-12-16 |
 | Claude Code, cloud session «Мої слова» (butterfly size) | `claude/butterfly-plus-20` | `js/butterfly.js` (size), `tests/butterfly_browser.py` C8 | PR open, merge on the owner's go | 2026-12-12 |
 | Claude Code, cloud session «Переклад сторінки за запитом» | `claude/page-translate-on-request` | `js/page-translate.js` (button, no auto start, Crusoe first for the owner), `js/ai-client.js` (Crusoe response_format), `#pt-button` in `index.html`, `tests/page_translate_browser.py` | PR open, merge on the owner's go | 2026-12-17 |
