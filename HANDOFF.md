@@ -9,7 +9,6 @@ Read before your first edit; add your row; remove it after your merge ([how](doc
 
 | Agent | Branch | Files / area | State | Since |
 | --- | --- | --- | --- | --- |
-| Claude Code, cloud session «Порівняти переклад Crusoe» | `claude/owner-translation` | owner-only Gemini in `functions/api/ai.js` + `tests/shared_ai_proxy_test.mjs`; new `js/owner-translation.js` («Мій переклад»), hooks in `js/ai-client.js`, `js/translation.js`, `js/page-translate.js`, `js/developer.js`; script tag/CSS in `index.html`, `sw.js`; new `tests/owner_translation_browser.py` | PR open, merge on the owner's go | 2026-12-18 |
 | Claude Code, cloud session «Підсвічування слів у перекладі» | `claude/word-highlight` | word links: `js/translation.js` (validateAlignment), `js/translation-ai.js` (prompt, parts), `tests/translation_robust_browser.py` | PR open, merge on the owner's go | 2026-12-18 |
 | Claude Code, cloud session «Мої слова» (butterfly size) | `claude/butterfly-plus-20` | `js/butterfly.js` (size), `tests/butterfly_browser.py` C8 | PR open, merge on the owner's go | 2026-12-12 |
 | Claude Code, cloud session «Порівняння функцій конкурентів» | `ccr-a7aab2dd-fip6w9` | untangling module cycles: `core-i18n.js`, `pwa-lifecycle.js`, `ui-tooltip.js`, label refreshers in `tts`/`navigation`/`dictation`/`learning-stats`/`lang-detect`/`grammar-lookup`/`book-audio` | PR open | 2026-11-14 |
