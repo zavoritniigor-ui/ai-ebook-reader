@@ -308,9 +308,13 @@ function aiBackupProviders(provider) {
     return chain;
 }
 // Which providers translate a tapped fragment, in order: the first is asked, each next ONLY if the ones before gave no usable answer.
+// The owner's own settings (js/owner-translation.js, «Мій переклад») register here: this file never names that one.
+// { tapProviders(): string[]|null, openaiModel(task): string|null, openaiRefused(model) }
+let aiOwnerTranslation = null;
+function registerOwnerTranslation(hooks) { aiOwnerTranslation = hooks; }
 function translationProviders() {
     // The owner's own order (js/owner-translation.js, «Мій переклад» in «Від розробника»): each next one only when the ones before failed.
-    const own = typeof ownerTrTapProviders === 'function' ? ownerTrTapProviders() : null;
+    const own = aiOwnerTranslation ? aiOwnerTranslation.tapProviders() : null;
     if (own && own.length) return own;
     if (state.aiRouting === 'off') { const p = aiProviderForTask('translation'); return aiEffectiveKey(p) ? [p] : []; }
     const first = aiProviderForTask('translation');
@@ -511,12 +515,12 @@ async function callOpenAI(prompt, dataUrl, key, signal, task = 'default', onDelt
     let result = '';
     // The owner's choice of GPT model for taps (js/owner-translation.js): GPT-5.2 if they picked it; refused once (not offered to this
     // key, a field it does not take), the tap is asked again on the usual model and 5.2 is not tried again this session.
-    const ownerModel = !options.model && typeof ownerTrOpenaiModel === 'function' ? ownerTrOpenaiModel(task) : null;
+    const ownerModel = !options.model && aiOwnerTranslation ? aiOwnerTranslation.openaiModel(task) : null;
     if (ownerModel) {
         try { return await callOpenAI(prompt, dataUrl, key, signal, task, onDelta, Object.assign({}, options, { model: ownerModel })); }
         catch (err) {
             if (!(err && err.reason === 'http' && (Number(err.status) === 400 || Number(err.status) === 404))) throw err;
-            ownerTrOpenaiRefused(ownerModel);
+            aiOwnerTranslation.openaiRefused(ownerModel);
         }
     }
     const model = options.model || openaiModel();

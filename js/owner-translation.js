@@ -126,4 +126,5 @@ function ownerTrMount(dialog, show) {
     ownerTrFill(box);
 }
 // The owner signed in or out in «Від розробника»: the site's keys for this device change with it.
+registerOwnerTranslation({ tapProviders: ownerTrTapProviders, openaiModel: ownerTrOpenaiModel, openaiRefused: ownerTrOpenaiRefused });
 window.addEventListener('reader-owner-changed', () => { if (typeof loadSharedAiProviders === 'function') loadSharedAiProviders(); });
