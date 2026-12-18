@@ -997,6 +997,8 @@
         ::highlight(say-omit) { background-color: rgba(214,69,58,.22); text-decoration: line-through; text-decoration-color: #d6453a; text-decoration-thickness: 2px; }
         ::highlight(say-next) { text-decoration: underline; text-decoration-color: var(--accent-color); text-decoration-thickness: 3px; text-underline-offset: 3px; }
         ::highlight(say-play) { background-color: rgba(47,111,237,.38); }
+        /* the letters of a sound said badly (js/say-letters.js): their own colour on top of the word's */
+        ::highlight(say-sound) { background-color: rgba(124,58,237,.55); color: #fff; }
         ::highlight(say-sel) { text-decoration: underline; text-decoration-color: #e2574c; text-decoration-thickness: 3px; text-underline-offset: 3px; }
         .gs-note { margin: 0 2px 10px; font-size: 13px; color: var(--text-muted); }
         .gs-note.is-over { color: var(--gs-bad); font-weight: 600; }
@@ -1025,6 +1027,13 @@
         .gs-phones { display: flex; flex-wrap: wrap; gap: 6px; }
         .gs-phone { padding: 4px 8px; border-radius: 8px; border: 2px solid var(--border-color); font-size: 14px; font-variant-numeric: tabular-nums; }
         .gs-phone[data-band="good"] { border-color: var(--gs-good); } .gs-phone[data-band="fair"] { border-color: var(--gs-fair); } .gs-phone[data-band="bad"] { border-color: var(--gs-bad); }
+        .gs-sentence { margin: 0 0 10px; font-size: 17px; line-height: 1.6; }
+        .gs-sentence .gs-sw { border-radius: 4px; padding: 0 1px; }
+        .gs-sentence .gs-sw[data-band="good"] { background: rgba(30,158,90,.22); } .gs-sentence .gs-sw[data-band="fair"] { background: rgba(214,160,0,.30); }
+        .gs-sentence .gs-sw[data-band="bad"] { background: rgba(214,69,58,.28); } .gs-sentence .gs-sw[data-band="omit"] { text-decoration: line-through; text-decoration-color: #d6453a; }
+        .gs-sentence .gs-sw.is-shown { font-weight: 700; outline: 2px solid #e2574c; outline-offset: 1px; }
+        .gs-sentence .gs-sound-bad, .gs-phone-letters { background: #7c3aed; color: #fff; border-radius: 3px; padding: 0 1px; }
+        .gs-phone[data-band="good"] .gs-phone-letters { background: transparent; color: inherit; }
         .gs-detail-note { margin: 8px 0 0; font-size: 12px; color: var(--text-muted); }
         /* the words to practise */
         .gs-replay[hidden] { display: none; }
@@ -3554,7 +3563,8 @@
     <script src="js/ladybug.js?v=e6647b4f0b17"></script>
     <script src="js/butterfly.js?v=fa1f53080a56"></script>
     <script src="js/games.js?v=99d3b5f730b6"></script>
-    <script src="js/game-say.js?v=c87c2d76ecfa"></script>
+    <script src="js/say-letters.js?v=75c414c0ad08"></script>
+    <script src="js/game-say.js?v=a42c94f66cb4"></script>
     <script src="js/game-sounds.js?v=eb2aa245769d"></script>
     <script src="js/game-syllables.js?v=15d5d990e21e"></script>
     <script src="js/game-spell.js?v=19e2d6d25ace"></script>
