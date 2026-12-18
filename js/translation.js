@@ -29,17 +29,36 @@
 // (the French no-break and thin spaces), and only as whole words (never «а» inside «на»). A word that stands twice is found
 // twice: the first link takes its first free copy, the next link the next one (owner, 2026-12-18: «щоб кожне слово з
 // перекладу могло підсвітитися»; before, a word that stood twice, «dort … dort», lost its links on both sides).
-function alignmentPattern(piece) {
-    const s = typeof piece === 'string' ? piece.trim().replace(/\s+/gu, ' ') : '';
-    if (!s) return null;
-    const letter = c => /[\p{L}\p{N}]/u.test(c);
-    let body = '';
-    for (const ch of s) body += ch === ' ' ? '[\\s\\u00a0\\u202f]+' : /['’ʼ`]/.test(ch) ? "['’ʼ`]" : ch.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
-    try { return new RegExp((letter(s[0]) ? '(?<![\\p{L}\\p{N}])' : '') + body + (letter(s.at(-1)) ? '(?![\\p{L}\\p{N}])' : ''), 'giu'); } catch (e) { return null; }
-}
+const alignmentLetter = c => !!c && /[\p{L}\p{N}]/u.test(c);
+const alignmentSpace = c => /[\s\u00a0\u202f]/u.test(c);
+const alignmentApostrophe = c => /['’ʼ`]/.test(c);
+// Every place where a piece stands in a text, as { start, end }. Compared letter by letter, without a RegExp built from the
+// model's words: a space run matches any space run, an apostrophe any apostrophe, a letter the same letter in any case.
 function alignmentHits(text, piece) {
-    const re = alignmentPattern(piece);
-    return re ? [...text.matchAll(re)].map(m => ({ start: m.index, end: m.index + m[0].length })) : [];
+    const units = [];
+    for (const ch of typeof piece === 'string' ? piece.trim() : '') {
+        if (alignmentSpace(ch)) { if (units.at(-1) !== ' ') units.push(' '); }
+        else units.push(alignmentApostrophe(ch) ? "'" : ch.toLowerCase());
+    }
+    const hits = [];
+    if (!units.length || typeof text !== 'string') return hits;
+    const first = units[0], last = units.at(-1), wordStart = alignmentLetter(first), wordEnd = alignmentLetter(last);
+    for (let i = 0; i < text.length; i++) {
+        if (wordStart && alignmentLetter(text[i - 1])) continue;
+        let j = i, ok = true;
+        for (const unit of units) {
+            if (unit === ' ') {
+                if (!alignmentSpace(text[j])) { ok = false; break; }
+                while (j < text.length && alignmentSpace(text[j])) j++;
+                continue;
+            }
+            const ch = [...text.slice(j, j + 2)][0];
+            if (ch === undefined || (unit === "'" ? !alignmentApostrophe(ch) : ch.toLowerCase() !== unit)) { ok = false; break; }
+            j += ch.length;
+        }
+        if (ok && !(wordEnd && alignmentLetter(text[j]))) hits.push({ start: i, end: j });
+    }
+    return hits;
 }
 const spansMeet = (a, b) => a.start < b.end && b.start < a.end;
 // Longer selections are translated without word links (several parts of js/translation-ai.js ALIGN_CHUNK_CHARS at once).

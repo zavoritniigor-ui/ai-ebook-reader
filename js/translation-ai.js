@@ -87,8 +87,8 @@ function joinAlignedParts(chunks, results) {
 function alignmentPairsIn(raw) {
     const text = String(raw || ''), at = text.search(/"(?:a|alignment)"\s*:\s*\[/);
     if (at < 0) return [];
-    const str = '"(?:[^"\\\\]|\\\\.)*"', pairs = [];
-    const re = new RegExp(`\\[\\s*(${str}|\\[\\s*${str}(?:\\s*,\\s*${str})*\\s*\\])\\s*,\\s*(${str})\\s*\\]`, 'g');
+    const pairs = [];
+    const re = /\[\s*("(?:[^"\\]|\\.)*"|\[\s*"(?:[^"\\]|\\.)*"(?:\s*,\s*"(?:[^"\\]|\\.)*")*\s*\])\s*,\s*("(?:[^"\\]|\\.)*")\s*\]/g;
     for (const m of text.slice(at).matchAll(re)) { try { pairs.push([JSON.parse(m[1]), JSON.parse(m[2])]); } catch (e) {} }
     return pairs;
 }
