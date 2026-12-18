@@ -154,6 +154,17 @@ ok('... but not another site\'s page', sr.status === 403, String(sr.status));
     r = await say(null, env, 'health');
     const h = await r.json();
     ok('health with the computer down says Microsoft\'s voices are there (the app keeps «Локальний голос» working)', h.ok === true && h.device === 'azure' && h.languages.fr === 'azure' && h.languages.uk === 'azure');
+    // 2026-12-18: the owner's /health does not wait for the computer at all (the phone's 1.5 s ran out with the computer off).
+    let hang = false;
+    tunnel = () => { hang = true; return new Promise(() => {}); };
+    calls.length = 0; r = await say(null, env, 'health');
+    ok('the owner\'s health answers at once without asking the computer', r.status === 200 && (await r.json()).device === 'azure' && !hang && !calls.length);
+    tunnel = () => new Response(JSON.stringify({ ok: true, languages: { fr: 'kokoro' } }), { status: 200, headers: { 'content-type': 'application/json' } });
+    calls.length = 0; r = await say(null, env, 'health', false);
+    ok('anyone else\'s health still asks the computer (no Microsoft for visitors)', r.status === 200 && calls.some(c => c.u.startsWith('https://tunnel.example/')) && (await r.json()).languages.fr === 'kokoro');
+    tunnel = () => new Response('', { status: 530 });
+    calls.length = 0; r = await say(null, env, 'health', false);
+    ok('anyone else\'s health with the computer down: an error, not Microsoft', r.status >= 500 && !calls.some(c => c.u.includes('microsoft')), String(r.status));
     r = await say({ text: 'x', lang: 'fr' }, {});
     ok('nothing configured → 503, as before', r.status === 503);
     r = await say({ text: 'x', lang: 'fr' }, { AZURE_SPEECH_KEY: 'k', AZURE_SPEECH_REGION: 'west europe; evil' });

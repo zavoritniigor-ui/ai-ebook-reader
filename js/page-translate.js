@@ -18,6 +18,13 @@
 // shows the progress, and «Ще раз» / «Дописати» when chunks came back empty. Strong models only (owner, 2026-12-18: a page's
 // translation is kept, so a weaker one would stay with the reader): the owner's pick in «Мій переклад» (js/owner-translation.js,
 // Gemini 4 Hydrogen by default) and GPT-5.4; everyone else GPT-5.4. Crusoe (gpt-oss-120b) and Gemini Flash-Lite are for taps only.
+// Saved on the device (owner, 2026-12-18: «кешувати переклад», «десь приблизно в розмірі книги»): a translated page goes into
+// IndexedDB reader-page-translations, gzipped, keyed by the PDF itself (PDF.js fingerprint: a renamed copy is the same book),
+// the page and the target language; when that page fills the screen again it answers at once, with no button and no request,
+// offline too. One book's saved pages take at most the size of its own file (PTC_MIN_BOOK_BYTES for a tiny one): past that its
+// least recently opened pages go. All books together stay under PTC_TOTAL_BYTES: past that the least recently opened pages of
+// other books go first. «Пам'ять на пристрої» (js/storage-usage.js) shows each book's share and deletes it. Only sentences of the
+// strongest models are saved (PTC_STRONG); a weaker model's sentences serve this session only.
 const PT_FILL = 0.9;            // the page covers at least this share of the reader's width or height
 const PT_CHUNK_CHARS = 420;     // ~70 words; counted in characters: a PDF whose text has no spaces («personnes.Cen’estpas») has few «words»
 const PT_MAX_SENTENCES = 220;   // a page of tiny print (an index): not worth a whole-page request
@@ -146,7 +153,12 @@ async function ptTranslateChunk(entry, sentences, ids, target) {
             // A refused shared Gemini key stays refused this session: the next chunks go to GPT-5.4 at once.
             if (provider === 'gemini' && e && sharedKeyRefused('gemini', Number(e.status)) && aiEffectiveKey('gemini') === SHARED_AI_KEY) sharedAiProviders.gemini = false;
         }
-        if (raw !== undefined && ptStore(entry, sentences, ids, raw)) { entry.via[provider] = (entry.via[provider] || 0) + 1; return; }
+        if (raw !== undefined && ptStore(entry, sentences, ids, raw)) {
+            entry.via[provider] = (entry.via[provider] || 0) + 1;
+            // not kept on the device (ptcSave): a weaker model's page would stay weaker for good
+            if (entry.weak) ids.forEach(i => { if (PTC_STRONG.includes(provider)) entry.weak.delete(sentences[i]); else entry.weak.add(sentences[i]); });
+            return;
+        }
     }
     entry.failed.push(ids);   // this chunk's taps go the usual way; «Дописати» asks for it again
 }
@@ -155,8 +167,14 @@ async function ptTranslateChunk(entry, sentences, ids, target) {
 function ptRun(entry, chunks) {
     entry.done = false; entry.failed = [];
     entry.pending = Promise.all(chunks.map(ids => ptTranslateChunk(entry, entry.order, ids, entry.target)))
-        .then(() => { entry.done = true; entry.doneAt = performance.now(); ptSyncButton(); });
+        .then(() => { entry.done = true; entry.doneAt = performance.now(); ptSyncButton(); if (!entry.controller.signal.aborted) ptcSave(entry); });
     return entry;
+}
+
+// Keeps at most PT_MAX_PAGES pages in memory (the oldest goes; a saved one comes back from the device when it is shown again).
+function ptAdd(key, entry) {
+    ptPages.set(key, entry);
+    while (ptPages.size > PT_MAX_PAGES) { const [k, old] = ptPages.entries().next().value; old.controller.abort(); ptPages.delete(k); ptcTried.delete(k); }
 }
 
 // Starts the page's translation (the button): null when there is nothing to translate (no text, an index of tiny print) or no AI.
@@ -168,9 +186,9 @@ function ptStart(main) {
     if (!providers.length) return null;
     const sentences = ptPageSentences(main.layer);
     if (!sentences.length || sentences.length > PT_MAX_SENTENCES) return null;
-    const entry = { order: sentences, sentences: new Map(), controller: new AbortController(), epoch: readerEpoch.book, target, providers, via: {}, failed: [] };
-    ptPages.set(key, entry);
-    while (ptPages.size > PT_MAX_PAGES) { const [k, old] = ptPages.entries().next().value; old.controller.abort(); ptPages.delete(k); }
+    const entry = { order: sentences, sentences: new Map(), controller: new AbortController(), epoch: readerEpoch.book, target, providers, via: {}, failed: [],
+        page: main.page, book: ptcBookId(), weak: new Set() };
+    ptAdd(key, entry);
     return ptRun(entry, ptChunks(sentences));
 }
 
@@ -190,6 +208,7 @@ function ptButtonState() {
     const main = ptMainPage();
     if (!main || !main.layer.querySelector('span')) return null;
     const key = ptPageKey(main.page, state.targetLang), entry = ptPages.get(key);
+    if (!entry && ptcTried.get(key) === 'pending') return null;   // a saved translation may be on its way from the device
     if (ptNote && ptNote.key === key && performance.now() < ptNote.until) return { main, label: ptNote.text, disabled: true };
     if (!entry) return ptCanTranslate() ? { main, label: '🌐 ' + t('ptTranslatePage'), action: 'start' } : null;
     if (!entry.done) return { main, label: '⏳ ' + t('ptTranslating'), disabled: true, busy: true };
@@ -226,10 +245,161 @@ ptButton?.addEventListener('click', () => {
 
 function ptTick() {
     // Another book: its pages' requests stop, their answers would never be asked for.
-    for (const [k, e] of ptPages) if (e.epoch !== readerEpoch.book) { e.controller.abort(); ptPages.delete(k); }
+    for (const [k, e] of ptPages) if (e.epoch !== readerEpoch.book) { e.controller.abort(); ptPages.delete(k); ptcTried.delete(k); }
+    if (ptcTriedEpoch !== readerEpoch.book) { ptcTried.clear(); ptcTriedEpoch = readerEpoch.book; }
     if (document.visibilityState === 'hidden') return;
+    const main = ptMainPage();
+    if (main) ptcRestore(main);
     ptSyncButton();
 }
+
+// ---------- Saved pages: IndexedDB reader-page-translations ----------
+const PTC_DB = 'reader-page-translations', PTC_FORMAT = 1;
+const PTC_MIN_BOOK_BYTES = 512 * 1024;           // a tiny PDF (a few pages of text) still keeps its translation
+const PTC_TOTAL_BYTES = 200 * 1024 * 1024;       // all books together
+// Only the strongest models' sentences are kept (owner, 2026-12-18: «для перекладу сторінок … найсильніші моделі»): OpenAI here is
+// gpt-5.4 only (ptProviders), Gemini on pages is Gemini 4 Hydrogen (#615). Crusoe gpt-oss-120b (12/20 sentences right in
+// docs/translation_quality_review.md) is shown for this session but not saved, so a later press can do the page better.
+const PTC_STRONG = ['openai', 'gemini'];
+const ptcTried = new Map();                      // page key -> 'pending' | 'done': the device was asked for this page
+let ptcTriedEpoch = null, ptcDbPromise = null, ptcSaving = Promise.resolve();
+
+// The book, the same on any copy of the file: the PDF's own fingerprint; the reader's book key when PDF.js gives none.
+function ptcBookId() {
+    const fp = state.pdfDoc && Array.isArray(state.pdfDoc.fingerprints) && state.pdfDoc.fingerprints[0];
+    return fp ? 'pdf:' + fp : (state.bookKey ? 'key:' + state.bookKey : '');
+}
+function ptcDb() {
+    if (!ptcDbPromise) ptcDbPromise = new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') { reject(new Error('no indexedDB')); return; }
+        const req = indexedDB.open(PTC_DB, 1);
+        req.onupgradeneeded = () => {
+            const pages = req.result.createObjectStore('pages', { keyPath: 'k' });
+            pages.createIndex('book', 'book'); pages.createIndex('at', 'at');
+            req.result.createObjectStore('books', { keyPath: 'id' });
+        };
+        req.onsuccess = () => { const db = req.result; db.onversionchange = () => { db.close(); ptcDbPromise = null; }; resolve(db); };
+        req.onerror = () => reject(req.error);
+    }).catch(err => { ptcDbPromise = null; throw err; });
+    return ptcDbPromise;
+}
+const ptcReq = req => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
+const ptcDone = tx => new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = tx.onabort = () => reject(tx.error); });
+function ptcKey(book, page, target) { return book + '|' + page + '|' + target; }
+
+// gzip where the browser has CompressionStream (JSON of a page shrinks several times), plain text where it has not.
+async function ptcPack(obj) {
+    const text = JSON.stringify(obj);
+    if (typeof CompressionStream === 'function') {
+        try { return await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob(); } catch (e) { /* plain */ }
+    }
+    return text;
+}
+async function ptcUnpack(z) {
+    if (typeof z === 'string') return JSON.parse(z);
+    return JSON.parse(await new Response(z.stream().pipeThrough(new DecompressionStream('gzip'))).text());
+}
+const ptcBytes = z => (typeof z === 'string' ? new Blob([z]).size : z.size) + 120;   // + the record's own fields
+
+// The size of the book's own file: its share of the device.
+async function ptcBookCap() {
+    let size = 0;
+    try { if (state.pdfDoc && state.pdfDoc.getDownloadInfo) size = Number((await state.pdfDoc.getDownloadInfo()).length) || 0; } catch (e) { /* unknown */ }
+    if (!size) size = Number((/_(\d+)_\d+$/.exec(state.bookKey || '') || [])[1]) || 0;
+    return Math.max(PTC_MIN_BOOK_BYTES, size);
+}
+
+// A finished (or partly finished) page goes to the device; then the book's and the device's limits are kept.
+function ptcSave(entry) {
+    if (!entry.book || !entry.page || !entry.sentences.size) return;
+    const order = ptOrder(entry);
+    const s = order.map(text => { const r = entry.sentences.get(text); return r && !(entry.weak && entry.weak.has(text)) ? [r.t, r.w, r.x] : 0; });
+    if (!s.some(Boolean)) return;
+    const book = entry.book, title = String(state.bookFileName || '').slice(0, 160);
+    ptcSaving = ptcSaving.then(async () => {
+        const z = await ptcPack({ o: order, s, via: Object.keys(entry.via) });
+        const cap = await ptcBookCap();
+        const db = await ptcDb(), now = Date.now(), k = ptcKey(book, entry.page, entry.target);
+        const tx = db.transaction(['pages', 'books'], 'readwrite');
+        tx.objectStore('pages').put({ k, book, page: entry.page, target: entry.target, f: PTC_FORMAT, z, bytes: ptcBytes(z), at: now });
+        tx.objectStore('books').put({ id: book, title, cap, at: now });
+        await ptcDone(tx);
+        await ptcTrim(db, book, cap, k);
+    }).catch(() => {});
+    return ptcSaving;
+}
+
+// Deletes the least recently opened pages: of this book past its cap, then of the other books past the device total.
+async function ptcTrim(db, book, cap, keep) {
+    const rows = await ptcReq(db.transaction('pages').objectStore('pages').index('at').getAll());   // oldest first
+    const drop = [];
+    let own = rows.filter(r => r.book === book).reduce((n, r) => n + (r.bytes || 0), 0);
+    for (const r of rows) { if (own <= cap) break; if (r.book === book && r.k !== keep) { drop.push(r.k); own -= r.bytes || 0; } }
+    let total = rows.filter(r => !drop.includes(r.k)).reduce((n, r) => n + (r.bytes || 0), 0);
+    for (const r of rows) { if (total <= PTC_TOTAL_BYTES) break; if (r.book !== book && !drop.includes(r.k)) { drop.push(r.k); total -= r.bytes || 0; } }
+    if (!drop.length) return;
+    const tx = db.transaction('pages', 'readwrite'), st = tx.objectStore('pages');
+    for (const k of drop) st.delete(k);
+    await ptcDone(tx);
+}
+
+// The page on screen, saved earlier: back into memory as a finished page (its untranslated chunks offer «Дописати»).
+function ptcRestore(main) {
+    const target = state.targetLang, key = ptPageKey(main.page, target), book = ptcBookId(), epoch = readerEpoch.book;
+    if (ptPages.has(key) || ptcTried.has(key) || !book) return;
+    ptcTried.set(key, 'pending');
+    (async () => {
+        let rec = null;
+        try {
+            const db = await ptcDb();
+            rec = await ptcReq(db.transaction('pages').objectStore('pages').get(ptcKey(book, main.page, target)));
+            if (rec && rec.f === PTC_FORMAT) {
+                const data = await ptcUnpack(rec.z);
+                if (epoch !== readerEpoch.book || ptPages.has(key)) return;
+                const order = (Array.isArray(data.o) ? data.o : []).map(String), sentences = new Map();
+                order.forEach((text, i) => {
+                    const r = Array.isArray(data.s) && data.s[i];
+                    if (Array.isArray(r) && typeof r[0] === 'string') sentences.set(text, { t: r[0], w: Array.isArray(r[1]) ? r[1] : [], x: Array.isArray(r[2]) ? r[2] : [] });
+                });
+                if (sentences.size) {
+                    const failed = ptChunks(order).filter(ids => ids.some(i => !sentences.has(order[i])));
+                    ptAdd(key, { order, sentences, controller: new AbortController(), epoch, target, providers: ptProviders(), via: {}, failed,
+                        done: true, doneAt: -Infinity, page: main.page, book, weak: new Set(), saved: true });
+                    // opened now: it is the last to go when room is needed
+                    const tx = db.transaction(['pages', 'books'], 'readwrite'), now = Date.now();
+                    tx.objectStore('pages').put(Object.assign(rec, { at: now }));
+                    const b = await ptcReq(tx.objectStore('books').get(book));
+                    if (b) tx.objectStore('books').put(Object.assign(b, { at: now }));
+                }
+            }
+        } catch (e) { /* nothing saved, or unreadable: the button as before */ }
+        finally { if (ptcTried.get(key) === 'pending') ptcTried.set(key, 'done'); ptSyncButton(); }
+    })();
+}
+
+// «Пам'ять на пристрої»: each book's saved pages, and deleting them.
+async function ptcBooks() {
+    const db = await ptcDb();
+    const [rows, books] = await Promise.all([ptcReq(db.transaction('pages').objectStore('pages').getAll()), ptcReq(db.transaction('books').objectStore('books').getAll())]);
+    const out = new Map();
+    for (const r of rows) {
+        if (!out.has(r.book)) out.set(r.book, { id: r.book, title: '', pages: 0, bytes: 0 });
+        const b = out.get(r.book); b.pages++; b.bytes += r.bytes || 0;
+    }
+    for (const b of books) if (out.has(b.id)) out.get(b.id).title = b.title || '';
+    return [...out.values()].sort((a, b) => b.bytes - a.bytes);
+}
+async function ptcForgetBook(book) {
+    const db = await ptcDb();
+    const keys = await ptcReq(db.transaction('pages').objectStore('pages').index('book').getAllKeys(book));
+    const tx = db.transaction(['pages', 'books'], 'readwrite');
+    for (const k of keys) tx.objectStore('pages').delete(k);
+    tx.objectStore('books').delete(book);
+    await ptcDone(tx);
+    for (const [k, e] of ptPages) if (e.book === book) { e.controller.abort(); ptPages.delete(k); ptcTried.delete(k); }
+}
+window.__pageCache = { bookId: ptcBookId, books: ptcBooks, forget: ptcForgetBook, saving: () => ptcSaving, trim: ptcTrim, db: ptcDb };
+
 setInterval(ptTick, 600);
 
 // The page entries this book and language can answer from, newest last; only the page the text stands on, when that is known

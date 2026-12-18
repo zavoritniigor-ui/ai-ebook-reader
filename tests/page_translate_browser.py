@@ -6,7 +6,9 @@ strict JSON schema on gpt-5.4; a tapped word then answers from it at once, witho
 selection: a part of a sentence (the matching part of its translation, by each word's piece "c"), a sentence, several, a
 paragraph. No button and no request when the free gpt-5.4 pool is spent or Learning mode is off. Strong models only (owner,
 2026-12-18: a page's translation is kept): the owner's Crusoe key (gpt-oss-120b) never translates a page, even with Gemini
-unavailable; the page goes to GPT-5.4. The AI is mocked: no request leaves the browser."""
+unavailable; the page goes to GPT-5.4. A translated page is saved on the device (IndexedDB, under the PDF itself, gzipped,
+within the book's own size) only when gpt-5.4 or Gemini made it, and comes back with no request after a restart or from a renamed
+copy; «Пам'ять на пристрої» shows and deletes it. The AI is mocked: no request leaves the browser."""
 import base64, json, os
 
 from browser_cdp import CDP, pdf_bytes
@@ -179,12 +181,45 @@ check('7h a sentence of the page not translated yet: the usual way', "pageTransl
 check('7i a word tap whose sentence differs from the page\'s in spaces', "(pageTranslationFor('souri', false, 'Elle asouri.', 'uk') || {}).translation === 'усміхнулася'")
 
 # 8. The owner with Crusoe's key and no Gemini: the page still goes to GPT-5.4 only, Crusoe (taps only) is never asked.
-c.js("""(() => { sharedAiOwner = true; sharedAiProviders.crusoe = true; sharedAiProviders.gemini = false; window.__before = __calls.length; goToPhysicalPage(30, { instant: true }); return 1; })()""")
+c.js("""(() => { sharedAiOwner = true; sharedAiProviders.crusoe = true; sharedAiProviders.gemini = false; window.__before = __calls.length; goToPhysicalPage(50, { instant: true }); return 1; })()""")
 check('8 owner with Crusoe: pages only on GPT-5.4', "JSON.stringify(ptProviders()) === '[\"openai\"]' || JSON.stringify(ptProviders())")
 check('8a ... the button is offered', "!document.getElementById('pt-button').hidden && document.getElementById('pt-button').dataset.action === 'start'", timeout=8)
 c.js("window.__pk = ptPageKey(ptMainPage().page, state.targetLang); document.getElementById('pt-button').click(); 1")
 check('8b ... the page is translated by GPT-5.4', "((ptPages.get(__pk) || {}).sentences || new Map()).size > 0 && __calls.slice(__before).some(x => x.task === 'page' && x.body.model === 'gpt-5.4')", timeout=10)
 check('8c ... and Crusoe is not asked', "!__calls.slice(__before).some(x => x.task === 'crusoe')")
+
+# 11. Saved on the device (owner, 2026-12-18): pages done by gpt-5.4 are kept in IndexedDB, gzipped, under the PDF itself;
+# only the strongest models' translations are saved (Gemini 4 Hydrogen and GPT-5.4; Crusoe never translates a page).
+SAVED = """(async () => { await __pageCache.saving(); const db = await __pageCache.db();
+  const rows = await new Promise(r => { const q = db.transaction('pages').objectStore('pages').getAll(); q.onsuccess = () => r(q.result); });
+  window.__saved = rows; return rows.length; })()"""
+c.js(SAVED)
+check('11 translated pages are saved on the device', "__saved.some(r => r.page === 1) && __saved.some(r => r.page === 50) && __saved.every(r => r.book === __pageCache.bookId() && r.target === 'uk')")
+check('11b ... gzipped where the browser can', "__saved.every(r => typeof CompressionStream !== 'function' || r.z instanceof Blob)")
+check("11c ... only Gemini 4 Hydrogen and GPT-5.4 pages are kept, and a page never translated is not saved", "PTC_STRONG.join() === 'openai,gemini' && !__saved.some(r => r.page === 30)")
+check('11d ... the book is known by the PDF itself', "/^pdf:/.test(__pageCache.bookId())")
+
+# 12. Back on a saved page after a restart (memory empty) and from a renamed copy of the file: it answers at once, with no
+# button and no request.
+c.js("""(() => { ptPages.clear(); ptcTried.clear(); state.bookKey = 'renamed-copy.pdf'; window.__before = __calls.length; __crusoe = 'ok';
+  goToPhysicalPage(1, { instant: true }); return 1; })()""")
+check('12 a saved page comes back from the device', "readerPageTranslation().some(p => /\\|1\\|uk$/.test(p.key) && p.sentences >= 3)", timeout=10)
+check('12b ... a tapped word answers from it', "(pageTranslationFor('world', false, 'Hello world.', 'uk', '', document.querySelector('.pdf-page-wrapper[data-page=\"1\"] .pdf-text-layer span')) || {}).translation === 'ПЕР_world'")
+check('12c ... with no request and no button', "__calls.length === __before && document.getElementById('pt-button').hidden")
+c.js("ptPages.clear(); ptcTried.clear(); goToPhysicalPage(30, { instant: true }); 1")
+check('12d a page not saved offers the button again', "!document.getElementById('pt-button').hidden && document.getElementById('pt-button').dataset.action === 'start'", timeout=10)
+
+# 13. A book's saved pages stay within its cap: the least recently opened go first, the page just saved stays.
+c.js("""(async () => { const db = await __pageCache.db(); const keep = __saved.find(r => r.page === 50).k;
+  await __pageCache.trim(db, __pageCache.bookId(), 1, keep); return 1; })()""")
+c.js(SAVED)
+check('13 past the cap only the newest page stays', "__saved.length === 1 && __saved[0].page === 50")
+
+# 14. «Пам'ять на пристрої» shows the book's pages and deletes them.
+c.js("(async () => { window.__m = await __storage.measure(); return 1; })()")
+check('14 the storage dialog counts the saved pages', "__m.groups.pages > 0 && __m.pageBooks.length === 1 && __m.pageBooks[0].pages === 1")
+c.js("(async () => { await __pageCache.forget(__pageCache.bookId()); window.__left = await __pageCache.books(); return 1; })()")
+check('14b ... and deleting the book removes them', "__left.length === 0")
 
 if failures:
     raise SystemExit('FAILED: ' + ', '.join(failures))
