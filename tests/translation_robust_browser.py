@@ -52,7 +52,7 @@ check('5 Groq honours the per-request budget', """(() => groqMaxTokens('translat
 check('6 the prompt asks for word links, never one link of the whole sentence', """(async () => { let prompt = ''; const keep = callAI;
   callAI = async (p) => { prompt = p; return '{"translation":"Кіт спить.","alignment":[]}'; };
   await aiTranslateText('Le chat dort.', 'fr', null, 'uk', '', true); callAI = keep;
-  return /links WORDS, not sentences/.test(prompt) && /NEVER give one link for the whole fragment/.test(prompt); })()""")
+  return /pairs EVERY word of the translation/.test(prompt) && /NEVER one pair for a whole clause or sentence/.test(prompt); })()""")
 check('7 a link of the whole sentence is dropped, word links are kept', """(() => {
   const src = 'Vous êtes émus en voyant des images de votre père.', tr = 'Ви зворушені, коли бачите зображення свого батька.';
   const whole = validateAlignment(src, tr, [{ source: [src], target: tr, confidence: 'high' }]);
@@ -63,4 +63,27 @@ check('8 long page selection (>450 chars) scales timeoutMs beyond 3s and increas
   __replies = ['Повний переклад великої сторінки без обрізання на половині.'];
   const r = await aiTranslateText({LONG!r}, 'fr', null, 'uk', '', false);
   return r === 'Повний переклад великої сторінки без обрізання на половині.' && __calls[0].options.timeoutMs > 6000 && __calls[0].options.maxOutputTokens >= 1000 || JSON.stringify(__calls); }})()""")
+# Every word lights up (owner, 2026-12-18): a word that stands twice, a short word inside another, another apostrophe or case,
+# the short pairs and the older objects without "confidence" all keep their links.
+check('9 repeated, short and differently written words keep their links', """(() => {
+  const src = 'L’homme dort et le chien dort dans la cuisine.', tr = 'Чоловік спить, а пес спить на кухні.';
+  const links = validateAlignment(src, tr, [["l'homme", 'Чоловік'], ['dort', 'спить'], ['et', 'а'], ['le chien', 'пес'], ['dort', 'спить'], { source: ['dans la cuisine'], target: 'на кухні' }]);
+  const got = links.map(l => l.source.map(s => src.slice(s.start, s.end) + '@' + s.start).join('+') + '>' + tr.slice(l.target.start, l.target.end) + '@' + l.target.start).join(' ');
+  return got === 'L’homme@0>Чоловік@0 dort@8>спить@8 et@13>а@15 le chien@16>пес@17 dort@25>спить@21 dans la cuisine@30>на кухні@27' || got; })()""")
+check('10 several source words share one translated word', """(() => {
+  const src = 'Je suis allée au marché.', tr = 'Я пішла на ринок.';
+  const links = validateAlignment(src, tr, [['Je', 'Я'], ['suis', 'пішла'], ['allée', 'пішла'], ['au marché', 'на ринок']]);
+  return links.length === 3 && links[1].source.length === 2 && tr.slice(links[1].target.start, links[1].target.end) === 'пішла' || JSON.stringify(links); })()""")
+c.js(STUB + "1")
+check('11 a long selection gets its word links part by part, placed where each part stands', f"""(async () => {{
+  const one = 'Le chat dort sur le lit. '.repeat(12), text = one + one;   // 599 letters: two parts
+  const keep = callAI; let n = 0;
+  callAI = async (p) => {{ n++; return JSON.stringify({{ translation: 'Кіт спить.', a: [['Le chat', 'Кіт'], ['dort', 'спить']] }}); }};
+  const r = await aiTranslateText(text.trim(), 'fr', null, 'uk', '', true); callAI = keep;
+  const last = r && r.alignment.at(-1);
+  return n === 2 && r.translation === 'Кіт спить.\\n\\nКіт спить.' && r.alignment.length === 4 && text.slice(last.source[0].start, last.source[0].end) === 'dort'
+    && last.source[0].start > one.length && r.translation.slice(last.target.start, last.target.end) === 'спить' && last.target.start > 10 || JSON.stringify({{ n, r }}); }})()""")
+check('12 a cut-off reply keeps the word pairs written before the cut', """(() => {
+  const pairs = alignmentPairsIn('{"translation":"Я не голодний.","a":[["Je","Я"],[["n\\'ai","pas"],"не"],["faim","голод');
+  return JSON.stringify(pairs) === JSON.stringify([['Je', 'Я'], [["n'ai", 'pas'], 'не']]) || JSON.stringify(pairs); })()""")
 print('ALL PASS')

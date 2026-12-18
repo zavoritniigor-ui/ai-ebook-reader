@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Zavoritnii Ihor. All rights reserved. Proprietary software, see LICENSE.
 // Copying, modification, distribution or commercial use without written permission is prohibited.
 /* translation.js — переклад слова/фрагмента у спливаючій підказці й у панелях AI:
- * вирівнювання оригінал↔переклад (exactSpan/validateAlignment/installAlignment/
+ * вирівнювання оригінал↔переклад (alignmentHits/validateAlignment/installAlignment/
  * flashAlignment/alignmentSourceAt через CSS Custom Highlight API), головний
  * обробник тапу/виділення (handleWordOrSelection — дістає й показує переклад,
  * а також підключає кнопки підказки: озвучення, розбір, AI/Ask, розгортання —
@@ -24,32 +24,87 @@
  * документом, ніж її власний тег) — теж лише всередині callback'ів.
  */
 
-// Meaning links contain exact, unique substrings, never positional guesses.
-function exactSpan(text, piece) {
-    if (typeof piece !== 'string' || !piece.trim()) return null;
-    const start = text.indexOf(piece), end = start + piece.length;
-    if (start < 0 || text.indexOf(piece, start + 1) !== -1) return null;
-    const letter = c => c && /[\p{L}\p{N}]/u.test(c);
-    if ((letter(text[start-1]) && letter(piece[0])) || (letter(text[end]) && letter(piece.at(-1)))) return null;
-    return { start, end };
+// Meaning links name words of both texts; where each one stands is found here, never guessed from positions. A model copies a
+// word as it sees it, so a piece is matched letter for letter but blind to case, to the kind of apostrophe (’ ʼ ') and of space
+// (the French no-break and thin spaces), and only as whole words (never «а» inside «на»). A word that stands twice is found
+// twice: the first link takes its first free copy, the next link the next one (owner, 2026-12-18: «щоб кожне слово з
+// перекладу могло підсвітитися»; before, a word that stood twice, «dort … dort», lost its links on both sides).
+const alignmentLetter = c => !!c && /[\p{L}\p{N}]/u.test(c);
+const alignmentSpace = c => /[\s\u00a0\u202f]/u.test(c);
+const alignmentApostrophe = c => /['’ʼ`]/.test(c);
+// Every place where a piece stands in a text, as { start, end }. Compared letter by letter, without a RegExp built from the
+// model's words: a space run matches any space run, an apostrophe any apostrophe, a letter the same letter in any case.
+function alignmentHits(text, piece) {
+    const units = [];
+    for (const ch of typeof piece === 'string' ? piece.trim() : '') {
+        if (alignmentSpace(ch)) { if (units.at(-1) !== ' ') units.push(' '); }
+        else units.push(alignmentApostrophe(ch) ? "'" : ch.toLowerCase());
+    }
+    const hits = [];
+    if (!units.length || typeof text !== 'string') return hits;
+    const first = units[0], last = units.at(-1), wordStart = alignmentLetter(first), wordEnd = alignmentLetter(last);
+    for (let i = 0; i < text.length; i++) {
+        if (wordStart && alignmentLetter(text[i - 1])) continue;
+        let j = i, ok = true;
+        for (const unit of units) {
+            if (unit === ' ') {
+                if (!alignmentSpace(text[j])) { ok = false; break; }
+                while (j < text.length && alignmentSpace(text[j])) j++;
+                continue;
+            }
+            const ch = [...text.slice(j, j + 2)][0];
+            if (ch === undefined || (unit === "'" ? !alignmentApostrophe(ch) : ch.toLowerCase() !== unit)) { ok = false; break; }
+            j += ch.length;
+        }
+        if (ok && !(wordEnd && alignmentLetter(text[j]))) hits.push({ start: i, end: j });
+    }
+    return hits;
+}
+const spansMeet = (a, b) => a.start < b.end && b.start < a.end;
+// Longer selections are translated without word links (several parts of js/translation-ai.js ALIGN_CHUNK_CHARS at once).
+const ALIGN_MAX_CHARS = 3000;
+// A link as the model gives it: the short pair ["source", "target"] (the source side may be a list of words that stand apart,
+// ne … pas) or the older object { source: [...], target, confidence }.
+function alignmentLinkIn(link) {
+    if (Array.isArray(link) && link.length >= 2) return { source: Array.isArray(link[0]) ? link[0] : [link[0]], target: link[1] };
+    if (link && typeof link === 'object' && !Array.isArray(link)) {
+        if (link.confidence !== undefined && link.confidence !== 'high') return null;
+        return { source: Array.isArray(link.source) ? link.source : [link.source], target: link.target };
+    }
+    return null;
 }
 function validateAlignment(source, translation, links) {
     if (!Array.isArray(links)) return [];
-    const valid = [];
-    for (const link of links.slice(0, 40)) {
-        if (!link || link.confidence !== 'high' || !Array.isArray(link.source) || !link.source.length || link.source.length > 6) continue;
-        const target = exactSpan(translation, link.target);
-        const sourceSpans = link.source.map(piece => exactSpan(source, piece));
-        if (!target || sourceSpans.some(span => !span)) continue;
-        // Words, not sentences (owner, 2026-10-26): a link of a whole sentence or clause would light up everything at once.
-        const words = piece => (String(piece).match(/[\p{L}\p{N}]+/gu) || []).length;
+    const valid = [], usedSource = [];
+    // Words, not sentences (owner, 2026-10-26): a link of a whole sentence or clause would light up everything at once.
+    const words = piece => (String(piece).match(/[\p{L}\p{N}]+/gu) || []).length;
+    for (const raw of links.slice(0, 160)) {
+        const link = alignmentLinkIn(raw);
+        if (!link || !link.source.length || link.source.length > 6 || typeof link.target !== 'string') continue;
         if (link.source.reduce((n, piece) => n + words(piece), 0) > 6 || words(link.target) > 6) continue;
-        const sorted = [...sourceSpans].sort((a,b) => a.start-b.start);
-        if (sorted.some((span,i) => i && span.start < sorted[i-1].end)) continue;
-        valid.push({ source: sourceSpans, target });
+        // Each source word belongs to one link: its first copy that no earlier link took.
+        const sourceSpans = [];
+        for (const piece of link.source) {
+            const span = alignmentHits(source, piece).find(h => !usedSource.some(u => spansMeet(u, h)) && !sourceSpans.some(u => spansMeet(u, h)));
+            if (!span) { sourceSpans.length = 0; break; }
+            sourceSpans.push(span);
+        }
+        if (!sourceSpans.length) continue;
+        const hits = alignmentHits(translation, link.target);
+        if (!hits.length) continue;
+        // One translated word can render several source words («suis allée» → «пішла»): the link right before with the same
+        // word, its source next to this one, shares it; else the first free copy; else a copy an earlier link holds is shared.
+        const prev = valid.at(-1), key = link.target.trim().toLowerCase();
+        const near = prev && prev.key === key && !/[\p{L}\p{N}]/u.test(source.slice(Math.max(...prev.source.map(s => s.end)), Math.min(...sourceSpans.map(s => s.start))));
+        let owner = near ? prev : null, target = null;
+        if (!owner) target = hits.find(h => !valid.some(v => spansMeet(v.target, h)));
+        if (!owner && !target) owner = valid.find(v => hits.some(h => h.start === v.target.start && h.end === v.target.end)) || null;
+        if (!owner && !target) continue;
+        usedSource.push(...sourceSpans);
+        if (owner) owner.source.push(...sourceSpans);
+        else valid.push({ source: sourceSpans, target, key });
     }
-    // Conflicting targets are ambiguous: discard all conflicting links.
-    return valid.filter((link,i) => !valid.some((other,j) => i !== j && link.target.start < other.target.end && other.target.start < link.target.end));
+    return valid.map(({ source: s, target }) => ({ source: s.sort((a, b) => a.start - b.start), target }));
 }
 function rangeAtTextOffsets(root, start, end) {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -420,7 +475,8 @@ async function handleWordOrSelection(text, clientX, clientY, anchorRect, helpCon
     // Переклад слова тепер залежить від речення, тому в ключ кешу входить і контекст:
     // "fait" у різних реченнях — це різні значення, і одне не має підміняти інше.
     const ctxKey = isMultiWord ? (selectionContext ? '@' + selectionContext.slice(0, 80).toLowerCase() : '') : '@' + (contextSentence || '').slice(0, 80).toLowerCase();
-    const cacheKey = (isMultiWord ? 'complete-v2|' : '') + srcCode + '>' + state.targetLang + '|' + (isMultiWord ? cleanText : cleanText.toLowerCase()) + ctxKey;
+    // v3 (2026-12-18): a selection saved before every word got its link is asked once more, with the links.
+    const cacheKey = (isMultiWord ? 'complete-v3|' : '') + srcCode + '>' + state.targetLang + '|' + (isMultiWord ? cleanText : cleanText.toLowerCase()) + ctxKey;
     const myLookup = ++state.lookupToken;   // щоб пізня відповідь не перебила новий тап
     // Free dictionaries for a word, by themselves (js/dictionaries.js): asked at once, beside the translation -- never after
     // it (the dictionary meanings from machine translation can take long or never answer).
@@ -482,7 +538,7 @@ async function handleWordOrSelection(text, clientX, clientY, anchorRect, helpCon
         const probe = navigator.onLine ? ensureSharedAiProviders() : null;   // the site's shared Groq must be known before the order is chosen
         if (probe) await probe;
         const providers = navigator.onLine && aiAvailable() ? translationProviders() : [];
-        const askProvider = (p, info) => aiTranslateText(cleanText, srcCode, task.signal, targetLang, contextSentence, isMultiWord && cleanText.length <= 450, p || null, info);
+        const askProvider = (p, info) => aiTranslateText(cleanText, srcCode, task.signal, targetLang, contextSentence, isMultiWord && cleanText.length <= ALIGN_MAX_CHARS, p || null, info);
         // 🧠 mini: OpenAI's smaller model answered -- this device used up the day's free pool of the big one (js/ai-client.js, openaiModel).
         // ⚡: the fast gpt-oss-120b, from Groq or (the owner's keys) Crusoe directly or through OpenRouter -- the same model, the same mark.
         const markOf = (p, model) => (p === 'groq' || p === 'openrouter' || p === 'crusoe' ? '⚡' : '🧠') + (p === 'openai' && /mini/.test(model || '') ? ' mini' : '');
