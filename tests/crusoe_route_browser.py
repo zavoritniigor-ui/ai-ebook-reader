@@ -4,8 +4,9 @@
 callCrusoe, functions/api/ai.js).
 
 When the site gives this device its Crusoe key (the owner: /api/ai GET says crusoe:true), every text task starts on /api/ai?provider=crusoe,
-ahead of OpenRouter and Groq -- the same model, so a tapped word keeps the ⚡ mark. When Crusoe does not answer, the same model elsewhere
-(OpenRouter, else Groq) answers next, and only then OpenAI. Crusoe out of credit (402) is not asked again this session. A picture keeps
+ahead of OpenRouter and Groq. When Crusoe does not answer, the same model elsewhere (OpenRouter, else Groq) answers next, and only then
+OpenAI. A tapped word follows the owner's own order instead (js/owner-translation.js, 2026-12-18: Crusoe 🚀, Gemini ✨, OpenAI 🧠; no
+OpenRouter or Groq). Crusoe out of credit (402) is not asked again this session. A picture keeps
 Groq's vision model. Without the Crusoe key nothing changes. The request is plain OpenAI Chat Completions: max_tokens, reasoning_effort low
 and Crusoe's own «Reasoning: low» system line. No network: /api/ai is mocked."""
 import base64, json, os, time
@@ -61,7 +62,7 @@ c.js("localStorage.clear(); state.openaiKey = ''; state.groqKey = ''; state.apiK
 check('1 the app learns the site offers Crusoe to this device', "sharedAiProviders.crusoe === true && sharedAiProviders.openrouter === true && sharedAiProviders.groq === true", timeout=5)
 check('2 every text task starts on Crusoe, a picture keeps Groq; the backups are OpenRouter (same model), then OpenAI',
       "['translation','grammar_analysis','sentence_structure','rules_search','ask','default'].every(t => aiProviderForTask(t) === 'crusoe') && aiProviderForTask('vision') === 'groq' && JSON.stringify(aiBackupProviders('crusoe')) === '[\"openrouter\",\"openai\"]' && aiBackupProvider('crusoe') === 'openai'")
-check('3 a tapped word asks Crusoe, then OpenRouter, then OpenAI', "JSON.stringify(translationProviders()) === '[\"crusoe\",\"openrouter\",\"openai\"]'")
+check('3 a tapped word follows the owner\'s order (js/owner-translation.js): Crusoe, then OpenAI; no OpenRouter or Groq', "JSON.stringify(translationProviders()) === '[\"crusoe\",\"openai\"]'")
 check('4 Crusoe has no own-key field: the key dialog list is unchanged', "!('crusoe' in AI_PROVIDERS) && aiProviderKey('crusoe') === '' && aiProviderName('crusoe') === 'Crusoe'")
 
 c.js("window.__meta = {}; window.__out = null; callAI('Translate: pear', new AbortController().signal, 'translation', undefined, {meta: __meta}).then(r => __out = r, e => __out = 'ERR ' + e.message); 1")
@@ -76,24 +77,24 @@ check('8 Ask AI streams from Crusoe as it is written, and asks for the token cou
       "__out === 'Перша відповідь' && __deltas.length === 3 && __calls.slice(-1)[0].provider === 'crusoe' && __calls.slice(-1)[0].body.stream === true && JSON.stringify(__calls.slice(-1)[0].body.stream_options) === '{\"include_usage\":true}' && __meta.usage && __meta.usage.out === 5 || JSON.stringify([__out, __deltas, __meta])", timeout=5)
 c.js("window.__crStream = false; 1")
 
-# ---- a tapped word: ⚡, asked only once ----
+# ---- a tapped word: 🚀, asked only once ----
 BOOK = "# Lecture\n\nIl mange une poire verte dans le jardin.\n"
 c.js("openBookFile(new File([Uint8Array.from(atob(%s),ch=>ch.charCodeAt(0))],'lecture.md',{lastModified:%d}))" % (json.dumps(base64.b64encode(BOOK.encode()).decode()), int(time.time())))
 c.wait("els.pages.textContent.includes('poire verte')", timeout=20); time.sleep(0.5)
 c.js("Object.defineProperty(navigator, 'onLine', {configurable: true, get: () => true}); delete window.Translator; state.targetLang = 'uk'; state.translationCache = {}; __calls.length = 0; machineTranslate = async () => ({extras: ''}); handleWordOrSelection('poire', 300, 300, null); 1")
-check('9 a tapped word is answered by Crusoe with the ⚡ mark, nobody else is asked',
-      "els.ttTranslation.textContent.includes('груша') && els.ttTranslation.textContent.includes('⚡') && !els.ttTranslation.textContent.includes('openrouter') && __calls.length === 1 && __calls[0].provider === 'crusoe' || JSON.stringify([__calls.map(x => x.provider), els.ttTranslation.textContent])", timeout=8)
+check('9 a tapped word is answered by Crusoe with the 🚀 mark, nobody else is asked',
+      "els.ttTranslation.textContent.includes('груша') && els.ttTranslation.textContent.includes('🚀') && !els.ttTranslation.textContent.includes('openrouter') && __calls.length === 1 && __calls[0].provider === 'crusoe' || JSON.stringify([__calls.map(x => x.provider), els.ttTranslation.textContent])", timeout=8)
 
-# ---- Crusoe down (502): the same model through OpenRouter answers the word, still ⚡ ----
+# ---- Crusoe down (502): the owner's next provider, OpenAI, answers the word (🧠) ----
 c.js("els.ttCloseBtn.click(); window.__status = {crusoe: 502}; state.translationCache = {}; __calls.length = 0; handleWordOrSelection('jardin', 300, 300, null); 1")
-check('10 Crusoe down (502): OpenRouter answers the word with ⚡, OpenAI is not asked',
-      "els.ttTranslation.textContent.includes('груша openrouter') && els.ttTranslation.textContent.includes('⚡') && %s === '[\"crusoe\",\"openrouter\"]' || JSON.stringify([%s, els.ttTranslation.textContent])" % (PROVIDERS, PROVIDERS), timeout=8)
+check('10 Crusoe down (502): OpenAI answers the word with 🧠, OpenRouter is not asked',
+      "els.ttTranslation.textContent.includes('груша точна') && els.ttTranslation.textContent.includes('🧠') && %s === '[\"crusoe\",\"openai\"]' || JSON.stringify([%s, els.ttTranslation.textContent])" % (PROVIDERS, PROVIDERS), timeout=8)
 check('10b ... and Crusoe is still first next time (an outage is not a refused key)', "sharedAiProviders.crusoe === true && aiProviderForTask('translation') === 'crusoe'")
 
 # ---- Crusoe and OpenRouter both down: OpenAI answers last ----
 c.js("els.ttCloseBtn.click(); window.__status = {crusoe: 502, openrouter: 502}; state.translationCache = {}; __calls.length = 0; handleWordOrSelection('verte', 300, 300, null); 1")
 check('11 Crusoe and OpenRouter both down: the word is answered by OpenAI (🧠)',
-      "els.ttTranslation.textContent.includes('груша точна') && els.ttTranslation.textContent.includes('🧠') && %s === '[\"crusoe\",\"openrouter\",\"openai\"]' || JSON.stringify([%s, els.ttTranslation.textContent])" % (PROVIDERS, PROVIDERS), timeout=10)
+      "els.ttTranslation.textContent.includes('груша точна') && els.ttTranslation.textContent.includes('🧠') && %s === '[\"crusoe\",\"openai\"]' || JSON.stringify([%s, els.ttTranslation.textContent])" % (PROVIDERS, PROVIDERS), timeout=10)
 ask()
 check('11b ... and a grammar request goes the same way: Crusoe, OpenRouter, then OpenAI answers',
       "__out !== null && !String(__out).startsWith('ERR') && %s === '[\"crusoe\",\"openrouter\",\"openai\"]' || JSON.stringify([__out, %s])" % (PROVIDERS, PROVIDERS), timeout=10)
@@ -108,7 +109,7 @@ c.js("window.__status = {}; sharedAiProviders.crusoe = true; 1")
 
 # ---- Crusoe without OpenRouter: Groq is the same-model backup ----
 c.js("sharedAiProviders.openrouter = false; 1")
-check('13 no OpenRouter key: Crusoe first, then Groq, then OpenAI', "aiProviderForTask('translation') === 'crusoe' && JSON.stringify(translationProviders()) === '[\"crusoe\",\"groq\",\"openai\"]'")
+check('13 no OpenRouter key: grammar and the rest go Crusoe, then Groq, then OpenAI; a tap stays Crusoe, then OpenAI', "aiProviderForTask('translation') === 'crusoe' && JSON.stringify(aiBackupProviders('crusoe')) === '[\"groq\",\"openai\"]' && JSON.stringify(translationProviders()) === '[\"crusoe\",\"openai\"]'")
 c.js("groqCooldownUntil = Date.now() + 60000; 1")
 check('13b while Groq is known to refuse (its limit), it is skipped: Crusoe, then OpenAI', "JSON.stringify(aiBackupProviders('crusoe')) === '[\"openai\"]'")
 c.js("groqCooldownUntil = 0; sharedAiProviders.openrouter = true; 1")

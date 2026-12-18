@@ -15,10 +15,9 @@
 // cannot be cut out cleanly: it goes the usual way.
 // On request only (owner, 2026-12-17: «тільки відкривши сторінку … одразу йде переклад до OpenAI»): a page is no longer translated
 // because it stayed on screen 1.2 s. The «Перекласти сторінку» button above the page (#pt-button, index.html) starts it; it then
-// shows the progress, and «Ще раз» / «Дописати» when chunks came back empty. Owner with the site's Crusoe key (js/ai-client.js
-// CRUSOE_MODEL, gpt-oss-120b; the key answers for the owner only, functions/api/ai.js): each chunk goes to Crusoe first and to
-// OpenAI gpt-5.4 only when Crusoe gives no usable JSON. Crusoe gets the same JSON schema as response_format; if it refuses that
-// field (HTTP 400) it is asked again without it, the prompt then spelling the JSON out.
+// shows the progress, and «Ще раз» / «Дописати» when chunks came back empty. Strong models only (owner, 2026-12-18: a page's
+// translation is kept, so a weaker one would stay with the reader): the owner's pick in «Мій переклад» (js/owner-translation.js,
+// Gemini 4 Hydrogen by default) and GPT-5.4; everyone else GPT-5.4. Crusoe (gpt-oss-120b) and Gemini Flash-Lite are for taps only.
 // Saved on the device (owner, 2026-12-18: «кешувати переклад», «десь приблизно в розмірі книги»): a translated page goes into
 // IndexedDB reader-page-translations, gzipped, keyed by the PDF itself (PDF.js fingerprint: a renamed copy is the same book),
 // the page and the target language; when that page fills the screen again it answers at once, with no button and no request,
@@ -38,7 +37,6 @@ const PT_SCHEMA = (() => {
         properties: { i: { type: 'integer' }, t: { type: 'string' }, w: { type: 'array', items: word }, x: { type: 'array', items: pair } } } } } };
 })();
 const ptPages = new Map();      // `${book}|${page}|${target}` -> { order: [sentence], sentences: Map(sentence -> result), pending, controller }
-let ptCrusoeNoSchema = false;   // Crusoe refused response_format once: later chunks ask without it
 
 function ptNorm(s) { return String(s || '').toLowerCase().replace(/[’ʼ`]/g, "'").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''); }
 function ptSentenceKey(s) { return String(s || '').trim().slice(0, 400); }
@@ -109,13 +107,13 @@ function ptChunks(sentences) {
     return chunks;
 }
 
-// Who translates a page, in order: the owner's Crusoe (shared key, owner only), then OpenAI gpt-5.4 while its pool lasts.
+// Who translates a page, in order: the owner's strong models (js/owner-translation.js ownerTrPageProviders: Gemini 4 Hydrogen and
+// GPT-5.4, the pick first), for anyone else OpenAI while it answers with gpt-5.4. Never Crusoe or a smaller model.
 function ptProviders() {
     if (navigator.onLine === false || typeof aiEffectiveKey !== 'function') return [];
-    const list = [];
-    if (aiEffectiveKey('crusoe')) list.push('crusoe');
-    if (aiEffectiveKey('openai') && openaiModel() === OPENAI_MODEL) list.push('openai');
-    return list;
+    const own = typeof ownerTrPageProviders === 'function' ? ownerTrPageProviders() : null;
+    if (own) return own;
+    return aiEffectiveKey('openai') && openaiModel() === OPENAI_MODEL ? ['openai'] : [];
 }
 function ptCanTranslate() { return ptProviders().length > 0; }
 
@@ -140,9 +138,9 @@ function ptStore(entry, sentences, ids, raw) {
 }
 
 async function ptAsk(provider, sentences, ids, target, signal) {
-    const schema = provider === 'openai' || !ptCrusoeNoSchema;
+    // Gemini: js/ai-client.js callGemini drops the schema itself if refused.
     return callAI(ptPrompt(sentences, ids, target, provider !== 'openai'), signal, 'page_translation', undefined,
-        Object.assign({ provider, anyPosition: true, noFallback: true }, schema ? { jsonSchema: { name: 'page_translation', schema: PT_SCHEMA } } : {}));
+        { provider, anyPosition: true, noFallback: true, jsonSchema: { name: 'page_translation', schema: PT_SCHEMA } });
 }
 
 async function ptTranslateChunk(entry, sentences, ids, target) {
@@ -152,13 +150,8 @@ async function ptTranslateChunk(entry, sentences, ids, target) {
         try { raw = await ptAsk(provider, sentences, ids, target, signal); }
         catch (e) {
             if (signal.aborted || (e && e.name === 'AbortError')) return;
-            // Crusoe would not take the JSON schema: once more without it (the prompt spells the JSON out), and so for later chunks.
-            if (provider === 'crusoe' && e && Number(e.status) === 400 && !ptCrusoeNoSchema) {
-                ptCrusoeNoSchema = true;
-                try { raw = await ptAsk(provider, sentences, ids, target, signal); } catch (e2) { if (signal.aborted) return; }
-            }
-            // A refused shared Crusoe key stays refused this session: the next chunks go to OpenAI at once.
-            if (provider === 'crusoe' && e && sharedKeyRefused('crusoe', Number(e.status)) && aiEffectiveKey('crusoe') === SHARED_AI_KEY) sharedAiProviders.crusoe = false;
+            // A refused shared Gemini key stays refused this session: the next chunks go to GPT-5.4 at once.
+            if (provider === 'gemini' && e && sharedKeyRefused('gemini', Number(e.status)) && aiEffectiveKey('gemini') === SHARED_AI_KEY) sharedAiProviders.gemini = false;
         }
         if (raw !== undefined && ptStore(entry, sentences, ids, raw)) {
             entry.via[provider] = (entry.via[provider] || 0) + 1;
@@ -222,7 +215,8 @@ function ptButtonState() {
     if (!entry.sentences.size) return ptCanTranslate() ? { main, label: '⚠️ ' + t('ptRetry'), action: 'retry' } : null;
     if (entry.failed.length) return ptCanTranslate() ? { main, label: '⚠️ ' + t('ptPartial'), action: 'finish' } : null;
     if (performance.now() - entry.doneAt < PT_DONE_SHOWN_MS) {
-        const via = entry.providers.includes('crusoe') ? ' · ' + Object.keys(entry.via).map(p => p === 'crusoe' ? 'Crusoe' : 'OpenAI').join(' + ') : '';
+        const names = { gemini: '✨ Gemini 4 Hydrogen', openai: '🧠 GPT-5.4' };   // the marks of js/translation.js markOf
+        const via = entry.providers.some(p => p !== 'openai') ? ' · ' + Object.keys(entry.via).map(p => names[p] || p).join(' + ') : '';
         return { main, label: '✓ ' + t('ptDone') + via, disabled: true };
     }
     return null;
