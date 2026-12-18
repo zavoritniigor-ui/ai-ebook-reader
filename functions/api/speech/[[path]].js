@@ -74,6 +74,10 @@ export async function azureSpeak(cfg, text, lang, accent, slow) {
     if (cache) { try { await cache.put(cacheKey, out.clone()); } catch (e) {} }
     return out;
 }
+function azureHealth(azure) {
+    const languages = Object.fromEntries(Object.keys(azure.voices).map(l => [l, 'azure']));
+    return new Response(JSON.stringify({ ok: true, languages, device: 'azure' }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+}
 const finish = (res, extra = {}) => new Response(res.body, { status: res.status, headers: {
     'content-type': res.headers.get('content-type') || 'application/octet-stream', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...extra } });
 
@@ -105,6 +109,11 @@ export async function onRequest({ request, env, params }) {
         const first = await azureSpeak(azure, parsed.text, parsed.lang, parsed.accent, parsed.slow === true);
         if (first) return finish(first, { 'x-speech-engine': 'azure', 'x-speech-voice': first.headers.get('x-speech-voice') || '' });
     }
+    // The owner with Microsoft's voices: /health answers at once, without waiting for the computer (owner, 2026-12-18:
+    // on the phone the reader used the phone's own voice). The app gives /health 1.5 s (js/local-speech.js); with the
+    // computer off, the tunnel's 1 s plus the phone's network often ran past that, and the app fell back to the system
+    // voice. Each phrase still goes to the computer first and to Azure when it does not answer (below). Others unchanged.
+    if (path === 'health' && azure) return azureHealth(azure);
     // The owner's computer first (Kokoro / Piper).
     if (base && token) {
         try {
@@ -123,10 +132,7 @@ export async function onRequest({ request, env, params }) {
         }
     }
     // Then Microsoft's voices (Azure).
-    if (path === 'health') {
-        const languages = Object.fromEntries(Object.keys(azure.voices).map(l => [l, 'azure']));
-        return new Response(JSON.stringify({ ok: true, languages, device: 'azure' }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
-    }
+    if (path === 'health') return azureHealth(azure);
     const spoken = await azureSpeak(azure, parsed && parsed.text, parsed && parsed.lang);
     if (!spoken) return new Response('microsoft voice unavailable', { status: 502 });
     return finish(spoken, { 'x-speech-engine': 'azure', 'x-speech-voice': spoken.headers.get('x-speech-voice') || '' });
