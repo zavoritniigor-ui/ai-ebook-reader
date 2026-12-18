@@ -71,14 +71,14 @@ check('4 a visitor\'s tap asks the usual GPT-5.4', "__out === 'груша gpt-5.
 c.js("%s.close(); localStorage.removeItem('reader_owner_tr'); window.__owner = true; openDeveloperDialog(); 1" % DLG)
 check('5 the owner: the block shows with its title, note and four choices', "%s !== null && /Мій переклад/.test(%s.textContent) && /інші користувачі цього не бачать/.test(%s.textContent) && %s.querySelectorAll('select').length === 4" % (BOX, BOX, BOX, BOX), timeout=5)
 check('6 ... after the site showed this device the owner\'s keys', "sharedAiOwner === true && sharedAiProviders.crusoe === true && sharedAiProviders.gemini === true", timeout=5)
-check('7 defaults: taps Crusoe (its OpenRouter/Groq backups behind it) → Gemini → OpenAI, GPT-5.4, pages on Gemini first',
-      "JSON.stringify(translationProviders()) === '[\"crusoe\",\"groq\",\"gemini\",\"openai\"]' && ptProviders()[0] === 'gemini' && JSON.stringify(ptProviders()) === '[\"gemini\",\"crusoe\",\"openai\"]'"
-      " && %s.querySelector('.otr-first').value === 'crusoe' && %s.querySelector('.otr-second').value === 'gemini' && /Останнім: OpenAI/.test(%s.querySelector('.otr-third').textContent) && %s.querySelector('.otr-page').value === 'gemini' || JSON.stringify([translationProviders(), ptProviders()])" % (BOX, BOX, BOX, BOX))
+check('7 defaults: taps Crusoe → Gemini → OpenAI, GPT-5.4, pages on Gemini first',
+      "JSON.stringify(translationProviders()) === '[\"crusoe\",\"gemini\",\"openai\"]' && ptProviders()[0] === 'gemini' && JSON.stringify(ptProviders()) === '[\"gemini\",\"crusoe\",\"openai\"]'"
+      " && %s.querySelector('.otr-first').value === 'crusoe' && %s.querySelector('.otr-second').value === 'gemini' && /Останнім: 🧠 OpenAI/.test(%s.querySelector('.otr-third').textContent) && %s.querySelector('.otr-page').value === 'gemini' || JSON.stringify([translationProviders(), ptProviders()])" % (BOX, BOX, BOX, BOX))
 c.js("{ const s = %s.querySelector('.otr-first'); s.value = 'gemini'; s.dispatchEvent(new Event('change')) } 1" % BOX)
 check('8 Gemini first: the order follows, the second choice offers only the other two, saved on the device',
-      "JSON.stringify(translationProviders()) === '[\"gemini\",\"crusoe\",\"groq\",\"openai\"]' && [...%s.querySelector('.otr-second').options].map(o => o.value).join() === 'crusoe,openai' && JSON.parse(localStorage.getItem('reader_owner_tr')).order[0] === 'gemini'" % BOX)
+      "JSON.stringify(translationProviders()) === '[\"gemini\",\"crusoe\",\"openai\"]' && [...%s.querySelector('.otr-second').options].map(o => o.value).join() === 'crusoe,openai' && JSON.parse(localStorage.getItem('reader_owner_tr')).order[0] === 'gemini'" % BOX)
 c.js("{ const s = %s.querySelector('.otr-second'); s.value = 'openai'; s.dispatchEvent(new Event('change')) } 1" % BOX)
-check('9 OpenAI second: Crusoe goes last', "JSON.stringify(translationProviders()) === '[\"gemini\",\"openai\",\"crusoe\",\"groq\"]' && /Останнім: Crusoe/.test(%s.querySelector('.otr-third').textContent)" % BOX)
+check('9 OpenAI second: Crusoe goes last', "JSON.stringify(translationProviders()) === '[\"gemini\",\"openai\",\"crusoe\"]' && /Останнім: 🚀 Crusoe/.test(%s.querySelector('.otr-third').textContent)" % BOX)
 c.js("ask('gemini', 'translation'); 1")
 check('10 a tap on Gemini goes through the site with Flash-Lite in the body, no extras',
       "__out === 'груша gemini-3.5-flash-lite' && __calls[0].provider === 'gemini' && __calls[0].body.model === 'gemini-3.5-flash-lite' && !__calls[0].body.generationConfig || JSON.stringify([__out, __calls])", timeout=5)
@@ -100,7 +100,7 @@ check('16 Gemini refuses those fields: asked again without them, and later reque
 c.js("{ const s = %s.querySelector('.otr-page'); s.value = 'crusoe'; s.dispatchEvent(new Event('change')) } 1" % BOX)
 check('17 pages on Crusoe: Crusoe first, then OpenAI', "JSON.stringify(ptProviders()) === '[\"crusoe\",\"openai\"]' || JSON.stringify(ptProviders())")
 c.js("sharedAiProviders.gemini = false; 1")
-check('18 a provider without a usable key drops out of the taps\' order', "JSON.stringify(translationProviders()) === '[\"openai\",\"crusoe\",\"groq\"]' || JSON.stringify(translationProviders())")
+check('18 a provider without a usable key drops out of the taps\' order', "JSON.stringify(translationProviders()) === '[\"openai\",\"crusoe\"]' || JSON.stringify(translationProviders())")
 c.js("sharedAiProviders.gemini = true; 1")
 
 # ---- signing out ----

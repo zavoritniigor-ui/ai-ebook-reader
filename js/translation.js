@@ -486,12 +486,13 @@ async function handleWordOrSelection(text, clientX, clientY, anchorRect, helpCon
         // 🧠 mini: OpenAI's smaller model answered -- this device used up the day's free pool of the big one (js/ai-client.js, openaiModel).
         // ⚡: the fast gpt-oss-120b, from Groq or (the owner's keys) Crusoe directly or through OpenRouter -- the same model, the same mark.
         // ✦: Gemini (the owner's own order, js/owner-translation.js); « 5.2»: the owner's GPT-5.2.
-        const markOf = (p, model) => (p === 'groq' || p === 'openrouter' || p === 'crusoe' ? '⚡' : p === 'gemini' ? '✦' : '🧠')
-            + (p === 'openai' && /mini/.test(model || '') ? ' mini' : p === 'openai' && /^gpt-5\.2/.test(model || '') ? ' 5.2' : '');
+        // One mark per provider (js/owner-translation.js OWNER_TR_MARKS): 🧠 GPT-5.4, 💡 GPT-5.2, 🚀 Crusoe, ✨ Gemini, ⚡ Groq.
+        const markOf = (p, model) => p === 'crusoe' ? '🚀' : p === 'gemini' ? '✨' : p === 'groq' || p === 'openrouter' ? '⚡'
+            : p === 'openai' && /^gpt-5\.2/.test(model || '') ? '💡' : '🧠' + (p === 'openai' && /mini/.test(model || '') ? ' mini' : '');
         const answered = {};   // who REALLY answered: a refused shared Groq key is repeated on the shared OpenAI inside the request, the mark must follow
         let ai = await askProvider(providers[0] || null, answered);   // без ключа aiTranslateText сама повертає null
         let aiMark = markOf(answered.provider || providers[0], answered.model), aiBy = answered.provider || providers[0];
-        // The next provider ONLY when the ones before gave no usable answer (Crusoe first: OpenRouter or Groq, then OpenAI).
+        // The next provider ONLY when the ones before gave no usable answer (the owner: in their own order, «Мій переклад»).
         for (const p of providers.slice(1)) {
             if (ai || myLookup !== state.lookupToken || !task.current()) break;
             const next = {}; ai = await askProvider(p, next); aiBy = next.provider || p; aiMark = markOf(aiBy, next.model);

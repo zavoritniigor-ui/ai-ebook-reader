@@ -205,7 +205,7 @@ function ptButtonState() {
     if (!entry.sentences.size) return ptCanTranslate() ? { main, label: '⚠️ ' + t('ptRetry'), action: 'retry' } : null;
     if (entry.failed.length) return ptCanTranslate() ? { main, label: '⚠️ ' + t('ptPartial'), action: 'finish' } : null;
     if (performance.now() - entry.doneAt < PT_DONE_SHOWN_MS) {
-        const names = { crusoe: 'Crusoe', gemini: 'Gemini', openai: 'OpenAI' };
+        const names = { crusoe: '🚀 Crusoe', gemini: '✨ Gemini', openai: '🧠 OpenAI' };   // the marks of js/translation.js markOf
         const via = entry.providers.some(p => p !== 'openai') ? ' · ' + Object.keys(entry.via).map(p => names[p] || p).join(' + ') : '';
         return { main, label: '✓ ' + t('ptDone') + via, disabled: true };
     }

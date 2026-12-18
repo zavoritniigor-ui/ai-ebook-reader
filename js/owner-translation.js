@@ -14,7 +14,9 @@ const OWNER_TR_KEY = 'reader_owner_tr';
 const OWNER_TR_PROVIDERS = ['crusoe', 'gemini', 'openai'];
 const OWNER_TR_OPENAI = ['gpt-5.4', 'gpt-5.2'];
 const OWNER_TR_DEFAULT = { order: ['crusoe', 'gemini', 'openai'], openai: 'gpt-5.4', page: 'gemini' };
-const OWNER_TR_NAMES = { crusoe: 'Crusoe', gemini: 'Gemini', openai: 'OpenAI' };
+const OWNER_TR_NAMES = { crusoe: '🚀 Crusoe', gemini: '✨ Gemini', openai: '🧠 OpenAI' };
+// The same marks stand beside each answer (js/translation.js markOf) and on the page button (js/page-translate.js).
+const OWNER_TR_MODEL_NAMES = { 'gpt-5.4': '🧠 GPT-5.4', 'gpt-5.2': '💡 GPT-5.2' };
 let ownerTrRefused = new Set();   // OpenAI models refused this session (js/ai-client.js callOpenAI)
 
 Object.assign(I18N, {
@@ -56,10 +58,8 @@ function ownerTrActive() { return typeof sharedAiOwner !== 'undefined' && shared
 // The taps' providers in the owner's order, those with a usable key; null for anyone else (the usual routing).
 function ownerTrTapProviders() {
     if (!ownerTrActive()) return null;
-    // OpenRouter (or else Groq) serves Crusoe's own model, gpt-oss-120b: it stays right behind Crusoe, as in the usual routing
-    // (js/ai-client.js aiBackupProviders), and Groq is skipped while it is known to refuse.
-    const same = ['openrouter', 'groq'].find(p => aiEffectiveKey(p) && !(p === 'groq' && groqCoolingDown()));
-    const list = ownerTrSettings().order.flatMap(p => p === 'crusoe' && same ? ['crusoe', same] : [p]).filter(p => aiEffectiveKey(p));
+    // Only Crusoe, Gemini and OpenAI: the owner has no OpenRouter account, and Groq's limit runs out too fast to count on.
+    const list = ownerTrSettings().order.filter(p => aiEffectiveKey(p));
     return list.length ? list : null;
 }
 // OpenAI's model for a tap when the owner picked another one; null = the usual model.
@@ -97,7 +97,7 @@ function ownerTrFill(box) {
     const all = OWNER_TR_PROVIDERS.map(p => [p, ownerTrLabel(p)]);
     const firstSel = ownerTrSelect('otr-first', all, t('otrFirst'), first);
     const secondSel = ownerTrSelect('otr-second', all.filter(([p]) => p !== first), t('otrSecond'), second);
-    const openaiSel = ownerTrSelect('otr-openai', [['gpt-5.4', 'GPT-5.4'], ['gpt-5.2', 'GPT-5.2']], t('otrOpenai'), s.openai);
+    const openaiSel = ownerTrSelect('otr-openai', OWNER_TR_OPENAI.map(m => [m, OWNER_TR_MODEL_NAMES[m]]), t('otrOpenai'), s.openai);
     const pageSel = ownerTrSelect('otr-page', all, t('otrPage'), s.page);
     box.append(title, note, firstSel, secondSel, third, openaiSel, pageSel);
     firstSel.querySelector('select').onchange = e => {
