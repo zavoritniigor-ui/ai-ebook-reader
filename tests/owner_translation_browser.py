@@ -4,7 +4,8 @@
 
 A visitor sees no block and keeps the usual routing, whatever this device's storage says. The owner (the server answers /api/usage
 with 200 and shows the owner-only keys) gets the block: the order of Crusoe, Gemini and OpenAI for taps, OpenAI's model for taps
-(GPT-5.4 / GPT-5.2, 5.2 refused -> 5.4) and the provider for whole pages (Gemini by default). Gemini through the site goes with the
+(GPT-5.4 / GPT-5.2, 5.2 refused -> 5.4) and the strong model for whole pages (Gemini 4 Hydrogen by default, or GPT-5.4; never
+Crusoe, since a page's translation is kept). Gemini through the site goes with the
 model in the body: Flash-Lite for taps, Gemini 4 Hydrogen for pages with the page JSON schema and little thinking; refused extra fields are
 dropped once. Signing out removes the block. No network: mocked."""
 import json, os, time
@@ -71,9 +72,10 @@ check('4 a visitor\'s tap asks the usual GPT-5.4', "__out === 'груша gpt-5.
 c.js("%s.close(); localStorage.removeItem('reader_owner_tr'); window.__owner = true; openDeveloperDialog(); 1" % DLG)
 check('5 the owner: the block shows with its title, note and four choices', "%s !== null && /Мій переклад/.test(%s.textContent) && /інші користувачі цього не бачать/.test(%s.textContent) && %s.querySelectorAll('select').length === 4" % (BOX, BOX, BOX, BOX), timeout=5)
 check('6 ... after the site showed this device the owner\'s keys', "sharedAiOwner === true && sharedAiProviders.crusoe === true && sharedAiProviders.gemini === true", timeout=5)
-check('7 defaults: taps Crusoe → Gemini → OpenAI, GPT-5.4, pages on Gemini first',
-      "JSON.stringify(translationProviders()) === '[\"crusoe\",\"gemini\",\"openai\"]' && ptProviders()[0] === 'gemini' && JSON.stringify(ptProviders()) === '[\"gemini\",\"crusoe\",\"openai\"]'"
-      " && %s.querySelector('.otr-first').value === 'crusoe' && %s.querySelector('.otr-second').value === 'gemini' && /Останнім: 🧠 OpenAI/.test(%s.querySelector('.otr-third').textContent) && %s.querySelector('.otr-page').value === 'gemini' || JSON.stringify([translationProviders(), ptProviders()])" % (BOX, BOX, BOX, BOX))
+check('7 defaults: taps Crusoe → Gemini → OpenAI, GPT-5.4, pages on Gemini 4 Hydrogen then GPT-5.4 (no Crusoe)',
+      "JSON.stringify(translationProviders()) === '[\"crusoe\",\"gemini\",\"openai\"]' && JSON.stringify(ptProviders()) === '[\"gemini\",\"openai\"]'"
+      " && [...%s.querySelector('.otr-page').options].map(o => o.value).join() === 'gemini,openai'"
+      " && %s.querySelector('.otr-first').value === 'crusoe' && %s.querySelector('.otr-second').value === 'gemini' && /Останнім: 🧠 OpenAI/.test(%s.querySelector('.otr-third').textContent) && %s.querySelector('.otr-page').value === 'gemini' || JSON.stringify([translationProviders(), ptProviders()])" % (BOX, BOX, BOX, BOX, BOX))
 c.js("{ const s = %s.querySelector('.otr-first'); s.value = 'gemini'; s.dispatchEvent(new Event('change')) } 1" % BOX)
 check('8 Gemini first: the order follows, the second choice offers only the other two, saved on the device',
       "JSON.stringify(translationProviders()) === '[\"gemini\",\"crusoe\",\"openai\"]' && [...%s.querySelector('.otr-second').options].map(o => o.value).join() === 'crusoe,openai' && JSON.parse(localStorage.getItem('reader_owner_tr')).order[0] === 'gemini'" % BOX)
@@ -97,8 +99,10 @@ check('15 a page on Gemini: Gemini 4 Hydrogen, the page JSON schema and thinking
 c.js("window.__refuseGeminiExtra = true; ask('gemini', 'page_translation', {jsonSchema: {name: 'page_translation', schema: PT_SCHEMA}, noFallback: true}); 1")
 check('16 Gemini refuses those fields: asked again without them, and later requests skip them',
       "__out === 'груша gemini-4-hydrogen' && __calls.length === 2 && !!__calls[0].body.generationConfig && !__calls[1].body.generationConfig && geminiPlainRequests === true || JSON.stringify([__out, __calls])", timeout=5)
-c.js("{ const s = %s.querySelector('.otr-page'); s.value = 'crusoe'; s.dispatchEvent(new Event('change')) } 1" % BOX)
-check('17 pages on Crusoe: Crusoe first, then OpenAI', "JSON.stringify(ptProviders()) === '[\"crusoe\",\"openai\"]' || JSON.stringify(ptProviders())")
+c.js("{ const s = %s.querySelector('.otr-page'); s.value = 'openai'; s.dispatchEvent(new Event('change')) } 1" % BOX)
+check('17 pages on GPT-5.4: GPT-5.4 first, then Gemini 4 Hydrogen', "JSON.stringify(ptProviders()) === '[\"openai\",\"gemini\"]' || JSON.stringify(ptProviders())")
+c.js("localStorage.setItem('reader_owner_tr', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('reader_owner_tr')), {page: 'crusoe'}))); 1")
+check('17b a stored Crusoe page pick goes back to Gemini 4 Hydrogen', "ownerTrSettings().page === 'gemini' && JSON.stringify(ptProviders()) === '[\"gemini\",\"openai\"]' || JSON.stringify(ptProviders())")
 c.js("sharedAiProviders.gemini = false; 1")
 check('18 a provider without a usable key drops out of the taps\' order', "JSON.stringify(translationProviders()) === '[\"openai\",\"crusoe\"]' || JSON.stringify(translationProviders())")
 c.js("sharedAiProviders.gemini = true; 1")

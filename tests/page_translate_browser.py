@@ -4,9 +4,9 @@
 NOT sent anywhere by itself; «Перекласти сторінку» above it translates it, in chunks that each carry the whole page, with a
 strict JSON schema on gpt-5.4; a tapped word then answers from it at once, without a request of its own, and so does a
 selection: a part of a sentence (the matching part of its translation, by each word's piece "c"), a sentence, several, a
-paragraph. No button and no request when the free gpt-5.4 pool is spent or Learning mode is off. The owner's Crusoe key
-(shared, owner only) translates first, OpenAI only for a chunk Crusoe gave nothing usable for; a Crusoe that refuses the JSON
-schema (400) is asked again without it. The AI is mocked: no request leaves the browser."""
+paragraph. No button and no request when the free gpt-5.4 pool is spent or Learning mode is off. Strong models only (owner,
+2026-12-18: a page's translation is kept): the owner's Crusoe key (gpt-oss-120b) never translates a page, even with Gemini
+unavailable; the page goes to GPT-5.4. The AI is mocked: no request leaves the browser."""
 import base64, json, os
 
 from browser_cdp import CDP, pdf_bytes
@@ -178,29 +178,13 @@ check('7g a sentence whose lines were joined without a space', "(pageTranslation
 check('7h a sentence of the page not translated yet: the usual way', "pageTranslationFor('Elle a souri. Le chat dort.', true, '', 'uk') === null")
 check('7i a word tap whose sentence differs from the page\'s in spaces', "(pageTranslationFor('souri', false, 'Elle asouri.', 'uk') || {}).translation === 'усміхнулася'")
 
-# 8. The owner's Crusoe: the page goes there first, with the JSON schema as response_format; OpenAI is not asked.
-c.js("""(() => { sharedAiProviders.crusoe = true; window.__before = __calls.length; goToPhysicalPage(30, { instant: true }); return 1; })()""")
-check('8 owner with Crusoe: the button is offered', "!document.getElementById('pt-button').hidden && document.getElementById('pt-button').dataset.action === 'start'", timeout=8)
+# 8. The owner with Crusoe's key and no Gemini: the page still goes to GPT-5.4 only, Crusoe (taps only) is never asked.
+c.js("""(() => { sharedAiOwner = true; sharedAiProviders.crusoe = true; sharedAiProviders.gemini = false; window.__before = __calls.length; goToPhysicalPage(30, { instant: true }); return 1; })()""")
+check('8 owner with Crusoe: pages only on GPT-5.4', "JSON.stringify(ptProviders()) === '[\"openai\"]' || JSON.stringify(ptProviders())")
+check('8a ... the button is offered', "!document.getElementById('pt-button').hidden && document.getElementById('pt-button').dataset.action === 'start'", timeout=8)
 c.js("window.__pk = ptPageKey(ptMainPage().page, state.targetLang); document.getElementById('pt-button').click(); 1")
-check('8b the page goes to Crusoe gpt-oss-120b with the JSON schema', """(() => { const k = __calls.slice(__before).filter(x => x.task === 'crusoe'); return k.length > 0
-  && k.every(x => x.body.model === 'openai/gpt-oss-120b' && x.body.response_format && x.body.response_format.type === 'json_schema' && x.body.response_format.json_schema.name === 'page_translation'); })()""", timeout=10)
-check('8c ... its answer (in a ```json fence) fills the page, and OpenAI is not asked', "((ptPages.get(__pk) || {}).sentences || new Map()).size > 0 && !__calls.slice(__before).some(x => x.task === 'page')", timeout=10)
-check('8d ... the button names Crusoe', "/Crusoe/.test(document.getElementById('pt-button').textContent) && !/OpenAI/.test(document.getElementById('pt-button').textContent)", timeout=5)
-
-# 9. Crusoe refuses response_format (400): asked again without it, the prompt spelling the JSON out; still no OpenAI.
-c.js("""(() => { __crusoe = 'no-schema'; window.__before = __calls.length; goToPhysicalPage(40, { instant: true }); return 1; })()""")
-check('9 the button is offered on the next page', "!document.getElementById('pt-button').hidden && document.getElementById('pt-button').dataset.action === 'start'", timeout=8)
-c.js("window.__pk = ptPageKey(ptMainPage().page, state.targetLang); document.getElementById('pt-button').click(); 1")
-check('9b Crusoe without response_format answers, the prompt asks for JSON', """(() => { const k = __calls.slice(__before).filter(x => x.task === 'crusoe');
-  return k.some(x => !x.body.response_format && /лише JSON/.test(x.body.messages[1].content)) && ((ptPages.get(__pk) || {}).sentences || new Map()).size > 0; })()""", timeout=10)
-check('9c ... OpenAI not asked', "!__calls.slice(__before).some(x => x.task === 'page')")
-
-# 10. Crusoe answers no JSON: that chunk goes to OpenAI gpt-5.4; the button names both.
-c.js("""(() => { __crusoe = 'junk'; window.__before = __calls.length; goToPhysicalPage(50, { instant: true }); return 1; })()""")
-check('10 the button is offered', "!document.getElementById('pt-button').hidden && document.getElementById('pt-button').dataset.action === 'start'", timeout=8)
-c.js("window.__pk = ptPageKey(ptMainPage().page, state.targetLang); document.getElementById('pt-button').click(); 1")
-check('10b Crusoe first, then OpenAI for the same chunk', "__calls.slice(__before).some(x => x.task === 'crusoe') && __calls.slice(__before).some(x => x.task === 'page')", timeout=10)
-check('10c ... the page is translated by OpenAI', "((ptPages.get(__pk) || {}).sentences || new Map()).size > 0", timeout=10)
+check('8b ... the page is translated by GPT-5.4', "((ptPages.get(__pk) || {}).sentences || new Map()).size > 0 && __calls.slice(__before).some(x => x.task === 'page' && x.body.model === 'gpt-5.4')", timeout=10)
+check('8c ... and Crusoe is not asked', "!__calls.slice(__before).some(x => x.task === 'crusoe')")
 
 if failures:
     raise SystemExit('FAILED: ' + ', '.join(failures))

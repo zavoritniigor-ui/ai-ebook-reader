@@ -7,16 +7,20 @@
 // - Words, phrases and sentences: the owner's order of Crusoe, Gemini (Flash-Lite) and OpenAI; each next one only when the ones before
 //   gave no usable answer (js/ai-client.js translationProviders, js/translation.js).
 // - OpenAI's model for those taps: GPT-5.4 or GPT-5.2 (js/ai-client.js callOpenAI; 5.2 refused -> 5.4).
-// - The whole page (js/page-translate.js ptProviders): one provider of the owner's choice first (Gemini 4 Hydrogen by default, in the
-//   background), then the others that can do it.
+// - The whole page (js/page-translate.js ptProviders): the strong models only, the owner's pick first (Gemini 4 Hydrogen by default,
+//   in the background), then GPT-5.4 (or Gemini when GPT-5.4 is picked). A page's translation is kept and read again and again
+//   (owner, 2026-12-18: «якщо зберегти кешований переклад, а він … не найліпший, то це створить незручність»), so Crusoe
+//   (gpt-oss-120b) and Gemini Flash-Lite never translate pages: they are for taps only.
 // Kept on this device only (localStorage), never sent anywhere.
 const OWNER_TR_KEY = 'reader_owner_tr';
 const OWNER_TR_PROVIDERS = ['crusoe', 'gemini', 'openai'];
 const OWNER_TR_OPENAI = ['gpt-5.4', 'gpt-5.2'];
+const OWNER_TR_PAGE = ['gemini', 'openai'];   // the strong models for whole pages: Gemini 4 Hydrogen and GPT-5.4
 const OWNER_TR_DEFAULT = { order: ['crusoe', 'gemini', 'openai'], openai: 'gpt-5.4', page: 'gemini' };
 const OWNER_TR_NAMES = { crusoe: '🚀 Crusoe', gemini: '✨ Gemini', openai: '🧠 OpenAI' };
 // The same marks stand beside each answer (js/translation.js markOf) and on the page button (js/page-translate.js).
 const OWNER_TR_MODEL_NAMES = { 'gpt-5.4': '🧠 GPT-5.4', 'gpt-5.2': '💡 GPT-5.2' };
+const OWNER_TR_PAGE_NAMES = { gemini: '✨ Gemini 4 Hydrogen', openai: '🧠 GPT-5.4' };
 let ownerTrRefused = new Set();   // OpenAI models refused this session (js/ai-client.js callOpenAI)
 
 Object.assign(I18N, {
@@ -43,7 +47,8 @@ function ownerTrSettings() {
     const order = Array.isArray(s.order) && s.order.length ? s.order.filter((p, i, a) => OWNER_TR_PROVIDERS.includes(p) && a.indexOf(p) === i) : [];
     s.order = order.concat(OWNER_TR_PROVIDERS.filter(p => !order.includes(p)));
     if (!OWNER_TR_OPENAI.includes(s.openai)) s.openai = OWNER_TR_DEFAULT.openai;
-    if (!OWNER_TR_PROVIDERS.includes(s.page)) s.page = OWNER_TR_DEFAULT.page;
+    // A page pick that is not a strong model (Crusoe, saved by an earlier version) goes back to Gemini 4 Hydrogen.
+    if (!OWNER_TR_PAGE.includes(s.page)) s.page = OWNER_TR_DEFAULT.page;
     return s;
 }
 function ownerTrSave(change) {
@@ -69,11 +74,13 @@ function ownerTrOpenaiModel(task) {
     return m !== OPENAI_MODEL && !ownerTrRefused.has(m) ? m : null;
 }
 function ownerTrOpenaiRefused(model) { ownerTrRefused.add(model); }
-// The provider the owner picked for whole pages, when it can be used now; null for anyone else.
-function ownerTrPageProvider() {
+// The strong models that can translate a whole page now, the owner's pick first; null for anyone else (OpenAI as usual).
+// OpenAI only while it answers with GPT-5.4: pages never go to a smaller model (js/ai-client.js openaiModel).
+function ownerTrPageUsable(p) { return p === 'openai' ? !!aiEffectiveKey('openai') && openaiModel() === OPENAI_MODEL : !!aiEffectiveKey(p); }
+function ownerTrPageProviders() {
     if (!ownerTrActive()) return null;
-    const p = ownerTrSettings().page;
-    return aiEffectiveKey(p) ? p : null;
+    const pick = ownerTrSettings().page;
+    return [pick, ...OWNER_TR_PAGE.filter(p => p !== pick)].filter(ownerTrPageUsable);
 }
 
 // ---- the block in «Від розробника» (js/developer.js): built only when the server confirmed the owner, removed otherwise ----
@@ -98,7 +105,7 @@ function ownerTrFill(box) {
     const firstSel = ownerTrSelect('otr-first', all, t('otrFirst'), first);
     const secondSel = ownerTrSelect('otr-second', all.filter(([p]) => p !== first), t('otrSecond'), second);
     const openaiSel = ownerTrSelect('otr-openai', OWNER_TR_OPENAI.map(m => [m, OWNER_TR_MODEL_NAMES[m]]), t('otrOpenai'), s.openai);
-    const pageSel = ownerTrSelect('otr-page', all, t('otrPage'), s.page);
+    const pageSel = ownerTrSelect('otr-page', OWNER_TR_PAGE.map(p => [p, OWNER_TR_PAGE_NAMES[p] + (ownerTrPageUsable(p) ? '' : ' (' + t('otrNoKey') + ')')]), t('otrPage'), s.page);
     box.append(title, note, firstSel, secondSel, third, openaiSel, pageSel);
     firstSel.querySelector('select').onchange = e => {
         const p = e.target.value, rest = s.order.filter(x => x !== p);
