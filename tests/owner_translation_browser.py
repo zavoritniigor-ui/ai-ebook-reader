@@ -26,6 +26,10 @@ window.fetch = async (url, options = {}) => {
   const a = String(url);
   if (a === '/api/usage') return __owner ? new Response(JSON.stringify({month: '2026-12', azure: {error: 'not-configured'}})) : new Response('{}', {status: 403});
   if (a === '/api/ai' && !options.method) return new Response(JSON.stringify(__owner ? __ownerKeys : __visitor));
+  if (a === '/api/meter') return new Response(JSON.stringify(__owner ? {metered: true, owner: true, spend: {day: '2026-12-18', month: '2026-12',
+    today: {owner: 0.12, visitors: 0.2, visitorDevices: 3}, monthTotal: {owner: 1.5, visitors: 0.4}, limits: {globalMicro: 500000},
+    models: [{owner: true, provider: 'gemini', model: 'gemini-4-hydrogen', requests: 40, usd: 1.1}, {owner: false, provider: 'openai', model: 'gpt-5.4', requests: 25, usd: 0.4}]}}
+    : {metered: true, owner: false, status: {taps: {used: 0, limit: 5}, pages: {used: 0, limit: 3}, other: {used: 0, limit: 10}, free: true, paused: false}}));
   if (!a.startsWith('/api/ai?provider=')) return originalFetch(url, options);
   const provider = a.split('=')[1], body = JSON.parse(options.body || '{}');
   __calls.push({provider, body});
@@ -65,6 +69,7 @@ check('2 a visitor: the usual order for taps and pages, the stored owner setting
 c.js("openDeveloperDialog(); 1")
 time.sleep(0.6)
 check('3 a visitor: no «Мій переклад» block in the page at all', "%s.open && %s === null && !/Мій переклад/.test(%s.textContent)" % (DLG, BOX, DLG))
+check('3b a visitor sees no AI spend', "(() => { const w = %s.querySelector('.dev-meter'); return !w || w.hidden || !w.offsetParent; })()" % DLG)
 c.js("ask('openai', 'translation'); 1")
 check('4 a visitor\'s tap asks the usual GPT-5.4', "__out === 'груша gpt-5.4' && __calls[0].body.model === 'gpt-5.4' || JSON.stringify([__out, __calls])", timeout=5)
 
@@ -72,6 +77,8 @@ check('4 a visitor\'s tap asks the usual GPT-5.4', "__out === 'груша gpt-5.
 c.js("%s.close(); localStorage.removeItem('reader_owner_tr'); window.__owner = true; openDeveloperDialog(); 1" % DLG)
 check('5 the owner: the block shows with its title, note and four choices', "%s !== null && /Мій переклад/.test(%s.textContent) && /інші користувачі цього не бачать/.test(%s.textContent) && %s.querySelectorAll('select').length === 4" % (BOX, BOX, BOX, BOX), timeout=5)
 check('6 ... after the site showed this device the owner\'s keys', "sharedAiOwner === true && sharedAiProviders.crusoe === true && sharedAiProviders.gemini === true", timeout=5)
+check('6b the owner sees the AI spend (functions/api/meter.js): today and the month, you and the others apart, the others\' free budget, the models',
+      "(() => { const w = %s.querySelector('.dev-meter'); return !!w && !w.hidden && /Витрати на AI/.test(w.textContent) && /інші/.test(w.textContent) && /3 пристр/.test(w.textContent) && /gemini-4-hydrogen: 40 запитів/.test(w.textContent) && w.querySelectorAll('.dev-usage-row').length === 1 || (w && w.textContent); })()" % DLG, timeout=5)
 check('7 defaults: taps Crusoe → Gemini → OpenAI, GPT-5.4, pages on Gemini 4 Hydrogen then GPT-5.4 (no Crusoe)',
       "JSON.stringify(translationProviders()) === '[\"crusoe\",\"gemini\",\"openai\"]' && JSON.stringify(ptProviders()) === '[\"gemini\",\"openai\"]'"
       " && [...%s.querySelector('.otr-page').options].map(o => o.value).join() === 'gemini,openai'"

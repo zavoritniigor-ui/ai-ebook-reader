@@ -9,6 +9,7 @@ Read before your first edit; add your row; remove it after your merge ([how](doc
 
 | Agent | Branch | Files / area | State | Since |
 | --- | --- | --- | --- | --- |
+| Claude Code, cloud session «План комерційного запуску» (usage meter) | `claude/usage-meter` | new `functions/_meter.js`, new `functions/api/meter.js`, `functions/api/ai.js` (metering for visitors), `js/ai-client.js` (task header, limit message, balance line), `js/page-translate.js` (page header), new `tests/usage_meter_test.mjs` + `tests/d1_fake.mjs` (run from `tests/shared_ai_proxy_test.mjs`) | PR open, merge on the owner's go | 2026-12-18 |
 | Claude Code, cloud session «Мої слова» (butterfly size) | `claude/butterfly-plus-20` | `js/butterfly.js` (size), `tests/butterfly_browser.py` C8 | PR open, merge on the owner's go | 2026-12-12 |
 | Claude Code, cloud session «Порівняння функцій конкурентів» | `ccr-a7aab2dd-fip6w9` | untangling module cycles: `core-i18n.js`, `pwa-lifecycle.js`, `ui-tooltip.js`, label refreshers in `tts`/`navigation`/`dictation`/`learning-stats`/`lang-detect`/`grammar-lookup`/`book-audio` | PR open | 2026-11-14 |
 | Claude Code on the owner's computer (setup session) | `claude-code-setup` | `.claude/settings.json` (deny rules, syntax hook), `.claude/hooks/`, `.claude/skills/ship/` | PR open, waits for the owner's review | 2026-11-16 |

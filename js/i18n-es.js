@@ -268,6 +268,11 @@ const I18N_ES = {
     mNowReading: 'Leyendo ahora', mSecApp: 'Aplicación', mSettingsDesc: 'Idioma, voz, IA, actualizaciones', mBackMenu: 'Menú',
     mSecLang: 'Idioma y traducción', mSecVoice: 'Voz', mSecText: 'Texto del libro', mViewTitle: 'Aspecto de la página', mView: 'Aspecto',
     mDone: 'Listo', mViewMore: 'Fuente, interlineado, márgenes', mViewMorePdf: 'Contraste y zoom del PDF',
+    devMeterTitle: '🤖 Gasto en IA', devMeterToday: 'Hoy: usted {owner}, otros {visitors} ({devices} dispositivos)',
+    devMeterMonth: 'Este mes: usted {owner}, otros {visitors}', devMeterFree: 'Presupuesto gratuito de otros para hoy: {used} de {limit}',
+    devMeterModel: '{who} · {provider} {model}: {requests} solicitudes, {usd}', devMeterYou: 'usted', devMeterOthers: 'otros',
+    devMeterOff: 'El contador aún no está conectado: el sitio no tiene una base de datos D1 llamada DB.',
+    devMeterNote: 'Precios según las tarifas por token de los proveedores; días y meses en UTC. Es una estimación: la factura del proveedor es la exacta.',
     mLocalOk: 'El servidor responde', mLocalOff: 'El servidor no responde: habla la voz del navegador'
 };
 for (const [key, value] of Object.entries(I18N_ES)) if (I18N[key]) I18N[key].es = value;

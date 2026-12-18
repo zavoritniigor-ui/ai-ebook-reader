@@ -260,17 +260,19 @@ function ptStore(entry, sentences, ids, raw) {
     return kept;
 }
 
-async function ptAsk(provider, sentences, ids, target, signal) {
+async function ptAsk(provider, sentences, ids, target, signal, pageKey) {
     // Gemini: js/ai-client.js callGemini drops the schema itself if refused.
+    // meterPage: the site's usage meter counts the parts of one page as one page (js/ai-client.js aiAuthHeaders, aiMeterId).
     return callAI(ptPrompt(sentences, ids, target, provider !== 'openai'), signal, 'page_translation', undefined,
-        { provider, anyPosition: true, noFallback: true, jsonSchema: { name: 'page_translation', schema: PT_SCHEMA } });
+        { provider, anyPosition: true, noFallback: true, jsonSchema: { name: 'page_translation', schema: PT_SCHEMA },
+          meterPage: pageKey ? aiMeterId(pageKey) : '' });
 }
 
 async function ptTranslateChunk(entry, sentences, ids, target) {
     const signal = entry.controller.signal;
     for (const provider of entry.providers) {
         let raw;
-        try { raw = await ptAsk(provider, sentences, ids, target, signal); }
+        try { raw = await ptAsk(provider, sentences, ids, target, signal, entry.key); }
         catch (e) {
             if (signal.aborted || (e && e.name === 'AbortError')) return;
             // A refused shared Gemini key stays refused this session: the next chunks go to GPT-5.4 at once.
@@ -296,6 +298,7 @@ function ptRun(entry, chunks) {
 
 // Keeps at most PT_MAX_PAGES pages in memory (the oldest goes; a saved one comes back from the device when it is shown again).
 function ptAdd(key, entry) {
+    entry.key = key;
     ptPages.set(key, entry);
     while (ptPages.size > PT_MAX_PAGES) { const [k, old] = ptPages.entries().next().value; old.controller.abort(); ptPages.delete(k); ptcTried.delete(k); }
 }

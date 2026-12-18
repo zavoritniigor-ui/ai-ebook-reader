@@ -280,6 +280,9 @@ function updateSiteKeyBox() {
     box.hidden = !shared;
     box.dataset.own = own ? '1' : '0';
     document.getElementById('site-key-status').textContent = t(own ? 'aiSiteKeyOwnSaved' : 'aiSiteKeyActive');
+    // What this device has left of the free AI today (js/ai-client.js aiMeterShowLeft; only when the site counts usage).
+    if (shared && !own && typeof aiMeterShowLeft === 'function') aiMeterShowLeft(document.getElementById('site-key-meter'));
+    else { const m = document.getElementById('site-key-meter'); if (m) m.hidden = true; }
     document.getElementById('btn-use-site-key').hidden = !own;
 }
 function useSiteAiKey() {

@@ -219,9 +219,73 @@ function aiEffectiveKey(provider) {
     return aiProviderKey(provider) || (sharedAiProviders[provider] === true ? SHARED_AI_KEY : '');
 }
 function aiEndpoint(provider, key, url) { return key === SHARED_AI_KEY ? `/api/ai?provider=${provider}` : url; }
-function aiAuthHeaders(provider, key) {
-    if (key === SHARED_AI_KEY) return {};
+// Through the site (functions/api/ai.js) a request also says what it is for, so the usage meter (functions/_meter.js) counts it in the
+// right allowance: X-AI-Task (a tap's translation, a page, anything else) and, for a page, X-AI-Page -- a short number made from the
+// page's own key (aiMeterId), so the parts of one page count once. Never sent to a provider with an own key.
+function aiAuthHeaders(provider, key, task, options) {
+    if (key === SHARED_AI_KEY) {
+        const h = { 'X-AI-Task': /^[a-z_]{1,32}$/.test(task || '') ? task : 'default' };
+        if (options && /^[0-9a-f]{16}$/.test(options.meterPage || '')) h['X-AI-Page'] = options.meterPage;
+        return h;
+    }
     return provider === 'gemini' ? { 'x-goog-api-key': key } : { Authorization: `Bearer ${key}` };
+}
+// A short fixed number for any text (two 32-bit FNV-1a hashes): the same page always gives the same number, and the page's key itself
+// (the book's fingerprint, the page) never leaves the device.
+function aiMeterId(text) {
+    let a = 0x811c9dc5, b = 0x01000193 ^ 0x5bd1e995;
+    for (const ch of String(text)) { const c = ch.codePointAt(0); a = Math.imul(a ^ c, 0x01000193) >>> 0; b = Math.imul(b ^ c, 0x01000193) >>> 0; b = (b ^ (b >>> 13)) >>> 0; }
+    return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
+}
+// ---- The site's usage meter (functions/_meter.js, functions/api/meter.js) ---------------------------------------------------
+// Only when the site has its D1 database: a visitor's free allowance (word taps and other AI requests a day, whole pages once) and the
+// owner's spend. Without it /api/meter answers {metered:false} and nothing here shows.
+Object.assign(I18N, {
+    aiMeterTaps: { uk: 'Безкоштовні переклади на сьогодні закінчилися. Нові будуть о {time}.', en: 'Free translations for today are used up. New ones come at {time}.',
+        fr: 'Les traductions gratuites du jour sont épuisées. Les nouvelles arrivent à {time}.', ru: 'Бесплатные переводы на сегодня закончились. Новые будут в {time}.',
+        es: 'Las traducciones gratuitas de hoy se han agotado. Las nuevas llegan a las {time}.', ar: 'نفدت الترجمات المجانية لليوم. تأتي ترجمات جديدة عند {time}.' },
+    aiMeterPages: { uk: 'Безкоштовні переклади цілих сторінок закінчилися. Слова й речення перекладаються далі.', en: 'Free whole-page translations are used up. Words and sentences still translate.',
+        fr: 'Les traductions gratuites de pages entières sont épuisées. Les mots et les phrases se traduisent toujours.', ru: 'Бесплатные переводы целых страниц закончились. Слова и предложения переводятся дальше.',
+        es: 'Las traducciones gratuitas de páginas completas se han agotado. Las palabras y frases se siguen traduciendo.', ar: 'نفدت ترجمات الصفحات الكاملة المجانية. ما زالت الكلمات والجمل تُترجم.' },
+    aiMeterOther: { uk: 'Безкоштовні AI-запити на сьогодні закінчилися. Нові будуть о {time}.', en: 'Free AI requests for today are used up. New ones come at {time}.',
+        fr: "Les requêtes IA gratuites du jour sont épuisées. Les nouvelles arrivent à {time}.", ru: 'Бесплатные AI-запросы на сегодня закончились. Новые будут в {time}.',
+        es: 'Las solicitudes de IA gratuitas de hoy se han agotado. Las nuevas llegan a las {time}.', ar: 'نفدت طلبات الذكاء الاصطناعي المجانية لليوم. تأتي طلبات جديدة عند {time}.' },
+    aiMeterPaused: { uk: 'Безкоштовний AI на сьогодні вичерпано. Знову буде о {time}.', en: 'Free AI is used up for today. It is back at {time}.',
+        fr: "L'IA gratuite est épuisée pour aujourd'hui. Elle revient à {time}.", ru: 'Бесплатный AI на сегодня исчерпан. Снова будет в {time}.',
+        es: 'La IA gratuita se ha agotado por hoy. Vuelve a las {time}.', ar: 'نفد الذكاء الاصطناعي المجاني لهذا اليوم. يعود عند {time}.' },
+    aiMeterOwnKey: { uk: 'Або додайте свій ключ AI у меню «AI та офлайн-переклад».', en: 'Or add your own AI key under «AI and offline translation» in the menu.',
+        fr: "Ou ajoutez votre propre clé IA dans le menu « IA et traduction hors ligne ».", ru: 'Или добавьте свой ключ AI в меню «AI и офлайн-перевод».',
+        es: 'O añade tu propia clave de IA en el menú «IA y traducción sin conexión».', ar: 'أو أضف مفتاح الذكاء الاصطناعي الخاص بك من القائمة.' },
+    aiMeterLeft: { uk: 'Безкоштовно сьогодні: {taps} з {tapsMax} перекладів слів, {other} з {otherMax} інших AI-запитів. Цілих сторінок: {pages} з {pagesMax}.',
+        en: 'Free today: {taps} of {tapsMax} word translations, {other} of {otherMax} other AI requests. Whole pages: {pages} of {pagesMax}.',
+        fr: "Gratuit aujourd'hui : {taps} sur {tapsMax} traductions de mots, {other} sur {otherMax} autres requêtes IA. Pages entières : {pages} sur {pagesMax}.",
+        ru: 'Бесплатно сегодня: {taps} из {tapsMax} переводов слов, {other} из {otherMax} других AI-запросов. Целых страниц: {pages} из {pagesMax}.',
+        es: 'Gratis hoy: {taps} de {tapsMax} traducciones de palabras, {other} de {otherMax} otras solicitudes de IA. Páginas completas: {pages} de {pagesMax}.',
+        ar: 'مجانًا اليوم: {taps} من {tapsMax} ترجمات كلمات، و{other} من {otherMax} طلبات أخرى. الصفحات الكاملة: {pages} من {pagesMax}.' }
+});
+// The next 00:00 UTC (when the daily allowance comes back) in the learner's own clock.
+function aiMeterResetTime() {
+    const now = new Date(), next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+    try { return next.toLocaleTimeString(state.uiLang || 'uk', { hour: '2-digit', minute: '2-digit' }); } catch (e) { return '00:00 UTC'; }
+}
+function aiMeterLimitError(provider, reason) {
+    const key = reason === 'taps' ? 'aiMeterTaps' : reason === 'pages' ? 'aiMeterPages' : reason === 'other' ? 'aiMeterOther' : 'aiMeterPaused';
+    const text = t(key).replace('{time}', aiMeterResetTime()) + (aiProviderKey(provider) ? '' : ' ' + t('aiMeterOwnKey'));
+    return new AiRequestError(text, 'limit', { status: 402, meterReason: /^[a-z_]{1,20}$/.test(reason || '') ? reason : 'limit' });
+}
+// The line in the key dialog (js/ui-tooltip.js updateSiteKeyBox): what this device has left today. Hidden for the owner (no limits) and
+// when the site has no meter.
+async function aiMeterShowLeft(el) {
+    if (!el) return;
+    let data = null;
+    try { const res = await fetch('/api/meter', { cache: 'no-store' }); if (res.ok) data = await res.json(); } catch (e) { data = null; }
+    const s = data && data.metered && !data.owner && data.status;
+    if (!s) { el.hidden = true; return; }
+    const left = x => Math.max(0, (Number(x.limit) || 0) - (Number(x.used) || 0));
+    el.textContent = s.paused || !s.free ? t('aiMeterPaused').replace('{time}', aiMeterResetTime())
+        : t('aiMeterLeft').replace('{taps}', left(s.taps)).replace('{tapsMax}', s.taps.limit).replace('{other}', left(s.other))
+            .replace('{otherMax}', s.other.limit).replace('{pages}', left(s.pages)).replace('{pagesMax}', s.pages.limit);
+    el.hidden = false;
 }
 let sharedAiProbeAnswered = false, sharedAiProbeAt = 0, sharedAiProbePromise = null, sharedAiProbeWaited = false;
 async function loadSharedAiProviders() {
@@ -362,13 +426,20 @@ async function aiResponseError(provider, res) {
     let providerMessage = '', rate = null;
     try {
         const text = await res.text();
+        // The site's usage meter (functions/_meter.js): this device's free allowance is used up. Not a provider failure: no other
+        // provider is tried and the shared key stays on; the learner sees what ran out and when it comes back.
+        if (res.status === 402) {
+            let j = null;
+            try { j = JSON.parse(text); } catch (e) { /* not the meter's */ }
+            if (j && j.error === 'limit') return aiMeterLimitError(provider, j.reason);
+        }
         providerMessage = providerErrorText(text);
         if (res.status === 429) rate = aiRateDetails(text, res.headers.get('retry-after'));
     } catch (e) { /* body unreadable */ }
     return aiHttpError(provider, res.status, providerMessage, rate);
 }
-async function aiJsonRequest(provider, key, url, body, signal, timeoutMs) {
-    const headers = Object.assign({ 'Content-Type': 'application/json' }, aiAuthHeaders(provider, key));
+async function aiJsonRequest(provider, key, url, body, signal, timeoutMs, task, options) {
+    const headers = Object.assign({ 'Content-Type': 'application/json' }, aiAuthHeaders(provider, key, task, options));
     url = aiEndpoint(provider, key, url);
     let res;
     try { res = await fetchWithTimeout(url, { method: 'POST', headers, body: JSON.stringify(body), signal }, timeoutMs); }
@@ -532,11 +603,11 @@ async function callOpenAI(prompt, dataUrl, key, signal, task = 'default', onDelt
             model, input, store: false, max_output_tokens: profile.max_output_tokens,
             reasoning: { effort: profile.reasoning }, stream: true
         };
-        const headers = Object.assign({ 'Content-Type': 'application/json' }, aiAuthHeaders('openai', key));
+        const headers = Object.assign({ 'Content-Type': 'application/json' }, aiAuthHeaders('openai', key, task, options));
         try {
             const res = await fetchStreamingWithTimeout(aiEndpoint('openai', key, 'https://api.openai.com/v1/responses'),
                 { method: 'POST', headers, body: JSON.stringify(body), signal }, 30000);
-            if (!res.ok) throw aiHttpError('openai', res.status);
+            if (!res.ok) throw await aiResponseError('openai', res);
 
             const reader = res.body?.getReader();
             if (!reader) throw new Error(t('aiInvalidResponse'));
@@ -564,7 +635,7 @@ async function callOpenAI(prompt, dataUrl, key, signal, task = 'default', onDelt
         };
         // options.jsonSchema {name, schema}: the reply is guaranteed to be JSON of that shape (Structured Outputs).
         if (options.jsonSchema) body.text = { format: { type: 'json_schema', name: options.jsonSchema.name, strict: true, schema: options.jsonSchema.schema } };
-        const data = await aiJsonRequest('openai', key, 'https://api.openai.com/v1/responses', body, signal, options.timeoutMs || aiTaskTimeout(task));
+        const data = await aiJsonRequest('openai', key, 'https://api.openai.com/v1/responses', body, signal, options.timeoutMs || aiTaskTimeout(task), task, options);
         openaiNoteUsage(model, data.usage);   // before any check below: a cut-off or an error reply was paid for too
         const meta = options.meta || {};
         meta.model = typeof data.model === 'string' ? data.model : model;
@@ -612,11 +683,11 @@ async function callGemini(prompt, dataUrl, key, signal, task, options = {}) {
     const withExtra = Object.keys(extra).length > 0 && !geminiPlainRequests;
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, timeout = options.timeoutMs || aiTaskTimeout(task);
     let data;
-    try { data = await aiJsonRequest('gemini', key, url, withExtra ? Object.assign({}, body, { generationConfig: extra }) : body, signal, timeout); }
+    try { data = await aiJsonRequest('gemini', key, url, withExtra ? Object.assign({}, body, { generationConfig: extra }) : body, signal, timeout, task, options); }
     catch (err) {
         if (!(withExtra && err && err.reason === 'http' && Number(err.status) === 400)) throw err;
         geminiPlainRequests = true;
-        data = await aiJsonRequest('gemini', key, url, body, signal, timeout);
+        data = await aiJsonRequest('gemini', key, url, body, signal, timeout, task, options);
     }
     const meta = options.meta || {};
     const cand = Array.isArray(data.candidates) ? data.candidates[0] : null;
@@ -735,7 +806,7 @@ async function callGroq(prompt, dataUrl, key, signal, task = 'default', options 
     };
     const meta = options.meta || {};
     if (!dataUrl && onDelta && (OPENAI_TASK_PROFILES[task] || {}).stream) return callGroqStreaming(body, key, signal, task, options, onDelta, meta);
-    const data = await aiJsonRequest('groq', key, 'https://api.groq.com/openai/v1/chat/completions', body, signal, options.timeoutMs || aiTaskTimeout(task));
+    const data = await aiJsonRequest('groq', key, 'https://api.groq.com/openai/v1/chat/completions', body, signal, options.timeoutMs || aiTaskTimeout(task), task, options);
     return groqResultFromJson(data, meta, dataUrl ? GROQ_VISION_MODEL : GROQ_MODEL);
 }
 // gpt-oss-120b through OpenRouter: the same Chat Completions as Groq, with OpenRouter's own names -- max_tokens for the budget (it also counts the
@@ -746,7 +817,7 @@ async function callOpenRouter(prompt, key, signal, task = 'default', options = {
         messages: [{ role: 'user', content: prompt }] };
     const meta = options.meta || {};
     if (onDelta && (OPENAI_TASK_PROFILES[task] || {}).stream) return callGroqStreaming(body, key, signal, task, options, onDelta, meta, 'openrouter');
-    const data = await aiJsonRequest('openrouter', key, OPENROUTER_URL, body, signal, options.timeoutMs || aiTaskTimeout(task));
+    const data = await aiJsonRequest('openrouter', key, OPENROUTER_URL, body, signal, options.timeoutMs || aiTaskTimeout(task), task, options);
     return groqResultFromJson(data, meta, OPENROUTER_MODEL);
 }
 // gpt-oss-120b straight from Crusoe: plain OpenAI Chat Completions. Crusoe sets gpt-oss's reasoning level in the system prompt («Reasoning: low»,
@@ -761,7 +832,7 @@ async function callCrusoe(prompt, key, signal, task = 'default', options = {}, o
     const meta = options.meta || {};
     // A stream tells its token count only when asked (OpenAI's stream_options; only beside stream:true, which callGroqStreaming adds).
     if (onDelta && (OPENAI_TASK_PROFILES[task] || {}).stream) return callGroqStreaming(Object.assign({}, body, { stream_options: { include_usage: true } }), key, signal, task, options, onDelta, meta, 'crusoe');
-    const data = await aiJsonRequest('crusoe', key, CRUSOE_URL, body, signal, options.timeoutMs || aiTaskTimeout(task));
+    const data = await aiJsonRequest('crusoe', key, CRUSOE_URL, body, signal, options.timeoutMs || aiTaskTimeout(task), task, options);
     return groqResultFromJson(data, meta, CRUSOE_MODEL);
 }
 const FAST_URLS = { groq: 'https://api.groq.com/openai/v1/chat/completions', openrouter: OPENROUTER_URL, crusoe: CRUSOE_URL };
@@ -783,7 +854,7 @@ function groqResultFromJson(data, meta, model) {
 async function callGroqStreaming(body, key, signal, task, options, onDelta, meta, provider = 'groq') {
     const url = aiEndpoint(provider, key, FAST_URLS[provider] || FAST_URLS.groq);
     const model = FAST_MODELS[provider] || GROQ_MODEL;
-    const headers = Object.assign({ 'Content-Type': 'application/json' }, aiAuthHeaders(provider, key));
+    const headers = Object.assign({ 'Content-Type': 'application/json' }, aiAuthHeaders(provider, key, task, options));
     let res;
     try {
         res = await fetchStreamingWithTimeout(url, { method: 'POST', headers, body: JSON.stringify(Object.assign({}, body, { stream: true })), signal }, options.timeoutMs || aiTaskTimeout(task));
@@ -879,7 +950,8 @@ async function requestCloudAI(prompt, dataUrl, signal, task = 'default', onDelta
     } catch (err) {
         if (signal?.aborted || !err || err.name === 'AbortError') throw err;
         if (provider === 'groq' && !dataUrl && err.reason === 'http' && Number(err.status) === 429 && !err.skipped) groqNoteLimit(err);
-        if (backup && err.reason) {
+        // The site's free limit (reason 'limit', functions/_meter.js) is the same on every provider of the site: no backup is tried.
+        if (backup && err.reason && err.reason !== 'limit') {
             // A refused shared Crusoe / OpenRouter / Groq key stays refused for this session: later requests start on the next one at once.
             if (sharedKeyRefused(provider, err.status) && aiEffectiveKey(provider) === SHARED_AI_KEY) sharedAiProviders[provider] = false;
             // Each backup in turn (Crusoe first: OpenRouter or Groq, then OpenAI); a fast one gets the short deadline while another waits behind it.
