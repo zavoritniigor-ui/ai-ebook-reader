@@ -46,8 +46,10 @@ const hits = new Map();
 // Ключ, вставлений із телефона, часто має пробіл чи перенесення рядка на краю — провайдер тоді відповідає 401.
 const secret = (env, provider) => String(env[SECRETS[provider]] || '').trim();
 // Crusoe does not publish its key's shape: only «one long token, no spaces», and not another provider's key pasted into the wrong secret.
+// Gemini the same way (owner, 2026-12-18: the site's working Google key was reported «not a Gemini key», so the app hid Gemini and
+// pages went to OpenAI): Google's keys are not only «AIza…» letters and digits, a newer key carries dots too.
 const KEY_FORMAT = { groq: /^gsk_[A-Za-z0-9]{20,}$/, openai: /^sk-[A-Za-z0-9_-]{20,}$/, openrouter: /^sk-or-v1-[A-Za-z0-9]{20,}$/,
-    crusoe: /^(?!gsk_|sk-)[\x21-\x7e]{20,}$/, gemini: /^(?!gsk_|sk-)[A-Za-z0-9_-]{30,}$/ };
+    crusoe: /^(?!gsk_|sk-)[\x21-\x7e]{20,}$/, gemini: /^(?!gsk_|sk-)[\x21-\x7e]{30,}$/ };
 
 function json(body, status = 200) {
     return new Response(JSON.stringify(body), { status, headers: {
