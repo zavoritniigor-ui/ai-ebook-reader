@@ -328,8 +328,33 @@
         while ((m = re.exec(text))) { out.push({ gap: text.slice(last, m.index), text: m[0], key: wordKey(m[0]), at: m.index, results: [] }); last = m.index + m[0].length; }
         return { tokens: out, tail: text.slice(last) };
     }
-    function resetScores(tokens) { for (const tk of tokens) { tk.results = []; tk.score = null; tk.omitted = false; tk.phonemes = []; tk.mis = false; tk.start = tk.end = null; } }
-    function alignWords(tokens, words) {
+    function resetScores(tokens) { for (const tk of tokens) { tk.results = []; tk.score = null; tk.omitted = false; tk.phonemes = []; tk.sounds = []; tk.mis = false; tk.start = tk.end = null; } }
+    // Each sound Azure scored, with the letters of the word that made it ([a, b) in the token's text; js/say-letters.js).
+    // French: Azure names no sound, only their number in order; English: each sound is named (IPA).
+    const SAY_VOWEL_START = /^[aàâäeéèêëiîïoôöuùûüyœæh]/i;
+    function soundsOf(tk, next, lang) {
+        const out = [], low = tk.text.toLocaleLowerCase().replace(/’/g, '\'');
+        let from = 0;
+        const heard = tk.results.filter(x => x.error !== 'Omission' && x.error !== 'Insertion');
+        heard.forEach((w, k) => {
+            const ph = w.phonemes || [];
+            if (!ph.length) return;
+            const key = String(w.word || '').toLocaleLowerCase().replace(/’/g, '\'');
+            let at = key ? low.indexOf(key, from) : -1;
+            if (at < 0) at = from;
+            const text = tk.text.slice(at, at + (key.length || tk.text.length - at)) || tk.text;
+            const after = k < heard.length - 1 ? heard[k + 1].word : next ? next.text : '';
+            const spans = typeof sayLetterSpans === 'function'
+                ? sayLetterSpans(text, ph, lang, { nextStartsVowel: SAY_VOWEL_START.test(after || '') }) : null;
+            ph.forEach((p, j) => {
+                const sp = spans && spans[j];
+                out.push({ p: p.p, said: p.said, score: p.score, a: sp ? at + sp[0] : null, b: sp ? at + sp[1] : null });
+            });
+            from = at + Math.max(1, key.length);
+        });
+        return out;
+    }
+    function alignWords(tokens, words, lang) {
         const extra = [];
         let i = 0;
         for (const w of words) {
@@ -357,9 +382,22 @@
             tk.start = timed.length ? Math.min(...timed.map(x => x.offset)) : null;
             tk.end = timed.length ? Math.max(...timed.map(x => x.offset + x.duration)) : null;
         }
+        tokens.forEach((tk, i) => { tk.sounds = tk.omitted ? [] : soundsOf(tk, tokens[i + 1], lang); });
         return extra;
     }
     const band = s => (s == null ? '' : s >= 80 ? 'good' : s >= 60 ? 'fair' : 'bad');
+    // A sound below this is «said wrong»: its letters get their own colour, in the book and in the window.
+    const SOUND_WEAK = 70;
+    // The letters of a token's weak sounds, merged: [[a, b], …] in the token's text.
+    function weakLetters(tk) {
+        const spans = [];
+        for (const x of tk.sounds || []) {
+            if (x.score == null || x.score >= SOUND_WEAK || x.a == null || x.b <= x.a) continue;
+            const last = spans[spans.length - 1];
+            if (last && x.a <= last[1]) last[1] = Math.max(last[1], x.b); else spans.push([x.a, x.b]);
+        }
+        return spans;
+    }
 
     // ---- a passage longer than one recording: parts cut at sentence ends (then at a comma, then at a space)
     function splitPassage(text) {
@@ -441,7 +479,7 @@
     }
 
     // ---- colours in the book (CSS Custom Highlight API: painted over the text, the page is not touched)
-    const HL_NAMES = ['say-good', 'say-fair', 'say-bad', 'say-omit', 'say-next', 'say-play', 'say-sel'];
+    const HL_NAMES = ['say-good', 'say-fair', 'say-bad', 'say-omit', 'say-next', 'say-play', 'say-sel', 'say-sound'];
     const canHighlight = () => typeof Highlight !== 'undefined' && typeof CSS !== 'undefined' && !!CSS.highlights;
     function clearBookColours() { if (canHighlight()) HL_NAMES.forEach(n => CSS.highlights.delete(n)); }
 
@@ -573,7 +611,7 @@
         // The book: every part read so far in its colours, the word shown (or re-read), the live cursor, the word replayed.
         function paintBook(next = -1, playing = null) {
             if (!flat || !canHighlight()) return;
-            const groups = { good: [], fair: [], bad: [], omit: [], next: [], play: [], sel: [] };
+            const groups = { good: [], fair: [], bad: [], omit: [], next: [], play: [], sel: [], sound: [] };
             const shown = word ? word.tk : (g.state === 'done' || piece().done) && weak[wi] ? weak[wi] : null;
             pieces.forEach((pc, pi) => pc.tokens.forEach((tk, ti) => {
                 const r = tokenRange(pc, tk);
@@ -583,9 +621,13 @@
                 if (!word && pi === idx && ti === next) groups.next.push(r);
                 if (tk === playing) groups.play.push(r);
                 if (tk === shown) groups.sel.push(r);
+                // the letters of a sound said badly, in their own colour inside the word's
+                for (const [a, b] of weakLetters(tk)) {
+                    try { groups.sound.push(rangeForSlice(flat, pc.from + tk.at + a, pc.from + tk.at + b)); } catch (e) { /* the book moved */ }
+                }
             }));
             clearBookColours();
-            for (const [k, list] of Object.entries(groups)) if (list.length) { try { CSS.highlights.set('say-' + k, new Highlight(...list)); } catch (e) {} }
+            for (const [k, list] of Object.entries(groups)) if (list.length) { try { const h = new Highlight(...list); if (k === 'sound') h.priority = 2; CSS.highlights.set('say-' + k, h); } catch (e) {} }
         }
         function show() {
             stopVoice(); stopPlayer();
@@ -608,7 +650,7 @@
         // Live: the words said so far take their colour in the book, the next one is underlined; the rest are not «skipped» yet.
         function showLive(r) {
             const list = tokenize(refText()).tokens;   // a scratch copy: the live answer is only for the audio so far
-            alignWords(list, r.words || []);
+            alignWords(list, r.words || [], lang);
             let last = -1;
             list.forEach((x, i) => { if (x.results.length && !x.omitted) last = i; });
             const own = tokens();
@@ -633,6 +675,38 @@
             $('.gs-replay').classList.add('is-playing');
             Promise.resolve(p && p.done).then(() => { if (player === p) player = null; $('.gs-replay').classList.remove('is-playing'); });
         }
+        // The sentence of the passage that holds `tk`: its words in their colours; `own` (the word as last read, re-read or not)
+        // gives the letters of its weak sounds. Null when the passage has no sentence around it.
+        function sentenceOf(pc, tk, own) {
+            const list = pc.tokens, at = list.indexOf(tk);
+            if (at < 0) return null;
+            const ends = s => /[.!?…;]["»”’)\]]*\s*$/.test(s);
+            let a = at, b = at;
+            while (a > 0 && !ends(list[a].gap)) a--;
+            while (b < list.length - 1 && !ends(list[b + 1].gap)) b++;
+            const p = document.createElement('p'); p.className = 'gs-sentence'; p.lang = lang;
+            for (let i = a; i <= b; i++) {
+                const x = list[i];
+                if (i > a) p.append(x.gap.replace(/\s+/g, ' '));
+                const w = document.createElement('span'); w.className = 'gs-sw';
+                const src = x === tk && own ? own : x;
+                const bd = x.omitted ? 'omit' : band(x === tk && own && own.score != null ? own.score : x.score);
+                if (bd) w.dataset.band = bd;
+                if (x === tk) w.classList.add('is-shown');
+                let pos = 0;
+                for (const [sa, sb] of weakLetters(src)) {
+                    if (sa > pos) w.append(x.text.slice(pos, sa));
+                    const m = document.createElement('mark'); m.className = 'gs-sound-bad'; m.textContent = x.text.slice(sa, sb); w.appendChild(m);
+                    pos = sb;
+                }
+                if (pos < x.text.length) w.append(x.text.slice(pos));
+                p.appendChild(w);
+            }
+            const tail = list[b + 1] ? list[b + 1].gap : pc.tail || '';
+            const stop = /^[^\p{L}\p{N}]*/u.exec(tail.trim())[0];
+            if (stop) p.append(stop);
+            return p;
+        }
         // One word: its score, sounds, the model, the reader's own take, «Перечитати» (in the passage).
         function showWord(tk) {
             const d = $('.gs-detail');
@@ -646,19 +720,24 @@
             if (lastWav && own && own.start != null) act('gs-say-mine', `▶ ${t('gsMyVersion')}`, () => replay(Math.max(0, own.start - 80), own.end + 120, false));
             if (!word && status.available) act('gs-reread', `🎤 ${t('gsReread')}`, () => reread(tk));
             d.appendChild(acts);
-            const ph = own && !own.omitted ? own.phonemes || [] : [];
+            // The sentence the word stands in: every word in its colour, the letters of a badly said sound in their own.
+            const sentence = sentenceOf(word ? word.piece : piece(), tk, own);
+            if (sentence) d.appendChild(sentence);
+            const ph = own && !own.omitted ? own.sounds || [] : [];
             if (ph.length) {
                 const row = document.createElement('div'); row.className = 'gs-phones';
-                let unnamed = false;
+                let unknown = false;
                 ph.forEach((p, k) => {
                     const c = document.createElement('span'); c.className = 'gs-phone'; c.dataset.band = band(p.score);
-                    const name = p.p ? `/${p.p}/` : `${t('gsSound')} ${k + 1}`;
-                    if (!p.p) unnamed = true;
-                    c.textContent = `${name} ${p.score != null ? p.score + '%' : '–'}` + (p.said && p.p && p.said !== p.p && (p.score ?? 100) < 80 ? ` · ${t('gsSaidAs')} /${p.said}/` : '');
+                    const letters = p.a != null ? own.text.slice(p.a, p.b) : '';
+                    if (letters) { const b = document.createElement('b'); b.className = 'gs-phone-letters'; b.lang = lang; b.textContent = letters; c.appendChild(b); }
+                    else if (!p.p) unknown = true;
+                    const name = p.p ? `/${p.p}/` : letters ? '' : `${t('gsSound')} ${k + 1}`;
+                    c.append(`${name ? (letters ? ' ' : '') + name : ''} ${p.score != null ? p.score + '%' : '–'}` + (p.said && p.p && p.said !== p.p && (p.score ?? 100) < 80 ? ` · ${t('gsSaidAs')} /${p.said}/` : ''));
                     row.appendChild(c);
                 });
                 d.appendChild(row);
-                if (unnamed) { const n = document.createElement('p'); n.className = 'gs-detail-note'; n.textContent = t('gsNoNames'); d.appendChild(n); }
+                if (unknown) { const n = document.createElement('p'); n.className = 'gs-detail-note'; n.textContent = t('gsNoNames'); d.appendChild(n); }
             }
             d.hidden = false;
         }
@@ -731,7 +810,7 @@
             g.result = r; g.state = 'done';
             const list = tokens();
             resetScores(list);
-            const extra = alignWords(list, r.words || []);
+            const extra = alignWords(list, r.words || [], lang);
             const sc = r.scores || {}, main = sc.pron ?? sc.accuracy;
             if (word) {
                 word.extra = extra;
