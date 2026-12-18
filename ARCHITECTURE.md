@@ -141,6 +141,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | File | Does |
 |---|---|
 | `ai.js` | shared-key AI proxy (Groq/OpenAI), passes streams through; the owner's devices skip its limits |
+| `meter.js` + `../_meter.js` | usage meter for the shared AI key (only when the D1 database `DB` is bound): device number cookie, free allowance for visitors (5 taps a day, 3 pages once, 10 other requests a day, money caps per device and for all visitors), each reply priced from the provider's own token usage; the owner is recorded, never limited; `GET /api/meter` → what this device has left, or the owner's spend |
 | `owner.js` + `../_owner.js` | the owner's hidden sign-in (5 taps on the logo in «Від розробника», password = secret `OWNER_KEY` → HttpOnly cookie) |
 | `library.js` | proxy to fixed library hosts only (Gutenberg, Wikisource, Internet Archive, BNR, SE); ids/paths validated; same-origin requests only |
 | `offline-model.js`, `device-llm.js` | model file downloads from allow-listed sources, size/SHA-256 checked |

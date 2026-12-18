@@ -82,4 +82,25 @@ c.js("closeKeySettings(); sharedAiProviders.groq = false; sharedAiProviders.open
 check('16 no site key: the box is not shown', "document.getElementById('site-key-box').hidden")
 c.js("closeKeySettings(); 1")
 check('17 the new texts exist in all 8 UI languages', "['aiSiteKeyActive','aiSiteKeyOwnSaved','aiUseSiteKey','aiSiteKeyNow'].every(k => ['uk','en','fr','ru','zh','ko','hi','ga'].every(l => I18N[k] && I18N[k][l]))")
+# ---- the site's usage meter (functions/_meter.js): what a request is for, the free limit, what is left ----
+c.js("""(() => { window.__hdr = []; window.__meterLimit = null; const f = window.fetch; window.fetch = async (url, o = {}) => { const a = String(url);
+  if (a === '/api/meter') return new Response(JSON.stringify({metered: true, owner: false, status: {day: '2026-12-18', free: true, paused: false,
+    taps: {used: 3, limit: 5}, pages: {used: 1, limit: 3}, other: {used: 0, limit: 10}}}));
+  if (a.startsWith('/api/ai?provider=') || a.includes('api.openai.com')) { __hdr.push({url: a, h: Object.assign({}, o.headers || {})});
+    if (window.__meterLimit) return new Response(JSON.stringify({error: 'limit', reason: __meterLimit}), {status: 402}); }
+  return f(url, o); }; return 1; })()""")
+c.js("sharedAiProviders.groq = false; sharedAiProviders.openai = true; state.groqKey = ''; state.openaiKey = ''; __calls.length = 0; window.__out = null; callAI('Translate: pear', new AbortController().signal, 'translation').then(r => __out = r, e => __out = 'ERR ' + e.message); 1")
+check('18 a request through the site says what it is for (X-AI-Task), with no key in it', "__out !== null && __hdr.length === 1 && __hdr[0].h['X-AI-Task'] === 'translation' && !__hdr[0].h.Authorization", timeout=5)
+c.js("window.__out = null; callAI('Page', new AbortController().signal, 'page_translation', undefined, {provider: 'openai', noFallback: true, meterPage: aiMeterId('pdf:abc|7|uk')}).then(r => __out = r, e => __out = 'ERR ' + e.message); 1")
+check('19 a page part carries a short page number (the page key itself never leaves), the same for every part of that page',
+      "__out !== null && __hdr[1].h['X-AI-Task'] === 'page_translation' && /^[0-9a-f]{16}$/.test(__hdr[1].h['X-AI-Page']) && __hdr[1].h['X-AI-Page'] === aiMeterId('pdf:abc|7|uk') && aiMeterId('pdf:abc|8|uk') !== aiMeterId('pdf:abc|7|uk') && !JSON.stringify(__hdr[1]).includes('pdf:abc')", timeout=5)
+c.js("state.openaiKey = 'sk-own'; window.__out = null; callAI('Translate: pear', new AbortController().signal, 'translation').then(r => __out = r, e => __out = 'ERR ' + e.message); 1")
+check('20 an own key sends no meter headers to the provider', "__out !== null && __hdr.length === 3 && !('X-AI-Task' in __hdr[2].h) && __hdr[2].h.Authorization === 'Bearer sk-own'", timeout=5)
+c.js("state.openaiKey = ''; window.__meterLimit = 'taps'; __hdr.length = 0; window.__out = null; callAI('Translate: pear', new AbortController().signal, 'translation').then(r => __out = r, e => __out = 'ERR ' + e.message); 1")
+check('21 the free limit: the learner reads what ran out and when it comes back; no other provider is tried and the site key stays on',
+      "typeof __out === 'string' && __out.startsWith('ERR ' + t('aiMeterTaps').split('{time}')[0]) && __out.includes(t('aiMeterOwnKey')) && __hdr.length === 1 && sharedAiProviders.openai === true", timeout=5)
+c.js("window.__meterLimit = null; openKeySettings(); 1")
+check('22 the key dialog shows what is left today', "(() => { const m = document.getElementById('site-key-meter'); return !m.hidden && m.textContent.includes('2') && m.textContent.includes('10') && m.textContent === t('aiMeterLeft').replace('{taps}', 2).replace('{tapsMax}', 5).replace('{other}', 10).replace('{otherMax}', 10).replace('{pages}', 2).replace('{pagesMax}', 3); })()", timeout=5)
+c.js("closeKeySettings(); 1")
+check('23 the meter texts exist in uk, en, fr, ru, es and ar', "['aiMeterTaps','aiMeterPages','aiMeterOther','aiMeterPaused','aiMeterOwnKey','aiMeterLeft'].every(k => ['uk','en','fr','ru','es','ar'].every(l => I18N[k] && I18N[k][l]))")
 print('ALL SHARED AI KEY CHECKS PASSED')

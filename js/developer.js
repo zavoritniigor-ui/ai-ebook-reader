@@ -92,6 +92,16 @@ Object.assign(I18N, {
         hi: 'मुफ़्त स्तर F0: सीमा हर महीने की 1 तारीख को नई होती है। Microsoft आँकड़े कुछ मिनट देर से अपडेट करता है।',
         ga: 'Leibhéal saor F0: athnuaitear an teorainn ar an 1ú den mhí. Nuashonraíonn Microsoft na huimhreacha cúpla nóiméad déanach.',
         es: 'Nivel gratuito F0: el límite se renueva el día 1 de cada mes. Microsoft actualiza las cifras con unos minutos de retraso.' },
+    // The owner's AI spend (functions/api/meter.js, the usage meter on the site's D1 database; owner, 2026-12-18).
+    devMeterTitle: { uk: '🤖 Витрати на AI', en: '🤖 AI spend' },
+    devMeterToday: { uk: 'Сьогодні: ви {owner}, інші {visitors} ({devices} пристр.)', en: 'Today: you {owner}, others {visitors} ({devices} devices)' },
+    devMeterMonth: { uk: 'За місяць: ви {owner}, інші {visitors}', en: 'This month: you {owner}, others {visitors}' },
+    devMeterFree: { uk: 'Безкоштовний бюджет інших на сьогодні: {used} з {limit}', en: "Others' free budget for today: {used} of {limit}" },
+    devMeterModel: { uk: '{who} · {provider} {model}: {requests} запитів, {usd}', en: '{who} · {provider} {model}: {requests} requests, {usd}' },
+    devMeterYou: { uk: 'ви', en: 'you' }, devMeterOthers: { uk: 'інші', en: 'others' },
+    devMeterOff: { uk: 'Лічильник ще не під’єднано: на сайті немає бази D1 з назвою DB.', en: 'The meter is not connected yet: the site has no D1 database named DB.' },
+    devMeterNote: { uk: 'Ціни за токени провайдерів; день і місяць за UTC. Це оцінка, рахунок у кабінеті провайдера точніший.',
+        en: "Priced from the providers' token prices; days and months in UTC. An estimate: the provider's own bill is exact." },
     devUsageFail: { uk: 'Не вдалося отримати цифри від Azure.', en: 'Could not get the numbers from Azure.', fr: 'Impossible d’obtenir les chiffres d’Azure.', ru: 'Не удалось получить цифры от Azure.',
         zh: '无法从 Azure 获取数据。', ko: 'Azure에서 숫자를 가져오지 못했습니다.', hi: 'Azure से आँकड़े नहीं मिल सके।', ga: 'Níorbh fhéidir na huimhreacha a fháil ó Azure.', es: 'No se pudieron obtener las cifras de Azure.' },
 });
@@ -116,7 +126,8 @@ function devDialog() {
     dialog.setAttribute('aria-labelledby', 'dev-title');
     dialog.innerHTML = '<div class="dev-head"><img src="icons/icon-192.png" alt="" width="40" height="40" class="dev-logo"><h3 id="dev-title" class="dev-title"></h3>'
         + '<button type="button" class="close-panel-btn dev-close"><svg class="mi" aria-hidden="true"><use href="#i-close"/></svg></button></div>'
-        + '<div class="dev-body"><div class="dev-usage" hidden><p class="dev-usage-title"></p><div class="dev-usage-rows"></div><p class="dev-usage-note"></p></div>'
+        + '<div class="dev-body"><div class="dev-usage" hidden><p class="dev-usage-title"></p><div class="dev-usage-rows"></div><p class="dev-usage-note"></p>'
+        + '<div class="dev-meter" hidden><p class="dev-meter-title"></p><div class="dev-meter-rows"></div><p class="dev-usage-note dev-meter-note"></p></div></div>'
         + '<p class="dev-free"></p><div class="dev-data"><p class="dev-data-title"></p><p class="dev-data-text"></p></div>'
         + '<p class="dev-avoid"></p><a class="btn-primary dev-write" rel="noopener"></a><p class="dev-write-note"></p>'
         + '<p class="dev-sign"><span class="dev-sign-name"></span> · <a class="dev-mail"></a></p>'
@@ -226,6 +237,36 @@ async function devUsageLoad(d) {
     }
     box.querySelector('.dev-usage-note').textContent = t('devUsageNote');
     box.hidden = false;
+    devMeterLoad(box, gen);
+}
+// The owner's AI spend under the Azure limits: today and this month, the owner's own and everyone else's apart, the biggest models, and how
+// much of the visitors' free budget for today is gone. Shown only to the owner (the server answers with spend only to the owner's cookie).
+async function devMeterLoad(box, gen) {
+    const wrap = box.querySelector('.dev-meter');
+    if (!wrap) return;
+    let data = null;
+    try { const res = await fetch('/api/meter', { cache: 'no-store' }); if (res.ok) data = await res.json(); } catch (e) { data = null; }
+    if (gen !== devUsageGen) return;
+    const rows = wrap.querySelector('.dev-meter-rows');
+    rows.replaceChildren();
+    const line = text => { const p = document.createElement('p'); p.textContent = text; rows.appendChild(p); };
+    wrap.querySelector('.dev-meter-title').textContent = t('devMeterTitle');
+    wrap.querySelector('.dev-meter-note').textContent = '';
+    if (!data) { wrap.hidden = true; return; }
+    if (!data.metered) { line(t('devMeterOff')); wrap.hidden = false; return; }
+    const sp = data.owner && data.spend;
+    if (!sp) { wrap.hidden = true; return; }
+    const lang = state.uiLang || 'uk';
+    const usd = n => { const v = Number(n) || 0; try { return v.toLocaleString(lang, { style: 'currency', currency: 'USD', maximumFractionDigits: v && v < 0.1 ? 3 : 2 }); } catch (e) { return '$' + v.toFixed(3); } };
+    line(devUsageFmt(t('devMeterToday'), { owner: usd(sp.today.owner), visitors: usd(sp.today.visitors), devices: sp.today.visitorDevices }));
+    line(devUsageFmt(t('devMeterMonth'), { owner: usd(sp.monthTotal.owner), visitors: usd(sp.monthTotal.visitors) }));
+    const budget = (Number(sp.limits && sp.limits.globalMicro) || 0) / 1e6;
+    if (budget > 0) rows.appendChild(devUsageRow(devUsageFmt(t('devMeterFree'), { used: usd(sp.today.visitors), limit: usd(budget) }), sp.today.visitors, budget,
+        devUsageFmt(t('devUsageLeft'), { left: usd(Math.max(0, budget - sp.today.visitors)) })));
+    for (const m of (sp.models || []).slice(0, 6)) line(devUsageFmt(t('devMeterModel'), { who: t(m.owner ? 'devMeterYou' : 'devMeterOthers'),
+        provider: String(m.provider), model: String(m.model), requests: Number(m.requests) || 0, usd: usd(m.usd) }));
+    wrap.querySelector('.dev-meter-note').textContent = t('devMeterNote');
+    wrap.hidden = false;
 }
 function openDeveloperDialog() {
     if (typeof closeFullMenu === 'function') closeFullMenu();

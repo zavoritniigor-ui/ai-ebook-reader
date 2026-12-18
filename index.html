@@ -2827,6 +2827,10 @@
         /* The owner's window of limits (js/developer.js devUsageLoad): green bars, amber from 70 %, red from 90 %. */
         #developer-dialog .dev-usage { padding: 12px 14px; border-radius: 12px; border-left: 4px solid #2bb673; background: color-mix(in srgb, #2bb673 12%, transparent); display: flex; flex-direction: column; gap: 10px; }
         #developer-dialog .dev-usage[hidden] { display: none; }
+        #developer-dialog .dev-meter { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+        #developer-dialog .dev-meter[hidden] { display: none; }
+        #developer-dialog .dev-meter-title { font-weight: 700; }
+        #developer-dialog .dev-meter-rows { display: flex; flex-direction: column; gap: 6px; }
         #developer-dialog .dev-usage-title { font-weight: 700; }
         #developer-dialog .dev-usage-rows { display: flex; flex-direction: column; gap: 10px; }
         #developer-dialog .dev-usage-bar { height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--text-color) 14%, transparent); overflow: hidden; margin: 4px 0 2px; }
@@ -3434,6 +3438,7 @@
             <form id="api-keys-form" autocomplete="off">
                 <div id="site-key-box" class="site-key-box" hidden>
                     <p id="site-key-status" role="status"></p>
+                    <p id="site-key-meter" class="site-key-meter" hidden></p>
                     <button type="button" id="btn-use-site-key" class="btn-secondary" data-i18n="aiUseSiteKey">Використовувати ключ сайту</button>
                 </div>
                 <h3 id="gemini-key-label" data-i18n="keyTitle">🔑 Ключ Google AI Studio (Gemini)</h3>
@@ -3489,7 +3494,7 @@
     <script src="js/book-marks.js?v=f208cc027c88"></script>
     <script src="js/navigation.js?v=ffeddf3cd944"></script>
     <script src="js/pdf-zoom-pan.js?v=bca507a964d2"></script>
-    <script src="js/ui-tooltip.js?v=98b472172f96"></script>
+    <script src="js/ui-tooltip.js?v=cbf0ffdc98d1"></script>
     <script src="js/translation.js?v=e9e7e713c864"></script>
     <script src="js/dictionaries.js?v=80ede6109a70"></script>
     <script src="js/sentence-structure.js?v=39d7f6a1449a"></script>
@@ -3507,9 +3512,9 @@
     <template id="rules-details-scripts"><script src="js/grammar-rules-details-fr.js?v=0281fee9c3b7"></script><script src="js/grammar-rules-details-en.js?v=2c6dce1f12a7"></script></template>
     <script src="js/grammar-rules-local.js?v=e53811dddf5e"></script>
     <script src="js/grammar-rules.js?v=99473a8ba651"></script>
-    <script src="js/ai-client.js?v=cb349338b4df"></script>
+    <script src="js/ai-client.js?v=8e87756d2f29"></script>
     <script src="js/translation-ai.js?v=5d857f58f916"></script>
-    <script src="js/page-translate.js?v=4e82a43d3af6"></script>
+    <script src="js/page-translate.js?v=570115b85c7f"></script>
     <script src="js/practice-session.js?v=c95d9ce72869"></script>
     <script src="js/practice-worksheet.js?v=b8d04b13afd6"></script>
     <script src="js/dictation.js?v=8acfcd6696b4"></script>
@@ -3542,7 +3547,7 @@
     <script src="js/scanner.js?v=8ea96b1f4189"></script>
     <script src="js/sync.js?v=01fd5d86deb6"></script>
     <script src="js/quick-wheel.js?v=ae3ff34b7289"></script>
-    <script src="js/developer.js?v=9f07f7bf2739"></script>
+    <script src="js/developer.js?v=5b9da4c15000"></script>
     <script src="js/owner-translation.js?v=cc40f0ab4308"></script>
     <script src="js/ants.js?v=def84d2bebcd"></script>
     <script src="js/ants-acts.js?v=9540b4aea6b1"></script>
