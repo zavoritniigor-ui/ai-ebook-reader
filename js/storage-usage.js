@@ -5,6 +5,7 @@
 // (navigator.storage.estimate) and how much each part of it takes, measured here:
 //   books       IndexedDB reader-books (the shelf: books and scans, js/book-shelf.js)
 //   audio       IndexedDB reader-book-audio (imported tracks and narrations, js/book-audio.js, js/book-speech.js)
+//   pages       IndexedDB reader-page-translations (translated PDF pages kept on the device, js/page-translate.js), per book
 //   notes       IndexedDB reader-translations, reader-words, reader-ink, reader-text-ink, reader-books-folder (the reader's own work)
 //   deviceAi    Cache Storage reader-device-llm (the on-device AI model, js/device-llm.js)
 //   offlineTr   Cache Storage reader-offline-translation (offline translation packages, js/offline-translate.js)
@@ -37,6 +38,10 @@
             'आपके अनुवाद और नोट्स', 'D’aistriúcháin agus nótaí', 'Tus traducciones y notas', 'ترجماتك وملاحظاتك'),
         stDeviceAi: L('AI на пристрої (модель)', 'On-device AI (model)', 'IA sur l’appareil (modèle)', 'AI на устройстве (модель)', '设备端 AI（模型）', '기기 내 AI (모델)',
             'डिवाइस पर AI (मॉडल)', 'AI ar an ngléas (samhail)', 'IA en el dispositivo (modelo)', 'الذكاء الاصطناعي على الجهاز (النموذج)'),
+        stPages: L('Перекладені сторінки книжок', 'Translated book pages', 'Pages de livres traduites', 'Переведённые страницы книг', '已翻译的书页',
+            '번역된 책 페이지', 'किताबों के अनुवादित पृष्ठ', 'Leathanaigh leabhar aistrithe', 'Páginas de libros traducidas', 'صفحات الكتب المترجمة'),
+        stPagesBook: L('{title}: {pages} стор.', '{title}: {pages} pages', '{title} : {pages} pages', '{title}: {pages} стр.', '{title}：{pages} 页', '{title}: {pages}쪽',
+            '{title}: {pages} पृष्ठ', '{title}: {pages} leathanach', '{title}: {pages} págs.', '{title}: {pages} صفحة'),
         stOfflineTr: L('Переклад без інтернету', 'Offline translation', 'Traduction hors ligne', 'Перевод без интернета', '离线翻译', '오프라인 번역',
             'बिना इंटरनेट अनुवाद', 'Aistriúchán as líne', 'Traducción sin conexión', 'الترجمة دون إنترنت'),
         stApp: L('Сам застосунок (для роботи без інтернету)', 'The app itself (to work offline)', 'L’application (pour fonctionner hors ligne)',
@@ -75,11 +80,11 @@
     });
 })();
 
-const STORAGE_KNOWN_IDB = { 'reader-books': 'books', 'reader-book-audio': 'audio', 'reader-translations': 'notes', 'reader-words': 'notes', 'reader-ink': 'notes',
+const STORAGE_KNOWN_IDB = { 'reader-books': 'books', 'reader-page-translations': 'pages', 'reader-book-audio': 'audio', 'reader-translations': 'notes', 'reader-words': 'notes', 'reader-ink': 'notes',
     'reader-text-ink': 'notes', 'reader-books-folder': 'notes' };
 const STORAGE_KEPT_CACHES = { 'reader-device-llm': 'deviceAi', 'reader-offline-translation': 'offlineTr', 'reader-listen-review': 'listen' };
-const STORAGE_GROUPS = ['books', 'audio', 'notes', 'deviceAi', 'offlineTr', 'listen', 'app', 'cache', 'other'];
-const STORAGE_TITLES = { books: 'stBooks', audio: 'stAudio', notes: 'stNotes', deviceAi: 'stDeviceAi', offlineTr: 'stOfflineTr', listen: 'stListen', app: 'stApp', cache: 'stCache', other: 'stOther' };
+const STORAGE_GROUPS = ['books', 'audio', 'pages', 'notes', 'deviceAi', 'offlineTr', 'listen', 'app', 'cache', 'other'];
+const STORAGE_TITLES = { books: 'stBooks', audio: 'stAudio', pages: 'stPages', notes: 'stNotes', deviceAi: 'stDeviceAi', offlineTr: 'stOfflineTr', listen: 'stListen', app: 'stApp', cache: 'stCache', other: 'stOther' };
 const storageCacheGroup = name => STORAGE_KEPT_CACHES[name] || (name.startsWith('ai-reader-shell-') ? 'app' : 'cache');
 
 // Bytes a stored value takes, roughly: Blobs and buffers by their size, text by its length, objects by their parts.
@@ -193,7 +198,7 @@ function storageAudioRow(store, value, key) {
 let storageLast = null;   // the last measurement, for the buttons and the tests
 async function storageMeasure() {
     const groups = Object.fromEntries(STORAGE_GROUPS.map(g => [g, 0]));
-    const out = { usage: null, quota: null, details: null, groups, caches: {}, idb: {}, opfs: 0, audioDupes: { rows: [], bytes: 0 } };
+    const out = { usage: null, quota: null, details: null, groups, caches: {}, idb: {}, opfs: 0, audioDupes: { rows: [], bytes: 0 }, pageBooks: [] };
     try {
         const est = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null;
         if (est) { out.usage = est.usage; out.quota = est.quota; out.details = est.usageDetails || null; }
@@ -227,6 +232,7 @@ async function storageMeasure() {
             out.audioDupes = storageAudioDuplicates([...byId.values()]);
         }
     }
+    out.pageBooks = typeof ptcBooks === 'function' && out.idb['reader-page-translations'] ? await ptcBooks().catch(() => []) : [];
     out.opfs = await storageOpfsSize();
     groups.cache += out.opfs;
     const measured = STORAGE_GROUPS.reduce((n, g) => n + groups[g], 0);
@@ -288,7 +294,7 @@ function storageDialog() {
     });
     return d;
 }
-const STORAGE_COLORS = { books: '#2f6fed', audio: '#e2640f', notes: '#1e9450', deviceAi: '#7c5cfa', offlineTr: '#0e9488', listen: '#c2410c', app: '#5b6472', cache: '#d97f00', other: '#9aa0a6' };
+const STORAGE_COLORS = { books: '#2f6fed', audio: '#e2640f', pages: '#0f766e', notes: '#1e9450', deviceAi: '#7c5cfa', offlineTr: '#0e9488', listen: '#c2410c', app: '#5b6472', cache: '#d97f00', other: '#9aa0a6' };
 // A delete that cannot be undone asks for a second tap on the same button (no browser confirm()).
 function storageTwoTap(label, run) {
     const b = document.createElement('button');
@@ -331,6 +337,13 @@ function storageRender(m, done = '') {
             const row = document.createElement('div'); row.className = 'st-row st-sub';
             const p = document.createElement('span'); p.className = 'st-name'; p.textContent = t('stDupes').replace('{size}', storageSize(m.audioDupes.bytes));
             row.append(p, storageTwoTap(t('stDupesRemove'), storageRemoveAudioDupes)); li.append(row);
+        }
+        // each book's translated pages, with its own «Видалити» (js/page-translate.js ptcForgetBook)
+        if (g === 'pages' && typeof ptcForgetBook === 'function') for (const b of m.pageBooks || []) {
+            const row = document.createElement('div'); row.className = 'st-row st-sub'; row.dataset.book = b.id;
+            const p = document.createElement('span'); p.className = 'st-name';
+            p.textContent = t('stPagesBook').replace('{title}', b.title || '—').replace('{pages}', String(b.pages)) + ' · ' + storageSize(b.bytes);
+            row.append(p, storageTwoTap(t('stRemove'), async () => { await ptcForgetBook(b.id); return b.bytes; })); li.append(row);
         }
         list.append(li);
         const seg = document.createElement('span'); seg.style.background = STORAGE_COLORS[g]; seg.style.flexGrow = String(bytes / total);
