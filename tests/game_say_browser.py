@@ -335,6 +335,39 @@ c.js("""(async () => { const ac = new AudioContext(), osc = ac.createOscillator(
   navigator.mediaDevices.getUserMedia = gum; })(); 1""")
 check('M1 the microphone is read by the audio worklet, the whole take arrives, «Говоріть» waits for the first sound', """(() => { const c = window.__cap; if (!c) return false; const i = c.info || {};
   return i.via === 'worklet' && i.audioMs > 1000 && i.audioMs >= i.ranMs * 0.8 && window.__readyHit && c.bytes > 44 + 32000 || JSON.stringify(c); })()""", timeout=8)
+# owner, 2026-12-18: «якщо якийсь звук в слові був вимовлений неправильно … виділенням іншим кольором звуку»: Azure scores each French
+# sound but names none; js/say-letters.js finds each sound's letters from how many sounds the word had. The letters of a badly said
+# sound get their own colour in the book, and the window shows the word's sentence with them, its sounds labelled by their letters.
+LETTERS = "La petite fille est heureuse dans le jardin."
+c.js("""(() => { const walker = document.createTreeWalker(els.pages, NodeFilter.SHOW_TEXT); let n;
+  while ((n = walker.nextNode())) { const i = n.nodeValue.indexOf(%s); if (i !== -1) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + %d);
+    window.__say.open(%s, 'fr', r); return 1; } } return 0; })()""" % (json.dumps(LETTERS), len(LETTERS), json.dumps(LETTERS)))
+c.js("""window.__say.cfg.live = false; window.__net = [];
+  const ph = (...s) => s.map(x => ({ p: '', score: x, said: '' }));
+  window.__reply = { body: { ok: true, lang: 'fr-CA', seconds: 3, scores: { pron: 80, accuracy: 78, fluency: 90, completeness: 100 }, words: [
+    { word: 'La', accuracy: 96, error: 'None', phonemes: ph(96, 95) }, { word: 'petite', accuracy: 92, error: 'None', phonemes: ph(90, 92, 94, 90, 93) },
+    { word: 'fille', accuracy: 55, error: 'Mispronunciation', phonemes: ph(95, 35, 90) }, { word: 'est', accuracy: 94, error: 'None', phonemes: ph(94) },
+    { word: 'heureuse', accuracy: 68, error: 'Mispronunciation', phonemes: ph(90, 90, 55, 92) }, { word: 'dans', accuracy: 95, error: 'None', phonemes: ph(95, 95) },
+    { word: 'le', accuracy: 96, error: 'None', phonemes: ph(96, 96) }, { word: 'jardin', accuracy: 93, error: 'None', phonemes: ph(93, 92, 95, 94, 91) } ] } };
+  window.__final = window.__reply;
+  window.__say.cfg.recorder = async () => window.__say.encodeWav(new Float32Array(32000), 16000);
+  document.querySelector('#say-panel .gs-mic').click(); 1""")
+check('L1 the BOOK: the letters of the badly said sounds in their own colour («i» of fille, the second «eu» of heureuse)',
+      f"JSON.stringify({HL}('say-sound')) === JSON.stringify(['i', 'eu']) || JSON.stringify({HL}('say-sound'))", timeout=3)
+check('L1b the right «eu»: the second one of «heureuse»', """(() => { const r = [...CSS.highlights.get('say-sound')][1]; const t = r.startContainer.nodeValue;
+  return t.slice(r.startOffset - 4, r.endOffset + 2) === 'heureuse' || t.slice(r.startOffset - 4, r.endOffset + 2); })()""")
+check('L2 the window: the word\'s sentence, every word in its colour, the bad sound\'s letters marked', """(() => { const s = document.querySelector('#say-panel .gs-detail .gs-sentence');
+  if (!s) return 'no sentence'; const shown = s.querySelector('.gs-sw.is-shown'), marks = [...s.querySelectorAll('mark.gs-sound-bad')].map(m => m.textContent);
+  return s.textContent === %s && shown && shown.textContent === 'fille' && shown.dataset.band === 'bad' && JSON.stringify(marks) === '["i","eu"]'
+    && s.querySelectorAll('.gs-sw[data-band="good"]').length === 6 || JSON.stringify([s.textContent, marks]); })()""" % json.dumps(LETTERS))
+check('L3 the sounds are labelled by their letters (f · i · ll), not «Звук 1, 2, 3», and no «not named» note', """(() => { const d = document.querySelector('#say-panel .gs-detail');
+  const p = [...d.querySelectorAll('.gs-phone')].map(x => x.textContent.trim());
+  return JSON.stringify(p) === JSON.stringify(['f 95%', 'i 35%', 'll 90%']) && !d.querySelector('.gs-detail-note') || JSON.stringify(p); })()""")
+c.js("document.querySelector('#say-panel .sp-wnext').click(); 1")
+check('L4 › «heureuse»: eu · r · eu · s, the second «eu» weak', """(() => { const p = [...document.querySelectorAll('#say-panel .gs-phone')].map(x => x.textContent.trim());
+  return JSON.stringify(p) === JSON.stringify(['eu 90%', 'r 90%', 'eu 55%', 's 92%']) || JSON.stringify(p); })()""")
+c.js("window.__say.close(); 1")
+check('L5 closing the window takes the letters\' colour off the book too', "!CSS.highlights.has('say-sound')")
 check('R1 the 📋 report carries «Вимова»: status, the button, and the steps (open, taps, the check)', """(() => { const r = window.sayReport(), w = r.steps.map(x => x[1]);
   return r.status.available === true && ['shown', 'hidden'].includes(r.button) && w.includes('open') && w.includes('tap') && w.includes('mic start') && (w.includes('mic failed') || w.includes('check')) || JSON.stringify(r); })()""")
 check('15 no console error', "window.__gErrors.length === 0 || JSON.stringify(window.__gErrors)")
