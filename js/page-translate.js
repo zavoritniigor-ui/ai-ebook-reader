@@ -83,8 +83,10 @@ function ptHash(str) {
 // { flow: true, chapter: 'c3', page: 'c3:<hash>', sentences } or null (nothing on screen, no text).
 function ptFlowPage() {
     const box = els.container.getBoundingClientRect();
-    if (!box.width || !box.height || !els.pages.firstChild) return null;
-    const sig = [state.bookKey, state.currentIndex, state.pageInChapter, els.pages.style.transform, els.container.scrollLeft, els.container.scrollTop,
+    // A page turn slides the columns for a moment (#reader-pages transition): read the screen once it stands still.
+    if (!box.width || !box.height || !els.pages.firstChild || els.pages.classList.contains('anim')) return null;
+    const at = els.pages.getBoundingClientRect();
+    const sig = [state.bookKey, state.currentIndex, state.pageInChapter, Math.round(at.left), Math.round(at.top), els.container.scrollLeft, els.container.scrollTop,
         Math.round(box.width), Math.round(box.height), els.pages.scrollWidth, els.pages.childElementCount, readerEpoch.book, readerEpoch.render].join('|');
     if (ptFlowCache && ptFlowCache.sig === sig) return ptFlowCache.page;
     const meets = r => r.width > 1 && r.height > 1 && Math.min(r.right, box.right) - Math.max(r.left, box.left) > 2
