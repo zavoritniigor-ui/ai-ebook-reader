@@ -184,3 +184,5 @@ ok('Gemini quota refusal: 429 reaches the app, no project details', r.status ===
 console.log('ALL SHARED AI PROXY CHECKS PASSED');
 // The owner's sign-in (functions/_owner.js, functions/api/owner.js) is checked here too: CI runs this file (.github is protected).
 await import('./owner_gate_test.mjs');
+// The usage meter (functions/_meter.js, used by functions/api/ai.js and functions/api/meter.js) is checked here too, for the same reason.
+await import('./usage_meter_test.mjs');

@@ -1,5 +1,6 @@
 // Unit test of the usage meter (functions/_meter.js) through the shared-AI-key proxy (functions/api/ai.js) and /api/meter, on a real
-// SQLite standing in for Cloudflare D1 (tests/d1_fake.mjs), with the provider mocked. Run: node tests/usage_meter_test.mjs
+// SQLite standing in for Cloudflare D1 (tests/d1_fake.mjs), with the provider mocked. Run: node tests/usage_meter_test.mjs (CI runs it from
+// tests/shared_ai_proxy_test.mjs: .github is protected).
 import { loadFunction, OWNER_KEY, ownerCookie } from './functions_loader.mjs';
 import { fakeD1 } from './d1_fake.mjs';
 const { onRequestPost } = await loadFunction('api/ai.js');
