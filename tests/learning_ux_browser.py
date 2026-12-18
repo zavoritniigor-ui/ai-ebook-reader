@@ -92,9 +92,11 @@ window.__alignmentTapSeen=new Promise(resolve=>{
  observer.observe(els.ttTranslation,{subtree:true,attributes:true,attributeFilter:['class']});
 });void 0;""");tap(pos['x'],pos['y']);settle()
 check('source tap flashes translation without second lookup',"(async()=>await __alignmentTapSeen && __prompts.length===__calls || {events:__alignmentEvents,calls:__prompts.length,before:__calls})()")
-check('no positional fallback for repeated or invalid spans',"validateAlignment('a a cat','кіт',[{source:['a'],target:'кіт',confidence:'high'},{source:['dog'],target:'кіт',confidence:'high'}]).length===0")
+check('no link for words missing from the text',"validateAlignment('a a cat','кіт',[{source:['dog'],target:'кіт',confidence:'high'},{source:['cat'],target:'пес',confidence:'high'}]).length===0")
+# Owner, 2026-12-18: every word must light up, so a repeated word takes its copies in order.
+check('repeated words take their copies in order',"validateAlignment('dort et dort','спить і спить',[{source:['dort'],target:'спить'},{source:['et'],target:'і'},{source:['dort'],target:'спить'}]).map(l=>l.source[0].start+'>'+l.target.start).join()==='0>0,5>6,8>8'")
 check('low confidence and substrings rejected',"validateAlignment('theater','театр',[{source:['the'],target:'театр',confidence:'high'},{source:['theater'],target:'театр',confidence:'low'}]).length===0")
-check('overlapping target links rejected',"validateAlignment('a cat sleeps','кіт спить',[{source:['cat'],target:'кіт',confidence:'high'},{source:['sleeps'],target:'кіт спить',confidence:'high'}]).length===0")
+check('an overlapping target keeps only the first link',"(v=>v.length===1&&v[0].source[0].start===2)(validateAlignment('a cat sleeps','кіт спить',[{source:['cat'],target:'кіт',confidence:'high'},{source:['sleeps'],target:'кіт спить',confidence:'high'}]))")
 # Existing AI function still returns plain strings to other callers.
 check('panel translation retains string contract',"(async()=>{const old=callAI;callAI=async()=> 'Bonjour';const r=await aiTranslateText('Hello','en');callAI=old;return r==='Bonjour'})()")
 # No alignment payload => plain translation; rejected JSON uses existing fallback.
