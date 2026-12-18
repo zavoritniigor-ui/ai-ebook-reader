@@ -239,7 +239,9 @@ async function loadSharedAiProviders() {
         sharedAiProviders.openrouter = usable('openrouter');
         sharedAiProviders.crusoe = usable('crusoe');
         sharedAiProviders.gemini = usable('gemini');
-        sharedAiOwner = ['groq', 'openrouter', 'crusoe', 'gemini'].some(p => !!data && data[p] === true);
+        // Only the owner's device is offered Crusoe or Gemini (functions/api/ai.js OWNER_ONLY); a site with just a shared Groq
+        // says nothing about the owner, so it must not switch on the owner's own order (js/owner-translation.js).
+        sharedAiOwner = ['crusoe', 'gemini'].some(p => !!data && data[p] === true);
     } catch (e) { /* offline / no server function (local test server): own keys only */ }
 }
 // The site's shared keys are learned once at start. When that probe could not reach the site (the app was opened offline, a flaky

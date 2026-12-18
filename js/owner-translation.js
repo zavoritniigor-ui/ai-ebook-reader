@@ -56,7 +56,10 @@ function ownerTrActive() { return typeof sharedAiOwner !== 'undefined' && shared
 // The taps' providers in the owner's order, those with a usable key; null for anyone else (the usual routing).
 function ownerTrTapProviders() {
     if (!ownerTrActive()) return null;
-    const list = ownerTrSettings().order.filter(p => aiEffectiveKey(p));
+    // OpenRouter (or else Groq) serves Crusoe's own model, gpt-oss-120b: it stays right behind Crusoe, as in the usual routing
+    // (js/ai-client.js aiBackupProviders), and Groq is skipped while it is known to refuse.
+    const same = ['openrouter', 'groq'].find(p => aiEffectiveKey(p) && !(p === 'groq' && groqCoolingDown()));
+    const list = ownerTrSettings().order.flatMap(p => p === 'crusoe' && same ? ['crusoe', same] : [p]).filter(p => aiEffectiveKey(p));
     return list.length ? list : null;
 }
 // OpenAI's model for a tap when the owner picked another one; null = the usual model.
