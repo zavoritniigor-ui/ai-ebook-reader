@@ -32,17 +32,20 @@ Object.assign(I18N, {
 function ownerTrSettings() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(OWNER_TR_KEY) || 'null'); } catch (e) { saved = null; }
-    const s = Object.assign({}, OWNER_TR_DEFAULT, saved && typeof saved === 'object' ? saved : {});
+    // Only the three known fields are read from storage, nothing else it may hold.
+    const from = saved && typeof saved === 'object' ? saved : {};
+    const s = { order: from.order, openai: from.openai, page: from.page };
     // A damaged or old value falls back to the default, and the order always holds each provider exactly once.
-    const order = Array.isArray(s.order) ? s.order.filter((p, i, a) => OWNER_TR_PROVIDERS.includes(p) && a.indexOf(p) === i) : [];
+    const order = Array.isArray(s.order) && s.order.length ? s.order.filter((p, i, a) => OWNER_TR_PROVIDERS.includes(p) && a.indexOf(p) === i) : [];
     s.order = order.concat(OWNER_TR_PROVIDERS.filter(p => !order.includes(p)));
     if (!OWNER_TR_OPENAI.includes(s.openai)) s.openai = OWNER_TR_DEFAULT.openai;
     if (!OWNER_TR_PROVIDERS.includes(s.page)) s.page = OWNER_TR_DEFAULT.page;
     return s;
 }
 function ownerTrSave(change) {
-    const s = Object.assign(ownerTrSettings(), change);
-    try { localStorage.setItem(OWNER_TR_KEY, JSON.stringify({ order: s.order, openai: s.openai, page: s.page })); } catch (e) { /* private mode: this session only */ }
+    const cur = ownerTrSettings();
+    const s = { order: change.order || cur.order, openai: change.openai || cur.openai, page: change.page || cur.page };
+    try { localStorage.setItem(OWNER_TR_KEY, JSON.stringify(s)); } catch (e) { /* private mode: this session only */ }
     return ownerTrSettings();
 }
 // The owner's device: the site offered it one of its owner-only keys (js/ai-client.js sharedAiOwner). Nobody else gets anything here.
