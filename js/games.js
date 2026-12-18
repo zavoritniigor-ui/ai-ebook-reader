@@ -185,7 +185,7 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
         v = v.replace(/^[«"“„'‘]+|[»"”'’.,:!?…]+$/g, '').trim();
         return v && v.length <= 26 && v.split(' ').length <= 3 ? v : '';
     }
-    // 'fr>uk|maison@context' → { src: 'fr', tgt: 'uk', word: 'maison' }; phrases ('complete-v2|…') are not words.
+    // 'fr>uk|maison@context' → { src: 'fr', tgt: 'uk', word: 'maison' }; phrases ('complete-v3|…') are not words.
     function parseKey(k) {
         const m = /^([a-z]{2,3})>([a-z]{2,3}(?:-[a-z]+)?)\|([^@]+)@?/i.exec(String(k || ''));
         if (!m) return null;
