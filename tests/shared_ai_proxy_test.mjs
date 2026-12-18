@@ -13,9 +13,9 @@ const asOwnerH = { origin: O, cookie: OWNER };
 const get = async (e, h) => JSON.stringify(await (await onRequestGet({ request: new Request(O + '/api/ai', { headers: h || {} }), env: e })).json());
 const ok = (name, cond) => { if (!cond) { console.log('FAIL', name); process.exit(1); } console.log('PASS', name); };
 // The site's Groq key is the owner's only (Groq's free plan: 100 requests a day per account): a visitor is told it does not exist.
-ok('GET for a visitor: Groq is not shared, OpenAI is (no key values)', await get(env) === '{"groq":false,"openai":true,"openrouter":false,"crusoe":false,"format":{"groq":false,"openai":true,"openrouter":false,"crusoe":false}}');
-ok('GET without a request at all: the visitor\'s view', JSON.stringify(await (await onRequestGet({ env })).json()) === '{"groq":false,"openai":true,"openrouter":false,"crusoe":false,"format":{"groq":false,"openai":true,"openrouter":false,"crusoe":false}}');
-ok('GET for the owner: both shared keys', await get(env, { cookie: OWNER }) === '{"groq":true,"openai":true,"openrouter":false,"crusoe":false,"format":{"groq":true,"openai":true,"openrouter":false,"crusoe":false}}');
+ok('GET for a visitor: Groq is not shared, OpenAI is (no key values)', await get(env) === '{"groq":false,"openai":true,"openrouter":false,"crusoe":false,"gemini":false,"format":{"groq":false,"openai":true,"openrouter":false,"crusoe":false,"gemini":false}}');
+ok('GET without a request at all: the visitor\'s view', JSON.stringify(await (await onRequestGet({ env })).json()) === '{"groq":false,"openai":true,"openrouter":false,"crusoe":false,"gemini":false,"format":{"groq":false,"openai":true,"openrouter":false,"crusoe":false,"gemini":false}}');
+ok('GET for the owner: both shared keys', await get(env, { cookie: OWNER }) === '{"groq":true,"openai":true,"openrouter":false,"crusoe":false,"gemini":false,"format":{"groq":true,"openai":true,"openrouter":false,"crusoe":false,"gemini":false}}');
 ok('a made-up owner cookie sees no Groq', (await get(env, { cookie: 'reader_owner=' + '0'.repeat(64) })).startsWith('{"groq":false'));
 ok('an OpenAI key stored as GROQ_API_KEY is reported as the wrong format', JSON.parse(await get({ ...env, GROQ_API_KEY: OPENAI_KEY }, { cookie: OWNER })).format.groq === false);
 sent = null;
@@ -151,6 +151,33 @@ ok('no CRUSOE_API_KEY on the site: 503, nothing sent (the app then stays on Open
 globalThis.fetch = async () => new Response('{"error":{"code":"insufficient_balance","message":"Account org_SECRET has no credit"}}', { status: 402 });
 r = await onRequestPost({ request: req('?provider=crusoe', { model: 'openai/gpt-oss-120b' }, asOwnerH), env: crEnv }); const ct = await r.text();
 ok('Crusoe out of credit: 402 reaches the app with its code, no account details', r.status === 402 && JSON.parse(ct).status === 402 && JSON.parse(ct).code === 'insufficient_balance' && !ct.includes('SECRET'));
+// ---- Gemini (owner, 2026-12-18): the owner's own Google AI Studio key, native generateContent, owner only ----
+const GMKEY = 'AIzaTEST' + 'c3'.repeat(16);
+const gmEnv = { ...env, GEMINI_API_KEY: ' ' + GMKEY + '\n' };
+ok('GET for a visitor: no Gemini even when the site has its key', JSON.parse(await get(gmEnv)).gemini === false && JSON.parse(await get(gmEnv)).format.gemini === false);
+ok('GET for the owner: Gemini, and its key looks like one', JSON.parse(await get(gmEnv, { cookie: OWNER })).gemini === true && JSON.parse(await get(gmEnv, { cookie: OWNER })).format.gemini === true);
+ok('an OpenAI key stored as GEMINI_API_KEY is reported as the wrong format', JSON.parse(await get({ ...gmEnv, GEMINI_API_KEY: OPENAI_KEY }, { cookie: OWNER })).format.gemini === false);
+globalThis.fetch = async (url, opt) => { sent = { url, opt, body: JSON.parse(opt.body) }; return new Response('{"candidates":[]}', { headers: { 'content-type': 'application/json' } }); };
+const gmBody = { model: 'gemini-3.5-flash-lite', contents: [{ parts: [{ text: 'x' }] }], generationConfig: { maxOutputTokens: 300 }, tools: [1] };
+sent = null; r = await onRequestPost({ request: req('?provider=gemini', gmBody, { origin: O, 'cf-connecting-ip': '3.3.3.3' }), env: gmEnv });
+ok('a visitor\'s Gemini request: 503 like no key, nothing is spent', r.status === 503 && !sent);
+sent = null; r = await onRequestPost({ request: req('?provider=gemini', gmBody, { origin: O, cookie: 'reader_owner=' + '0'.repeat(64), 'cf-connecting-ip': '3.3.3.4' }), env: gmEnv });
+ok('a made-up owner cookie gets no Gemini either', r.status === 503 && !sent);
+sent = null; r = await onRequestPost({ request: req('?provider=gemini', gmBody, asOwnerH), env: gmEnv });
+ok('the owner\'s request goes to Google with the model in the URL and the key in x-goog-api-key (trimmed)', r.status === 200
+    && sent.url === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent' && sent.opt.headers['x-goog-api-key'] === GMKEY && !sent.opt.headers.authorization);
+ok('... with model and tools taken out of the body, the rest kept', !('model' in sent.body) && !('tools' in sent.body) && sent.body.generationConfig.maxOutputTokens === 300);
+sent = null; r = await onRequestPost({ request: req('?provider=gemini', { ...gmBody, model: 'gemini-3.6-flash', stream: true }, asOwnerH), env: gmEnv });
+ok('a streamed request goes to streamGenerateContent with SSE', r.status === 200 && sent.url.endsWith('/gemini-3.6-flash:streamGenerateContent?alt=sse') && !('stream' in sent.body));
+for (const model of ['../../files', 'gemini-x/../y', 'gpt-5.4', 'gemini-3.6-flash:generateContent?key=1', 'tunedModels/x']) {
+    sent = null; r = await onRequestPost({ request: req('?provider=gemini', { ...gmBody, model }, asOwnerH), env: gmEnv });
+    ok(`the owner cannot steer the Google URL with model ${model}`, r.status === 400 && !sent);
+}
+sent = null; r = await onRequestPost({ request: req('?provider=gemini', gmBody, asOwnerH), env });
+ok('no GEMINI_API_KEY on the site: 503, nothing sent', r.status === 503 && !sent);
+globalThis.fetch = async () => new Response('{"error":{"code":429,"message":"Quota exceeded for project 123SECRET","status":"RESOURCE_EXHAUSTED"}}', { status: 429 });
+r = await onRequestPost({ request: req('?provider=gemini', gmBody, asOwnerH), env: gmEnv }); const gt = await r.text();
+ok('Gemini quota refusal: 429 reaches the app, no project details', r.status === 429 && !gt.includes('SECRET'));
 console.log('ALL SHARED AI PROXY CHECKS PASSED');
 // The owner's sign-in (functions/_owner.js, functions/api/owner.js) is checked here too: CI runs this file (.github is protected).
 await import('./owner_gate_test.mjs');
