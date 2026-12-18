@@ -218,3 +218,5 @@ tests/page_translate_browser.py
 tests/openrouter_route_browser.py
 # crusoe_route_browser.py: gpt-oss-120b straight from Crusoe for the owner, OpenRouter/Groq then OpenAI behind it, visitors unchanged
 tests/crusoe_route_browser.py
+# translation_compare_browser.py: the owner's comparison in «Від розробника» (Crusoe low/medium, OpenAI, Gemini), owner only
+tests/translation_compare_browser.py

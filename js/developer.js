@@ -117,6 +117,7 @@ function devDialog() {
     dialog.innerHTML = '<div class="dev-head"><img src="icons/icon-192.png" alt="" width="40" height="40" class="dev-logo"><h3 id="dev-title" class="dev-title"></h3>'
         + '<button type="button" class="close-panel-btn dev-close"><svg class="mi" aria-hidden="true"><use href="#i-close"/></svg></button></div>'
         + '<div class="dev-body"><div class="dev-usage" hidden><p class="dev-usage-title"></p><div class="dev-usage-rows"></div><p class="dev-usage-note"></p></div>'
+        + '<div class="dev-compare" hidden></div>'
         + '<p class="dev-free"></p><div class="dev-data"><p class="dev-data-title"></p><p class="dev-data-text"></p></div>'
         + '<p class="dev-avoid"></p><a class="btn-primary dev-write" rel="noopener"></a><p class="dev-write-note"></p>'
         + '<p class="dev-sign"><span class="dev-sign-name"></span> · <a class="dev-mail"></a></p>'
@@ -137,7 +138,7 @@ function renderDeveloperDialog() {
     set('.dev-owner-title', 'devOwnerTitle'); set('.dev-owner-in', 'devOwnerIn'); set('.dev-owner-out', 'devOwnerOut');
     d.querySelector('.dev-owner-key').placeholder = t('devOwnerKey');
     d.querySelector('.dev-owner').hidden = true;   // hidden again every time the dialog opens
-    d.querySelector('.dev-usage').hidden = true;
+    d.querySelector('.dev-usage').hidden = true; devCompareHide(d);
     devUsageLoad(d);
     const href = devMailHref();
     d.querySelector('.dev-write').href = href;
@@ -158,7 +159,7 @@ function devOwnerShow(d, r, failKey) {
     d.querySelector('.dev-owner-state').textContent = t(failKey || (r.owner ? 'devOwnerYes' : r.configured ? 'devOwnerNo' : 'devOwnerNoKey'));
     d.querySelector('.dev-owner-form').hidden = r.owner;
     d.querySelector('.dev-owner-out').hidden = !r.owner;
-    if (r.owner) devUsageLoad(d); else d.querySelector('.dev-usage').hidden = true;
+    if (r.owner) devUsageLoad(d); else { d.querySelector('.dev-usage').hidden = true; devCompareHide(d); }
     // a game only the owner may play (js/game-say.js) asks the server again
     window.dispatchEvent(new Event('reader-owner-changed'));
 }
@@ -187,6 +188,8 @@ function devOwnerWire(d) {
 }
 // ---- the owner's window of limits (functions/api/usage.js): shown only on the owner's devices, nobody else gets the numbers
 let devUsageGen = 0;
+// A run that is still going keeps its box (js/translation-compare.js cmpRun): the next answer from the server shows it again.
+function devCompareHide(d) { const b = d.querySelector('.dev-compare'); if (b) b.hidden = true; }
 function devUsageFmt(text, vars) { return Object.keys(vars).reduce((s, k) => s.replace('{' + k + '}', vars[k]), text); }
 function devUsageRow(label, used, limit, left) {
     const row = document.createElement('div'), share = limit > 0 ? Math.min(1, used / limit) : 0;
@@ -199,13 +202,16 @@ function devUsageRow(label, used, limit, left) {
 }
 async function devUsageLoad(d) {
     const gen = ++devUsageGen, box = d.querySelector('.dev-usage');
-    let data;
+    let data, owner = false;
     try {
         const res = await fetch('/api/usage', { cache: 'no-store' });
-        if (res.status === 403) { if (gen === devUsageGen) box.hidden = true; return; }   // not the owner: nothing to show
+        if (res.status === 403) { if (gen === devUsageGen) { box.hidden = true; devCompareHide(d); } return; }   // not the owner: nothing to show
+        owner = res.ok;
         data = await res.json();
     } catch (e) { data = null; }
     if (gen !== devUsageGen) return;
+    // the owner's translation comparison (js/translation-compare.js): only once the server has answered for the owner
+    if (owner && typeof cmpShow === 'function') cmpShow(d);
     const lang = state.uiLang || 'uk', num = n => Number(n).toLocaleString(lang, { maximumFractionDigits: 1 });
     let month = data && data.month || '';
     try { if (month) month = new Date(month + '-15T00:00:00Z').toLocaleString(lang, { month: 'long', year: 'numeric', timeZone: 'UTC' }); } catch (e) {}

@@ -119,10 +119,14 @@ Align meaning, never word positions. Group articles, pronouns, auxiliaries and c
     const options = { maxOutputTokens: budget };
     if (!isWord && text.length > 250) options.timeoutMs = Math.min(25000, 3000 + Math.ceil(text.length * 6));
     if (provider) options.provider = provider;
+    // The owner's comparison (js/translation-compare.js) sets a reasoning level for Crusoe and a longer wait on `info`, and reads back
+    // the tokens, the time and why a request failed. The reader passes neither.
+    if (info && info.reasoningEffort) options.reasoningEffort = info.reasoningEffort;
+    if (info && info.timeoutMs) options.timeoutMs = info.timeoutMs;
     try {
         let out;
         options.meta = {};
-        try { out = await callAI(prompt, signal, 'translation', undefined, options); if (info) { info.provider = options.meta.provider; info.model = options.meta.model; } }
+        try { out = await callAI(prompt, signal, 'translation', undefined, options); if (info) { info.provider = options.meta.provider; info.model = options.meta.model; info.usage = options.meta.usage; info.ms = options.meta.elapsedMs; } }
         catch (err) {
             // A truncated reply is incomplete. Retry smaller complete source pieces.
             if (withAlignment && err?.reason === 'truncated' && /"translation"\s*:\s*"(?:[^"\\]|\\.)*"/.test(err.partial || '')) out = err.partial;
@@ -161,7 +165,10 @@ Align meaning, never word positions. Group articles, pronouns, auxiliaries and c
             return tr ? normalizeTranslation(tr, targetLang, false) : null;
         }
         return normalizeTranslation(out, targetLang, false);
-    } catch (e) { return null; }
+    } catch (e) {
+        if (info) { info.error = e && (e.reason || e.name) || 'error'; if (options.meta && options.meta.elapsedMs != null) info.ms = options.meta.elapsedMs; }
+        return null;
+    }
 }
 
 const TRANSLATION_SCRIPT_RULES = {

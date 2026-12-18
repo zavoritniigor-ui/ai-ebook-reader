@@ -704,9 +704,12 @@ async function callOpenRouter(prompt, key, signal, task = 'default', options = {
 // gpt-oss-120b straight from Crusoe: plain OpenAI Chat Completions. Crusoe sets gpt-oss's reasoning level in the system prompt («Reasoning: low»,
 // crusoe.ai/models/gpt-oss-120b); reasoning_effort says the same in the OpenAI field. Low, as on Groq and OpenRouter. The hidden reasoning comes
 // apart from the answer (not in content), and max_tokens counts it too.
+// options.reasoningEffort: only the owner's translation comparison (js/translation-compare.js) asks for another level; the reader keeps low.
+const CRUSOE_EFFORTS = new Set(['low', 'medium', 'high']);
 async function callCrusoe(prompt, key, signal, task = 'default', options = {}, onDelta) {
-    const body = { model: CRUSOE_MODEL, max_tokens: groqMaxTokens(task, options), reasoning_effort: 'low',
-        messages: [{ role: 'system', content: 'Reasoning: low' }, { role: 'user', content: prompt }] };
+    const effort = CRUSOE_EFFORTS.has(options.reasoningEffort) ? options.reasoningEffort : 'low';
+    const body = { model: CRUSOE_MODEL, max_tokens: groqMaxTokens(task, options), reasoning_effort: effort,
+        messages: [{ role: 'system', content: 'Reasoning: ' + effort }, { role: 'user', content: prompt }] };
     const meta = options.meta || {};
     // A stream tells its token count only when asked (OpenAI's stream_options; only beside stream:true, which callGroqStreaming adds).
     if (onDelta && (OPENAI_TASK_PROFILES[task] || {}).stream) return callGroqStreaming(Object.assign({}, body, { stream_options: { include_usage: true } }), key, signal, task, options, onDelta, meta, 'crusoe');
