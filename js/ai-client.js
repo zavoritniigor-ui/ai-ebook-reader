@@ -18,6 +18,12 @@ const OPENAI_MINI_MODEL = 'gpt-5.4-mini';
 const OPENAI_REASONING_EFFORT = 'low';
 const GROQ_MODEL = 'openai/gpt-oss-120b';
 const GEMINI_MODEL = 'gemini-3.6-flash';
+// The owner's own Gemini key on the site (functions/api/ai.js GEMINI_API_KEY, owner only; owner 2026-12-18): taps on the fastest, cheapest
+// Flash-Lite ($0.30 in / $2.50 out per million tokens, thinking «minimal» by default), whole pages on Gemini 4 Hydrogen ($1.50 / $7.50, out
+// 2026-11-12, the Flash successor; the owner chose it on 2026-12-18) with thinking «low» (ai.google.dev, Gemini models and pricing pages, read
+// 2026-12-18). One constant per use: changing a model is one line. An own Gemini key keeps GEMINI_MODEL for everything, as before.
+const GEMINI_TAP_MODEL = 'gemini-3.5-flash-lite';
+const GEMINI_PAGE_MODEL = 'gemini-4-hydrogen';
 const GROQ_VISION_MODEL = 'qwen/qwen3.8-27b';   // qwen3.6 was withdrawn by Groq (404): every photo check silently went to OpenAI
 // The same gpt-oss-120b through OpenRouter (functions/api/ai.js: the site's OPENROUTER_API_KEY, Crusoe first, owner only; owner 2026-12-16):
 // paid per token but cheap, and no daily cap like Groq's free plan. Text only (no picture model on that key).
@@ -205,7 +211,10 @@ function aiProviderKey(provider = state.activeAiProvider) {
 // OPENAI_API_KEY), the request goes to /api/ai and the SERVER adds the key -- it never reaches the browser. SHARED_AI_KEY is
 // only a marker "via the server", not a key. An own key always wins; the key dialog shows only own keys (aiProviderKey).
 const SHARED_AI_KEY = '\u0000shared';
-const sharedAiProviders = { groq: false, openai: false, openrouter: false, crusoe: false };
+const sharedAiProviders = { groq: false, openai: false, openrouter: false, crusoe: false, gemini: false };
+// The site showed this device one of its owner-only keys (functions/api/ai.js OWNER_ONLY): it is the owner's. Kept apart from the
+// flags above, which a refused key turns off for the session. Only a hint for the app's own menus: the server checks every request itself.
+let sharedAiOwner = false;
 function aiEffectiveKey(provider) {
     return aiProviderKey(provider) || (sharedAiProviders[provider] === true ? SHARED_AI_KEY : '');
 }
@@ -229,6 +238,10 @@ async function loadSharedAiProviders() {
         sharedAiProviders.openai = usable('openai');
         sharedAiProviders.openrouter = usable('openrouter');
         sharedAiProviders.crusoe = usable('crusoe');
+        sharedAiProviders.gemini = usable('gemini');
+        // Only the owner's device is offered Crusoe or Gemini (functions/api/ai.js OWNER_ONLY); a site with just a shared Groq
+        // says nothing about the owner, so it must not switch on the owner's own order (js/owner-translation.js).
+        sharedAiOwner = ['crusoe', 'gemini'].some(p => !!data && data[p] === true);
     } catch (e) { /* offline / no server function (local test server): own keys only */ }
 }
 // The site's shared keys are learned once at start. When that probe could not reach the site (the app was opened offline, a flaky
@@ -295,7 +308,14 @@ function aiBackupProviders(provider) {
     return chain;
 }
 // Which providers translate a tapped fragment, in order: the first is asked, each next ONLY if the ones before gave no usable answer.
+// The owner's own settings (js/owner-translation.js, «Мій переклад») register here: this file never names that one.
+// { tapProviders(): string[]|null, openaiModel(task): string|null, openaiRefused(model) }
+let aiOwnerTranslation = null;
+function registerOwnerTranslation(hooks) { aiOwnerTranslation = hooks; }
 function translationProviders() {
+    // The owner's own order (js/owner-translation.js, «Мій переклад» in «Від розробника»): each next one only when the ones before failed.
+    const own = aiOwnerTranslation ? aiOwnerTranslation.tapProviders() : null;
+    if (own && own.length) return own;
     if (state.aiRouting === 'off') { const p = aiProviderForTask('translation'); return aiEffectiveKey(p) ? [p] : []; }
     const first = aiProviderForTask('translation');
     if (!aiEffectiveKey(first)) return [];
@@ -493,7 +513,17 @@ async function callOpenAI(prompt, dataUrl, key, signal, task = 'default', onDelt
     const startTime = performance.now();
     let firstTokenTime = null;
     let result = '';
-    const model = openaiModel();
+    // The owner's choice of GPT model for taps (js/owner-translation.js): GPT-5.2 if they picked it; refused once (not offered to this
+    // key, a field it does not take), the tap is asked again on the usual model and 5.2 is not tried again this session.
+    const ownerModel = !options.model && aiOwnerTranslation ? aiOwnerTranslation.openaiModel(task) : null;
+    if (ownerModel) {
+        try { return await callOpenAI(prompt, dataUrl, key, signal, task, onDelta, Object.assign({}, options, { model: ownerModel })); }
+        catch (err) {
+            if (!(err && err.reason === 'http' && (Number(err.status) === 400 || Number(err.status) === 404))) throw err;
+            aiOwnerTranslation.openaiRefused(ownerModel);
+        }
+    }
+    const model = options.model || openaiModel();
     if (options.meta) options.meta.model = model;
 
     if (profile.stream) {
@@ -564,16 +594,34 @@ async function callOpenAI(prompt, dataUrl, key, signal, task = 'default', onDelt
     return result;
 }
 function dataUrlMime(u) { const m = /^data:([^;]+);/.exec(u); return m ? m[1] : 'image/jpeg'; }
+// Gemini refused the extra fields below once (HTTP 400): later requests go without them (the page prompt spells its JSON out anyway).
+let geminiPlainRequests = false;
 async function callGemini(prompt, dataUrl, key, signal, task, options = {}) {
     const parts = [{ text: prompt }];
     if (dataUrl) parts.push({ inline_data: { mime_type: dataUrlMime(dataUrl), data: dataUrl.split(',')[1] } });
-    const data = await aiJsonRequest('gemini', key,
-        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
-        { contents: [{ parts }] }, signal, options.timeoutMs || aiTaskTimeout(task));
+    const shared = key === SHARED_AI_KEY;
+    const model = options.model || (shared && task === 'translation' ? GEMINI_TAP_MODEL : shared && task === 'page_translation' ? GEMINI_PAGE_MODEL : GEMINI_MODEL);
+    const body = { contents: [{ parts }] };
+    // Through the site the model travels in the body: the server puts it into Google's address (functions/api/ai.js).
+    if (shared) body.model = model;
+    // A page translation (js/page-translate.js): JSON of the page schema, and little thinking -- the model thinks more by default,
+    // and thinking is billed as output.
+    const extra = {};
+    if (options.jsonSchema) Object.assign(extra, { responseMimeType: 'application/json', responseJsonSchema: options.jsonSchema.schema });
+    if (task === 'page_translation') extra.thinkingConfig = { thinkingLevel: 'low' };
+    const withExtra = Object.keys(extra).length > 0 && !geminiPlainRequests;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, timeout = options.timeoutMs || aiTaskTimeout(task);
+    let data;
+    try { data = await aiJsonRequest('gemini', key, url, withExtra ? Object.assign({}, body, { generationConfig: extra }) : body, signal, timeout); }
+    catch (err) {
+        if (!(withExtra && err && err.reason === 'http' && Number(err.status) === 400)) throw err;
+        geminiPlainRequests = true;
+        data = await aiJsonRequest('gemini', key, url, body, signal, timeout);
+    }
     const meta = options.meta || {};
     const cand = Array.isArray(data.candidates) ? data.candidates[0] : null;
     const finish = cand && cand.finishReason;
-    meta.model = typeof data.modelVersion === 'string' ? data.modelVersion : GEMINI_MODEL;
+    meta.model = typeof data.modelVersion === 'string' ? data.modelVersion : model;
     meta.finish = finish || null;
     if (data.usageMetadata && typeof data.usageMetadata === 'object') meta.usage = { in: data.usageMetadata.promptTokenCount, out: data.usageMetadata.candidatesTokenCount, reasoning: data.usageMetadata.thoughtsTokenCount };
     // Thought summaries (if the model returns any) are not part of the answer.
@@ -707,8 +755,8 @@ async function callOpenRouter(prompt, key, signal, task = 'default', options = {
 async function callCrusoe(prompt, key, signal, task = 'default', options = {}, onDelta) {
     const body = { model: CRUSOE_MODEL, max_tokens: groqMaxTokens(task, options), reasoning_effort: 'low',
         messages: [{ role: 'system', content: 'Reasoning: low' }, { role: 'user', content: prompt }] };
-    // options.jsonSchema (a page translation, js/page-translate.js): the OpenAI-compatible Chat Completions field. If Crusoe refuses
-    // it (400), the page asks again without it.
+    // options.jsonSchema: the OpenAI-compatible Chat Completions field. (Whole pages no longer go to Crusoe: js/page-translate.js
+    // ptProviders keeps them on the strong models, since a page's translation is kept.)
     if (options.jsonSchema) body.response_format = { type: 'json_schema', json_schema: { name: options.jsonSchema.name, strict: true, schema: options.jsonSchema.schema } };
     const meta = options.meta || {};
     // A stream tells its token count only when asked (OpenAI's stream_options; only beside stream:true, which callGroqStreaming adds).
