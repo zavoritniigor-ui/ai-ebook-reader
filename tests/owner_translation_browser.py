@@ -5,7 +5,7 @@
 A visitor sees no block and keeps the usual routing, whatever this device's storage says. The owner (the server answers /api/usage
 with 200 and shows the owner-only keys) gets the block: the order of Crusoe, Gemini and OpenAI for taps, OpenAI's model for taps
 (GPT-5.4 / GPT-5.2, 5.2 refused -> 5.4) and the provider for whole pages (Gemini by default). Gemini through the site goes with the
-model in the body: Flash-Lite for taps, Flash for pages with the page JSON schema and little thinking; refused extra fields are
+model in the body: Flash-Lite for taps, Gemini 4 Hydrogen for pages with the page JSON schema and little thinking; refused extra fields are
 dropped once. Signing out removes the block. No network: mocked."""
 import json, os, time
 from browser_cdp import CDP
@@ -91,12 +91,12 @@ check('13 GPT-5.2 refused: the same tap is answered by GPT-5.4', "__out === 'г�
 c.js("ask('openai', 'translation'); 1")
 check('14 ... and 5.2 is not tried again this session', "__out === 'груша gpt-5.4' && __calls.length === 1 || JSON.stringify(__calls)", timeout=5)
 c.js("ask('gemini', 'page_translation', {jsonSchema: {name: 'page_translation', schema: PT_SCHEMA}, noFallback: true}); 1")
-check('15 a page on Gemini: Flash, the page JSON schema and thinking «low»',
-      "__out === 'груша gemini-3.6-flash' && __calls[0].body.model === 'gemini-3.6-flash' && __calls[0].body.generationConfig.responseMimeType === 'application/json'"
+check('15 a page on Gemini: Gemini 4 Hydrogen, the page JSON schema and thinking «low»',
+      "__out === 'груша gemini-4-hydrogen' && __calls[0].body.model === 'gemini-4-hydrogen' && __calls[0].body.generationConfig.responseMimeType === 'application/json'"
       " && __calls[0].body.generationConfig.responseJsonSchema.required[0] === 's' && __calls[0].body.generationConfig.thinkingConfig.thinkingLevel === 'low' || JSON.stringify([__out, __calls])", timeout=5)
 c.js("window.__refuseGeminiExtra = true; ask('gemini', 'page_translation', {jsonSchema: {name: 'page_translation', schema: PT_SCHEMA}, noFallback: true}); 1")
 check('16 Gemini refuses those fields: asked again without them, and later requests skip them',
-      "__out === 'груша gemini-3.6-flash' && __calls.length === 2 && !!__calls[0].body.generationConfig && !__calls[1].body.generationConfig && geminiPlainRequests === true || JSON.stringify([__out, __calls])", timeout=5)
+      "__out === 'груша gemini-4-hydrogen' && __calls.length === 2 && !!__calls[0].body.generationConfig && !__calls[1].body.generationConfig && geminiPlainRequests === true || JSON.stringify([__out, __calls])", timeout=5)
 c.js("const s = %s.querySelector('.otr-page'); s.value = 'crusoe'; s.dispatchEvent(new Event('change')); 1" % BOX)
 check('17 pages on Crusoe: Crusoe first, then OpenAI', "JSON.stringify(ptProviders()) === '[\"crusoe\",\"openai\"]' || JSON.stringify(ptProviders())")
 c.js("sharedAiProviders.gemini = false; 1")

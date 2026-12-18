@@ -103,7 +103,7 @@ function ptChunks(sentences) {
 }
 
 // Who translates a page, in order: the owner's Crusoe (shared key, owner only), then OpenAI gpt-5.4 while its pool lasts.
-// The owner's pick for pages (js/owner-translation.js, «Мій переклад»: Gemini Flash by default) goes before them.
+// The owner's pick for pages (js/owner-translation.js, «Мій переклад»: Gemini 4 Hydrogen by default) goes before them.
 function ptProviders() {
     if (navigator.onLine === false || typeof aiEffectiveKey !== 'function') return [];
     const own = typeof ownerTrPageProvider === 'function' ? ownerTrPageProvider() : null;

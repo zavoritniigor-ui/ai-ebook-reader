@@ -19,10 +19,11 @@ const OPENAI_REASONING_EFFORT = 'low';
 const GROQ_MODEL = 'openai/gpt-oss-120b';
 const GEMINI_MODEL = 'gemini-3.6-flash';
 // The owner's own Gemini key on the site (functions/api/ai.js GEMINI_API_KEY, owner only; owner 2026-12-18): taps on the fastest, cheapest
-// Flash-Lite ($0.30 in / $2.50 out per million tokens, thinking «minimal» by default), whole pages on Flash ($1.50 / $7.50) with thinking «low»
-// (ai.google.dev, Gemini models and pricing pages, read 2026-12-18). An own Gemini key keeps GEMINI_MODEL for everything, as before.
+// Flash-Lite ($0.30 in / $2.50 out per million tokens, thinking «minimal» by default), whole pages on Gemini 4 Hydrogen ($1.50 / $7.50, out
+// 2026-11-12, the Flash successor; the owner chose it on 2026-12-18) with thinking «low» (ai.google.dev, Gemini models and pricing pages, read
+// 2026-12-18). One constant per use: changing a model is one line. An own Gemini key keeps GEMINI_MODEL for everything, as before.
 const GEMINI_TAP_MODEL = 'gemini-3.5-flash-lite';
-const GEMINI_PAGE_MODEL = 'gemini-3.6-flash';
+const GEMINI_PAGE_MODEL = 'gemini-4-hydrogen';
 const GROQ_VISION_MODEL = 'qwen/qwen3.8-27b';   // qwen3.6 was withdrawn by Groq (404): every photo check silently went to OpenAI
 // The same gpt-oss-120b through OpenRouter (functions/api/ai.js: the site's OPENROUTER_API_KEY, Crusoe first, owner only; owner 2026-12-16):
 // paid per token but cheap, and no daily cap like Groq's free plan. Text only (no picture model on that key).
@@ -597,7 +598,7 @@ async function callGemini(prompt, dataUrl, key, signal, task, options = {}) {
     const body = { contents: [{ parts }] };
     // Through the site the model travels in the body: the server puts it into Google's address (functions/api/ai.js).
     if (shared) body.model = model;
-    // A page translation (js/page-translate.js): JSON of the page schema, and little thinking -- Flash thinks «medium» by default,
+    // A page translation (js/page-translate.js): JSON of the page schema, and little thinking -- the model thinks more by default,
     // and thinking is billed as output.
     const extra = {};
     if (options.jsonSchema) Object.assign(extra, { responseMimeType: 'application/json', responseJsonSchema: options.jsonSchema.schema });

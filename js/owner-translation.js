@@ -7,7 +7,7 @@
 // - Words, phrases and sentences: the owner's order of Crusoe, Gemini (Flash-Lite) and OpenAI; each next one only when the ones before
 //   gave no usable answer (js/ai-client.js translationProviders, js/translation.js).
 // - OpenAI's model for those taps: GPT-5.4 or GPT-5.2 (js/ai-client.js callOpenAI; 5.2 refused -> 5.4).
-// - The whole page (js/page-translate.js ptProviders): one provider of the owner's choice first (Gemini Flash by default, in the
+// - The whole page (js/page-translate.js ptProviders): one provider of the owner's choice first (Gemini 4 Hydrogen by default, in the
 //   background), then the others that can do it.
 // Kept on this device only (localStorage), never sent anywhere.
 const OWNER_TR_KEY = 'reader_owner_tr';
