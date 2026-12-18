@@ -107,9 +107,9 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `dictionaries.js` | Wiktionary/Wikipedia lookups |
 | `offline-translate.js`, `offline-dict.js` (+ generated `*-catalog.js`) | translation without internet (Mozilla models), French→Ukrainian dictionary |
 | `device-llm.js` (+ `device-llm-catalog.js`) | on-device AI model |
-| `ai-client.js` | provider routing (OpenRouter gpt-oss-120b for the owner, else Groq first; OpenAI backup), streaming, quotas, request log |
+| `ai-client.js` | provider routing (gpt-oss-120b for the owner straight from Crusoe, else via OpenRouter, else Groq first; OpenAI last backup), streaming, quotas, request log |
 | `translation-ai.js` | the two translation paths (machine / AI with word alignment), request chunks, cleanup of model output |
-| `page-translate.js` | a PDF page that fills the screen translated as a whole in the background (every word in its sentence), so a tap answers at once |
+| `page-translate.js` | on request («Перекласти сторінку» above the page, `#pt-button`): a PDF page translated as a whole (every word in its sentence), so a tap answers at once; the owner's Crusoe first, OpenAI gpt-5.4 as the fallback |
 | `grammar-svo.js` | Ask AI / Language level tasks, `startAiTask`, `flattenRange` |
 | `grammar-analysis.js`, `grammar-prompts.js` | Grammar analysis (prompt, `normalizeGrammarAnalysis`, verb endings); Ask AI and level prompts |
 | `grammar-conjugation.js` (+ `dict/fr-verbs.json`, `tools/build_fr_verbs.py`) | French conjugation tables and adjective grids without AI: a tapped verb or adjective, every verb and adjective of a selection, the tense buttons; the AI only explains |

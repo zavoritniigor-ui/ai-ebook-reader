@@ -1,10 +1,12 @@
 # Copyright (c) 2026 Zavoritnii Ihor. All rights reserved. Proprietary software, see LICENSE.
 # Copying, modification, distribution or commercial use without written permission is prohibited.
-"""Whole-page translation (js/page-translate.js): a PDF page that fills the screen is translated in the background, in
-chunks that each carry the whole page, with a strict JSON schema on gpt-5.4; a tapped word then answers from it at once,
-without a request of its own, and so does a selection: a part of a sentence (the matching part of its translation, by each
-word's piece "c"), a sentence, several, a paragraph. No page request when the free gpt-5.4 pool is spent or Learning mode is off.
-The AI is mocked: no request leaves the browser."""
+"""Whole-page translation (js/page-translate.js): ON REQUEST only (owner, 2026-12-17) -- a PDF page that fills the screen is
+NOT sent anywhere by itself; «Перекласти сторінку» above it translates it, in chunks that each carry the whole page, with a
+strict JSON schema on gpt-5.4; a tapped word then answers from it at once, without a request of its own, and so does a
+selection: a part of a sentence (the matching part of its translation, by each word's piece "c"), a sentence, several, a
+paragraph. No button and no request when the free gpt-5.4 pool is spent or Learning mode is off. The owner's Crusoe key
+(shared, owner only) translates first, OpenAI only for a chunk Crusoe gave nothing usable for; a Crusoe that refuses the JSON
+schema (400) is asked again without it. The AI is mocked: no request leaves the browser."""
 import base64, json, os
 
 from browser_cdp import CDP, pdf_bytes
@@ -25,11 +27,29 @@ def check(name, expr, timeout=0):
 
 c.js(r"""(() => {
   localStorage.clear();
-  window.__calls = [];
+  window.__calls = []; window.__crusoe = 'ok';
   const real = window.fetch;
   window.fetch = async (url, o = {}) => {
     const u = String(url);
     if (u.includes('/api/ai') && (!o.method || o.method === 'GET')) return new Response(JSON.stringify({groq: false, openai: false}), {status: 200, headers: {'content-type': 'application/json'}});
+    // The owner's Crusoe (Chat Completions): window.__crusoe = 'ok' | 'no-schema' (400 while response_format is sent) | 'junk'.
+    if (u === '/api/ai?provider=crusoe') {
+      const body = JSON.parse(o.body);
+      const prompt = String(body.messages[body.messages.length - 1].content);
+      __calls.push({ task: 'crusoe', body });
+      if (__crusoe === 'no-schema' && body.response_format) return new Response(JSON.stringify({ error: { message: 'response_format not supported' } }), { status: 400 });
+      const range = /речення (\d+)–(\d+)/.exec(prompt);
+      const lines = {};
+      for (const m of prompt.matchAll(/^\[(\d+)\] (.*)$/gm)) lines[m[1]] = m[2];
+      const s = [];
+      for (let i = Number(range[1]); i <= Number(range[2]); i++) {
+        const words = (lines[i].match(/[\p{L}\p{N}'’-]+/gu) || []).filter(w => /\p{L}/u.test(w));
+        s.push({ i, t: words.map(w => 'К_' + w).join(' ') + '.', w: words.map(w => ({ a: w, b: 'КР_' + w, c: 'К_' + w })), x: [] });
+      }
+      const content = __crusoe === 'junk' ? 'вибачте, не можу' : '```json\n' + JSON.stringify({ s }) + '\n```';
+      return new Response(JSON.stringify({ model: 'openai/gpt-oss-120b', usage: { prompt_tokens: 10, completion_tokens: 10 },
+        choices: [{ finish_reason: 'stop', message: { role: 'assistant', content } }] }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
     if (u === 'https://api.openai.com/v1/responses' || u.startsWith('/api/ai')) {
       const body = JSON.parse(o.body);
       const prompt = String(body.input);
@@ -65,9 +85,19 @@ c.js(f"""(async () => {{
   return 1;
 }})()""")
 
-# 1. The first page fills the reader's width: after a short dwell it is translated, in chunks, on gpt-5.4 with a strict schema.
-check('1 a page that fills the screen is translated in the background', "__calls.some(x => x.task === 'page')", timeout=15)
+# 0. On request only: a page that fills the screen is not sent anywhere by itself; the button above it offers the translation.
+check('0 the button offers to translate the page', "!document.getElementById('pt-button').hidden && /Перекласти сторінку|Translate page/.test(document.getElementById('pt-button').textContent)", timeout=15)
+c.js("new Promise(r => setTimeout(r, 3500))")
+check('0b ... and nothing is sent while the page just stays on screen', "__calls.length === 0 && readerPageTranslation().length === 0")
+check('0c ... the button is shown above the page while reading', "getComputedStyle(document.getElementById('pt-button')).display === 'block'")
+
+# 1. A press: the page is translated, in chunks, on gpt-5.4 with a strict schema; the button shows the progress, then «done».
+c.js("document.getElementById('pt-button').click(); 1")
+check('1 a press translates the page', "__calls.some(x => x.task === 'page')", timeout=15)
+check('1a ... the button shows the progress', "document.getElementById('pt-button').disabled && document.getElementById('pt-button').getAttribute('aria-busy') === 'true'")
 check('1b ... and its sentences are ready', "readerPageTranslation().some(p => p.sentences >= 3)", timeout=10)
+check('1e ... then the button says it is done, and goes away', "/Сторінку перекладено|Page translated/.test(document.getElementById('pt-button').textContent)", timeout=5)
+check('1f ... (gone after a few seconds)', "document.getElementById('pt-button').hidden", timeout=8)
 check('1c ... gpt-5.4, strict JSON schema, no reasoning',
       "__calls.some(x => x.task === 'page') && __calls.filter(x => x.task === 'page').every(x => x.body.model === 'gpt-5.4' && x.body.text && x.body.text.format.type === 'json_schema' && x.body.text.format.strict === true && x.body.reasoning.effort === 'none')")
 check('1d ... every chunk carries the whole page as context',
@@ -110,18 +140,20 @@ check("4 l'atelier (typed apostrophe) finds l’atelier", "(pageTranslationFor(\
 check('4b atelier finds l’atelier', "(pageTranslationFor('atelier', false, 'Nous sommes allés à l’atelier.', 'uk') || {}).translation === 'майстерні'")
 check('4c allés finds «sommes allés»', "(pageTranslationFor('allés', false, 'Nous sommes allés à l’atelier.', 'uk') || {}).translation === 'пішли'")
 
-# 5. The free gpt-5.4 pool is spent (gpt-5.4-mini would answer): no page is translated.
+# 5. The free gpt-5.4 pool is spent (gpt-5.4-mini would answer): no button, no page is translated.
 c.js("""(() => { localStorage.setItem('reader_openai_pool_usage', JSON.stringify({ day: new Date().toISOString().slice(0, 10), used: { 'gpt-5.4': 999999 } }));
   window.__pageCalls = __calls.filter(x => x.task === 'page').length; goToPhysicalPage(10, { instant: true }); return 1; })()""")
 c.js("new Promise(r => setTimeout(r, 3500))")
-check('5 pool spent: the new page is not translated', "__calls.filter(x => x.task === 'page').length === __pageCalls && !readerPageTranslation().some(p => /\\|10\\|/.test(p.key))")
+check('5 pool spent: no button and the new page is not translated', "document.getElementById('pt-button').hidden && __calls.filter(x => x.task === 'page').length === __pageCalls && !readerPageTranslation().some(p => /\\|10\\|/.test(p.key))")
 
-# 6. Learning mode off: no page is translated either.
+# 6. Learning mode off: no button, no page is translated either.
 c.js("""(() => { localStorage.removeItem('reader_openai_pool_usage'); state.translateMode = false; goToPhysicalPage(20, { instant: true }); return 1; })()""")
 c.js("new Promise(r => setTimeout(r, 3500))")
-check('6 Learning mode off: the page is not translated', "__calls.filter(x => x.task === 'page').length === __pageCalls")
+check('6 Learning mode off: no button, the page is not translated', "document.getElementById('pt-button').hidden && __calls.filter(x => x.task === 'page').length === __pageCalls")
 c.js("state.translateMode = true; 1")
-check('6b ... and on again: it is', "__calls.filter(x => x.task === 'page').length > __pageCalls", timeout=10)
+check('6b ... on again: the button is back, still nothing sent', "!document.getElementById('pt-button').hidden && __calls.filter(x => x.task === 'page').length === __pageCalls", timeout=5)
+c.js("document.getElementById('pt-button').click(); 1")
+check('6c ... a press translates it', "__calls.filter(x => x.task === 'page').length > __pageCalls", timeout=10)
 
 # 7. Selections: a part of a sentence is cut out of its translation by the words' pieces; the translation's own order
 # («Ми з мамою пішли …») that wraps a word outside the part makes it go the usual way.
@@ -145,6 +177,30 @@ check('7f a part of one sentence and the next one', "(pageTranslationFor('avec m
 check('7g a sentence whose lines were joined without a space', "(pageTranslationFor('Elle asouri.', true, 'Elle asouri.', 'uk') || {}).translation === 'Вона усміхнулася.'")
 check('7h a sentence of the page not translated yet: the usual way', "pageTranslationFor('Elle a souri. Le chat dort.', true, '', 'uk') === null")
 check('7i a word tap whose sentence differs from the page\'s in spaces', "(pageTranslationFor('souri', false, 'Elle asouri.', 'uk') || {}).translation === 'усміхнулася'")
+
+# 8. The owner's Crusoe: the page goes there first, with the JSON schema as response_format; OpenAI is not asked.
+c.js("""(() => { sharedAiProviders.crusoe = true; window.__before = __calls.length; goToPhysicalPage(30, { instant: true }); return 1; })()""")
+check('8 owner with Crusoe: the button is offered', "!document.getElementById('pt-button').hidden && document.getElementById('pt-button').dataset.action === 'start'", timeout=8)
+c.js("window.__pk = ptPageKey(ptMainPage().page, state.targetLang); document.getElementById('pt-button').click(); 1")
+check('8b the page goes to Crusoe gpt-oss-120b with the JSON schema', """(() => { const k = __calls.slice(__before).filter(x => x.task === 'crusoe'); return k.length > 0
+  && k.every(x => x.body.model === 'openai/gpt-oss-120b' && x.body.response_format && x.body.response_format.type === 'json_schema' && x.body.response_format.json_schema.name === 'page_translation'); })()""", timeout=10)
+check('8c ... its answer (in a ```json fence) fills the page, and OpenAI is not asked', "((ptPages.get(__pk) || {}).sentences || new Map()).size > 0 && !__calls.slice(__before).some(x => x.task === 'page')", timeout=10)
+check('8d ... the button names Crusoe', "/Crusoe/.test(document.getElementById('pt-button').textContent) && !/OpenAI/.test(document.getElementById('pt-button').textContent)", timeout=5)
+
+# 9. Crusoe refuses response_format (400): asked again without it, the prompt spelling the JSON out; still no OpenAI.
+c.js("""(() => { __crusoe = 'no-schema'; window.__before = __calls.length; goToPhysicalPage(40, { instant: true }); return 1; })()""")
+check('9 the button is offered on the next page', "!document.getElementById('pt-button').hidden && document.getElementById('pt-button').dataset.action === 'start'", timeout=8)
+c.js("window.__pk = ptPageKey(ptMainPage().page, state.targetLang); document.getElementById('pt-button').click(); 1")
+check('9b Crusoe without response_format answers, the prompt asks for JSON', """(() => { const k = __calls.slice(__before).filter(x => x.task === 'crusoe');
+  return k.some(x => !x.body.response_format && /лише JSON/.test(x.body.messages[1].content)) && ((ptPages.get(__pk) || {}).sentences || new Map()).size > 0; })()""", timeout=10)
+check('9c ... OpenAI not asked', "!__calls.slice(__before).some(x => x.task === 'page')")
+
+# 10. Crusoe answers no JSON: that chunk goes to OpenAI gpt-5.4; the button names both.
+c.js("""(() => { __crusoe = 'junk'; window.__before = __calls.length; goToPhysicalPage(50, { instant: true }); return 1; })()""")
+check('10 the button is offered', "!document.getElementById('pt-button').hidden && document.getElementById('pt-button').dataset.action === 'start'", timeout=8)
+c.js("window.__pk = ptPageKey(ptMainPage().page, state.targetLang); document.getElementById('pt-button').click(); 1")
+check('10b Crusoe first, then OpenAI for the same chunk', "__calls.slice(__before).some(x => x.task === 'crusoe') && __calls.slice(__before).some(x => x.task === 'page')", timeout=10)
+check('10c ... the page is translated by OpenAI', "((ptPages.get(__pk) || {}).sentences || new Map()).size > 0", timeout=10)
 
 if failures:
     raise SystemExit('FAILED: ' + ', '.join(failures))
