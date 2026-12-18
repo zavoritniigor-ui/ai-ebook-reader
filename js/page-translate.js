@@ -82,6 +82,12 @@ function ptHash(str) {
 // The sentences on screen now, each whole (a sentence that runs on to the next page is still one), in reading order;
 // { flow: true, chapter: 'c3', page: 'c3:<hash>', sentences } or null (nothing on screen, no text).
 function ptFlowPage() {
+    // The sentence helpers come from other scripts (selection.js, tts.js, core-text.js); without them there is no page to read.
+    if (typeof blockAncestorOf !== 'function' || typeof buildSentenceRanges !== 'function' || typeof sentenceCuts !== 'function') return null;
+    try { return ptFlowRead(); } catch (e) { ptFlowCache = null; return null; }
+}
+
+function ptFlowRead() {
     const box = els.container.getBoundingClientRect();
     // A page turn slides the columns for a moment (#reader-pages transition): read the screen once it stands still.
     if (!box.width || !box.height || !els.pages.firstChild || els.pages.classList.contains('anim')) return null;
