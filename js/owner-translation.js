@@ -18,15 +18,17 @@ const OWNER_TR_NAMES = { crusoe: 'Crusoe', gemini: 'Gemini', openai: 'OpenAI' };
 let ownerTrRefused = new Set();   // OpenAI models refused this session (js/ai-client.js callOpenAI)
 
 Object.assign(I18N, {
-    otrTitle: { uk: '🔀 Мій переклад', en: '🔀 My translation' },
+    otrTitle: { uk: '🔀 Мій переклад', en: '🔀 My translation', es: '🔀 Mi traducción', ar: '🔀 ترجمتي' },
     otrNote: { uk: 'Лише для вас: інші користувачі цього не бачать і перекладають через OpenAI, як і раніше. Зберігається одразу на цьому пристрої.',
-        en: 'For you only: other users do not see this and keep translating with OpenAI. Saved at once on this device.' },
-    otrFirst: { uk: 'Слова й речення: спершу', en: 'Words and sentences: first' },
-    otrSecond: { uk: 'Якщо не відповів — далі', en: 'If it fails, then' },
-    otrThird: { uk: 'Останнім: {name}', en: 'Last: {name}' },
-    otrOpenai: { uk: 'Модель OpenAI для слів і речень', en: 'OpenAI model for words and sentences' },
-    otrPage: { uk: 'Переклад сторінки (у фоні)', en: 'Page translation (in the background)' },
-    otrNoKey: { uk: 'немає ключа', en: 'no key' }
+        en: 'For you only: other users do not see this and keep translating with OpenAI. Saved at once on this device.',
+        es: 'Solo para usted: los demás usuarios no lo ven y siguen traduciendo con OpenAI. Se guarda al instante en este dispositivo.',
+        ar: 'لك وحدك: لا يراه المستخدمون الآخرون ويواصلون الترجمة عبر OpenAI. يُحفظ فورًا على هذا الجهاز.' },
+    otrFirst: { uk: 'Слова й речення: спершу', en: 'Words and sentences: first', es: 'Palabras y frases: primero', ar: 'الكلمات والجمل: أولًا' },
+    otrSecond: { uk: 'Якщо не відповів — далі', en: 'If it fails, then', es: 'Si falla, después', ar: 'إن لم يُجب، فبعده' },
+    otrThird: { uk: 'Останнім: {name}', en: 'Last: {name}', es: 'Al final: {name}', ar: 'في الأخير: {name}' },
+    otrOpenai: { uk: 'Модель OpenAI для слів і речень', en: 'OpenAI model for words and sentences', es: 'Modelo de OpenAI para palabras y frases', ar: 'نموذج OpenAI للكلمات والجمل' },
+    otrPage: { uk: 'Переклад сторінки (у фоні)', en: 'Page translation (in the background)', es: 'Traducción de la página (en segundo plano)', ar: 'ترجمة الصفحة (في الخلفية)' },
+    otrNoKey: { uk: 'немає ключа', en: 'no key', es: 'sin clave', ar: 'لا يوجد مفتاح' }
 });
 
 function ownerTrSettings() {
