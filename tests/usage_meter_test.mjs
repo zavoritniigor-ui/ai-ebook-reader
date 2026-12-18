@@ -17,8 +17,10 @@ const USAGE = { input_tokens: 1000, input_tokens_details: { cached_tokens: 200 }
 let calls = 0, replyText = JSON.stringify({ output_text: 'bonjour', usage: USAGE }), replyType = 'application/json';
 globalThis.fetch = async () => { calls++; return new Response(replyText, { headers: { 'content-type': replyType } }); };
 const waits = [];
+// The proxy's per-IP rate limit lives in the module, shared with the other proxy tests that run before this one: this run's IPs are its own.
+const RUN = 'run' + Math.floor(Math.random() * 1e9) + '-';
 const post = async (env, { task = 'translation', page = '', cookie = '', ip = '1.2.3.4', provider = 'openai', model = 'gpt-5.4', stream = false } = {}) => {
-    const h = { origin: O, 'content-type': 'application/json', 'cf-connecting-ip': ip, 'x-ai-task': task };
+    const h = { origin: O, 'content-type': 'application/json', 'cf-connecting-ip': RUN + ip, 'x-ai-task': task };
     if (page) h['x-ai-page'] = page;
     if (cookie) h.cookie = cookie;
     const res = await onRequestPost({ env, waitUntil: p => waits.push(p),
