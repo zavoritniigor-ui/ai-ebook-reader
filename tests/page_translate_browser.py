@@ -137,7 +137,8 @@ check('2f the whole sentence answers from the page', "els.ttOriginal.textContent
 # 2n-2p. A sentence Gemini translated is marked ✨ (after ⤢ above: those checks need the popup on «world»).
 c.js("""(() => { for (const e of ptPages.values()) for (const h of e.sentences.values()) h.by = 'gemini';
   for (const k of Object.keys(state.translationCache)) delete state.translationCache[k]; return 1; })()""")
-c.js("els.ttTranslation.textContent = ''; 1")
+c.js("els.ttCloseBtn.click(); els.ttTranslation.textContent = ''; 1")
+c.js("new Promise(r => setTimeout(r, 400))")
 c.js(r"""(async () => {
   // another word of the same sentence (a second tap on «world» closes its own tooltip): «Hello», wherever the first tap left it
   const layer = document.querySelector('.pdf-page-wrapper[data-page="1"] .pdf-text-layer');
