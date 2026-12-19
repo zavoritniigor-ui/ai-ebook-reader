@@ -48,6 +48,14 @@ const OPENAI_POOL_OF = { 'gpt-5.4': OPENAI_MODEL, 'gpt-6-luna': OPENAI_MODEL,
 // Whole pages for everyone (owner, 2026-12-19: «для звичайних давай найшвидшу»): gpt-5.6-luna from the mini pool -- measured
 // 2026-12-19 on two book pages: every sentence, twice as fast as gpt-5.4, meanings on a par (js/page-translate.js ptProviders).
 const OPENAI_PAGE_MODEL = 'gpt-5.6-luna';
+// Ask AI, the grammar breakdown and the grammar rules (owner, 2026-12-19: «постав GPT Sol або Terra … як для мене, так і для остальних»):
+// gpt-5.6-terra for everyone, the owner too (Crusoe / Groq no longer answer these). Terra counts in the free mini pool
+// (OPENAI_POOL_OF) and costs $2 in / $12 out per million past it, less than gpt-5.4 ($2.5 / $15); gpt-5.6-sol is in the big pool
+// with gpt-5.4 and costs about twice Terra. While the mini pool has room on this device; then the usual model (openaiModel).
+// A Terra request the API refuses (HTTP error) is asked once more on the usual model (callOpenAI).
+const OPENAI_STUDY_MODEL = 'gpt-5.6-terra';
+const AI_STUDY_TASKS = new Set(['ask', 'grammar', 'grammar_analysis', 'grammar_paradigm', 'grammar_lookup', 'sentence_structure', 'structure_deep',
+    'rules_search', 'rules_explain']);
 const OPENAI_POOL_SHARE = 1;   // owner's choice 2026-10-18: switch only when the whole pool is spent
 const OPENAI_POOL_STORAGE = 'reader_openai_pool_usage';
 function openaiPoolUsage() {
@@ -74,6 +82,11 @@ function openaiModel() {
 }
 // A pool (OPENAI_MODEL or OPENAI_MINI_MODEL) still has free room on this device today.
 function openaiPoolRoom(pool) { return (Number(openaiPoolUsage().used[pool]) || 0) < OPENAI_POOL_TOKENS[pool] * OPENAI_POOL_SHARE; }
+// The model for an OpenAI request of task (no model asked for): Terra for the study tasks while the mini pool has room, else the usual one.
+let openaiStudyRefused = false;   // Terra refused by the API this session (not offered to this key): the usual model
+function openaiStudyModel(task) {
+    return AI_STUDY_TASKS.has(task) && !openaiStudyRefused && openaiPoolRoom(OPENAI_MINI_MODEL) ? OPENAI_STUDY_MODEL : null;
+}
 function openaiPoolReport() {
     const u = openaiPoolUsage();
     return { day: u.day, model: openaiModel(), used: Object.assign({}, u.used), pools: Object.assign({}, OPENAI_POOL_TOKENS) };
@@ -357,6 +370,9 @@ function aiProviderForTask(task) {
     // keys do not take requests away from it: they are only the backup (aiBackupProvider). (A saved OpenAI key used to win here:
     // with no own Groq key every grammar / breakdown / Ask request went to OpenAI and was slow, although the site has a Groq key.)
     // gpt-oss-120b from Crusoe (directly, else through OpenRouter) takes Groq's place when the site offers it to this device (the owner's keys).
+    // Ask AI, the grammar breakdown and the rules go to OpenAI (GPT-5.6 Terra, openaiStudyModel) whenever OpenAI can be used -- unless the
+    // learner saved an own Groq key: that one is their own choice and keeps the first place.
+    if (AI_STUDY_TASKS.has(task) && aiEffectiveKey('openai') && !aiProviderKey('groq')) return 'openai';
     const fast = aiFastProvider(task);
     if (fast) return fast;
     const wanted = AI_ROUTE_OPENAI_TASKS.has(task) ? 'openai' : null;
@@ -605,6 +621,18 @@ async function callOpenAI(prompt, dataUrl, key, signal, task = 'default', onDelt
         catch (err) {
             if (!(err && err.reason === 'http' && (Number(err.status) === 400 || Number(err.status) === 404))) throw err;
             aiOwnerTranslation.openaiRefused(ownerModel);
+        }
+    }
+    // Ask AI, the grammar breakdown and the rules: GPT-5.6 Terra (OPENAI_STUDY_MODEL); refused by the API (any HTTP error: not offered to
+    // this key, a field it does not take, an outage), the same request is asked once more on the usual model.
+    const studyModel = !options.model && !ownerModel ? openaiStudyModel(task) : null;
+    if (studyModel) {
+        try { return await callOpenAI(prompt, dataUrl, key, signal, task, onDelta, Object.assign({}, options, { model: studyModel })); }
+        catch (err) {
+            if (!(err && err.reason === 'http')) throw err;
+            const status = Number(err.status);
+            if (status === 400 || status === 403 || status === 404) openaiStudyRefused = true;
+            if (status === 401 || status === 402) throw err;   // the key itself: the usual model would be refused too
         }
     }
     const model = options.model || openaiModel();
