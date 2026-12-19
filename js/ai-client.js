@@ -623,16 +623,17 @@ async function callOpenAI(prompt, dataUrl, key, signal, task = 'default', onDelt
             aiOwnerTranslation.openaiRefused(ownerModel);
         }
     }
-    // Ask AI, the grammar breakdown and the rules: GPT-5.6 Terra (OPENAI_STUDY_MODEL); refused by the API (any HTTP error: not offered to
-    // this key, a field it does not take, an outage), the same request is asked once more on the usual model.
+    // Ask AI, the grammar breakdown and the rules: GPT-5.6 Terra (OPENAI_STUDY_MODEL). The model itself refused (not offered to this key:
+    // 403 / 404, or the site's «bad model»), the same request is asked once more on the usual model and Terra is not tried again this
+    // session. Any other failure (the key, the limit, an outage, a bad field) is the request's own and is not repeated.
     const studyModel = !options.model && !ownerModel ? openaiStudyModel(task) : null;
     if (studyModel) {
         try { return await callOpenAI(prompt, dataUrl, key, signal, task, onDelta, Object.assign({}, options, { model: studyModel })); }
         catch (err) {
-            if (!(err && err.reason === 'http')) throw err;
-            const status = Number(err.status);
-            if (status === 400 || status === 403 || status === 404) openaiStudyRefused = true;
-            if (status === 401 || status === 402) throw err;   // the key itself: the usual model would be refused too
+            const status = Number(err && err.status);
+            const refused = err && err.reason === 'http' && (status === 403 || status === 404 || (status === 400 && /bad model|model_not_found/i.test(String(err.providerMessage || ''))));
+            if (!refused) throw err;
+            openaiStudyRefused = true;
         }
     }
     const model = options.model || openaiModel();
