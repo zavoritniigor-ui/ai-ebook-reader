@@ -230,8 +230,8 @@ function ptChunks(sentences) {
     return chunks;
 }
 
-// Who translates a page, in order: the owner's strong models (js/owner-translation.js ownerTrPageProviders: Gemini 4 Hydrogen and
-// GPT-5.4, the pick first), for anyone else OpenAI while it answers with gpt-5.4. Never Crusoe or a smaller model.
+// Who translates a page, in order: the owner's page models (js/owner-translation.js ownerTrPageProviders: GPT-5.4, Gemini 4 Hydrogen,
+// Gemini 3.6 Flash, the pick first), for anyone else OpenAI while it answers with gpt-5.4. Never Crusoe or a smaller model.
 function ptProviders() {
     if (navigator.onLine === false || typeof aiEffectiveKey !== 'function') return [];
     const own = typeof ownerTrPageProviders === 'function' ? ownerTrPageProviders() : null;
@@ -260,11 +260,13 @@ function ptStore(entry, sentences, ids, raw, by = '') {
     return kept;
 }
 
+// A page model (js/owner-translation.js OWNER_TR_PAGE) -> the provider asked, and its model when not the provider's page default.
+function ptRoute(provider) { return provider === 'gemini-flash' ? { provider: 'gemini', model: GEMINI_PAGE_FLASH_MODEL } : { provider }; }
 async function ptAsk(provider, sentences, ids, target, signal, pageKey) {
     // Gemini: js/ai-client.js callGemini drops the schema itself if refused.
     // meterPage: the site's usage meter counts the parts of one page as one page (js/ai-client.js aiAuthHeaders, aiMeterId).
     return callAI(ptPrompt(sentences, ids, target, provider !== 'openai'), signal, 'page_translation', undefined,
-        { provider, anyPosition: true, noFallback: true, jsonSchema: { name: 'page_translation', schema: PT_SCHEMA },
+        { ...ptRoute(provider), anyPosition: true, noFallback: true, jsonSchema: { name: 'page_translation', schema: PT_SCHEMA },
           meterPage: pageKey ? aiMeterId(pageKey) : '' });
 }
 
@@ -276,7 +278,7 @@ async function ptTranslateChunk(entry, sentences, ids, target) {
         catch (e) {
             if (signal.aborted || (e && e.name === 'AbortError')) return;
             // A refused shared Gemini key stays refused this session: the next chunks go to GPT-5.4 at once.
-            if (provider === 'gemini' && e && sharedKeyRefused('gemini', Number(e.status)) && aiEffectiveKey('gemini') === SHARED_AI_KEY) sharedAiProviders.gemini = false;
+            if (ptRoute(provider).provider === 'gemini' && e && sharedKeyRefused('gemini', Number(e.status)) && aiEffectiveKey('gemini') === SHARED_AI_KEY) sharedAiProviders.gemini = false;
         }
         if (raw !== undefined && ptStore(entry, sentences, ids, raw, provider)) {
             entry.via[provider] = (entry.via[provider] || 0) + 1;
@@ -342,7 +344,7 @@ function ptButtonState() {
     if (!entry.sentences.size) return ptCanTranslate() ? { main, label: '⚠️ ' + t('ptRetry'), action: 'retry' } : null;
     if (entry.failed.length) return ptCanTranslate() ? { main, label: '⚠️ ' + t('ptPartial'), action: 'finish' } : null;
     if (performance.now() - entry.doneAt < PT_DONE_SHOWN_MS) {
-        const names = { gemini: '✨ Gemini 4 Hydrogen', openai: '🧠 GPT-5.4' };   // the marks of js/translation.js markOf
+        const names = { gemini: '✨ Gemini 4 Hydrogen', 'gemini-flash': '✨ Gemini 3.6 Flash', openai: '🧠 GPT-5.4' };   // the marks of js/translation.js markOf
         const via = entry.providers.some(p => p !== 'openai') ? ' · ' + Object.keys(entry.via).map(p => names[p] || p).join(' + ') : '';
         return { main, label: '✓ ' + t('ptDone') + via, disabled: true };
     }
@@ -388,7 +390,7 @@ const PTC_TOTAL_BYTES = 200 * 1024 * 1024;       // all books together
 // Only the strongest models' sentences are kept (owner, 2026-12-18: «для перекладу сторінок … найсильніші моделі»): OpenAI here is
 // gpt-5.4 only (ptProviders), Gemini on pages is Gemini 4 Hydrogen (#615). Crusoe gpt-oss-120b (12/20 sentences right in
 // docs/translation_quality_review.md) is shown for this session but not saved, so a later press can do the page better.
-const PTC_STRONG = ['openai', 'gemini'];
+const PTC_STRONG = ['openai', 'gemini', 'gemini-flash'];
 const ptcTried = new Map();                      // page key -> 'pending' | 'done': the device was asked for this page
 let ptcTriedEpoch = null, ptcDbPromise = null, ptcSaving = Promise.resolve();
 

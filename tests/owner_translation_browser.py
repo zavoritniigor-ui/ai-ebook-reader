@@ -79,9 +79,9 @@ check('5 the owner: the block shows with its title, note and four choices', "%s 
 check('6 ... after the site showed this device the owner\'s keys', "sharedAiOwner === true && sharedAiProviders.crusoe === true && sharedAiProviders.gemini === true", timeout=5)
 check('6b the owner sees the AI spend (functions/api/meter.js): today and the month, you and the others apart, the others\' free budget, the models',
       "(() => { const w = %s.querySelector('.dev-meter'); return !!w && !w.hidden && /Витрати на AI/.test(w.textContent) && /інші/.test(w.textContent) && /3 пристр/.test(w.textContent) && /gemini-4-hydrogen: 40 запитів/.test(w.textContent) && w.querySelectorAll('.dev-usage-row').length === 1 || (w && w.textContent); })()" % DLG, timeout=5)
-check('7 defaults: taps Crusoe → Gemini → OpenAI, GPT-5.4, pages on Gemini 4 Hydrogen then GPT-5.4 (no Crusoe)',
-      "JSON.stringify(translationProviders()) === '[\"crusoe\",\"gemini\",\"openai\"]' && JSON.stringify(ptProviders()) === '[\"gemini\",\"openai\"]'"
-      " && [...%s.querySelector('.otr-page').options].map(o => o.value).join() === 'gemini,openai'"
+check('7 defaults: taps Crusoe → Gemini → OpenAI, GPT-5.4, pages on Gemini 4 Hydrogen then GPT-5.4, then Gemini 3.6 Flash (no Crusoe)',
+      "JSON.stringify(translationProviders()) === '[\"crusoe\",\"gemini\",\"openai\"]' && JSON.stringify(ptProviders()) === '[\"gemini\",\"openai\",\"gemini-flash\"]'"
+      " && [...%s.querySelector('.otr-page').options].map(o => o.value).join() === 'openai,gemini,gemini-flash'"
       " && %s.querySelector('.otr-first').value === 'crusoe' && %s.querySelector('.otr-second').value === 'gemini' && /Останнім: 🧠 OpenAI/.test(%s.querySelector('.otr-third').textContent) && %s.querySelector('.otr-page').value === 'gemini' || JSON.stringify([translationProviders(), ptProviders()])" % (BOX, BOX, BOX, BOX, BOX))
 c.js("{ const s = %s.querySelector('.otr-first'); s.value = 'gemini'; s.dispatchEvent(new Event('change')) } 1" % BOX)
 check('8 Gemini first: the order follows, the second choice offers only the other two, saved on the device',
@@ -107,9 +107,14 @@ c.js("window.__refuseGeminiExtra = true; ask('gemini', 'page_translation', {json
 check('16 Gemini refuses those fields: asked again without them, and later requests skip them',
       "__out === 'груша gemini-4-hydrogen' && __calls.length === 2 && !!__calls[0].body.generationConfig && !__calls[1].body.generationConfig && geminiPlainRequests === true || JSON.stringify([__out, __calls])", timeout=5)
 c.js("{ const s = %s.querySelector('.otr-page'); s.value = 'openai'; s.dispatchEvent(new Event('change')) } 1" % BOX)
-check('17 pages on GPT-5.4: GPT-5.4 first, then Gemini 4 Hydrogen', "JSON.stringify(ptProviders()) === '[\"openai\",\"gemini\"]' || JSON.stringify(ptProviders())")
+check('17 pages on GPT-5.4: GPT-5.4 first, then the cheaper Gemini 3.6 Flash, then Gemini 4 Hydrogen', "JSON.stringify(ptProviders()) === '[\"openai\",\"gemini-flash\",\"gemini\"]' || JSON.stringify(ptProviders())")
+c.js("{ const s = %s.querySelector('.otr-page'); s.value = 'gemini-flash'; s.dispatchEvent(new Event('change')) } 1" % BOX)
+check('17c pages on Gemini 3.6 Flash (owner, 2026-12-19: GPT-5.4, Hydrogen or Flash): Flash first, saved on the device',
+      "JSON.stringify(ptProviders()) === '[\"gemini-flash\",\"openai\",\"gemini\"]' && JSON.parse(localStorage.getItem('reader_owner_tr')).page === 'gemini-flash' && /Gemini 3\\.6 Flash/.test(%s.querySelector('.otr-page').selectedOptions[0].textContent) || JSON.stringify(ptProviders())" % BOX)
+c.js("ask('gemini', 'page_translation', Object.assign(ptRoute('gemini-flash'), {jsonSchema: {name: 'page_translation', schema: PT_SCHEMA}, noFallback: true})); 1")
+check('17d ... a page part goes to Gemini 3.6 Flash through the site', "__out === 'груша gemini-3.6-flash' && __calls[0].provider === 'gemini' && __calls[0].body.model === 'gemini-3.6-flash' || JSON.stringify([__out, __calls])", timeout=5)
 c.js("localStorage.setItem('reader_owner_tr', JSON.stringify(Object.assign(JSON.parse(localStorage.getItem('reader_owner_tr')), {page: 'crusoe'}))); 1")
-check('17b a stored Crusoe page pick goes back to Gemini 4 Hydrogen', "ownerTrSettings().page === 'gemini' && JSON.stringify(ptProviders()) === '[\"gemini\",\"openai\"]' || JSON.stringify(ptProviders())")
+check('17b a stored Crusoe page pick goes back to Gemini 4 Hydrogen', "ownerTrSettings().page === 'gemini' && JSON.stringify(ptProviders()) === '[\"gemini\",\"openai\",\"gemini-flash\"]' || JSON.stringify(ptProviders())")
 c.js("sharedAiProviders.gemini = false; 1")
 check('18 a provider without a usable key drops out of the taps\' order', "JSON.stringify(translationProviders()) === '[\"openai\",\"crusoe\"]' || JSON.stringify(translationProviders())")
 c.js("sharedAiProviders.gemini = true; 1")

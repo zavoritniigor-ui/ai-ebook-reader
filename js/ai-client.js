@@ -24,6 +24,9 @@ const GEMINI_MODEL = 'gemini-3.6-flash';
 // 2026-12-18). One constant per use: changing a model is one line. An own Gemini key keeps GEMINI_MODEL for everything, as before.
 const GEMINI_TAP_MODEL = 'gemini-3.5-flash-lite';
 const GEMINI_PAGE_MODEL = 'gemini-4-hydrogen';
+// The owner's cheaper page choice (owner, 2026-12-19: GPT-5.4, Hydrogen or Flash for a whole page): Gemini 3.6 Flash, no thinking
+// tokens -- measured 2026-12-19 on a literary page: no wrong meanings where Flash-Lite broke words and punctuation (js/page-translate.js).
+const GEMINI_PAGE_FLASH_MODEL = 'gemini-3.6-flash';
 const GROQ_VISION_MODEL = 'qwen/qwen3.8-27b';   // qwen3.6 was withdrawn by Groq (404): every photo check silently went to OpenAI
 // The same gpt-oss-120b through OpenRouter (functions/api/ai.js: the site's OPENROUTER_API_KEY, Crusoe first, owner only; owner 2026-12-16):
 // paid per token but cheap, and no daily cap like Groq's free plan. Text only (no picture model on that key).
