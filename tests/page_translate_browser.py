@@ -211,6 +211,26 @@ check('7g a sentence whose lines were joined without a space', "(pageTranslation
 check('7h a sentence of the page not translated yet: the usual way', "pageTranslationFor('Elle a souri. Le chat dort.', true, '', 'uk') === null")
 check('7i a word tap whose sentence differs from the page\'s in spaces', "(pageTranslationFor('souri', false, 'Elle asouri.', 'uk') || {}).translation === 'усміхнулася'")
 
+# 7j-7o (owner, 2026-12-19: a sentence and a piece of the next one, already translated with the page, was sometimes translated again).
+# A whole sentence answers whatever its words' pieces say; a piece the model wrote with other capitals or a comma is still found;
+# a selection across sentences whose piece cannot be cut out takes that sentence's whole translation; a piece of ONE sentence
+# that cannot be cut out still goes the usual way.
+c.js(r"""(() => {
+  const a = 'Le chat noir dort.', b = 'Il rêve encore.', m = 'Ma mère rit.';
+  ptPages.set('t|3|uk', { epoch: readerEpoch.book, target: 'uk', controller: new AbortController(), order: [a, b, m],
+    sentences: new Map([
+      [a, { t: 'Чорний кіт спить.', x: [], w: [['Le', '', ''], ['chat', 'кіт', 'кіт'], ['noir', 'чорний', 'Чорний'], ['dort', 'спить', 'спить']] }],
+      [b, { t: 'Він ще мріє.', x: [], w: [['Il', 'він', 'Він'], ['rêve', 'мріє', 'Мріє,'], ['encore', 'ще', 'ще']] }],
+      [m, { t: 'Моя мама сміється.', x: [], w: [['Ma', 'моя', 'Моя'], ['mère', 'мама', 'матуся'], ['rit', 'сміється', 'сміється']] }]]) });
+  return 1;
+})()""")
+check('7j a whole sentence answers even when a word\'s piece is not in its translation', "(pageTranslationFor('Ma mère rit.', true, 'Ma mère rit.', 'uk') || {}).translation === 'Моя мама сміється.'")
+check('7k a piece written «Мріє,» is found as «мріє»', "(pageTranslationFor('rêve', true, 'Il rêve encore.', 'uk') || {}).translation === 'мріє'")
+check('7l a sentence and a piece of the next one that cannot be cut out: both whole, no new request', "(pageTranslationFor('Il rêve encore. Ma mère', true, '', 'uk') || {}).translation === 'Він ще мріє. Моя мама сміється'")
+check('7m ... the same when the translation reorders the piece', "(pageTranslationFor('noir dort. Il rêve encore.', true, '', 'uk') || {}).translation === 'Чорний кіт спить. Він ще мріє.'")
+check('7n a piece of one sentence the translation reorders still goes the usual way', "pageTranslationFor('noir dort', true, 'Le chat noir dort.', 'uk') === null")
+check('7o ... its links point at the translation as written', "(() => { const r = pageTranslationFor('Il rêve encore. Ma mère', true, '', 'uk') || {}; return (r.links || []).some(l => l.source[0] === 'rêve' && l.target === 'мріє'); })()")
+
 # 8. The owner with Crusoe's key and no Gemini: the page still goes to GPT-5.4 only, Crusoe (taps only) is never asked.
 c.js("""(() => { sharedAiOwner = true; sharedAiProviders.crusoe = true; sharedAiProviders.gemini = false; window.__before = __calls.length; goToPhysicalPage(50, { instant: true }); return 1; })()""")
 check('8 owner with Crusoe and no Gemini: pages on OpenAI only, the free mini pool first', "JSON.stringify(ptProviders()) === '[\"openai-terra\",\"openai-luna\",\"openai\",\"openai-6luna\"]'")
