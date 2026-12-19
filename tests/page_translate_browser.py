@@ -220,7 +220,7 @@ SAVED = """(async () => { await __pageCache.saving(); const db = await __pageCac
 c.js(SAVED)
 check('11 translated pages are saved on the device', "__saved.some(r => r.page === 1) && __saved.some(r => r.page === 50) && __saved.every(r => r.book === __pageCache.bookId() && r.target === 'uk')")
 check('11b ... gzipped where the browser can', "__saved.every(r => typeof CompressionStream !== 'function' || r.z instanceof Blob)")
-check("11c ... only Gemini 4 Hydrogen and GPT-5.4 pages are kept, and a page never translated is not saved", "PTC_STRONG.join() === 'openai,gemini' && !__saved.some(r => r.page === 30)")
+check("11c ... only GPT-5.4, Gemini 4 Hydrogen and Gemini 3.6 Flash pages are kept, and a page never translated is not saved", "PTC_STRONG.join() === 'openai,gemini,gemini-flash' && !__saved.some(r => r.page === 30)")
 check('11d ... the book is known by the PDF itself', "/^pdf:/.test(__pageCache.bookId())")
 
 # 12. Back on a saved page after a restart (memory empty) and from a renamed copy of the file: it answers at once, with no

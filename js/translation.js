@@ -499,7 +499,7 @@ async function handleWordOrSelection(text, clientX, clientY, anchorRect, helpCon
     } else if (pagePre) {
         // The mark of the model that translated this sentence of the page (js/page-translate.js ptStore): ✨ Gemini, 🧠 GPT-5.4.
         // A page saved before the marks were kept, or a selection over sentences of both, shows 🧠 as before.
-        const pageMark = pagePre.by === 'gemini' ? '✨' : '🧠';
+        const pageMark = /^gemini/.test(pagePre.by || '') ? '✨' : '🧠';
         const html = escapeHtml(pagePre.translation) + (pagePre.contextNote ? ` <span class="tt-context">(${escapeHtml(pagePre.contextNote)})</span>` : '') + ` <span class="tt-note">${pageMark}</span>`;
         els.ttTranslation.innerHTML = html;
         // A selection's word links, as the AI path gives them (installed below).
