@@ -41,6 +41,13 @@ const CRUSOE_URL = 'https://api.inference.crusoecloud.com/v1/chat/completions';
 // Tokens this device spent today (UTC) on each pool model, from the usage OpenAI reports with every reply (also a cut-off or refused-as-invalid one: it
 // was paid for). Only THIS device's requests are seen (a tablet and a PC each count their own); the owner chose to switch at 100% of a pool.
 const OPENAI_POOL_TOKENS = { [OPENAI_MODEL]: 250000, [OPENAI_MINI_MODEL]: 2500000 };
+// The models that share each pool (help.openai.com «What models are included in this offer?», read 2026-12-19): the big pool's
+// gpt-5.4 and gpt-6-luna, the mini pool's gpt-5.4-mini, gpt-5.6-luna and gpt-5.6-terra. A model outside both is not counted.
+const OPENAI_POOL_OF = { 'gpt-5.4': OPENAI_MODEL, 'gpt-6-luna': OPENAI_MODEL,
+    'gpt-5.4-mini': OPENAI_MINI_MODEL, 'gpt-5.6-luna': OPENAI_MINI_MODEL, 'gpt-5.6-terra': OPENAI_MINI_MODEL };
+// Whole pages for everyone (owner, 2026-12-19: «для звичайних давай найшвидшу»): gpt-5.6-luna from the mini pool -- measured
+// 2026-12-19 on two book pages: every sentence, twice as fast as gpt-5.4, meanings on a par (js/page-translate.js ptProviders).
+const OPENAI_PAGE_MODEL = 'gpt-5.6-luna';
 const OPENAI_POOL_SHARE = 1;   // owner's choice 2026-10-18: switch only when the whole pool is spent
 const OPENAI_POOL_STORAGE = 'reader_openai_pool_usage';
 function openaiPoolUsage() {
@@ -52,9 +59,10 @@ function openaiPoolUsage() {
 }
 function openaiNoteUsage(model, usage) {
     const tokens = usage ? Number(usage.total_tokens) || (Number(usage.input_tokens) || 0) + (Number(usage.output_tokens) || 0) : 0;
-    if (!Object.hasOwn(OPENAI_POOL_TOKENS, model) || !(tokens > 0)) return;
+    const pool = OPENAI_POOL_OF[model];
+    if (!pool || !(tokens > 0)) return;
     const u = openaiPoolUsage();
-    u.used[model] = (Number(u.used[model]) || 0) + tokens;
+    u.used[pool] = (Number(u.used[pool]) || 0) + tokens;
     // Not writeStored: a full storage must not raise its alert on every AI reply; the count is a best effort.
     try { localStorage.setItem(OPENAI_POOL_STORAGE, JSON.stringify(u)); } catch (e) { /* not counted */ }
 }
@@ -64,6 +72,8 @@ function openaiModel() {
     const used = openaiPoolUsage().used;
     return (Number(used[OPENAI_MODEL]) || 0) < OPENAI_POOL_TOKENS[OPENAI_MODEL] * OPENAI_POOL_SHARE ? OPENAI_MODEL : OPENAI_MINI_MODEL;
 }
+// A pool (OPENAI_MODEL or OPENAI_MINI_MODEL) still has free room on this device today.
+function openaiPoolRoom(pool) { return (Number(openaiPoolUsage().used[pool]) || 0) < OPENAI_POOL_TOKENS[pool] * OPENAI_POOL_SHARE; }
 function openaiPoolReport() {
     const u = openaiPoolUsage();
     return { day: u.day, model: openaiModel(), used: Object.assign({}, u.used), pools: Object.assign({}, OPENAI_POOL_TOKENS) };

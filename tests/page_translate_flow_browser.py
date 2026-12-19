@@ -70,8 +70,8 @@ check('0b ... and nothing is sent by itself', "__calls.length === 0")
 # 1. A press: the sentences on screen go out, the screen as context, gpt-5.4 with the schema; then «done», then hidden.
 c.js("window.__screen1 = ptMainPage().sentences.slice(); document.getElementById('pt-button').click(); 1")
 check('1 a press translates the screen', "__calls.some(x => x.task === 'page')", timeout=10)
-check('1a ... gpt-5.4 with a strict JSON schema, every chunk with the whole screen',
-      "__calls.filter(x => x.task === 'page').every(x => x.body.model === 'gpt-5.4' && x.body.text && x.body.text.format.type === 'json_schema' && __screen1.every(s => x.body.input.includes(s)))")
+check('1a ... gpt-5.6-luna with a strict JSON schema, every chunk with the whole screen',
+      "__calls.filter(x => x.task === 'page').every(x => x.body.model === 'gpt-5.6-luna' && x.body.text && x.body.text.format.type === 'json_schema' && __screen1.every(s => x.body.input.includes(s)))")
 check('1b ... the button says it is done', "/Сторінку перекладено|Page translated/.test(document.getElementById('pt-button').textContent)", timeout=10)
 check('1c ... and goes away', "document.getElementById('pt-button').hidden", timeout=8)
 

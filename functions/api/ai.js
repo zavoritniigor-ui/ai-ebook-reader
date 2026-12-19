@@ -29,10 +29,10 @@ const GEMINI_MODEL_RE = /^gemini-[a-z0-9.-]{1,60}$/;
 // Ті самі моделі, що в js/ai-client.js (GROQ_MODEL, GROQ_VISION_MODEL, OPENAI_MODEL) — змінюючи там, змініть і тут. Groq рахує ліміти
 // ОКРЕМО на кожну модель, тому до списку входять і запасні моделі Groq (js/ai-client.js, GROQ_LADDER); qwen3.6 з Groq прибрали (404).
 // gpt-5.4 / gpt-5.4-mini / gpt-5.4-nano — моделі з безкоштовних денних пулів OpenAI проєкту «Ebok rider» (250K і 2.5M токенів на добу).
-// gpt-5.6-luna у жоден пул не входить і завжди платна, а застосунок її вже не просить: зі спільним ключем її не дозволено, бо
-// заголовок Origin підробляється і чужий скрипт міг би витрачати на неї гроші.
+// gpt-5.6-luna (з 2026-12-19 — сторінки для всіх, js/ai-client.js OPENAI_PAGE_MODEL) тепер у малому пулі 2.5M (довідка OpenAI,
+// оновлена в липні 2026; раніше, у жовтні, її там не було). Лічильник (functions/_meter.js) рахує її за ціною gpt-5.4 ('*').
 const MODELS = { groq: new Set(['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'qwen/qwen3.8-27b']),
-    openai: new Set(['gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-nano']),
+    openai: new Set(['gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-nano', 'gpt-5.6-luna']),   // gpt-5.6-luna: whole pages (js/ai-client.js OPENAI_PAGE_MODEL)
     openrouter: new Set(['openai/gpt-oss-120b']), crusoe: new Set(['openai/gpt-oss-120b']), gemini: new Set() };   // gemini: owner only, any gemini-* model
 // OpenRouter (owner, 2026-12-16): the same gpt-oss-120b as on Groq, but PAID per token through one OpenRouter key, served first by Crusoe
 // ($0.05 in / $0.25 out per million tokens, ~230 tokens/s on OpenRouter's page, 2026-12-16) -- Groq would not move the owner off its free plan.
