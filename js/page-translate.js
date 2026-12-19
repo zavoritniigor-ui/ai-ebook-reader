@@ -600,33 +600,44 @@ function ptWordSpans(sentence, hit) {
 }
 
 // Where a word's piece "c" stands in the translation: its only copy, else the copy nearest to where the word stands in its sentence.
+// Found regardless of capitals, apostrophe shapes and punctuation at the piece's edges (owner, 2026-12-19: GPT-5.6 Luna wrote
+// «Мамою,» for «мамою» in its own sentence, and the whole selection was translated again).
+function ptLoose(s) { return String(s || '').toLowerCase().replace(/[’ʼ`]/g, "'"); }
 function ptTargetSpan(t, c, share) {
     if (!c) return null;
-    const hits = [];
-    for (let at = t.indexOf(c); at >= 0; at = t.indexOf(c, at + 1)) hits.push(at);
+    const find = (hay, needle) => { const out = []; for (let at = hay.indexOf(needle); at >= 0; at = hay.indexOf(needle, at + 1)) out.push(at); return out; };
+    let piece = c, hits = find(t, c);
+    if (!hits.length) {
+        // The lower-cased translation keeps its offsets only when no letter changes length (it does for a few, like İ).
+        const lt = ptLoose(t), lc = ptLoose(c).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+        if (lc && lt.length === t.length) { hits = find(lt, lc); piece = lc; }
+    }
     if (!hits.length) return undefined;   // the model's piece is not in its own translation: the part cannot be trusted
     const want = share * t.length;
     const at = hits.reduce((a, b) => Math.abs(b - want) < Math.abs(a - want) ? b : a);
-    return { start: at, end: at + c.length };
+    return { start: at, end: at + piece.length };
 }
 
 // The translation of letters from..to of one sentence: the whole translation for the whole sentence, else the stretch of it that
-// renders the selected words. null when that stretch also renders a word outside the selection (the translation reorders them)
-// or a selected word's piece is not in the translation.
+// renders the selected words. For a part that cannot be cut out cleanly -- the stretch also renders a word outside the selection
+// (the translation reorders them), or a selected word's piece is not in the translation -- { whole: true } with the whole
+// sentence's translation; ptSelection decides whether that will do (owner, 2026-12-19: no new request for it).
+// A whole sentence is always its whole translation, whatever its words' pieces say (they only feed the links).
 function ptSentencePart(sentence, hit, from, to) {
     const len = ptLetters(sentence).length;
     const words = ptWordSpans(sentence, hit).map(w => ({ ...w, span: ptTargetSpan(hit.t, w.c, len ? w.from / len : 0) }));
-    if (words.some(w => w.span === undefined)) return null;
     const inside = words.filter(w => w.from < to && w.to > from), outside = words.filter(w => !(w.from < to && w.to > from));
-    const links = inside.filter(w => w.span).map(w => ({ source: [w.a], target: w.c, confidence: 'high' }));
+    const links = inside.filter(w => w.span).map(w => ({ source: [w.a], target: hit.t.slice(w.span.start, w.span.end), confidence: 'high' }));
     if (from === 0 && to >= len) return { text: hit.t, links };
+    const whole = { text: hit.t, links, whole: true };
+    if (words.some(w => w.span === undefined)) return whole;
     const spans = inside.map(w => w.span).filter(Boolean);
-    if (!spans.length) return null;
+    if (!spans.length) return whole;
     const lo = Math.min(...spans.map(x => x.start)), hi = Math.max(...spans.map(x => x.end));
     // A word outside the selection rendered inside the stretch: the stretch is not the selection's own translation.
     // (One piece can render several words, «suis allée» → «пішла»: a piece the selection shares is its own.)
     const shared = x => spans.some(y => y.start === x.start && y.end === x.end);
-    if (outside.some(w => w.span && w.span.start < hi && w.span.end > lo && !shared(w.span))) return null;
+    if (outside.some(w => w.span && w.span.start < hi && w.span.end > lo && !shared(w.span))) return whole;
     let text = hit.t.slice(lo, hi);
     const stop = to >= len && /[.!?…]+$/.exec(hit.t);
     if (stop && !text.endsWith(stop[0])) text += stop[0];
@@ -675,7 +686,10 @@ function ptSelection(text, target, hints, node) {
             const sentence = ptOrder(entry)[k], hit = entry.sentences.get(sentence);
             if (!hit) continue pages;   // its chunk is not back yet (or failed): the usual way
             const part = ptSentencePart(sentence, hit, from, to);
-            if (!part) continue pages;
+            // A part of ONE sentence that cannot be cut out goes the usual way: a phrase deserves its own translation. A selection
+            // across sentences takes that sentence's whole translation instead (owner, 2026-12-19: «виділяю речення з наступним
+            // куском речення, і воно … починає заново перекладати»).
+            if (!part || (part.whole && parts.length === 1)) continue pages;
             out.push(part.text); links.push(...part.links); by.add(hit.by || '');
             const chosen = ptLetters(sentence).slice(from, to);
             for (const [a, b] of hit.x) if (a.trim().split(/\s+/).length > 1 && chosen.includes(ptLetters(a))) idioms.push(`«${a}»: ${b}`);
