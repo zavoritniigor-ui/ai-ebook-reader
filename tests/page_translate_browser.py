@@ -125,18 +125,18 @@ c.js("""(() => { for (const e of ptPages.values()) for (const h of e.sentences.v
   for (const k of Object.keys(state.translationCache)) delete state.translationCache[k]; return 1; })()""")
 c.js("els.ttTranslation.textContent = ''; 1")
 c.js(r"""(async () => {
-  // the first tap may have split the span: the text node that holds «world» now, wherever it is
+  // another word of the same sentence (a second tap on «world» closes its own tooltip): «Hello», wherever the first tap left it
   const layer = document.querySelector('.pdf-page-wrapper[data-page="1"] .pdf-text-layer');
   const tw = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT); let node = null;
-  while (tw.nextNode()) if (tw.currentNode.nodeValue.includes('world')) { node = tw.currentNode; break; }
-  const span = node.parentElement, r = document.createRange(), i = node.nodeValue.indexOf('world');
+  while (tw.nextNode()) if (tw.currentNode.nodeValue.includes('Hello')) { node = tw.currentNode; break; }
+  const span = node.parentElement, r = document.createRange(), i = node.nodeValue.indexOf('Hello');
   r.setStart(node, i); r.setEnd(node, i + 5);
   const b = r.getBoundingClientRect();
   const opts = { bubbles: true, cancelable: true, view: window, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 };
   span.dispatchEvent(new MouseEvent('mousedown', opts)); span.dispatchEvent(new MouseEvent('mouseup', opts)); span.dispatchEvent(new MouseEvent('click', opts));
   return 1;
 })()""")
-check('2n a sentence Gemini translated is marked ✨, not 🧠', "els.ttTranslation.textContent.includes('ПЕР_world') && els.ttTranslation.textContent.includes('✨') && !els.ttTranslation.textContent.includes('🧠')", timeout=8)
+check('2n a sentence Gemini translated is marked ✨, not 🧠', "els.ttTranslation.textContent.includes('ПЕР_Hello') && els.ttTranslation.textContent.includes('✨') && !els.ttTranslation.textContent.includes('🧠')", timeout=8)
 check('2o ... a selection of it too', "(pageTranslationFor('Hello world.', true, 'Hello world.', 'uk') || {}).by === 'gemini'")
 check('2p a page saved before the marks were kept: its one model, or none', "ptcBy(undefined, ['gemini']) === 'gemini' && ptcBy('', ['openai', 'gemini']) === '' && ptcBy('crusoe', []) === '' && ptcBy('openai', ['gemini']) === 'openai'")
 c.js("""(() => { for (const e of ptPages.values()) for (const h of e.sentences.values()) h.by = 'openai'; return 1; })()""")
