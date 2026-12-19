@@ -9,7 +9,6 @@ Read before your first edit; add your row; remove it after your merge ([how](doc
 
 | Agent | Branch | Files / area | State | Since |
 | --- | --- | --- | --- | --- |
-| Claude Code, cloud session «PR #631: GPT-5.6 Luna для сторінок» (page selections) | `claude/page-selection-fallback` | `js/page-translate.js` (ptTargetSpan, ptSentencePart, ptSelection), `tests/page_translate_browser.py` 7j–7o | PR open, merge on the owner's go | 2026-12-19 |
 | Claude Code, cloud session (tablet storage full) | `claude/ink-out-of-localstorage` | `js/pdf-ink.js` (no localStorage fallback, startup move of old `ink_` keys), `inkNotSaved` in `js/core-i18n.js`/`i18n-es.js`/`i18n-ar.js`, `tests/pdf_ink_storage_browser.py` 8–9 | PR open, merge on the owner's go | 2026-12-19 |
 | Claude Code, cloud session «План комерційного запуску» (usage meter) | `claude/usage-meter` | new `functions/_meter.js`, new `functions/api/meter.js`, `functions/api/ai.js` (metering for visitors), `js/ai-client.js` (task header, limit message, balance line), `js/page-translate.js` (page header), new `tests/usage_meter_test.mjs` + `tests/d1_fake.mjs` (run from `tests/shared_ai_proxy_test.mjs`) | PR open, merge on the owner's go | 2026-12-18 |
 | Claude Code, cloud session «Мої слова» (butterfly size) | `claude/butterfly-plus-20` | `js/butterfly.js` (size), `tests/butterfly_browser.py` C8 | PR open, merge on the owner's go | 2026-12-12 |
