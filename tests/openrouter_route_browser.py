@@ -52,8 +52,8 @@ c.call('Page.navigate', url=URL)
 c.wait("document.readyState==='complete' && !document.body.inert && typeof aiFastProvider==='function'", timeout=30)
 c.js("localStorage.clear(); state.openaiKey = ''; state.groqKey = ''; state.apiKey = ''; state.activeAiProvider = 'gemini'; state.aiRouting = 'auto'; showUpdateBanner=()=>{}; document.getElementById('sw-update-banner')?.remove(); 1")
 check('1 the app learns the site offers OpenRouter to this device', "sharedAiProviders.openrouter === true && sharedAiProviders.groq === true", timeout=5)
-check('2 every text task starts on OpenRouter, a picture keeps Groq, OpenAI is the backup',
-      "['translation','grammar_analysis','sentence_structure','rules_search','ask','default'].every(t => aiProviderForTask(t) === 'openrouter') && aiProviderForTask('vision') === 'groq' && aiBackupProvider('openrouter') === 'openai'")
+check('2 the other text tasks start on OpenRouter, a picture keeps Groq, OpenAI is the backup (Ask AI, grammar and rules: OpenAI first)',
+      "['ask','grammar_analysis','sentence_structure','rules_search'].every(t => aiProviderForTask(t) === 'openai') && ['translation','practice_reading','language_level','default'].every(t => aiProviderForTask(t) === 'openrouter') && aiProviderForTask('vision') === 'groq' && aiBackupProvider('openrouter') === 'openai'")
 check('3 a tapped word asks OpenRouter first, OpenAI only as the backup', "JSON.stringify(translationProviders()) === '[\"openrouter\",\"openai\"]'")
 check('4 OpenRouter has no own-key field: the key dialog list is unchanged', "!('openrouter' in AI_PROVIDERS) && aiProviderKey('openrouter') === ''")
 
@@ -65,8 +65,8 @@ check("6 OpenRouter's own field names: gpt-oss-120b, max_tokens, reasoning low a
 check('7 the diagnostics say which provider really served it (Crusoe)',
       "__meta.provider === 'openrouter' && __meta.via === 'Crusoe' && readerAiRequests().slice(-1)[0].via === 'Crusoe' && readerAiRequests().slice(-1)[0].provider === 'openrouter'")
 
-c.js("window.__orStream = true; window.__deltas = []; window.__out = null; callAI('Ask', new AbortController().signal, 'ask', (piece, all) => __deltas.push(all)).then(r => __out = r, e => __out = 'ERR ' + e.message); 1")
-check('8 Ask AI streams through OpenRouter as it is written',
+c.js("window.__orStream = true; window.__deltas = []; window.__out = null; callAI('Level', new AbortController().signal, 'language_level', (piece, all) => __deltas.push(all)).then(r => __out = r, e => __out = 'ERR ' + e.message); 1")
+check('8 a streamed task (language level) streams through OpenRouter as it is written',
       "__out === 'Перша відповідь' && __deltas.length === 3 && __calls.slice(-1)[0].provider === 'openrouter' && __calls.slice(-1)[0].body.stream === true || JSON.stringify([__out, __deltas])", timeout=5)
 c.js("window.__orStream = false; 1")
 
@@ -82,13 +82,13 @@ check('9 a tapped word is answered by OpenRouter with the ⚡ mark, OpenAI is no
 c.js("els.ttCloseBtn.click(); window.__orStatus = 402; state.translationCache = {}; __calls.length = 0; handleWordOrSelection('jardin', 300, 300, null); 1")
 check('10 OpenRouter out of credit (402): the word is answered by OpenAI (🧠)',
       "els.ttTranslation.textContent.includes('груша точна') && els.ttTranslation.textContent.includes('🧠') && JSON.stringify(__calls.map(x => x.provider)) === '[\"openrouter\",\"openai\"]' || JSON.stringify([__calls.map(x => x.provider), els.ttTranslation.textContent])", timeout=8)
-c.js("window.__out = null; __calls.length = 0; callAI('x', new AbortController().signal, 'grammar_analysis').then(r => __out = r, e => __out = 'ERR ' + e.message); 1")
-check('11 ... and the refused key stays refused this session: grammar goes to Groq at once, OpenRouter is not asked',
+c.js("window.__out = null; __calls.length = 0; callAI('x', new AbortController().signal, 'practice_review').then(r => __out = r, e => __out = 'ERR ' + e.message); 1")
+check('11 ... and the refused key stays refused this session: a practice request goes to Groq at once, OpenRouter is not asked',
       "sharedAiProviders.openrouter === false && __out !== null && __calls.length === 1 && __calls[0].provider === 'groq' || JSON.stringify([__out, __calls.map(x => x.provider)])", timeout=5)
 check('11b with OpenRouter gone, Groq takes the first place again', "aiProviderForTask('translation') === 'groq' && JSON.stringify(translationProviders()) === '[\"groq\",\"openai\"]'")
 
 # ---- a server hiccup (502) is not a refused key: the backup answers, OpenRouter stays first ----
-c.js("window.__orStatus = 502; sharedAiProviders.openrouter = true; window.__out = null; __calls.length = 0; callAI('x', new AbortController().signal, 'grammar_analysis').then(r => __out = r, e => __out = 'ERR ' + e.message); 1")
+c.js("window.__orStatus = 502; sharedAiProviders.openrouter = true; window.__out = null; __calls.length = 0; callAI('x', new AbortController().signal, 'practice_review').then(r => __out = r, e => __out = 'ERR ' + e.message); 1")
 check('12 an OpenRouter outage (502): OpenAI answers, OpenRouter is still first next time',
       "__out !== null && !String(__out).startsWith('ERR') && JSON.stringify(__calls.map(x => x.provider)) === '[\"openrouter\",\"openai\"]' && sharedAiProviders.openrouter === true && aiProviderForTask('translation') === 'openrouter' || JSON.stringify([__out, __calls.map(x => x.provider)])", timeout=5)
 c.js("window.__orStatus = 0; 1")

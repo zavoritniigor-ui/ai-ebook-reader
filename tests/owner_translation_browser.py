@@ -35,6 +35,7 @@ window.fetch = async (url, options = {}) => {
   __calls.push({provider, body});
   if (provider === 'openai') {
     if (__refuse52 && body.model === 'gpt-5.2') return new Response(JSON.stringify({error: 'upstream', status: 404, code: 'model_not_found'}), {status: 404});
+    if (window.__refuseTerra && body.model === 'gpt-5.6-terra') return new Response(JSON.stringify({error: 'upstream', status: 404, code: 'model_not_found'}), {status: 404});
     return new Response(JSON.stringify({status: 'completed', model: body.model, output: [{type: 'message', role: 'assistant', content: [{type: 'output_text', text: 'груша ' + body.model}]}]}));
   }
   if (provider === 'gemini') {
@@ -94,7 +95,16 @@ check('10 a tap on Gemini goes through the site with Flash-Lite in the body, no 
 c.js("{ const s = %s.querySelector('.otr-openai'); s.value = 'gpt-5.2'; s.dispatchEvent(new Event('change')); ask('openai', 'translation') } 1" % BOX)
 check('11 GPT-5.2 picked: a tap asks gpt-5.2', "__out === 'груша gpt-5.2' && __calls.length === 1 && __calls[0].body.model === 'gpt-5.2' || JSON.stringify([__out, __calls])", timeout=5)
 c.js("ask('openai', 'grammar'); 1")
-check('12 ... only taps: grammar keeps GPT-5.4', "__out !== null && __calls[0].body.model === 'gpt-5.4' || JSON.stringify(__calls)", timeout=5)
+check('12 ... only taps: grammar keeps its own model, GPT-5.6 Terra', "__out !== null && __calls[0].body.model === 'gpt-5.6-terra' || JSON.stringify(__calls)", timeout=5)
+# Ask AI, the grammar breakdown and the rules on GPT-5.6 Terra (owner, 2026-12-19): refused -> GPT-5.4, and not tried again this session;
+# the free mini pool spent on this device -> the usual model at once.
+c.js("window.__refuseTerra = true; ask('openai', 'rules_search'); 1")
+check('12b Terra refused (404): the same request is answered by GPT-5.4', "__out === 'груша gpt-5.4' && __calls.map(x => x.body.model).join() === 'gpt-5.6-terra,gpt-5.4' || JSON.stringify([__out, __calls.map(x => x.body.model)])", timeout=5)
+c.js("ask('openai', 'grammar_lookup'); 1")
+check('12c ... and the next one goes to GPT-5.4 at once', "__out === 'груша gpt-5.4' && __calls.map(x => x.body.model).join() === 'gpt-5.4' || JSON.stringify([__out, __calls.map(x => x.body.model)])", timeout=5)
+c.js("window.__refuseTerra = false; openaiStudyRefused = false; localStorage.setItem('reader_openai_pool_usage', JSON.stringify({ day: new Date().toISOString().slice(0, 10), used: { 'gpt-5.4-mini': 9999999 } })); ask('openai', 'grammar_analysis'); 1")
+check('12d the free mini pool spent: GPT-5.4 at once, no Terra', "__out === 'груша gpt-5.4' && __calls.map(x => x.body.model).join() === 'gpt-5.4' || JSON.stringify([__out, __calls.map(x => x.body.model)])", timeout=5)
+c.js("localStorage.removeItem('reader_openai_pool_usage'); 1")
 c.js("window.__refuse52 = true; ask('openai', 'translation'); 1")
 check('13 GPT-5.2 refused: the same tap is answered by GPT-5.4', "__out === 'груша gpt-5.4' && __calls.map(x => x.body.model).join() === 'gpt-5.2,gpt-5.4' || JSON.stringify([__out, __calls])", timeout=5)
 c.js("ask('openai', 'translation'); 1")

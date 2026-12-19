@@ -53,9 +53,9 @@ TODAY = c.js("new Date().toISOString().slice(0, 10)")
 used = lambda: c.js("JSON.parse(localStorage.getItem('reader_openai_pool_usage') || 'null')")
 setused = lambda v: c.js(f"localStorage.setItem('reader_openai_pool_usage', {json.dumps(json.dumps(v))}); 1")
 ASK = """(async (task, behave) => { __behave = behave || 'ok'; __models.length = 0; const meta = {}; let out = null, error = null;
-  try { out = await callAI('Say ok', undefined, task, task === 'ask' ? () => {} : undefined, {meta}); } catch (e) { error = e.reason || String(e); }
+  try { out = await callAI('Say ok', undefined, task, (task === 'ask' || task === 'language_level') ? () => {} : undefined, {meta}); } catch (e) { error = e.reason || String(e); }
   return {out, error, models: __models.slice(), model: meta.model, last: readerAiRequests().slice(-1)[0]}; })"""
-ask = lambda task='grammar_paradigm', behave='ok': c.js(f"({ASK})({json.dumps(task)}, {json.dumps(behave)})")
+ask = lambda task='practice_review', behave='ok': c.js(f"({ASK})({json.dumps(task)}, {json.dumps(behave)})")
 
 r = ask()
 ok('A a fresh day: OpenAI is asked with gpt-5.4 (the big free pool)', r['models'] == ['gpt-5.4'] and r['out'] == 'відповідь', r)
@@ -79,11 +79,11 @@ setused({'day': TODAY, 'used': {'gpt-5.4': 300000, 'gpt-5.4-mini': 3000000}})
 ok('E both pools used up: the mini model stays (billed, the cheaper one) -- never back to the billed luna', ask()['models'] == ['gpt-5.4-mini'], c.js('__models'))
 
 c.js("localStorage.removeItem('reader_openai_pool_usage'); 1")
-r = ask('ask')
-ok('F a streamed request (Ask AI) uses the pool model and counts the usage from the stream\'s end event', r['models'] == ['gpt-5.4'] and r['out'] == 'відповідь' and used()['used'] == {'gpt-5.4': 1000}, (r, used()))
-r = ask('ask', 'cut')
+r = ask('language_level')
+ok('F a streamed request (language level) uses the pool model and counts the usage from the stream\'s end event', r['models'] == ['gpt-5.4'] and r['out'] == 'відповідь' and used()['used'] == {'gpt-5.4': 1000}, (r, used()))
+r = ask('language_level', 'cut')
 ok('F ... a streamed reply cut off by the token cap was paid for too: counted', r['error'] == 'truncated' and used()['used'] == {'gpt-5.4': 2000}, (r, used()))
-r = ask('grammar_paradigm', 'cut')
+r = ask('practice_review', 'cut')
 ok('G a cut-off non-streamed reply is counted as well', r['error'] == 'truncated' and used()['used'] == {'gpt-5.4': 3000}, (r, used()))
 
 TAP = """(async (word) => { state.translationCache = {}; els.ttCloseBtn && els.ttCloseBtn.click(); handleWordOrSelection(word, 200, 200, null);
@@ -99,5 +99,14 @@ ok('H ... answered by the small model: «🧠 mini»', '🧠 mini' in text and c
 
 rep = json.loads(c.js("buildDiagnosticsReport()"))['ai']['openaiPools']
 ok('I the 📋 report shows today\'s tokens per pool and the model now in use', rep['day'] == TODAY and rep['model'] == 'gpt-5.4-mini' and rep['used']['gpt-5.4'] >= 240000 and rep['pools'] == {'gpt-5.4': 250000, 'gpt-5.4-mini': 2500000}, rep)
+# Ask AI, the grammar breakdown and the rules: GPT-5.6 Terra (owner, 2026-12-19), counted in the free mini pool; that pool spent -> the usual model.
+c.js("localStorage.removeItem('reader_openai_pool_usage'); 1")
+r = ask('ask')
+ok('K Ask AI asks gpt-5.6-terra and its tokens count for the mini pool', r['models'] == ['gpt-5.6-terra'] and r['out'] == 'відповідь' and used()['used'] == {'gpt-5.4-mini': 1000}, (r, used()))
+r = ask('grammar_paradigm')
+ok('K ... the grammar breakdown too', r['models'] == ['gpt-5.6-terra'] and used()['used'] == {'gpt-5.4-mini': 2000}, (r, used()))
+setused({'day': TODAY, 'used': {'gpt-5.4-mini': 2500000}})
+r = ask('rules_search')
+ok('K ... the mini pool spent: the rules go to gpt-5.4 (the big pool) at once', r['models'] == ['gpt-5.4'], r)
 ok('J nothing threw', c.js("__errors.length") == 0, c.js("__errors"))
 print('ALL PASS')

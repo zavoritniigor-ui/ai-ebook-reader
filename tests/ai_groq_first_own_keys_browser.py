@@ -79,19 +79,29 @@ def routes():
     return c.js("(%s).map(t => aiProviderForTask(t))" % json.dumps(ALL))
 
 
+# Ask AI, the grammar breakdown and the rules go to OpenAI (GPT-5.6 Terra) whenever OpenAI can be used and no own Groq key is saved
+# (owner, 2026-12-19); every other task keeps the Groq-first routing below.
+STUDY = {'ask', 'grammar', 'grammar_analysis', 'grammar_paradigm', 'grammar_lookup', 'sentence_structure', 'structure_deep', 'rules_search', 'rules_explain'}
+
+
+def split_ok(r):
+    d = dict(zip(ALL, r))
+    return all(v == 'openai' for t, v in d.items() if t in STUDY) and all(v == 'groq' for t, v in d.items() if t not in STUDY)
+
+
 # ---------------------------------------------------------------- 1. the routing matrix
 setup(own=('openai',), active='openai')
 r = routes()
-ok('1a THE REPORTED CASE: an own OpenAI key, no own Groq key, the site has a shared Groq -> every task starts on Groq (was: all on OpenAI)',
-      set(r) == {'groq'}, dict(zip(ALL, r)))
+ok('1a an own OpenAI key, no own Groq key, the site has a shared Groq -> every other task starts on Groq; Ask AI, grammar and rules on OpenAI',
+      split_ok(r), dict(zip(ALL, r)))
 ok('1b ... and the own OpenAI key is the BACKUP; a tapped word asks Groq first, OpenAI only if Groq gave nothing',
       c.js("aiBackupProvider('groq')") == 'openai' and c.js("translationProviders()") == ['groq', 'openai'])
 setup(own=('openai', 'gemini'), active='gemini')
-ok('1c own OpenAI + Gemini (active Gemini): still every task on Groq; the backup is OpenAI', set(routes()) == {'groq'} and c.js("aiBackupProvider('groq')") == 'openai')
+ok('1c own OpenAI + Gemini (active Gemini): the same split; the backup is OpenAI', split_ok(routes()) and c.js("aiBackupProvider('groq')") == 'openai')
 setup(own=('gemini',), active='gemini', shared_openai=False)
 ok('1d own Gemini only: every task on Groq; the backup is Gemini', set(routes()) == {'groq'} and c.js("aiBackupProvider('groq')") == 'gemini')
 setup(own=())
-ok('1e no own keys at all: shared Groq first, shared OpenAI the backup (as before)', set(routes()) == {'groq'} and c.js("aiBackupProvider('groq')") == 'openai')
+ok('1e no own keys at all: shared Groq first for the other tasks, shared OpenAI the backup', split_ok(routes()) and c.js("aiBackupProvider('groq')") == 'openai')
 setup(own=('groq', 'openai'), shared_groq=False, shared_openai=False)
 ok('1f an own Groq key: Groq first (as before)', set(routes()) == {'groq'} and c.js("aiBackupProvider('groq')") == 'openai')
 setup(own=('openai',), active='openai', routing='off')
@@ -103,10 +113,13 @@ ok('1h NO usable Groq at all (the site has none): the old rule stays -- deep tas
 
 # ---------------------------------------------------------------- 2. the real HTTP layer
 setup(own=('openai',), active='openai')
-c.js("(async () => { for (const t of %s) await callAI('x', undefined, t); window.__done = true; })()" % json.dumps(['translation', 'ask', 'grammar_analysis', 'sentence_structure', 'structure_deep', 'rules_search', 'grammar_lookup']))
-check('2a seven kinds of request, own OpenAI key saved: ALL went to the site\'s Groq through /api/ai, OpenAI was never asked',
-      "window.__done === true && JSON.stringify(__calls) === JSON.stringify(Array(7).fill('groq(shared)')) || JSON.stringify(__calls)", timeout=15)
-c.js("window.__done = false; window.__sharedGroq = 'http'; __calls.length = 0; window.__meta = {}; (async () => { window.__out = await callAI('x', undefined, 'grammar_analysis', undefined, {meta: __meta}); window.__done = true; })()")
+c.js("(async () => { for (const t of %s) await callAI('x', undefined, t); window.__done = true; })()" % json.dumps(['translation', 'practice_reading', 'practice_review', 'language_level', 'default']))
+check('2a five kinds of request, own OpenAI key saved: ALL went to the site\'s Groq through /api/ai, OpenAI was never asked',
+      "window.__done === true && JSON.stringify(__calls) === JSON.stringify(Array(5).fill('groq(shared)')) || JSON.stringify(__calls)", timeout=15)
+c.js("window.__done = false; __calls.length = 0; (async () => { for (const t of %s) await callAI('x', undefined, t); window.__done = true; })()" % json.dumps(['grammar_analysis', 'sentence_structure', 'structure_deep', 'rules_search', 'grammar_lookup']))
+check('2a2 the grammar breakdown and the rules go to the own OpenAI key, Groq is not asked',
+      "window.__done === true && JSON.stringify(__calls) === JSON.stringify(Array(5).fill('openai')) || JSON.stringify(__calls)", timeout=15)
+c.js("window.__done = false; window.__sharedGroq = 'http'; __calls.length = 0; window.__meta = {}; (async () => { window.__out = await callAI('x', undefined, 'practice_review', undefined, {meta: __meta}); window.__done = true; })()")
 check('2b Groq does not answer (HTTP 503): the SAME request is repeated once, on the own OpenAI key, and its answer is returned',
       "window.__done === true && JSON.stringify(__calls) === JSON.stringify(['groq(shared)', 'openai']) && __meta.provider === 'openai' && __out.includes('груша') || JSON.stringify([__calls, window.__out])", timeout=15)
 c.js("window.__sharedGroq = null; 1")
@@ -128,26 +141,27 @@ check('3 a tapped word with an own OpenAI key saved: the answer comes from the s
 
 # ---------------------------------------------------------------- 4. the probe that could not reach the site heals itself
 setup(own=('openai',), active='openai', shared_groq=False, shared_openai=False)
-c.js("window.__probe = 'fail'; window.__probeCalls = 0; sharedAiProbeAnswered = false; sharedAiProbeAt = 0; sharedAiProbePromise = null; sharedAiProbeWaited = false; window.__done = false; (async () => { await callAI('x', undefined, 'grammar_analysis'); window.__done = true; })()")
+c.js("window.__probe = 'fail'; window.__probeCalls = 0; sharedAiProbeAnswered = false; sharedAiProbeAt = 0; sharedAiProbePromise = null; sharedAiProbeWaited = false; window.__done = false; (async () => { await callAI('x', undefined, 'practice_review'); window.__done = true; })()")
 check('4a the app was opened offline (the probe failed): this request has no shared Groq to use and goes to the own OpenAI key',
       "window.__done === true && JSON.stringify(__calls) === JSON.stringify(['openai']) && sharedAiProviders.groq === false || JSON.stringify(__calls)", timeout=10)
 n = c.js("__probeCalls")
-c.js("window.__done = false; __calls.length = 0; (async () => { await callAI('x', undefined, 'grammar_analysis'); window.__done = true; })()")
+c.js("window.__done = false; __calls.length = 0; (async () => { await callAI('x', undefined, 'practice_review'); window.__done = true; })()")
 check('4b a second request right after a failed probe does NOT probe again (at most every 20 s)', "window.__done === true && __probeCalls === %d" % n, timeout=10)
 c.js("window.__probe = 'ok'; window.dispatchEvent(new Event('online')); 1")
 check('4c the connection is back (online event): the probe is repeated and the shared Groq is learned', "sharedAiProviders.groq === true && sharedAiProbeAnswered === true", timeout=5)
-c.js("window.__done = false; __calls.length = 0; (async () => { await callAI('x', undefined, 'grammar_analysis'); window.__done = true; })()")
+c.js("window.__done = false; __calls.length = 0; (async () => { await callAI('x', undefined, 'practice_review'); window.__done = true; })()")
 check('4d ... and the next request goes to Groq again', "window.__done === true && JSON.stringify(__calls) === JSON.stringify(['groq(shared)']) || JSON.stringify(__calls)", timeout=10)
 
 setup(own=('openai',), active='openai', shared_groq=False, shared_openai=False)
-c.js("window.__probe = 'hang'; sharedAiProbeAnswered = false; sharedAiProbeAt = 0; sharedAiProbePromise = null; sharedAiProbeWaited = false; window.__done = false; window.__t0 = performance.now(); (async () => { await callAI('x', undefined, 'grammar_analysis'); window.__ms1 = Math.round(performance.now() - __t0); window.__t1 = performance.now(); await callAI('x', undefined, 'grammar_analysis'); window.__ms2 = Math.round(performance.now() - __t1); window.__done = true; })()")
+c.js("window.__probe = 'hang'; sharedAiProbeAnswered = false; sharedAiProbeAt = 0; sharedAiProbePromise = null; sharedAiProbeWaited = false; window.__done = false; window.__t0 = performance.now(); (async () => { await callAI('x', undefined, 'practice_review'); window.__ms1 = Math.round(performance.now() - __t0); window.__t1 = performance.now(); await callAI('x', undefined, 'practice_review'); window.__ms2 = Math.round(performance.now() - __t1); window.__done = true; })()")
 check('4e a probe that HANGS (captive portal) holds the first request for ~2.5 s at most and the next ones not at all',
       "window.__done === true && __ms1 >= 2300 && __ms1 < 3800 && __ms2 < 800 && JSON.stringify(__calls) === JSON.stringify(['openai', 'openai']) || JSON.stringify([window.__ms1, window.__ms2, __calls])", timeout=15)
 c.js("window.__probe = 'ok'; sharedAiProbePromise = null; sharedAiProbeAnswered = true; 1")
 
 # ---------------------------------------------------------------- 5. the diagnostics show which provider answered
 setup(own=('openai',), active='openai')
-c.js("sharedAiProviders.groq = true; window.__done = false; (async () => { await callAI('x', undefined, 'grammar_analysis'); await callAI('x', undefined, 'translation'); window.__done = true; })()")
+c.js("sharedAiProviders.groq = true; window.__done = false; (async () => { await callAI('x', undefined, 'practice_review'); await callAI('x', undefined, 'translation'); window.__done = true; })()")
+# (the report is built just after an own Groq key is saved below, so grammar and the breakdown start on Groq too)
 check('5a the diagnostics report names what each task starts on and which provider answered the last requests (shared Groq, ok, ms), and holds no key',
       """(async () => { while (!window.__done) await new Promise(r => setTimeout(r, 50)); state.groqKey = 'gsk-SECRET-123'; state.openaiKey = 'sk-SECRET-abc';
          const raw = buildDiagnosticsReport(); const rep = JSON.parse(raw); const recent = rep.ai.recent.slice(-2);

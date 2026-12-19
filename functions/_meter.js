@@ -25,7 +25,8 @@ export const NEW_DEVICES_PER_IP = 10;
 // USD per million tokens [input, output] (provider pages, 2026-12-17/18). Cached input is billed at a tenth of the input price.
 // A model not listed is priced like the dearest of its provider, so an unknown model is never counted as free.
 export const PRICES = {
-    openai: { 'gpt-5.4': [2.5, 15], 'gpt-5.4-mini': [0.75, 4.5], 'gpt-5.4-nano': [0.2, 1.25], 'gpt-5.2': [1.75, 14], '*': [2.5, 15] },
+    // gpt-5.6-terra: $2 / $12 since OpenAI's price cut of 2026-07-30 (community.openai.com announcement, read 2026-12-19)
+    openai: { 'gpt-5.4': [2.5, 15], 'gpt-5.4-mini': [0.75, 4.5], 'gpt-5.4-nano': [0.2, 1.25], 'gpt-5.2': [1.75, 14], 'gpt-5.6-terra': [2, 12], '*': [2.5, 15] },
     crusoe: { '*': [0.05, 0.25] },
     openrouter: { '*': [0.4, 0.8] },
     groq: { 'openai/gpt-oss-120b': [0.15, 0.6], '*': [0.79, 0.99] },
