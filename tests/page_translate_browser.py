@@ -119,6 +119,24 @@ c.js(r"""(async () => {
 check('2 the tapped word shows the page translation', "els.ttTranslation.textContent.includes('ПЕР_world')", timeout=8)
 check('2b ... with the set expression it stands in', "els.ttTranslation.textContent.includes('привіт усім')")
 check('2c ... and no request of its own', "__calls.length === __before")
+# 2d. The mark beside it is the model that translated that sentence of the page (owner, 2026-12-18: Gemini's pages all showed 🧠).
+check('2m ... marked 🧠: GPT-5.4 translated this page', "els.ttTranslation.textContent.includes('🧠') && !els.ttTranslation.textContent.includes('✨') && (pageTranslationFor('world', false, 'Hello world.', 'uk') || {}).by === 'openai'")
+c.js("""(() => { for (const e of ptPages.values()) for (const h of e.sentences.values()) h.by = 'gemini';
+  for (const k of Object.keys(state.translationCache)) delete state.translationCache[k]; return 1; })()""")
+c.js("els.ttTranslation.textContent = ''; 1")
+c.js(r"""(async () => {
+  const span = [...document.querySelectorAll('.pdf-page-wrapper[data-page="1"] .pdf-text-layer span')].find(s => /Hello/.test(s.textContent));
+  const r = document.createRange(); const node = span.firstChild; const i = node.nodeValue.indexOf('world');
+  r.setStart(node, i); r.setEnd(node, i + 5);
+  const b = r.getBoundingClientRect();
+  const opts = { bubbles: true, cancelable: true, view: window, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 };
+  span.dispatchEvent(new MouseEvent('mousedown', opts)); span.dispatchEvent(new MouseEvent('mouseup', opts)); span.dispatchEvent(new MouseEvent('click', opts));
+  return 1;
+})()""")
+check('2n a sentence Gemini translated is marked ✨, not 🧠', "els.ttTranslation.textContent.includes('ПЕР_world') && els.ttTranslation.textContent.includes('✨') && !els.ttTranslation.textContent.includes('🧠')", timeout=8)
+check('2o ... a selection of it too', "(pageTranslationFor('Hello world.', true, 'Hello world.', 'uk') || {}).by === 'gemini'")
+check('2p a page saved before the marks were kept: its one model, or none', "ptcBy(undefined, ['gemini']) === 'gemini' && ptcBy('', ['openai', 'gemini']) === '' && ptcBy('crusoe', []) === '' && ptcBy('openai', ['gemini']) === 'openai'")
+c.js("""(() => { for (const e of ptPages.values()) for (const h of e.sentences.values()) h.by = 'openai'; return 1; })()""")
 
 # 3. A whole tapped sentence answers from the page too; a word of another page or another sentence does not.
 check('3 a whole sentence answers from the page', "(pageTranslationFor('Hello world.', true, 'Hello world.', 'uk') || {}).translation === 'Т_Hello Т_world.'")
@@ -205,6 +223,7 @@ c.js("""(() => { ptPages.clear(); ptcTried.clear(); state.bookKey = 'renamed-cop
   goToPhysicalPage(1, { instant: true }); return 1; })()""")
 check('12 a saved page comes back from the device', "readerPageTranslation().some(p => /\\|1\\|uk$/.test(p.key) && p.sentences >= 3)", timeout=10)
 check('12b ... a tapped word answers from it', "(pageTranslationFor('world', false, 'Hello world.', 'uk', '', document.querySelector('.pdf-page-wrapper[data-page=\"1\"] .pdf-text-layer span')) || {}).translation === 'ПЕР_world'")
+check('12e ... and still knows who translated it', "(pageTranslationFor('world', false, 'Hello world.', 'uk', '', document.querySelector('.pdf-page-wrapper[data-page=\"1\"] .pdf-text-layer span')) || {}).by === 'openai'")
 check('12c ... with no request and no button', "__calls.length === __before && document.getElementById('pt-button').hidden")
 c.js("ptPages.clear(); ptcTried.clear(); goToPhysicalPage(30, { instant: true }); 1")
 check('12d a page not saved offers the button again', "!document.getElementById('pt-button').hidden && document.getElementById('pt-button').dataset.action === 'start'", timeout=10)

@@ -241,7 +241,7 @@ function ptProviders() {
 function ptCanTranslate() { return ptProviders().length > 0; }
 
 // A reply's sentences into the page entry; the number kept (0: nothing usable, the next provider is asked).
-function ptStore(entry, sentences, ids, raw) {
+function ptStore(entry, sentences, ids, raw, by = '') {
     const pairs = list => (Array.isArray(list) ? list : []).filter(p => p && typeof p.a === 'string' && typeof p.b === 'string' && p.a.trim() && p.b.trim())
         .map(p => [p.a.trim(), p.b.trim(), typeof p.c === 'string' ? p.c.trim() : '']);
     // The outermost {...}: a model without the schema may wrap it in a ```json fence, and sanitizeAI (js/ai-client.js) drops only
@@ -254,7 +254,7 @@ function ptStore(entry, sentences, ids, raw) {
     for (const s of (data && Array.isArray(data.s) ? data.s : [])) {
         const text = s && Number.isInteger(s.i) && ids.includes(s.i) ? sentences[s.i] : null;
         if (!text || typeof s.t !== 'string' || !s.t.trim()) continue;
-        entry.sentences.set(text, { t: s.t.trim(), w: pairs(s.w), x: pairs(s.x) });
+        entry.sentences.set(text, { t: s.t.trim(), w: pairs(s.w), x: pairs(s.x), by });
         kept++;
     }
     return kept;
@@ -278,7 +278,7 @@ async function ptTranslateChunk(entry, sentences, ids, target) {
             // A refused shared Gemini key stays refused this session: the next chunks go to GPT-5.4 at once.
             if (provider === 'gemini' && e && sharedKeyRefused('gemini', Number(e.status)) && aiEffectiveKey('gemini') === SHARED_AI_KEY) sharedAiProviders.gemini = false;
         }
-        if (raw !== undefined && ptStore(entry, sentences, ids, raw)) {
+        if (raw !== undefined && ptStore(entry, sentences, ids, raw, provider)) {
             entry.via[provider] = (entry.via[provider] || 0) + 1;
             // not kept on the device (ptcSave): a weaker model's page would stay weaker for good
             if (entry.weak) ids.forEach(i => { if (PTC_STRONG.includes(provider)) entry.weak.delete(sentences[i]); else entry.weak.add(sentences[i]); });
@@ -438,10 +438,15 @@ async function ptcBookCap() {
 }
 
 // A finished (or partly finished) page goes to the device; then the book's and the device's limits are kept.
+// Who translated a saved sentence: its own mark, or (a page saved before the marks were kept) the page's one model if it had one.
+function ptcBy(by, via) {
+    if (PTC_STRONG.includes(by)) return by;
+    return Array.isArray(via) && via.length === 1 && PTC_STRONG.includes(via[0]) ? via[0] : '';
+}
 function ptcSave(entry) {
     if (!entry.book || !entry.page || !entry.sentences.size) return;
     const order = ptOrder(entry);
-    const s = order.map(text => { const r = entry.sentences.get(text); return r && !(entry.weak && entry.weak.has(text)) ? [r.t, r.w, r.x] : 0; });
+    const s = order.map(text => { const r = entry.sentences.get(text); return r && !(entry.weak && entry.weak.has(text)) ? [r.t, r.w, r.x, r.by || ''] : 0; });
     if (!s.some(Boolean)) return;
     const book = entry.book, title = String(state.bookFileName || '').slice(0, 160);
     ptcSaving = ptcSaving.then(async () => {
@@ -487,7 +492,7 @@ function ptcRestore(main) {
                 const order = (Array.isArray(data.o) ? data.o : []).map(String), sentences = new Map();
                 order.forEach((text, i) => {
                     const r = Array.isArray(data.s) && data.s[i];
-                    if (Array.isArray(r) && typeof r[0] === 'string') sentences.set(text, { t: r[0], w: Array.isArray(r[1]) ? r[1] : [], x: Array.isArray(r[2]) ? r[2] : [] });
+                    if (Array.isArray(r) && typeof r[0] === 'string') sentences.set(text, { t: r[0], w: Array.isArray(r[1]) ? r[1] : [], x: Array.isArray(r[2]) ? r[2] : [], by: ptcBy(r[3], data.via) });
                 });
                 if (sentences.size) {
                     const failed = ptChunks(order).filter(ids => ids.some(i => !sentences.has(order[i])));
@@ -523,7 +528,7 @@ function ptcRestoreFlow(main) {
                     const r = Array.isArray(data.s) && data.s[i];
                     if (!Array.isArray(r) || typeof r[0] !== 'string' || sentences.has(text)) return;
                     order.push(text);
-                    sentences.set(text, { t: r[0], w: Array.isArray(r[1]) ? r[1] : [], x: Array.isArray(r[2]) ? r[2] : [] });
+                    sentences.set(text, { t: r[0], w: Array.isArray(r[1]) ? r[1] : [], x: Array.isArray(r[2]) ? r[2] : [], by: ptcBy(r[3], data.via) });
                 });
             }
             if (epoch !== readerEpoch.book || ptPages.has(key) || !sentences.size) return;
@@ -657,20 +662,20 @@ function ptSelection(text, target, hints, node) {
     pages: for (const entry of ptEntries(target, node).reverse()) {
         const parts = ptLocate(entry, text, hints);
         if (!parts || !parts.length) continue;
-        const out = [], links = [], idioms = [];
+        const out = [], links = [], idioms = [], by = new Set();
         for (const { k, from, to } of parts) {
             const sentence = ptOrder(entry)[k], hit = entry.sentences.get(sentence);
             if (!hit) continue pages;   // its chunk is not back yet (or failed): the usual way
             const part = ptSentencePart(sentence, hit, from, to);
             if (!part) continue pages;
-            out.push(part.text); links.push(...part.links);
+            out.push(part.text); links.push(...part.links); by.add(hit.by || '');
             const chosen = ptLetters(sentence).slice(from, to);
             for (const [a, b] of hit.x) if (a.trim().split(/\s+/).length > 1 && chosen.includes(ptLetters(a))) idioms.push(`«${a}»: ${b}`);
         }
         // A selection that stops before the sentence's full stop: so does its translation.
         let translation = out.join(' ');
         if (!/[.!?…][«»"”’)\]]*$/.test(text.trim())) translation = translation.replace(/[.!?…]+$/, '');
-        return { translation, contextNote: idioms.length ? idioms.slice(0, 2).join('; ') : null, links };
+        return { translation, contextNote: idioms.length ? idioms.slice(0, 2).join('; ') : null, links, by: by.size === 1 ? [...by][0] : '' };
     }
     return null;
 }
@@ -703,6 +708,6 @@ function pageTranslationFor(text, isMultiWord, sentence, target, hint = '', node
         || hit.w.find(([a]) => tokens(a).includes(word));
     if (!pair) return null;
     const idiom = hit.x.find(([a]) => a.trim().split(/\s+/).length > 1 && tokens(a).some(t => t === word || bare(t) === bare(word)));
-    return { translation: pair[1], contextNote: idiom ? `«${idiom[0]}»: ${idiom[1]}` : null };
+    return { translation: pair[1], contextNote: idiom ? `«${idiom[0]}»: ${idiom[1]}` : null, by: hit.by || '' };
 }
 window.readerPageTranslation = () => [...ptPages.entries()].map(([k, e]) => ({ key: k, sentences: e.sentences.size }));
