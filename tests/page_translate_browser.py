@@ -121,6 +121,20 @@ check('2b ... with the set expression it stands in', "els.ttTranslation.textCont
 check('2c ... and no request of its own', "__calls.length === __before")
 # 2m. The mark beside it is the model that translated that sentence of the page (owner, 2026-12-18: Gemini's pages all showed 🧠).
 check('2m ... marked 🧠: GPT-5.4 translated this page', "els.ttTranslation.textContent.includes('🧠') && !els.ttTranslation.textContent.includes('✨') && (pageTranslationFor('world', false, 'Hello world.', 'uk') || {}).by === 'openai'")
+
+# 3. A whole tapped sentence answers from the page too; a word of another page or another sentence does not.
+check('3 a whole sentence answers from the page', "(pageTranslationFor('Hello world.', true, 'Hello world.', 'uk') || {}).translation === 'Т_Hello Т_world.'")
+check('3b another target language does not', "pageTranslationFor('world', false, 'Hello world.', 'en') === null")
+check('3c an unknown sentence does not', "pageTranslationFor('world', false, 'Hello there world.', 'uk') === null")
+
+# 2d-2f. The popup's ⤢ widens the tapped word to the end of its sentence, then to the sentence: both from the page, no request.
+c.js("window.__before = __calls.length; els.ttExpandBtn.click(); 1")
+check('2d the word to the end of its sentence answers from the page', "els.ttOriginal.textContent === 'world.' && els.ttTranslation.textContent.startsWith('Т_world.')", timeout=8)
+check('2e ... with its word links and no request of its own', "!!els.ttTranslation.querySelector('[data-alignment]') && __calls.length === __before")
+c.js("els.ttExpandBtn.click(); 1")
+check('2f the whole sentence answers from the page', "els.ttOriginal.textContent === 'Hello world.' && els.ttTranslation.textContent.startsWith('Т_Hello Т_world.') && __calls.length === __before", timeout=8)
+
+# 2n-2p. A sentence Gemini translated is marked ✨ (after ⤢ above: those checks need the popup on «world»).
 c.js("""(() => { for (const e of ptPages.values()) for (const h of e.sentences.values()) h.by = 'gemini';
   for (const k of Object.keys(state.translationCache)) delete state.translationCache[k]; return 1; })()""")
 c.js("els.ttTranslation.textContent = ''; 1")
@@ -140,18 +154,6 @@ check('2n a sentence Gemini translated is marked ✨, not 🧠', "els.ttTranslat
 check('2o ... a selection of it too', "(pageTranslationFor('Hello world.', true, 'Hello world.', 'uk') || {}).by === 'gemini'")
 check('2p a page saved before the marks were kept: its one model, or none', "ptcBy(undefined, ['gemini']) === 'gemini' && ptcBy('', ['openai', 'gemini']) === '' && ptcBy('crusoe', []) === '' && ptcBy('openai', ['gemini']) === 'openai'")
 c.js("""(() => { for (const e of ptPages.values()) for (const h of e.sentences.values()) h.by = 'openai'; return 1; })()""")
-
-# 3. A whole tapped sentence answers from the page too; a word of another page or another sentence does not.
-check('3 a whole sentence answers from the page', "(pageTranslationFor('Hello world.', true, 'Hello world.', 'uk') || {}).translation === 'Т_Hello Т_world.'")
-check('3b another target language does not', "pageTranslationFor('world', false, 'Hello world.', 'en') === null")
-check('3c an unknown sentence does not', "pageTranslationFor('world', false, 'Hello there world.', 'uk') === null")
-
-# 2d-2f. The popup's ⤢ widens the tapped word to the end of its sentence, then to the sentence: both from the page, no request.
-c.js("window.__before = __calls.length; els.ttExpandBtn.click(); 1")
-check('2d the word to the end of its sentence answers from the page', "els.ttOriginal.textContent === 'world.' && els.ttTranslation.textContent.startsWith('Т_world.')", timeout=8)
-check('2e ... with its word links and no request of its own', "!!els.ttTranslation.querySelector('[data-alignment]') && __calls.length === __before")
-c.js("els.ttExpandBtn.click(); 1")
-check('2f the whole sentence answers from the page', "els.ttOriginal.textContent === 'Hello world.' && els.ttTranslation.textContent.startsWith('Т_Hello Т_world.') && __calls.length === __before", timeout=8)
 
 # 4. Elided and joined forms: «l'atelier» / «atelier», «sommes allés» / «allés».
 c.js(r"""(() => {
