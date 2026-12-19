@@ -120,7 +120,7 @@ check('2 the tapped word shows the page translation', "els.ttTranslation.textCon
 check('2b ... with the set expression it stands in', "els.ttTranslation.textContent.includes('привіт усім')")
 check('2c ... and no request of its own', "__calls.length === __before")
 # 2m. The mark beside it is the model that translated that sentence of the page (owner, 2026-12-18: Gemini's pages all showed 🧠).
-check('2m ... marked 🧠: GPT-5.4 translated this page', "els.ttTranslation.textContent.includes('🧠') && !els.ttTranslation.textContent.includes('✨') && (pageTranslationFor('world', false, 'Hello world.', 'uk') || {}).by === 'openai'")
+check('2m ... marked 🧠: GPT-5.6 Luna translated this page', "els.ttTranslation.textContent.includes('🧠') && !els.ttTranslation.textContent.includes('✨') && (pageTranslationFor('world', false, 'Hello world.', 'uk') || {}).by === 'openai-luna'")
 
 # 3. A whole tapped sentence answers from the page too; a word of another page or another sentence does not.
 check('3 a whole sentence answers from the page', "(pageTranslationFor('Hello world.', true, 'Hello world.', 'uk') || {}).translation === 'Т_Hello Т_world.'")
@@ -236,7 +236,7 @@ c.js("""(() => { ptPages.clear(); ptcTried.clear(); state.bookKey = 'renamed-cop
   goToPhysicalPage(1, { instant: true }); return 1; })()""")
 check('12 a saved page comes back from the device', "readerPageTranslation().some(p => /\\|1\\|uk$/.test(p.key) && p.sentences >= 3)", timeout=10)
 check('12b ... a tapped word answers from it', "(pageTranslationFor('world', false, 'Hello world.', 'uk', '', document.querySelector('.pdf-page-wrapper[data-page=\"1\"] .pdf-text-layer span')) || {}).translation === 'ПЕР_world'")
-check('12e ... and still knows who translated it', "(pageTranslationFor('world', false, 'Hello world.', 'uk', '', document.querySelector('.pdf-page-wrapper[data-page=\"1\"] .pdf-text-layer span')) || {}).by === 'openai'")
+check('12e ... and still knows who translated it', "(pageTranslationFor('world', false, 'Hello world.', 'uk', '', document.querySelector('.pdf-page-wrapper[data-page=\"1\"] .pdf-text-layer span')) || {}).by === 'openai-luna'")
 check('12c ... with no request and no button', "__calls.length === __before && document.getElementById('pt-button').hidden")
 c.js("ptPages.clear(); ptcTried.clear(); goToPhysicalPage(30, { instant: true }); 1")
 check('12d a page not saved offers the button again', "!document.getElementById('pt-button').hidden && document.getElementById('pt-button').dataset.action === 'start'", timeout=10)
