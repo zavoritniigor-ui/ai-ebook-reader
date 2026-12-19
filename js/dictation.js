@@ -356,7 +356,9 @@ function buildDiagnosticsReport() {
             sharedOnSite: typeof sharedAiProviders !== 'undefined' ? Object.assign({}, sharedAiProviders) : null,
             startsOn: typeof aiProviderForTask === 'function' ? { translation: aiProviderForTask('translation'), grammar: aiProviderForTask('grammar_analysis'), breakdown: aiProviderForTask('sentence_structure'), ask: aiProviderForTask('ask') } : null,
             openaiPools: typeof openaiPoolReport === 'function' ? openaiPoolReport() : null,   // today's tokens per free OpenAI pool on this device
-            recent: typeof readerAiRequests === 'function' ? readerAiRequests().slice(-30) : []
+            recent: typeof readerAiRequests === 'function' ? readerAiRequests().slice(-30) : [],
+            // What the last tapped words found on a translated page: page / overlap / page-word, or why not (js/page-translate.js)
+            pageTaps: typeof readerPageTaps === 'function' ? readerPageTaps() : []
         },
         offline: typeof offlineTrReport === 'function' ? offlineTrReport() : null,   // js/offline-translate.js: installed packs, why the engine failed, last speed
         chromeAi: chromeBuiltinAi,   // Gemini Nano (Prompt API) and Chrome's Translator: 'absent' = this browser has no such API; else unavailable / downloadable / downloading / available

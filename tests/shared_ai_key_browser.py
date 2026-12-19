@@ -42,13 +42,13 @@ c.wait("document.readyState==='complete' && !document.body.inert && typeof aiEff
 c.js("localStorage.clear(); state.openaiKey = ''; state.groqKey = ''; state.apiKey = ''; state.activeAiProvider = 'gemini'; state.aiRouting = 'auto'; 1")
 check('1 the app learns which shared keys the site has', "sharedAiProviders.groq === true && sharedAiProviders.openai === true", timeout=5)
 check('2 with no own key AI is available and every task starts on the shared Groq, shared OpenAI is the backup',
-      "aiAvailable() && aiProviderForTask('translation') === 'groq' && aiProviderForTask('grammar_analysis') === 'groq' && aiProviderForTask('vision') === 'groq' && aiBackupProvider('groq') === 'openai'")
+      "aiAvailable() && aiProviderForTask('translation') === 'groq' && aiProviderForTask('practice_review') === 'groq' && aiProviderForTask('grammar_analysis') === 'openai' && aiProviderForTask('vision') === 'groq' && aiBackupProvider('groq') === 'openai'")
 check('3 a tapped word asks shared Groq first, shared OpenAI only as the backup', "JSON.stringify(translationProviders()) === '[\"groq\",\"openai\"]'")
 c.js("window.__out = null; callAI('Translate: pear', new AbortController().signal, 'translation').then(r => __out = r, e => __out = 'ERR ' + e.message); 1")
 check('4 the request goes to /api/ai with NO Authorization header (the key is added by the server)',
       "__out === '{\"direct\":\"груша\",\"context\":null}' && __calls.length === 1 && __calls[0].viaServer && __calls[0].provider === 'groq' && __calls[0].auth === null", timeout=5)
-c.js("window.__out = null; callAI('Explain', new AbortController().signal, 'grammar_analysis').then(r => __out = r, e => __out = 'ERR ' + e.message); 1")
-check('5 grammar also goes to shared Groq through the server (one request: Groq answered)', "__out !== null && __calls.length === 2 && __calls[1].viaServer && __calls[1].provider === 'groq' && __calls[1].auth === null", timeout=5)
+c.js("window.__out = null; callAI('Explain', new AbortController().signal, 'practice_review').then(r => __out = r, e => __out = 'ERR ' + e.message); 1")
+check('5 practice also goes to shared Groq through the server (one request: Groq answered)', "__out !== null && __calls.length === 2 && __calls[1].viaServer && __calls[1].provider === 'groq' && __calls[1].auth === null", timeout=5)
 check('6 the key dialog does not treat the shared key as an own key', "aiProviderKey('groq') === '' && aiProviderKey('openai') === ''")
 c.js("state.groqKey = 'gsk-own'; window.__out = null; callAI('Translate: pear', new AbortController().signal, 'translation').then(r => __out = r, e => __out = 'ERR ' + e.message); 1")
 check('7 an own key wins: the request goes straight to the provider with the own key', "__out !== null && __calls.length === 3 && !__calls[2].viaServer && __calls[2].auth === 'Bearer gsk-own'", timeout=5)

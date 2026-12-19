@@ -125,7 +125,8 @@ check('2m ... marked 🧠: GPT-5.6 Luna translated this page', "els.ttTranslatio
 # 3. A whole tapped sentence answers from the page too; a word of another page or another sentence does not.
 check('3 a whole sentence answers from the page', "(pageTranslationFor('Hello world.', true, 'Hello world.', 'uk') || {}).translation === 'Т_Hello Т_world.'")
 check('3b another target language does not', "pageTranslationFor('world', false, 'Hello world.', 'en') === null")
-check('3c an unknown sentence does not', "pageTranslationFor('world', false, 'Hello there world.', 'uk') === null")
+check('3c a sentence the page does not have: the word as the page renders it (one way only), no request', "(pageTranslationFor('world', false, 'Hello there world.', 'uk') || {}).translation === 'ПЕР_world' && readerPageTaps().slice(-1)[0].how === 'page-word'")
+check('3d a word the page does not have does not', "pageTranslationFor('zebra', false, 'Hello there zebra.', 'uk') === null")
 
 # 2d-2f. The popup's ⤢ widens the tapped word to the end of its sentence, then to the sentence: both from the page, no request.
 c.js("window.__before = __calls.length; els.ttExpandBtn.click(); 1")
@@ -210,6 +211,53 @@ check('7f a part of one sentence and the next one', "(pageTranslationFor('avec m
 check('7g a sentence whose lines were joined without a space', "(pageTranslationFor('Elle asouri.', true, 'Elle asouri.', 'uk') || {}).translation === 'Вона усміхнулася.'")
 check('7h a sentence of the page not translated yet: the usual way', "pageTranslationFor('Elle a souri. Le chat dort.', true, '', 'uk') === null")
 check('7i a word tap whose sentence differs from the page\'s in spaces', "(pageTranslationFor('souri', false, 'Elle asouri.', 'uk') || {}).translation === 'усміхнулася'")
+
+# 7j-7o (owner, 2026-12-19: a sentence and a piece of the next one, already translated with the page, was sometimes translated again).
+# A whole sentence answers whatever its words' pieces say; a piece the model wrote with other capitals or a comma is still found;
+# a selection across sentences whose piece cannot be cut out takes that sentence's whole translation; a piece of ONE sentence
+# that cannot be cut out still goes the usual way.
+c.js(r"""(() => {
+  const a = 'Le chat noir dort.', b = 'Il rêve encore.', m = 'Ma mère rit.';
+  ptPages.set('t|3|uk', { epoch: readerEpoch.book, target: 'uk', controller: new AbortController(), order: [a, b, m],
+    sentences: new Map([
+      [a, { t: 'Чорний кіт спить.', x: [], w: [['Le', '', ''], ['chat', 'кіт', 'кіт'], ['noir', 'чорний', 'Чорний'], ['dort', 'спить', 'спить']] }],
+      [b, { t: 'Він ще мріє.', x: [], w: [['Il', 'він', 'Він'], ['rêve', 'мріє', 'Мріє,'], ['encore', 'ще', 'ще']] }],
+      [m, { t: 'Моя мама сміється.', x: [], w: [['Ma', 'моя', 'Моя'], ['mère', 'мама', 'матуся'], ['rit', 'сміється', 'сміється']] }]]) });
+  return 1;
+})()""")
+check('7j a whole sentence answers even when a word\'s piece is not in its translation', "(pageTranslationFor('Ma mère rit.', true, 'Ma mère rit.', 'uk') || {}).translation === 'Моя мама сміється.'")
+check('7k a piece written «Мріє,» is found as «мріє»', "(pageTranslationFor('rêve', true, 'Il rêve encore.', 'uk') || {}).translation === 'мріє'")
+check('7l a sentence and a piece of the next one that cannot be cut out: both whole, no new request', "(pageTranslationFor('Il rêve encore. Ma mère', true, '', 'uk') || {}).translation === 'Він ще мріє. Моя мама сміється'")
+check('7m ... the same when the translation reorders the piece', "(pageTranslationFor('noir dort. Il rêve encore.', true, '', 'uk') || {}).translation === 'Чорний кіт спить. Він ще мріє.'")
+check('7n a piece of one sentence the translation reorders still goes the usual way', "pageTranslationFor('noir dort', true, 'Le chat noir dort.', 'uk') === null")
+check('7o ... its links point at the translation as written', "(() => { const r = pageTranslationFor('Il rêve encore. Ma mère', true, '', 'uk') || {}; return (r.links || []).some(l => l.source[0] === 'rêve' && l.target === 'мріє'); })()")
+
+# 7p-7x (owner, 2026-12-19: a Polish page translated by GPT-5.6 Luna, then every tapped word was translated again). A tapped word
+# not in its sentence's list is looked for in the page's sentences that overlap the tapped one (the tap cut the sentence at
+# «np.», «ul.», «r.» differently), then anywhere on the page when the page renders it one way; the 📋 report says what each tap found.
+c.js(r"""(() => {
+  const a = 'Kupiłem np.', b = 'jabłka i gruszki.', cc = 'Mieszkam przy ul.', d = 'Długiej od 1999 r.', e = 'Gruszki są słodkie itd.', f = 'Zamek stoi.', g = 'Zamek się zepsuł.';
+  ptPages.set('t|5|uk', { epoch: readerEpoch.book, target: 'uk', controller: new AbortController(), order: [a, b, cc, d, e, f, g],
+    sentences: new Map([
+      [a, { t: 'Я купив, наприклад,', x: [], w: [['Kupiłem', 'купив', 'купив'], ['np.', 'наприклад', 'наприклад']] }],
+      [b, { t: 'яблука й груші.', x: [], w: [['jabłka', 'яблука', 'яблука'], ['i', 'й', 'й'], ['Gruszki,', 'груші', 'груші']] }],
+      [cc, { t: 'Я живу на вул.', x: [], w: [['Mieszkam', 'живу', 'живу'], ['przy', 'на', 'на']] }],
+      [d, { t: 'Довгій з 1999 р.', x: [], w: [['Dlugiej', 'Довгій', 'Довгій'], ['od', 'з', 'з']] }],
+      [e, { t: 'Груші солодкі тощо.', x: [], w: [['Gruszki', 'груші', 'Груші'], ['słodkie', 'солодкі', 'солодкі']] }],
+      [f, { t: 'Замок стоїть.', x: [], w: [['Zamek', 'замок', 'Замок'], ['stoi', 'стоїть', 'стоїть']] }],
+      [g, { t: 'Застібка зламалася.', x: [], w: [['Zamek', 'застібка', 'Застібка'], ['zepsuł', 'зламалася', 'зламалася']] }]]) });
+  return 1;
+})()""")
+check('7p a Polish word in its own sentence', "(pageTranslationFor('jabłka', false, 'jabłka i gruszki.', 'uk') || {}).translation === 'яблука' && readerPageTaps().slice(-1)[0].how === 'page'")
+check('7q the tap cut the sentence across «np.»: found in the page sentence it overlaps, no new request',
+      "(pageTranslationFor('jabłka', false, 'Kupiłem np. jabłka i gruszki.', 'uk') || {}).translation === 'яблука' && readerPageTaps().slice(-1)[0].how === 'overlap'")
+check('7r ... across «ul.» and «r.»', "(pageTranslationFor('od', false, 'Mieszkam przy ul. Długiej od 1999 r.', 'uk') || {}).translation === 'з'")
+check('7s the model wrote «Dlugiej» for «Długiej»', "(pageTranslationFor('Długiej', false, 'Mieszkam przy ul. Długiej od 1999 r.', 'uk') || {}).translation === 'Довгій'")
+check('7t a word whose sentence was not found, rendered one way on the page: that translation', "(pageTranslationFor('słodkie', false, 'Nieznane zdanie.', 'uk') || {}).translation === 'солодкі' && readerPageTaps().slice(-1)[0].how === 'page-word'")
+check('7u a word with two meanings on the page and no sentence goes the usual way', "pageTranslationFor('Zamek', false, 'Inne zdanie.', 'uk') === null && readerPageTaps().slice(-1)[0].how === 'sentence-missing'")
+check('7v ... in its own sentence it answers with that sentence\'s meaning', "(pageTranslationFor('Zamek', false, 'Zamek się zepsuł.', 'uk') || {}).translation === 'застібка'")
+check('7w a word the page does not render: the usual way, and the report says why', "pageTranslationFor('pies', false, 'Zamek stoi.', 'uk') === null && readerPageTaps().slice(-1)[0].how === 'word-missing'")
+check('7x the 📋 report carries what the last taps found', "(() => { const t = JSON.parse(buildDiagnosticsReport()).ai.pageTaps; return Array.isArray(t) && t.length >= 8 && t.slice(-1)[0].how === 'word-missing' && t.slice(-1)[0].word === 'pies'; })()")
 
 # 8. The owner with Crusoe's key and no Gemini: the page still goes to GPT-5.4 only, Crusoe (taps only) is never asked.
 c.js("""(() => { sharedAiOwner = true; sharedAiProviders.crusoe = true; sharedAiProviders.gemini = false; window.__before = __calls.length; goToPhysicalPage(50, { instant: true }); return 1; })()""")
