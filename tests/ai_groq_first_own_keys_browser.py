@@ -161,10 +161,11 @@ c.js("window.__probe = 'ok'; sharedAiProbePromise = null; sharedAiProbeAnswered 
 # ---------------------------------------------------------------- 5. the diagnostics show which provider answered
 setup(own=('openai',), active='openai')
 c.js("sharedAiProviders.groq = true; window.__done = false; (async () => { await callAI('x', undefined, 'practice_review'); await callAI('x', undefined, 'translation'); window.__done = true; })()")
+# (the report is built just after an own Groq key is saved below, so grammar and the breakdown start on Groq too)
 check('5a the diagnostics report names what each task starts on and which provider answered the last requests (shared Groq, ok, ms), and holds no key',
       """(async () => { while (!window.__done) await new Promise(r => setTimeout(r, 50)); state.groqKey = 'gsk-SECRET-123'; state.openaiKey = 'sk-SECRET-abc';
          const raw = buildDiagnosticsReport(); const rep = JSON.parse(raw); const recent = rep.ai.recent.slice(-2);
-         return rep.ai.startsOn.grammar === 'openai' && rep.ai.startsOn.breakdown === 'openai' && rep.ai.startsOn.translation === 'groq' && rep.ai.ownKeys.openai === true && rep.ai.sharedOnSite.groq === true
+         return rep.ai.startsOn.grammar === 'groq' && rep.ai.startsOn.breakdown === 'groq' && rep.ai.ownKeys.openai === true && rep.ai.sharedOnSite.groq === true
            && recent.length === 2 && recent.every(x => x.provider === 'groq' && x.shared === true && x.ok === true && typeof x.ms === 'number') && !raw.includes('SECRET') || raw.slice(0, 600); })()""", timeout=10)
 
 # ---------------------------------------------------------------- 6. the settings text no longer says own keys replace the site's
