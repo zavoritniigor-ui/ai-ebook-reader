@@ -12,6 +12,11 @@ Checks: real strokes on two pages; positions are stored to 1/65535 of the page a
 change and after the app is closed and the book reopened; a palm/second finger restores the page the stroke started on
 and leaves the other page alone; 2 000 strokes on 120 pages are kept and come back after a reload; old localStorage ink is
 moved to IndexedDB once and its localStorage key freed; nothing is written to localStorage any more.
+
+2026-12-18 (owner, tablet: «Браузер не зміг зберегти налаштування…» with a handwritten scan open): when IndexedDB refused
+a write, the whole book's ink went to localStorage as JSON and filled the ~5 MB that settings need. Now: a refused write
+leaves localStorage alone, says so once, and the next save writes every page; old 'ink_' keys of books that are not
+opened move to IndexedDB at startup (a page IndexedDB already has stays), and a key is removed only after its write.
 """
 import base64, json, os, time
 from browser_cdp import CDP
@@ -165,4 +170,33 @@ boot()
 upload()
 check("7 ink saved by an older version (localStorage) is loaded, moved to IndexedDB and its localStorage key freed",
       "(async () => { await inkLoadPromise; const s = JSON.parse(await readStoredInk(state.bookKey)); return state.ink['3']?.length===1 && Math.abs(state.ink['3'][0].p[0][0]-0.1234567891)<2e-5 && s['3']?.length===1 && !localStorage.getItem('ink_' + state.bookKey); })()", timeout=5)
+
+# ---- a refused IndexedDB write never falls back to localStorage (it filled the settings' ~5 MB)
+c.js("""window.__toasts = []; const _toast = showToast; showToast = (m, ...a) => { __toasts.push(m); return _toast(m, ...a); };
+  window.__write = writeInkPages; writeInkPages = async () => false; 1""")
+c.js("""(async () => { inkStrokes(4).push({c: '#2e7d32', w: 0.003, p: [[inkQ(0.2), inkQ(0.2)], [inkQ(0.5), inkQ(0.25)]]}); await saveInk(4);
+  inkStrokes(4).push({c: '#2e7d32', w: 0.003, p: [[inkQ(0.2), inkQ(0.6)], [inkQ(0.5), inkQ(0.65)]]}); await saveInk(4); return 1; })()""")
+check("8 a refused write puts nothing into localStorage and tells the reader once",
+      "!Object.keys(localStorage).some(k => k.startsWith('ink_')) && inkSaveFailed === true && __toasts.filter(m => m === t('inkNotSaved')).length === 1 && state.ink['4'].length === 2")
+c.js("writeInkPages = __write; 1")
+c.js("(async () => { inkStrokes(5).push({c: '#2e7d32', w: 0.003, p: [[inkQ(0.3), inkQ(0.3)], [inkQ(0.6), inkQ(0.3)]]}); await saveInk(5); return 1; })()")
+check("8b once writes work again, the next save of one page writes every page, the unsaved one included",
+      "(async () => { const s = JSON.parse(await readStoredInk(state.bookKey)); return inkSaveFailed === false && s['4']?.length === 2 && s['5']?.length === 1 && s['3']?.length === 1; })()", timeout=5)
+
+# ---- at startup, old localStorage ink of books that are NOT open moves to IndexedDB
+OTHER = 'reader_bookmark_cahier.pdf_4242_1700000000000'
+legacy_other = {'1': [{'c': '#000000', 'w': 0.002, 'p': [[0.1, 0.1], [0.2, 0.2], [0.3, 0.25]]}],
+                '2': [{'c': '#000000', 'w': 0.002, 'p': [[0.9, 0.9], [0.8, 0.8]]}]}
+c.js(f"""(async () => {{ await writeInkPages({OTHER!r}, {{ '2': [{{c: '#ff0000', w: 0.004, p: [[inkQ(0.5), inkQ(0.5)], [inkQ(0.6), inkQ(0.6)]]}}] }}, true);
+  localStorage.setItem('ink_' + {OTHER!r}, {json.dumps(json.dumps(legacy_other))});
+  localStorage.setItem('ink_reader_bookmark_broken.pdf_1_1', '{{not json'); return 1; }})()""")
+boot()   # no book opened: the startup move alone
+check("9 old ink of a book that is not opened moves to IndexedDB at startup and its localStorage key is freed; "
+      "a page IndexedDB already had is not overwritten; an unreadable key is left alone",
+      f"""(async () => {{ if (localStorage.getItem('ink_' + {OTHER!r})) return 'still there';
+        const s = JSON.parse(await readStoredInk({OTHER!r}));
+        return s['1']?.length === 1 && s['1'][0].p.length === 3 && Math.abs(s['1'][0].p[2][1] - 0.25) < 2e-5
+          && s['2']?.length === 1 && s['2'][0].c === '#ff0000' && localStorage.getItem('ink_reader_bookmark_broken.pdf_1_1') === '{{not json'; }})()""",
+      timeout=10)
+c.js("localStorage.removeItem('ink_reader_bookmark_broken.pdf_1_1'); 1")
 print('ALL PDF INK STORAGE CHECKS PASSED')

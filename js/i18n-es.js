@@ -37,6 +37,7 @@ const I18N_ES = {
     inkErasePart: 'Borrador: borra solo lo que está debajo. Mantén 🧽: el trazo entero; otra vez 🧽: vuelve al lápiz.',
     inkEraseWhole: 'Borrador: borra el trazo entero. Mantén 🧽: solo lo que está debajo; otra vez 🧽: vuelve al lápiz.',
     inkPenFound: 'Lápiz detectado: ahora solo escribe el lápiz, el dedo desplaza la página. ☝️ para escribir también con el dedo.',
+    inkNotSaved: 'No se pudo guardar lo escrito: queda poco espacio en el dispositivo. Sigue en pantalla y se guardará en cuanto haya sitio.',
     btnRegion: '✂️ Zona', regionHint: 'Selecciona una zona del PDF', regionPdfOnly: 'La captura de zona funciona en PDF.', regionFail: 'No se pudo capturar esa zona.',
     checking: 'Comprobando el ejercicio…', btnExplain: '📖 Explicar', btnWebSearch: '🔎 Buscar en la web', tWebSearch: 'Abrir una búsqueda de Google de este texto en el navegador', webSearchNothing: 'Selecciona un texto del libro para buscarlo', btnTranslatePanel: '🌐 Traducir', btnLangLevel: '📘 Análisis lingüístico',
     selectFirst: 'Primero toca una palabra o selecciona una frase en el texto.', keyFaster: '(más rápido)',

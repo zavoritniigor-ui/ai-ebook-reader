@@ -78,7 +78,8 @@ function inkDb() {
                 db.onversionchange = () => { db.close(); inkDbPromise = null; };
                 resolve(db);
             };
-            req.onerror = req.onblocked = () => { inkDbBroken = true; resolve(null); };
+            // Not for good: a later save opens it again (a failed open is often a passing state: low space, a blocked tab).
+            req.onerror = req.onblocked = () => { inkDbPromise = null; resolve(null); };
         });
     }
     return inkDbPromise;
@@ -144,11 +145,18 @@ async function writeInkPages(bookKey, pages, replaceAll = false) {
         } catch (e) { resolve(false); }
     });
 }
-// No IndexedDB at all (very old / locked-down browsers): the old localStorage key, at least quantised.
-function saveInkFallback() {
-    const compact = {};
-    for (const [page, strokes] of Object.entries(state.ink)) if (strokes && strokes.length) compact[page] = strokes.map(st => ({ c: st.c, w: st.w, ...(st.m ? { m: 1 } : {}), p: st.p.map(pt => typeof pt[2] === 'number' ? [inkQ(pt[0]), inkQ(pt[1]), inkPressureQ(pt[2])] : [inkQ(pt[0]), inkQ(pt[1])]) }));
-    writeStored('ink_' + state.bookKey, JSON.stringify(compact));
+// Ink never goes to localStorage. That store is the ~5 MB that settings, reading places and highlights share; a page of
+// handwriting as JSON takes hundreds of KB there, so a fallback write of a whole book's ink filled it and every later
+// setting was lost (owner, 2026-12-18: «Браузер не зміг зберегти налаштування…» on the tablet with a handwritten scan).
+// When IndexedDB refuses a write (low space on the device), the ink stays on screen, the reader is told once, and the
+// next save writes the whole book again, so nothing written meanwhile is left out once there is room.
+let inkSaveFailed = false, inkSaveFailNotified = false;
+function inkSaveFailedNow(failed) {
+    inkSaveFailed = failed;
+    if (!failed) { inkSaveFailNotified = false; return; }
+    if (inkSaveFailNotified) return;
+    inkSaveFailNotified = true;
+    if (typeof showToast === 'function') showToast(t('inkNotSaved'));
 }
 let inkSaveChain = Promise.resolve();
 // saveInk(page): persists that page of the CURRENT book. saveInk() with no page: the whole in-memory ink of this book
@@ -156,18 +164,17 @@ let inkSaveChain = Promise.resolve();
 function saveInk(pageNum) {
     if (inkOnText()) { if (typeof saveTextInk === 'function') saveTextInk(); return inkSaveChain; }   // js/text-ink.js
     if (!state.bookKey || inkOwner !== state.bookKey) return inkSaveChain; // in-memory ink is not this book's
-    const bookKey = state.bookKey;
-    const whole = pageNum === undefined;
-    const page = whole ? null : inkPageKey(pageNum);
+    const bookKey = state.bookKey, page = pageNum === undefined ? null : inkPageKey(pageNum);
     // Never before this book's stored ink has been read: a page written now would replace the strokes it already had.
     // The pages are taken at write time, after the load merged everything in.
     inkSaveChain = inkSaveChain.then(() => inkLoadPromise).then(async () => {
         if (inkOwner !== bookKey || state.bookKey !== bookKey) return;
+        const whole = page === null || inkSaveFailed;   // after a failed write: every page, not only this one
         const pages = {};
         if (whole) for (const [p, strokes] of Object.entries(state.ink)) pages[p] = (strokes || []).slice();
         else pages[page] = (state.ink[page] || []).slice();
         const ok = await writeInkPages(bookKey, pages, whole);
-        if (!ok && inkOwner === bookKey && state.bookKey === bookKey) saveInkFallback();
+        if (inkOwner === bookKey && state.bookKey === bookKey) inkSaveFailedNow(!ok);
     }).catch(() => {});
     return inkSaveChain;
 }
@@ -180,6 +187,37 @@ async function readStoredInk(bookKey) {
     if (pages) return JSON.stringify(pages);
     try { return readStored('ink_' + bookKey); } catch (e) { return null; }
 }
+// Ink that older versions kept in localStorage ('ink_' + bookKey) used to move to IndexedDB only when its book was opened
+// again; a book never reopened kept filling the ~5 MB that settings need. At startup every such key is moved now: the
+// pages IndexedDB does not have yet are written there (a page it has is newer and stays), and only after that write has
+// succeeded is the localStorage key removed. A key that cannot be read or written stays for the next start: nothing is
+// dropped. The open book's own keys are left to loadInk, which merges them into what is on screen.
+async function migrateLegacyInk() {
+    let keys = [];
+    try { keys = Object.keys(localStorage).filter(k => k.startsWith('ink_reader_bookmark_')); } catch (e) { return 0; }
+    let moved = 0;
+    for (const key of keys) {
+        const bookKey = key.slice(4);
+        if (bookKey === state.bookKey || bookKey === state.oldBookKey) continue;
+        let legacy;
+        try { legacy = JSON.parse(readStored(key) || 'null'); } catch (e) { continue; }
+        if (!legacy || typeof legacy !== 'object' || Array.isArray(legacy)) continue;
+        const have = await readInkPages(bookKey);
+        if (!have) return moved;   // IndexedDB is not available now: try again at the next start
+        const missing = {};
+        for (const [page, strokes] of Object.entries(legacy)) if (!have[page] || !have[page].length) missing[page] = decodeInkPage(strokes);
+        for (const page of Object.keys(missing)) if (!missing[page].length) delete missing[page];
+        if (Object.keys(missing).length && !(await writeInkPages(bookKey, missing))) continue;
+        try { localStorage.removeItem(key); moved++; } catch (e) {}
+    }
+    return moved;
+}
+// Runs in the same queue as saves, so it never races a save of the open book.
+function migrateLegacyInkLater() {
+    inkSaveChain = inkSaveChain.then(() => migrateLegacyInk()).catch(() => 0);
+    return inkSaveChain;
+}
+window.addEventListener('load', () => setTimeout(migrateLegacyInkLater, 1500));
 let inkLoadPromise = Promise.resolve();
 function loadInk() {
     state.ink = {};
