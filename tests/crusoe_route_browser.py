@@ -50,7 +50,7 @@ def check(name, expression, timeout=0):
     print('PASS', name, flush=True)
 
 
-def ask(task='grammar_analysis'):
+def ask(task='practice_review'):
     c.js("window.__out = null; __calls.length = 0; callAI('x', new AbortController().signal, '%s').then(r => __out = r, e => __out = 'ERR ' + e.message); 1" % task)
 
 
@@ -60,8 +60,10 @@ c.call('Page.navigate', url=URL)
 c.wait("document.readyState==='complete' && !document.body.inert && typeof aiBackupProviders==='function'", timeout=30)
 c.js("localStorage.clear(); state.openaiKey = ''; state.groqKey = ''; state.apiKey = ''; state.activeAiProvider = 'gemini'; state.aiRouting = 'auto'; showUpdateBanner=()=>{}; document.getElementById('sw-update-banner')?.remove(); 1")
 check('1 the app learns the site offers Crusoe to this device', "sharedAiProviders.crusoe === true && sharedAiProviders.openrouter === true && sharedAiProviders.groq === true", timeout=5)
-check('2 every text task starts on Crusoe, a picture keeps Groq; the backups are OpenRouter (same model), then OpenAI',
-      "['translation','grammar_analysis','sentence_structure','rules_search','ask','default'].every(t => aiProviderForTask(t) === 'crusoe') && aiProviderForTask('vision') === 'groq' && JSON.stringify(aiBackupProviders('crusoe')) === '[\"openrouter\",\"openai\"]' && aiBackupProvider('crusoe') === 'openai'")
+check('2 the other text tasks start on Crusoe, a picture keeps Groq; the backups are OpenRouter (same model), then OpenAI',
+      "['translation','practice_reading','practice_review','language_level','default'].every(t => aiProviderForTask(t) === 'crusoe') && aiProviderForTask('vision') === 'groq' && JSON.stringify(aiBackupProviders('crusoe')) === '[\"openrouter\",\"openai\"]' && aiBackupProvider('crusoe') === 'openai'")
+check('2b Ask AI, the grammar breakdown and the rules go to OpenAI (GPT-5.6 Terra, owner 2026-12-19), not Crusoe',
+      "['ask','grammar','grammar_analysis','grammar_paradigm','grammar_lookup','sentence_structure','structure_deep','rules_search','rules_explain'].every(t => aiProviderForTask(t) === 'openai')")
 check('3 a tapped word follows the owner\'s order (js/owner-translation.js): Crusoe, then OpenAI; no OpenRouter or Groq', "JSON.stringify(translationProviders()) === '[\"crusoe\",\"openai\"]'")
 check('4 Crusoe has no own-key field: the key dialog list is unchanged', "!('crusoe' in AI_PROVIDERS) && aiProviderKey('crusoe') === '' && aiProviderName('crusoe') === 'Crusoe'")
 
@@ -72,8 +74,8 @@ check("6 plain Chat Completions: gpt-oss-120b, max_tokens, reasoning low (field 
       "(() => { const b = __calls[0].body; return b.model === 'openai/gpt-oss-120b' && b.max_tokens === 256 && b.reasoning_effort === 'low' && b.messages[0].role === 'system' && b.messages[0].content === 'Reasoning: low' && b.messages[1].role === 'user' && !('provider' in b) && !('reasoning' in b) && !('reasoning_format' in b) && !('max_completion_tokens' in b) && !('stream_options' in b) || JSON.stringify(b); })()")
 check('7 the diagnostics log it as Crusoe with its token count', "__meta.provider === 'crusoe' && readerAiRequests().slice(-1)[0].provider === 'crusoe' && __meta.usage && __meta.usage.in === 400 && __meta.usage.out === 60")
 
-c.js("window.__crStream = true; window.__deltas = []; window.__meta = {}; window.__out = null; callAI('Ask', new AbortController().signal, 'ask', (piece, all) => __deltas.push(all), {meta: __meta}).then(r => __out = r, e => __out = 'ERR ' + e.message); 1")
-check('8 Ask AI streams from Crusoe as it is written, and asks for the token count at the end',
+c.js("window.__crStream = true; window.__deltas = []; window.__meta = {}; window.__out = null; callAI('Level', new AbortController().signal, 'language_level', (piece, all) => __deltas.push(all), {meta: __meta}).then(r => __out = r, e => __out = 'ERR ' + e.message); 1")
+check('8 a streamed task (language level) streams from Crusoe as it is written, and asks for the token count at the end',
       "__out === 'Перша відповідь' && __deltas.length === 3 && __calls.slice(-1)[0].provider === 'crusoe' && __calls.slice(-1)[0].body.stream === true && JSON.stringify(__calls.slice(-1)[0].body.stream_options) === '{\"include_usage\":true}' && __meta.usage && __meta.usage.out === 5 || JSON.stringify([__out, __deltas, __meta])", timeout=5)
 c.js("window.__crStream = false; 1")
 
@@ -96,7 +98,7 @@ c.js("els.ttCloseBtn.click(); window.__status = {crusoe: 502, openrouter: 502}; 
 check('11 Crusoe and OpenRouter both down: the word is answered by OpenAI (🧠)',
       "els.ttTranslation.textContent.includes('груша точна') && els.ttTranslation.textContent.includes('🧠') && %s === '[\"crusoe\",\"openai\"]' || JSON.stringify([%s, els.ttTranslation.textContent])" % (PROVIDERS, PROVIDERS), timeout=10)
 ask()
-check('11b ... and a grammar request goes the same way: Crusoe, OpenRouter, then OpenAI answers',
+check('11b ... and a practice request goes the same way: Crusoe, OpenRouter, then OpenAI answers',
       "__out !== null && !String(__out).startsWith('ERR') && %s === '[\"crusoe\",\"openrouter\",\"openai\"]' || JSON.stringify([__out, %s])" % (PROVIDERS, PROVIDERS), timeout=10)
 
 # ---- no credit left on Crusoe (402): OpenRouter answers, Crusoe is not asked again this session ----
