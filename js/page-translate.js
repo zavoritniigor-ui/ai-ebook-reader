@@ -17,7 +17,8 @@
 // because it stayed on screen 1.2 s. The «Перекласти сторінку» button above the page (#pt-button, index.html) starts it; it then
 // shows the progress, and «Ще раз» / «Дописати» when chunks came back empty. Strong models only (owner, 2026-12-18: a page's
 // translation is kept, so a weaker one would stay with the reader): the owner's pick in «Мій переклад» (js/owner-translation.js,
-// Gemini 4 Hydrogen by default) and GPT-5.4; everyone else GPT-5.4. Crusoe (gpt-oss-120b) and Gemini Flash-Lite are for taps only.
+// Gemini 4 Hydrogen by default) and GPT-5.4; everyone else GPT-5.4.
+// 2026-12-19: everyone else gpt-5.6-luna first (the free mini pool, twice as fast), gpt-5.4 next; the owner picks any of six (js/owner-translation.js). Crusoe (gpt-oss-120b) and Gemini Flash-Lite are for taps only.
 // Saved on the device (owner, 2026-12-18: «кешувати переклад», «десь приблизно в розмірі книги»): a translated page goes into
 // IndexedDB reader-page-translations, gzipped, keyed by the PDF itself (PDF.js fingerprint: a renamed copy is the same book),
 // the page and the target language; when that page fills the screen again it answers at once, with no button and no request,
@@ -236,7 +237,9 @@ function ptProviders() {
     if (navigator.onLine === false || typeof aiEffectiveKey !== 'function') return [];
     const own = typeof ownerTrPageProviders === 'function' ? ownerTrPageProviders() : null;
     if (own) return own;
-    return aiEffectiveKey('openai') && openaiModel() === OPENAI_MODEL ? ['openai'] : [];
+    // Everyone else: gpt-5.6-luna while the mini pool has room on this device, then gpt-5.4 while the big one has; never gpt-5.4-mini.
+    if (!aiEffectiveKey('openai')) return [];
+    return [...(openaiPoolRoom(OPENAI_MINI_MODEL) ? ['openai-luna'] : []), ...(openaiModel() === OPENAI_MODEL ? ['openai'] : [])];
 }
 function ptCanTranslate() { return ptProviders().length > 0; }
 
@@ -261,11 +264,14 @@ function ptStore(entry, sentences, ids, raw, by = '') {
 }
 
 // A page model (js/owner-translation.js OWNER_TR_PAGE) -> the provider asked, and its model when not the provider's page default.
-function ptRoute(provider) { return provider === 'gemini-flash' ? { provider: 'gemini', model: GEMINI_PAGE_FLASH_MODEL } : { provider }; }
+// openai (no model): the usual one, gpt-5.4 while its pool has room (ptProviders, ownerTrPageUsable).
+const PT_ROUTES = { 'gemini-flash': { provider: 'gemini', model: GEMINI_PAGE_FLASH_MODEL }, 'openai-luna': { provider: 'openai', model: OPENAI_PAGE_MODEL },
+    'openai-terra': { provider: 'openai', model: 'gpt-5.6-terra' }, 'openai-6luna': { provider: 'openai', model: 'gpt-6-luna' } };
+function ptRoute(provider) { return PT_ROUTES[provider] || { provider }; }
 async function ptAsk(provider, sentences, ids, target, signal, pageKey) {
     // Gemini: js/ai-client.js callGemini drops the schema itself if refused.
     // meterPage: the site's usage meter counts the parts of one page as one page (js/ai-client.js aiAuthHeaders, aiMeterId).
-    return callAI(ptPrompt(sentences, ids, target, provider !== 'openai'), signal, 'page_translation', undefined,
+    return callAI(ptPrompt(sentences, ids, target, ptRoute(provider).provider !== 'openai'), signal, 'page_translation', undefined,
         { ...ptRoute(provider), anyPosition: true, noFallback: true, jsonSchema: { name: 'page_translation', schema: PT_SCHEMA },
           meterPage: pageKey ? aiMeterId(pageKey) : '' });
 }
@@ -344,7 +350,7 @@ function ptButtonState() {
     if (!entry.sentences.size) return ptCanTranslate() ? { main, label: '⚠️ ' + t('ptRetry'), action: 'retry' } : null;
     if (entry.failed.length) return ptCanTranslate() ? { main, label: '⚠️ ' + t('ptPartial'), action: 'finish' } : null;
     if (performance.now() - entry.doneAt < PT_DONE_SHOWN_MS) {
-        const names = { gemini: '✨ Gemini 4 Hydrogen', 'gemini-flash': '✨ Gemini 3.6 Flash', openai: '🧠 GPT-5.4' };   // the marks of js/translation.js markOf
+        const names = { gemini: '✨ Gemini 4 Hydrogen', 'gemini-flash': '✨ Gemini 3.6 Flash', openai: '🧠 GPT-5.4', 'openai-luna': '🧠 GPT-5.6 Luna', 'openai-terra': '🧠 GPT-5.6 Terra', 'openai-6luna': '🧠 GPT-6 Luna' };   // the marks of js/translation.js markOf
         const via = entry.providers.some(p => p !== 'openai') ? ' · ' + Object.keys(entry.via).map(p => names[p] || p).join(' + ') : '';
         return { main, label: '✓ ' + t('ptDone') + via, disabled: true };
     }
@@ -390,7 +396,7 @@ const PTC_TOTAL_BYTES = 200 * 1024 * 1024;       // all books together
 // Only the strongest models' sentences are kept (owner, 2026-12-18: «для перекладу сторінок … найсильніші моделі»): OpenAI here is
 // gpt-5.4 only (ptProviders), Gemini on pages is Gemini 4 Hydrogen (#615). Crusoe gpt-oss-120b (12/20 sentences right in
 // docs/translation_quality_review.md) is shown for this session but not saved, so a later press can do the page better.
-const PTC_STRONG = ['openai', 'gemini', 'gemini-flash'];
+const PTC_STRONG = ['openai', 'gemini', 'gemini-flash', 'openai-luna', 'openai-terra', 'openai-6luna'];
 const ptcTried = new Map();                      // page key -> 'pending' | 'done': the device was asked for this page
 let ptcTriedEpoch = null, ptcDbPromise = null, ptcSaving = Promise.resolve();
 

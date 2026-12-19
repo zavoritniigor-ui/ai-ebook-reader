@@ -32,7 +32,7 @@ const GEMINI_MODEL_RE = /^gemini-[a-z0-9.-]{1,60}$/;
 // gpt-5.6-luna у жоден пул не входить і завжди платна, а застосунок її вже не просить: зі спільним ключем її не дозволено, бо
 // заголовок Origin підробляється і чужий скрипт міг би витрачати на неї гроші.
 const MODELS = { groq: new Set(['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'qwen/qwen3.8-27b']),
-    openai: new Set(['gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-nano']),
+    openai: new Set(['gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-nano', 'gpt-5.6-luna']),   // gpt-5.6-luna: whole pages (js/ai-client.js OPENAI_PAGE_MODEL)
     openrouter: new Set(['openai/gpt-oss-120b']), crusoe: new Set(['openai/gpt-oss-120b']), gemini: new Set() };   // gemini: owner only, any gemini-* model
 // OpenRouter (owner, 2026-12-16): the same gpt-oss-120b as on Groq, but PAID per token through one OpenRouter key, served first by Crusoe
 // ($0.05 in / $0.25 out per million tokens, ~230 tokens/s on OpenRouter's page, 2026-12-16) -- Groq would not move the owner off its free plan.

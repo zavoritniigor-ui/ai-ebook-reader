@@ -17,13 +17,16 @@ const OWNER_TR_PROVIDERS = ['crusoe', 'gemini', 'openai'];
 const OWNER_TR_OPENAI = ['gpt-5.4', 'gpt-5.2'];
 // The models for whole pages, as the menu lists them (owner, 2026-12-19: «на вибір … джпт 5, гідроген, флаш»). After the pick the others
 // stand by in OWNER_TR_PAGE_BACKUP order, the cheaper first: GPT-5.4 (free daily pool), Gemini 3.6 Flash, Gemini 4 Hydrogen.
-const OWNER_TR_PAGE = ['openai', 'gemini', 'gemini-flash'];
-const OWNER_TR_PAGE_BACKUP = ['openai', 'gemini-flash', 'gemini'];
+// 2026-12-19 later: «для мене додати їх усі для вибору» -- GPT-5.6 Luna, GPT-5.6 Terra (the free mini pool) and GPT-6 Luna (the big one) too.
+// Backups: the free mini pool first, then the big pool, then Gemini (paid), the cheaper first.
+const OWNER_TR_PAGE = ['openai', 'openai-luna', 'openai-terra', 'openai-6luna', 'gemini', 'gemini-flash'];
+const OWNER_TR_PAGE_BACKUP = ['openai-terra', 'openai-luna', 'openai', 'openai-6luna', 'gemini-flash', 'gemini'];
 const OWNER_TR_DEFAULT = { order: ['crusoe', 'gemini', 'openai'], openai: 'gpt-5.4', page: 'gemini' };
 const OWNER_TR_NAMES = { crusoe: '🚀 Crusoe', gemini: '✨ Gemini', openai: '🧠 OpenAI' };
 // The same marks stand beside each answer (js/translation.js markOf) and on the page button (js/page-translate.js).
 const OWNER_TR_MODEL_NAMES = { 'gpt-5.4': '🧠 GPT-5.4', 'gpt-5.2': '💡 GPT-5.2' };
-const OWNER_TR_PAGE_NAMES = { openai: '🧠 GPT-5.4', gemini: '✨ Gemini 4 Hydrogen', 'gemini-flash': '✨ Gemini 3.6 Flash' };
+const OWNER_TR_PAGE_NAMES = { openai: '🧠 GPT-5.4', 'openai-luna': '🧠 GPT-5.6 Luna', 'openai-terra': '🧠 GPT-5.6 Terra', 'openai-6luna': '🧠 GPT-6 Luna',
+    gemini: '✨ Gemini 4 Hydrogen', 'gemini-flash': '✨ Gemini 3.6 Flash' };
 let ownerTrRefused = new Set();   // OpenAI models refused this session (js/ai-client.js callOpenAI)
 
 Object.assign(I18N, {
@@ -79,7 +82,7 @@ function ownerTrOpenaiModel(task) {
 function ownerTrOpenaiRefused(model) { ownerTrRefused.add(model); }
 // The strong models that can translate a whole page now, the owner's pick first; null for anyone else (OpenAI as usual).
 // OpenAI only while it answers with GPT-5.4: pages never go to a smaller model (js/ai-client.js openaiModel).
-function ownerTrPageUsable(p) { return p === 'openai' ? !!aiEffectiveKey('openai') && openaiModel() === OPENAI_MODEL : !!aiEffectiveKey(p === 'gemini-flash' ? 'gemini' : p); }
+function ownerTrPageUsable(p) { return p === 'openai' ? !!aiEffectiveKey('openai') && openaiModel() === OPENAI_MODEL : !!aiEffectiveKey(/^openai-/.test(p) ? 'openai' : p === 'gemini-flash' ? 'gemini' : p); }
 function ownerTrPageProviders() {
     if (!ownerTrActive()) return null;
     const pick = ownerTrSettings().page;

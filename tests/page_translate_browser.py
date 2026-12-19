@@ -100,8 +100,8 @@ check('1a ... the button shows the progress', "document.getElementById('pt-butto
 check('1b ... and its sentences are ready', "readerPageTranslation().some(p => p.sentences >= 3)", timeout=10)
 check('1e ... then the button says it is done, and goes away', "/Сторінку перекладено|Page translated/.test(document.getElementById('pt-button').textContent)", timeout=5)
 check('1f ... (gone after a few seconds)', "document.getElementById('pt-button').hidden", timeout=8)
-check('1c ... gpt-5.4, strict JSON schema, no reasoning',
-      "__calls.some(x => x.task === 'page') && __calls.filter(x => x.task === 'page').every(x => x.body.model === 'gpt-5.4' && x.body.text && x.body.text.format.type === 'json_schema' && x.body.text.format.strict === true && x.body.reasoning.effort === 'none')")
+check('1c ... gpt-5.6-luna (owner, 2026-12-19: the fastest for everyone), strict JSON schema, no reasoning',
+      "JSON.stringify(ptProviders()) === '[\"openai-luna\",\"openai\"]' && __calls.some(x => x.task === 'page') && __calls.filter(x => x.task === 'page').every(x => x.body.model === 'gpt-5.6-luna' && x.body.text && x.body.text.format.type === 'json_schema' && x.body.text.format.strict === true && x.body.reasoning.effort === 'none')")
 check('1d ... every chunk carries the whole page as context',
       "__calls.some(x => x.task === 'page') && __calls.filter(x => x.task === 'page').every(x => /\\[0\\] Hello world\\./.test(x.body.input) && /Lower text for zoom and pan\\./.test(x.body.input))")
 
@@ -166,8 +166,15 @@ check("4 l'atelier (typed apostrophe) finds l’atelier", "(pageTranslationFor(\
 check('4b atelier finds l’atelier', "(pageTranslationFor('atelier', false, 'Nous sommes allés à l’atelier.', 'uk') || {}).translation === 'майстерні'")
 check('4c allés finds «sommes allés»', "(pageTranslationFor('allés', false, 'Nous sommes allés à l’atelier.', 'uk') || {}).translation === 'пішли'")
 
-# 5. The free gpt-5.4 pool is spent (gpt-5.4-mini would answer): no button, no page is translated.
-c.js("""(() => { localStorage.setItem('reader_openai_pool_usage', JSON.stringify({ day: new Date().toISOString().slice(0, 10), used: { 'gpt-5.4': 999999 } }));
+# 5a. Only the big pool spent: pages still go to gpt-5.6-luna (the mini pool); the mini pool spent too: gpt-5.4 alone; gpt-6-luna counts in the big one.
+c.js("localStorage.setItem('reader_openai_pool_usage', JSON.stringify({ day: new Date().toISOString().slice(0, 10), used: { 'gpt-5.4': 999999 } })); 1")
+check('5a big pool spent: pages on gpt-5.6-luna only', "JSON.stringify(ptProviders()) === '[\"openai-luna\"]'")
+c.js("localStorage.setItem('reader_openai_pool_usage', JSON.stringify({ day: new Date().toISOString().slice(0, 10), used: { 'gpt-5.4-mini': 9999999 } })); 1")
+check('5b mini pool spent: pages on gpt-5.4 only', "JSON.stringify(ptProviders()) === '[\"openai\"]'")
+c.js("localStorage.removeItem('reader_openai_pool_usage'); openaiNoteUsage('gpt-5.6-luna', { total_tokens: 100 }); openaiNoteUsage('gpt-6-luna', { total_tokens: 7 }); 1")
+check('5c Luna and Terra count in the mini pool, GPT-6 Luna in the big one', "JSON.stringify(openaiPoolUsage().used) === '{\"gpt-5.4-mini\":100,\"gpt-5.4\":7}'")
+# 5. Both free pools spent (only gpt-5.4-mini would answer): no button, no page is translated.
+c.js("""(() => { localStorage.setItem('reader_openai_pool_usage', JSON.stringify({ day: new Date().toISOString().slice(0, 10), used: { 'gpt-5.4': 999999, 'gpt-5.4-mini': 9999999 } }));
   window.__pageCalls = __calls.filter(x => x.task === 'page').length; goToPhysicalPage(10, { instant: true }); return 1; })()""")
 c.js("new Promise(r => setTimeout(r, 3500))")
 check('5 pool spent: no button and the new page is not translated', "document.getElementById('pt-button').hidden && __calls.filter(x => x.task === 'page').length === __pageCalls && !readerPageTranslation().some(p => /\\|10\\|/.test(p.key))")
@@ -206,10 +213,10 @@ check('7i a word tap whose sentence differs from the page\'s in spaces', "(pageT
 
 # 8. The owner with Crusoe's key and no Gemini: the page still goes to GPT-5.4 only, Crusoe (taps only) is never asked.
 c.js("""(() => { sharedAiOwner = true; sharedAiProviders.crusoe = true; sharedAiProviders.gemini = false; window.__before = __calls.length; goToPhysicalPage(50, { instant: true }); return 1; })()""")
-check('8 owner with Crusoe: pages only on GPT-5.4', "JSON.stringify(ptProviders()) === '[\"openai\"]' || JSON.stringify(ptProviders())")
+check('8 owner with Crusoe and no Gemini: pages on OpenAI only, the free mini pool first', "JSON.stringify(ptProviders()) === '[\"openai-terra\",\"openai-luna\",\"openai\",\"openai-6luna\"]'")
 check('8a ... the button is offered', "!document.getElementById('pt-button').hidden && document.getElementById('pt-button').dataset.action === 'start'", timeout=8)
 c.js("window.__pk = ptPageKey(ptMainPage().page, state.targetLang); document.getElementById('pt-button').click(); 1")
-check('8b ... the page is translated by GPT-5.4', "((ptPages.get(__pk) || {}).sentences || new Map()).size > 0 && __calls.slice(__before).some(x => x.task === 'page' && x.body.model === 'gpt-5.4')", timeout=10)
+check('8b ... the page is translated by GPT-5.6 Terra', "((ptPages.get(__pk) || {}).sentences || new Map()).size > 0 && __calls.slice(__before).some(x => x.task === 'page' && x.body.model === 'gpt-5.6-terra')", timeout=10)
 check('8c ... and Crusoe is not asked', "!__calls.slice(__before).some(x => x.task === 'crusoe')")
 
 # 11. Saved on the device (owner, 2026-12-18): pages done by gpt-5.4 are kept in IndexedDB, gzipped, under the PDF itself;
@@ -220,7 +227,7 @@ SAVED = """(async () => { await __pageCache.saving(); const db = await __pageCac
 c.js(SAVED)
 check('11 translated pages are saved on the device', "__saved.some(r => r.page === 1) && __saved.some(r => r.page === 50) && __saved.every(r => r.book === __pageCache.bookId() && r.target === 'uk')")
 check('11b ... gzipped where the browser can', "__saved.every(r => typeof CompressionStream !== 'function' || r.z instanceof Blob)")
-check("11c ... only GPT-5.4, Gemini 4 Hydrogen and Gemini 3.6 Flash pages are kept, and a page never translated is not saved", "PTC_STRONG.join() === 'openai,gemini,gemini-flash' && !__saved.some(r => r.page === 30)")
+check("11c ... only GPT-5.4, Gemini 4 Hydrogen and Gemini 3.6 Flash pages are kept, and a page never translated is not saved", "PTC_STRONG.join() === 'openai,gemini,gemini-flash,openai-luna,openai-terra,openai-6luna' && !__saved.some(r => r.page === 30)")
 check('11d ... the book is known by the PDF itself', "/^pdf:/.test(__pageCache.bookId())")
 
 # 12. Back on a saved page after a restart (memory empty) and from a renamed copy of the file: it answers at once, with no
