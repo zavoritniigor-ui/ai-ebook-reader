@@ -712,23 +712,68 @@ function ptSentenceHit(sentence, target, node) {
     return null;
 }
 
+// A tapped word in one sentence's word list: as written, without a short elided article (l'atelier ~ atelier), as one of the
+// words of a group («sommes allés», «appelez-moi»), or without accent marks («allés» ~ «alles», «już» ~ «juz»).
+function ptWordPair(hit, word) {
+    const bare = w => w.replace(/^\p{L}{1,3}'/u, '');   // l'atelier ~ atelier, j'ai ~ ai
+    const fold = w => w.normalize('NFD').replace(/\p{M}/gu, '').replace(/ł/g, 'l').replace(/đ/g, 'd').replace(/ø/g, 'o');   // ł has no accent to drop
+    const tokens = a => ptNorm(a).split(/[\s\-‐]+/).map(ptNorm);
+    return hit.w.find(([a]) => ptNorm(a) === word)
+        || hit.w.find(([a]) => bare(ptNorm(a)) === bare(word))
+        || hit.w.find(([a]) => tokens(a).includes(word))
+        || hit.w.find(([a]) => fold(ptNorm(a)) === fold(word))
+        || null;
+}
+
+// What each tapped word found on a translated page (owner, 2026-12-19: on a Polish page every tap was translated again and the
+// report could not say why): the 📋 report shows the last ones (js/dictation.js). Kept in memory only.
+const ptTapLog = [];
+function ptTapNote(word, how) {
+    ptTapLog.push({ at: new Date().toISOString().slice(11, 19), word: String(word || '').slice(0, 30), how });
+    if (ptTapLog.length > 20) ptTapLog.shift();
+}
+window.readerPageTaps = () => ptTapLog.slice();
+
 // The page's answer for a tapped word in its sentence, or for a selection: { translation, contextNote, links? } or null; the
 // links (word → its piece of the translation) are checked into an alignment by js/translation.js.
 // hint: the sentence under the tap, which tells apart two copies of a selection on the page; node: a text node of the word
 // or selection, which names its page.
+// A word that is not in its sentence's list (the model left it out, or the tap cut the sentence differently from the page:
+// «np.», «r.», «itd.» end a sentence for one and not the other) is looked for in the page's sentences that overlap the tapped
+// one, then anywhere on the page when the page renders it one way only; no new request is made for it (owner, 2026-12-19).
 function pageTranslationFor(text, isMultiWord, sentence, target, hint = '', node = null) {
     if (isMultiWord) return ptSelection(text, target, [sentence, hint], node);
-    const hit = ptSentenceHit(sentence, target, node);
+    const entries = ptEntries(target, node);
+    if (!entries.length) { ptTapNote(text, 'no-page'); return null; }
+    let hit = ptSentenceHit(sentence, target, node);
     // No sentence of its own (⤢ from the sentence's last word: «world.»): found on the page like a selection.
-    if (!hit) return ptLetters(sentence) === ptLetters(text) ? ptSelection(text, target, [hint], node) : null;
+    if (!hit && ptLetters(sentence) === ptLetters(text)) {
+        const r = ptSelection(text, target, [hint], node);
+        ptTapNote(text, r ? 'page' : 'sentence-missing');
+        return r;
+    }
     const word = ptNorm(text);
     if (!word) return null;
-    const bare = w => w.replace(/^\p{L}{1,3}'/u, '');   // l'atelier ~ atelier, j'ai ~ ai
+    let pair = hit && ptWordPair(hit, word), how = 'page';
+    if (!pair) {
+        const ctx = ptLetters(sentence);
+        overlap: for (const e of entries) for (const [s, h] of e.sentences) {
+            const l = ptLetters(s);
+            if (h === hit || l.length < 3 || !ctx || !(ctx.includes(l) || l.includes(ctx))) continue;
+            const p = ptWordPair(h, word);
+            if (p) { hit = h; pair = p; how = 'overlap'; break overlap; }
+        }
+    }
+    if (!pair) {
+        const found = [];
+        for (const e of entries) for (const [, h] of e.sentences) { const p = ptWordPair(h, word); if (p) found.push([h, p]); }
+        // Only when the page translates it one way: a word with two meanings on the page needs its own sentence.
+        if (found.length && new Set(found.map(([, p]) => p[1].toLowerCase())).size === 1) { [hit, pair] = found[0]; how = 'page-word'; }
+    }
+    if (!pair) { ptTapNote(text, hit ? 'word-missing' : 'sentence-missing'); return null; }
+    ptTapNote(text, how);
+    const bare = w => w.replace(/^\p{L}{1,3}'/u, '');
     const tokens = a => ptNorm(a).split(/\s+/).map(ptNorm);
-    const pair = hit.w.find(([a]) => ptNorm(a) === word)
-        || hit.w.find(([a]) => bare(ptNorm(a)) === bare(word))
-        || hit.w.find(([a]) => tokens(a).includes(word));
-    if (!pair) return null;
     const idiom = hit.x.find(([a]) => a.trim().split(/\s+/).length > 1 && tokens(a).some(t => t === word || bare(t) === bare(word)));
     return { translation: pair[1], contextNote: idiom ? `«${idiom[0]}»: ${idiom[1]}` : null, by: hit.by || '' };
 }
