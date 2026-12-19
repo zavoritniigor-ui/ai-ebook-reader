@@ -119,14 +119,17 @@ c.js(r"""(async () => {
 check('2 the tapped word shows the page translation', "els.ttTranslation.textContent.includes('ПЕР_world')", timeout=8)
 check('2b ... with the set expression it stands in', "els.ttTranslation.textContent.includes('привіт усім')")
 check('2c ... and no request of its own', "__calls.length === __before")
-# 2d. The mark beside it is the model that translated that sentence of the page (owner, 2026-12-18: Gemini's pages all showed 🧠).
+# 2m. The mark beside it is the model that translated that sentence of the page (owner, 2026-12-18: Gemini's pages all showed 🧠).
 check('2m ... marked 🧠: GPT-5.4 translated this page', "els.ttTranslation.textContent.includes('🧠') && !els.ttTranslation.textContent.includes('✨') && (pageTranslationFor('world', false, 'Hello world.', 'uk') || {}).by === 'openai'")
 c.js("""(() => { for (const e of ptPages.values()) for (const h of e.sentences.values()) h.by = 'gemini';
   for (const k of Object.keys(state.translationCache)) delete state.translationCache[k]; return 1; })()""")
 c.js("els.ttTranslation.textContent = ''; 1")
 c.js(r"""(async () => {
-  const span = [...document.querySelectorAll('.pdf-page-wrapper[data-page="1"] .pdf-text-layer span')].find(s => /Hello/.test(s.textContent));
-  const r = document.createRange(); const node = span.firstChild; const i = node.nodeValue.indexOf('world');
+  // the first tap may have split the span: the text node that holds «world» now, wherever it is
+  const layer = document.querySelector('.pdf-page-wrapper[data-page="1"] .pdf-text-layer');
+  const tw = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT); let node = null;
+  while (tw.nextNode()) if (tw.currentNode.nodeValue.includes('world')) { node = tw.currentNode; break; }
+  const span = node.parentElement, r = document.createRange(), i = node.nodeValue.indexOf('world');
   r.setStart(node, i); r.setEnd(node, i + 5);
   const b = r.getBoundingClientRect();
   const opts = { bubbles: true, cancelable: true, view: window, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 };
