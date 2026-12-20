@@ -126,6 +126,111 @@ ok('the app opens through the proxy exactly the sites the proxy serves', appHost
     }
     ok('inline script text keeps BAnQ addresses as they are', (() => { const w = new InlineScriptRewriter(); let out = ''; w.element({ hasAttribute: () => false }); w.text({ text: 'a="https://www.banq.qc.ca/x"', lastInTextNode: true, replace(s) { out = s; }, remove() {} }); return out === 'a="https://www.banq.qc.ca/x"'; })());
 }
+// ---- does a site let the proxy in? (functions/_proxy_check.js, functions/api/proxy-check.js; owner 2026-12-20)
+{
+    const pc = await loadFn('_proxy_check.js');
+    const H = o => new Headers(o || {});
+    ok('a page is ok; a 404 is the site answering', pc.proxyVerdict(200, H(), '<html>hi</html>').ok && pc.proxyVerdict(404, H(), 'not found').ok);
+    ok('Cloudflare\'s challenge (cf-mitigated) is a refusal, whatever the status', pc.proxyVerdict(403, H({ 'cf-mitigated': 'challenge' })).reason === 'challenge' && !pc.proxyVerdict(200, H({ 'cf-mitigated': 'challenge' })).ok);
+    ok('403 / 401 / 429 are refusals; a bot page is named a challenge', pc.proxyVerdict(403, H(), 'Forbidden').reason === 'refused' && pc.proxyVerdict(401, H(), '').reason === 'refused'
+        && pc.proxyVerdict(429, H(), '').reason === 'too-many' && pc.proxyVerdict(403, H(), '<title>Just a moment...</title>').reason === 'challenge');
+    ok('a small page that asks to prove you are human is a challenge even with 200', pc.proxyVerdict(200, H(), '<div class="g-recaptcha"></div> Are you a robot?').reason === 'challenge'
+        && pc.proxyVerdict(200, H(), '<script src="https://geo.captcha-delivery.com/x.js"></script>').reason === 'challenge');
+    ok('a long ordinary page that only mentions a captcha is not', pc.proxyVerdict(200, H(), 'x'.repeat(30000) + ' recaptcha ').ok);
+    ok('a redirect to a bot check is a refusal; another redirect is followed', pc.proxyVerdict(302, H({ location: 'https://validate.perfdrive.com/?x' })).reason === 'challenge' && pc.proxyVerdict(301, H({ location: '/fr/' })).redirect);
+    ok('a 5xx is the site being down, not a refusal', pc.proxyVerdict(503, H(), 'oops').reason === 'down');
+    ok('public hosts only: no address, port, local name or the app\'s own domains', pc.publicHost('www.lepointdufle.net') && pc.publicHost('learnenglish.britishcouncil.org')
+        && !pc.publicHost('127.0.0.1') && !pc.publicHost('localhost') && !pc.publicHost('x.internal') && !pc.publicHost('a.com:8080') && !pc.publicHost('web.ai-ebook-reader.uk')
+        && !pc.publicHost('x.ai-ebook-reader.pages.dev') && !pc.publicHost('[::1]') && !pc.publicHost('10.0.0.1') && !pc.publicHost('a'));
+}
+// ---- the owner's own sites (any public site, only with the sites cookie)
+{
+    const { OWNER_KEY } = await import('./functions_loader.mjs');
+    const gate = await loadFn('_owner.js');
+    const env = { OWNER_KEY };
+    const SITES = `${gate.SITES_COOKIE}=${await gate.sitesToken(env)}`;
+    const callAs = (path, headers = {}, init = {}) => {
+        const request = new Request(P + path, { headers, ...init });
+        const rest = new URL(request.url).pathname.replace(/^\/p\//, '');
+        return onRequest({ request, params: { path: rest.split('/').map(decodeURIComponent) }, env });
+    };
+    asked = []; let r = await callAs('/p/www.lepointdufle.net/p/conjugaison.htm');
+    ok('a site not on the list, without the owner\'s sites cookie -> 403, nothing fetched', r.status === 403 && asked.length === 0);
+    asked = []; r = await callAs('/p/www.lepointdufle.net/', { cookie: gate.VOICE_COOKIE + '=' + await gate.voiceToken(env) });
+    ok('... the voice cookie is not enough', r.status === 403 && asked.length === 0);
+    asked = []; r = await callAs('/p/www.lepointdufle.net/', { cookie: `${gate.SITES_COOKIE}=${await gate.voiceToken(env)}` });
+    ok('... nor a wrong value under the sites name', r.status === 403 && asked.length === 0);
+    for (const bad of ['127.0.0.1', 'localhost', 'web.ai-ebook-reader.uk', 'ai-ebook-reader.pages.dev', 'x.internal']) {
+        asked = []; r = await callAs(`/p/${bad}/`, { cookie: SITES });
+        ok(`never a machine address or the app's own domain, even for the owner: ${bad}`, r.status === 403 && asked.length === 0);
+    }
+    asked = []; r = await callAs('/p/www.banq.qc.ca/x', { cookie: SITES });
+    ok('BAnQ stays direct for the owner too (302 to it, nothing fetched)', r.status === 302 && r.headers.get('location') === 'https://www.banq.qc.ca/x' && asked.length === 0);
+    reply = () => new Response('hello', { headers: { 'content-type': 'text/plain' } });
+    asked = []; r = await callAs('/p/www.lepointdufle.net/', { cookie: SITES, 'sec-fetch-dest': 'document' });
+    ok('with it: the page is fetched as for a listed site (honest User-Agent, no cookie)', r.status === 200 && asked[0] && asked[0].url === 'https://www.lepointdufle.net/'
+        && !new Headers(asked[0].init.headers).has('cookie') && /AI-Ebook-Reader/.test(new Headers(asked[0].init.headers).get('user-agent')));
+    // (Node has no HTMLRewriter: the rewriting pieces are checked one by one with the hosts the proxy gives that page.)
+    const { hostsFor } = await loadFn('p/[[path]].js');
+    const hs = hostsFor('www.lepointdufle.net');
+    ok('its own links (with or without www.) stay in the proxy; other sites load directly', proxiedUrl('https://www.lepointdufle.net/a.htm', 'www.lepointdufle.net', hs) === '/p/www.lepointdufle.net/a.htm'
+        && proxiedUrl('https://lepointdufle.net/b.htm', 'www.lepointdufle.net', hs) === '/p/lepointdufle.net/b.htm' && proxiedUrl('https://other.example/c', 'www.lepointdufle.net', hs) === 'https://other.example/c'
+        && proxiedUrl('https://www.lepointdufle.net/a.htm', 'francaisfacile.rfi.fr') === 'https://www.lepointdufle.net/a.htm');
+    ok('a listed site keeps the list only', hostsFor('francaisfacile.rfi.fr') === PROXY_HOSTS);
+    { let html = ''; new HeadInjector('www.lepointdufle.net', hs).element({ prepend(x) { html = x; } });
+      ok('the panel script is told about that site', /data-hosts="[^"]*www\.lepointdufle\.net[^"]*"/.test(html) && /data-host="www\.lepointdufle\.net"/.test(html), html); }
+    { const w = new InlineScriptRewriter(hs); let out = ''; w.element({ hasAttribute: () => false }); w.text({ text: 'var u="https:\\/\\/www.lepointdufle.net\\/x.js"', lastInTextNode: true, replace(x) { out = x; }, remove() {} });
+      ok('inline script addresses of that site point at the proxy', out === 'var u="\\/p\\/www.lepointdufle.net\\/x.js"', out); }
+}
+// ---- a page refused while reading goes to the site itself (owner, 2026-12-20)
+{
+    const doc = { 'sec-fetch-dest': 'document' };
+    const pageCall = (path, headers) => onRequest({ request: new Request(P + path, { headers }), params: { path: path.replace(/^\/p\//, '').split('/').map(decodeURIComponent) } });
+    reply = () => new Response('<html><title>Just a moment...</title></html>', { status: 403, headers: { 'content-type': 'text/html', 'cf-mitigated': 'challenge' } });
+    let r = await pageCall('/p/francaisfacile.rfi.fr/fr/exercices/?a=1', doc);
+    ok('a bot check on a page -> 302 to the site itself (no second try)', r.status === 302 && r.headers.get('location') === 'https://francaisfacile.rfi.fr/fr/exercices/?a=1' && r.headers.get('x-proxy-refused') === 'challenge', r.status + ' ' + r.headers.get('location'));
+    reply = () => new Response('Forbidden', { status: 403, headers: { 'content-type': 'text/plain' } });
+    asked = []; r = await pageCall('/p/francaisfacile.rfi.fr/fr/', doc);
+    ok('an «access denied» page -> the site itself, asked once', r.status === 302 && r.headers.get('location') === 'https://francaisfacile.rfi.fr/fr/' && asked.length === 1);
+    r = await pageCall('/p/francaisfacile.rfi.fr/build/a.js', { 'sec-fetch-dest': 'script' });
+    ok('a refused script or picture is passed on as it is (only pages move)', r.status === 403);
+    reply = () => new Response(null, { status: 302, headers: { location: 'https://validate.perfdrive.com/?ssa=1' } });
+    r = await pageCall('/p/francaisfacile.rfi.fr/fr/x', doc);
+    ok('a redirect to a bot check -> the page on the site itself', r.status === 302 && r.headers.get('location') === 'https://francaisfacile.rfi.fr/fr/x');
+    reply = () => new Response('Page introuvable', { status: 404, headers: { 'content-type': 'text/plain' } });
+    r = await pageCall('/p/francaisfacile.rfi.fr/fr/gone', doc);
+    ok('a missing page (404) is shown through the proxy as before, its text intact', r.status === 404 && (await r.text()).includes('Page introuvable'));
+    reply = () => new Response('busy', { status: 503, headers: { 'content-type': 'text/plain' } });
+    r = await pageCall('/p/francaisfacile.rfi.fr/fr/', doc);
+    ok('a site that is down (503) is not a refusal: shown as it is', r.status === 503);
+}
+// ---- /api/proxy-check
+{
+    const { OWNER_KEY, ownerCookie } = await import('./functions_loader.mjs');
+    const check = await loadFn('api/proxy-check.js');
+    const env = { OWNER_KEY }, OWNER = await ownerCookie();
+    const store = new Map();
+    globalThis.caches = { default: { match: async r => store.get(r.url)?.clone(), put: async (r, res) => { store.set(r.url, res); } } };
+    const ask = (url, headers = {}) => check.onRequestGet({ request: new Request('https://ai-ebook-reader.pages.dev/api/proxy-check?url=' + encodeURIComponent(url), { headers }), env }).then(r => r.json());
+    reply = () => new Response('<html>ok</html>', { headers: { 'content-type': 'text/html' } });
+    asked = []; let j = await ask('https://francaisfacile.rfi.fr/fr/');
+    ok('a listed site that answers: ok, served to anyone', j.ok === true && j.served === true && asked.length === 1 && /AI-Ebook-Reader/.test(new Headers(asked[0].init.headers).get('user-agent')) && !new Headers(asked[0].init.headers).has('cookie'));
+    asked = []; j = await ask('https://francaisfacile.rfi.fr/fr/other');
+    ok('the same site again within six hours: the kept answer, the site not asked', j.ok === true && asked.length === 0);
+    reply = (url) => String(url) === 'https://www.lepointdufle.net/' ? new Response(null, { status: 301, headers: { location: '/accueil.htm' } }) : new Response('<html>accueil</html>', { headers: { 'content-type': 'text/html' } });
+    asked = []; j = await ask('https://www.lepointdufle.net/', { cookie: OWNER });
+    ok('another site, the owner: redirects followed and checked; served', j.ok === true && j.served === true && asked.map(a => a.url).join(' ') === 'https://www.lepointdufle.net/ https://www.lepointdufle.net/accueil.htm', JSON.stringify(asked.map(a => a.url)));
+    store.clear(); asked = []; j = await ask('https://www.lepointdufle.net/');
+    ok('the same site for a visitor: the verdict, but not served (the proxy opens it for the owner only)', j.ok === true && j.served === false);
+    reply = () => new Response('<html><title>Just a moment...</title></html>', { status: 403, headers: { 'content-type': 'text/html', 'cf-mitigated': 'challenge' } });
+    asked = []; j = await ask('https://www.example-blocked.com/', { cookie: OWNER });
+    ok('a site behind a bot check: not ok, asked once, nothing tried after', j.ok === false && j.reason === 'challenge' && asked.length === 1);
+    for (const bad of ['https://www.banq.qc.ca/', 'https://127.0.0.1/', 'https://localhost/', 'https://web.ai-ebook-reader.uk/p/x/', 'http://www.lepointdufle.net/', 'https://www.lepointdufle.net:8443/']) {
+        asked = []; j = await ask(bad, { cookie: OWNER });
+        ok(`never asked, never served: ${bad}`, j.ok === false && j.served === false && asked.length === 0);
+    }
+    delete globalThis.caches;
+}
 const appOrigin = readFileSync(join(root, 'js', 'saved-links.js'), 'utf8').match(/READING_PROXY_ORIGIN = '([^']+)'/)[1];
 ok('the app sends them to the host the proxy serves on', proxyServedHere(new URL(appOrigin).hostname), appOrigin);
 const { createHash } = await import('node:crypto');

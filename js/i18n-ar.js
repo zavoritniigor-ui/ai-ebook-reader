@@ -685,6 +685,7 @@ const I18N_AR = {
     "linksSave": "حفظ",
     "linksCancel": "إلغاء",
     "linksTranslated": "مع الترجمة",
+    "linksDirect": "يُفتح مباشرةً",
     "linksAdd": "+ إضافة",
     "linksBadUrl": "يلزم عنوان يبدأ بـ https:// أو http://",
     "linksOpen": "فتح ↗",
