@@ -20,6 +20,9 @@ A new `tests/*_browser.py` is added to `tests/ci_browser_suites.txt` (one line),
 CI runs the suites in 6 parallel shards (`tests/ci_run_browser.sh`, split by `tests/ci_browser_shard.py`), and the
 `test` check is green only when every shard is. `tests/ci_suite_coverage.py` fails if a suite is missing from the list.
 To rerun one shard locally exactly as CI does: `bash tests/ci_run_browser.sh <shard> 6` (needs `google-chrome`).
+The shards are balanced by `tests/ci_suite_seconds.json` (seconds per suite, the median of the «SUITE <file> <n>s» lines
+in the CI logs; a suite missing there counts as the median). When one shard gets clearly slower than the others,
+refresh that file from the latest CI logs instead of adding shards.
 
 ## 3. App-Shell Versioning Gate
 If production JS, `index.html`, service worker app-shell content, or versioned assets change:
