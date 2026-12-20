@@ -116,10 +116,11 @@ function readingProxyOpenUrl(url, origin = location.origin) {
     return `${origin}/api/voice-pass?to=${encodeURIComponent(proxied.slice(READING_PROXY_ORIGIN.length))}`;
 }
 
-// Links every reader has, after their own, with no 🗑: they are part of the app, not of the reader's list. BAnQ's three
-// services (owner, 2026-12-20: «по замовчуванню … щоб вони було видно для всіх») open directly. The learning sites
-// (owner, 2026-12-20: «можеш додати їх усі, навіть ті, які не пропустили») open through the proxy, with translation, like
-// any listed site; TV5MONDE and the Portail linguistique du Canada refused the proxy that day, so they open directly.
+// Links every reader has, after their own, with no 🗑: they are part of the app, not of the reader's list. BAnQ and BAnQ
+// numérique (owner, 2026-12-20: «по замовчуванню … щоб вони було видно для всіх») open directly. No collections.banq.qc.ca:
+// its home page answers 401 (it only serves the documents BAnQ numérique opens), owner 2026-12-20: «Прибери collections».
+// The learning sites (owner, 2026-12-20: «можеш додати їх усі, навіть ті, які не пропустили») open through the proxy, with
+// translation, like any listed site; TV5MONDE and the Portail linguistique du Canada refused the proxy that day, so they open directly.
 const DEFAULT_LINKS = [
     { url: 'https://www.bonjourdefrance.com/', title: 'Bonjour de France' },
     { url: 'https://www.podcastfrancaisfacile.com/', title: 'Podcast français facile' },
@@ -139,7 +140,6 @@ const DEFAULT_LINKS = [
     { url: 'https://www.esl-lab.com/', title: 'ESL Lab' },
     { url: 'https://www.banq.qc.ca/', title: 'BAnQ' },
     { url: 'https://numerique.banq.qc.ca/', title: 'BAnQ numérique' },
-    { url: 'https://collections.banq.qc.ca/', title: 'BAnQ collections' },
 ];
 // The defaults the reader has not saved themselves (a saved one shows once, as theirs).
 const defaultLinksShown = (own = listSavedLinks()) => DEFAULT_LINKS.filter(d => !own.some(l => l.url === d.url));
