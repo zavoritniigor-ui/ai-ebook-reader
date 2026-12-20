@@ -137,17 +137,25 @@ check('6f4 BAnQ opens directly, without «з перекладом», in a tab of
      && !libCard.querySelector('.saved-link-host').textContent.includes('🌐')
      && pub.href === 'https://www.banq.qc.ca/' && pub.target === '_blank' && !pubCard.querySelector('.saved-link-host').textContent.includes('🌐')
      && rfi.target === '_blank'; })()""")
-check('6f5 every reader has BAnQ\'s three services after their own links: direct (never through the proxy), no 🗑, not in the saved list', """(cards => {
+check('6f5 on the app\'s own hosts a proxied link goes through /api/voice-pass (the owner\'s Microsoft voice there); a local copy and other sites unchanged', """(() => {
+   const rfi = 'https://francaisfacile.rfi.fr/fr/exercices/passe-compose-2?a=1';
+   return readingProxyOpenUrl(rfi, 'https://ai-ebook-reader.pages.dev') === 'https://ai-ebook-reader.pages.dev/api/voice-pass?to=' + encodeURIComponent('/p/francaisfacile.rfi.fr/fr/exercices/passe-compose-2?a=1')
+     && readingProxyOpenUrl(rfi, 'https://ai-ebook-reader.uk').startsWith('https://ai-ebook-reader.uk/api/voice-pass?to=%2Fp%2F')
+     && readingProxyOpenUrl(rfi, 'https://claude-x.ai-ebook-reader.pages.dev').startsWith('https://claude-x.ai-ebook-reader.pages.dev/api/voice-pass?to=')
+     && readingProxyOpenUrl(rfi, 'http://localhost:8000') === readingProxyUrl(rfi)
+     && readingProxyOpenUrl(rfi, 'https://evil-ai-ebook-reader.pages.dev') === readingProxyUrl(rfi)
+     && readingProxyOpenUrl('https://example.com/x', 'https://ai-ebook-reader.pages.dev') === ''; })()""")
+check('6f6 every reader has BAnQ\'s three services after their own links: direct (never through the proxy), no 🗑, not in the saved list', """(cards => {
    const own = [...document.querySelectorAll('#library-list .saved-link')].findIndex(c => c.classList.contains('saved-link-default'));
    return cards.map(c => c.querySelector('a.saved-link-main').href).join(' ') === 'https://www.banq.qc.ca/ https://numerique.banq.qc.ca/ https://collections.banq.qc.ca/'
      && cards.map(c => c.querySelector('.saved-link-title').textContent).join('|') === 'BAnQ|BAnQ numérique|BAnQ collections'
      && cards.every(c => c.querySelector('a.saved-link-main').target === '_blank' && !c.querySelector('.saved-link-remove') && !c.querySelector('.saved-link-host').textContent.includes('🌐'))
      && own === listSavedLinks().length && !listSavedLinks().some(l => /banq/.test(l.url)); })([...document.querySelectorAll('#library-list .saved-link-default')])""")
 c.js("saveLink({ url: 'https://www.banq.qc.ca/', title: 'Моя BAnQ' }); 1")
-check('6f6 a BAnQ address the reader saved shows once, as theirs (with 🗑)', """[...document.querySelectorAll('#library-list a.saved-link-main')].filter(a => a.href === 'https://www.banq.qc.ca/').length === 1
+check('6f7 a BAnQ address the reader saved shows once, as theirs (with 🗑)', """[...document.querySelectorAll('#library-list a.saved-link-main')].filter(a => a.href === 'https://www.banq.qc.ca/').length === 1
    && document.querySelectorAll('#library-list .saved-link-default').length === 2 && document.querySelector('#library-list .saved-link').querySelector('.saved-link-title').textContent === 'Моя BAnQ'""", timeout=5)
 c.js("removeSavedLink('https://www.banq.qc.ca/'); 1")
-check('6f7 removed, the default comes back', "document.querySelectorAll('#library-list .saved-link-default').length === 3 && listSavedLinks().length === 2", timeout=5)
+check('6f8 removed, the default comes back', "document.querySelectorAll('#library-list .saved-link-default').length === 3 && listSavedLinks().length === 2", timeout=5)
 click_at('#library-status .links-add-btn'); click_at('#library-status .links-cancel')
 check('6g Cancel closes the form without saving', "getComputedStyle(document.querySelector('#library-status .links-form')).display === 'none' && getComputedStyle(document.querySelector('#library-status .links-add-btn')).display !== 'none' && listSavedLinks().length === 2")
 check('6h names from addresses', """(() => { const cases = {

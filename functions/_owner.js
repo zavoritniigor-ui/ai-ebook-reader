@@ -49,3 +49,33 @@ export async function isOwner(request, env) {
 }
 export const ownerCookieHeader = (value, maxAge = OWNER_COOKIE_MAX_AGE) =>
     `${OWNER_COOKIE}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`;
+
+// The owner's voice on the reading proxy's host (owner, 2026-12-20: Microsoft's voice on RFI pages opened through the
+// proxy). Those pages live on web.ai-ebook-reader.uk, a site of its own, so the owner's cookie above (host-only, Strict)
+// never reaches /api/speech there. A link opened from the app goes through /api/voice-pass on the app's host, which
+// gives the owner a pass good for two minutes; the proxy's host turns it into the cookie below. That cookie is for the
+// voice ONLY: Path=/api/speech, and isOwner() ignores it, because the exercise sites' own scripts run on that host and
+// must not reach the owner's AI or anything else. The most they can do is spend the free Microsoft characters.
+export const VOICE_COOKIE = 'reader_voice';
+export const VOICE_PASS_MS = 2 * 60 * 1000;
+export async function voiceToken(env) { const k = ownerKey(env); return k ? hmacHex(k, 'ai-ebook-reader voice v1') : ''; }
+export async function voicePass(env, now = Date.now()) {
+    const k = ownerKey(env);
+    if (!k) return '';
+    const exp = String(now + VOICE_PASS_MS);
+    return exp + '.' + await hmacHex(k, 'voice-pass ' + exp);
+}
+export async function voicePassValid(env, pass, now = Date.now()) {
+    const k = ownerKey(env), m = String(pass || '').match(/^(\d{13})\.([0-9a-f]{64})$/);
+    if (!k || !m || Number(m[1]) < now || Number(m[1]) > now + VOICE_PASS_MS) return false;
+    return safeEqual(m[2], await hmacHex(k, 'voice-pass ' + m[1]));
+}
+export async function isVoiceOwner(request, env) {
+    if (!request || !env) return false;
+    const got = readCookie(request, VOICE_COOKIE);
+    if (!got) return false;
+    const want = await voiceToken(env);
+    return !!want && safeEqual(got, want);
+}
+export const voiceCookieHeader = value =>
+    `${VOICE_COOKIE}=${value}; Path=/api/speech; Max-Age=${OWNER_COOKIE_MAX_AGE}; HttpOnly; Secure; SameSite=Lax`;

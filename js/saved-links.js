@@ -44,6 +44,19 @@ function readingProxyUrl(url) {
     return '';
 }
 
+// The address a link in the app opens (owner, 2026-12-20: Microsoft's voice on RFI pages): on the app's own hosts it goes
+// through /api/voice-pass (functions/api/voice-pass.js), which gives the owner's device the voice cookie on the proxy's
+// host and sends everyone else straight on. Elsewhere (a local copy without the server) the proxy's address itself.
+const VOICE_PASS_HOSTS = ['ai-ebook-reader.uk', 'ai-ebook-reader.pages.dev'];
+function readingProxyOpenUrl(url, origin = location.origin) {
+    const proxied = readingProxyUrl(url);
+    if (!proxied) return '';
+    let host = '';
+    try { host = new URL(origin).hostname; } catch (e) {}
+    if (!VOICE_PASS_HOSTS.includes(host) && !host.endsWith('.ai-ebook-reader.pages.dev')) return proxied;
+    return `${origin}/api/voice-pass?to=${encodeURIComponent(proxied.slice(READING_PROXY_ORIGIN.length))}`;
+}
+
 // Links every reader has, after their own (owner, 2026-12-20: BAnQ's three services «по замовчуванню … щоб вони було видно
 // для всіх»). They open directly, never through the proxy, and have no 🗑: they are part of the app, not of the reader's list.
 const DEFAULT_LINKS = [
@@ -193,7 +206,7 @@ function savedLinkCard(link, preview = false, builtIn = false) {
     if (!preview) {
         // A tab of its own: opened in the app's own window (installed app on the tablet) a library page closed at once
         // with «недійсний …» (owner, 2026-12-09).
-        main.href = readingProxyUrl(link.url) || link.url; main.target = '_blank'; main.rel = 'noopener noreferrer';
+        main.href = readingProxyOpenUrl(link.url) || link.url; main.target = '_blank'; main.rel = 'noopener noreferrer';
         main.addEventListener('click', () => { if (typeof rememberReadingSpot === 'function') rememberReadingSpot(); });
     }
     const text = document.createElement('span'); text.className = 'saved-link-text';
