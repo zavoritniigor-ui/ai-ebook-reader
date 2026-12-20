@@ -33,7 +33,7 @@ asked = []; let r = await call('/p/evil.example/x');
 ok('a site not on the list -> 403, nothing fetched', r.status === 403 && asked.length === 0);
 asked = []; r = await call('/p/francaisfacile.rfi.fr/fr/', { method: 'PUT' });
 ok('only GET, HEAD and POST', r.status === 405 && asked.length === 0);
-ok('the list is the exercise and learning sites only (BAnQ taken off 2026-12-20, learning sites added 2026-12-20)', [...PROXY_HOSTS].sort().join(' ') === 'breakingnewsenglish.com c.h5p.io ccdmd.qc.ca eu-west-1.cdn.h5p.com fle-rfi.h5p.com francaisfacile.rfi.fr ici.radio-canada.ca learnenglish.britishcouncil.org learningenglish.voanews.com lingua.com s.francaisfacile.rfi.fr vitrinelinguistique.oqlf.gouv.qc.ca www.bbc.co.uk www.bonjourdefrance.com www.elllo.org www.esl-lab.com www.francaisfacile.com www.lepointdufle.net www.newsinlevels.com www.podcastfrancaisfacile.com', [...PROXY_HOSTS].sort().join(' '));
+ok('the list is the exercise and learning sites only (BAnQ taken off 2026-12-20, learning sites added 2026-12-20, more without ads the same day)', [...PROXY_HOSTS].sort().join(' ') === 'americanenglish.state.gov breakingnewsenglish.com c.h5p.io ccdmd.qc.ca culips.com esl-bits.net etc.usf.edu eu-west-1.cdn.h5p.com fle-rfi.h5p.com fr.wikipedia.org francais.lingolia.com francaisfacile.rfi.fr ici.radio-canada.ca la-conjugaison.nouvelobs.com learnenglish.britishcouncil.org learnenglishkids.britishcouncil.org learnenglishteens.britishcouncil.org learningenglish.voanews.com librivox.org lingua.com onethinginafrenchday.com s.francaisfacile.rfi.fr savoirs.rfi.fr simple.wikipedia.org teacherluke.co.uk vitrinelinguistique.oqlf.gouv.qc.ca www.allearsenglish.com www.audiocite.net www.bbc.co.uk www.bescherelle.com www.bonjourdefrance.com www.cnrtl.fr www.coffeebreaklanguages.com www.easyfrench.fm www.ef.com www.ego4u.com www.elllo.org www.englisch-hilfen.de www.englishgrammar.org www.englishlikeanative.co.uk www.esl-lab.com www.eslpod.com www.francaisfacile.com www.frenchtoday.com www.grammar-monster.com www.grammarly.com www.gutenberg.org www.ina.fr www.innerfrench.com www.laits.utexas.edu www.lalanguefrancaise.com www.languageguide.org www.larousse.fr www.le-dictionnaire.com www.learnfrenchwithalexa.com www.leonardoenglish.com www.leplaisirdapprendre.com www.lepointdufle.net www.litteratureaudio.com www.manythings.org www.newsinlevels.com www.podcastfrancaisfacile.com www.rachelsenglish.com www.speakenglishwithvanessa.com www.spotlightenglish.com www.storynory.com www.talkinfrench.com www.thefrenchexperiment.com www.vocabulary.com', [...PROXY_HOSTS].sort().join(' '));
 
 // ---- the request it makes
 asked = []; r = await call('/p/francaisfacile.rfi.fr/fr/actualit%C3%A9/20261106-france-le-prix-goncourt-2026?x=1', {
@@ -139,7 +139,7 @@ ok('the app opens through the proxy exactly the sites the proxy serves', appHost
     ok('a long ordinary page that only mentions a captcha is not', pc.proxyVerdict(200, H(), 'x'.repeat(30000) + ' recaptcha ').ok);
     ok('a redirect to a bot check is a refusal; another redirect is followed', pc.proxyVerdict(302, H({ location: 'https://validate.perfdrive.com/?x' })).reason === 'challenge' && pc.proxyVerdict(301, H({ location: '/fr/' })).redirect);
     ok('a 5xx is the site being down, not a refusal', pc.proxyVerdict(503, H(), 'oops').reason === 'down');
-    ok('public hosts only: no address, port, local name or the app\'s own domains', pc.publicHost('www.frenchtoday.com') && pc.publicHost('learnenglish.britishcouncil.org')
+    ok('public hosts only: no address, port, local name or the app\'s own domains', pc.publicHost('www.wordreference.com') && pc.publicHost('learnenglish.britishcouncil.org')
         && !pc.publicHost('127.0.0.1') && !pc.publicHost('localhost') && !pc.publicHost('x.internal') && !pc.publicHost('a.com:8080') && !pc.publicHost('web.ai-ebook-reader.uk')
         && !pc.publicHost('x.ai-ebook-reader.pages.dev') && !pc.publicHost('[::1]') && !pc.publicHost('10.0.0.1') && !pc.publicHost('a'));
 }
@@ -154,11 +154,11 @@ ok('the app opens through the proxy exactly the sites the proxy serves', appHost
         const rest = new URL(request.url).pathname.replace(/^\/p\//, '');
         return onRequest({ request, params: { path: rest.split('/').map(decodeURIComponent) }, env });
     };
-    asked = []; let r = await callAs('/p/www.frenchtoday.com/p/conjugaison.htm');
+    asked = []; let r = await callAs('/p/www.wordreference.com/p/conjugaison.htm');
     ok('a site not on the list, without the owner\'s sites cookie -> 403, nothing fetched', r.status === 403 && asked.length === 0);
-    asked = []; r = await callAs('/p/www.frenchtoday.com/', { cookie: gate.VOICE_COOKIE + '=' + await gate.voiceToken(env) });
+    asked = []; r = await callAs('/p/www.wordreference.com/', { cookie: gate.VOICE_COOKIE + '=' + await gate.voiceToken(env) });
     ok('... the voice cookie is not enough', r.status === 403 && asked.length === 0);
-    asked = []; r = await callAs('/p/www.frenchtoday.com/', { cookie: `${gate.SITES_COOKIE}=${await gate.voiceToken(env)}` });
+    asked = []; r = await callAs('/p/www.wordreference.com/', { cookie: `${gate.SITES_COOKIE}=${await gate.voiceToken(env)}` });
     ok('... nor a wrong value under the sites name', r.status === 403 && asked.length === 0);
     for (const bad of ['127.0.0.1', 'localhost', 'web.ai-ebook-reader.uk', 'ai-ebook-reader.pages.dev', 'x.internal']) {
         asked = []; r = await callAs(`/p/${bad}/`, { cookie: SITES });
@@ -167,20 +167,43 @@ ok('the app opens through the proxy exactly the sites the proxy serves', appHost
     asked = []; r = await callAs('/p/www.banq.qc.ca/x', { cookie: SITES });
     ok('BAnQ stays direct for the owner too (302 to it, nothing fetched)', r.status === 302 && r.headers.get('location') === 'https://www.banq.qc.ca/x' && asked.length === 0);
     reply = () => new Response('hello', { headers: { 'content-type': 'text/plain' } });
-    asked = []; r = await callAs('/p/www.frenchtoday.com/', { cookie: SITES, 'sec-fetch-dest': 'document' });
-    ok('with it: the page is fetched as for a listed site (honest User-Agent, no cookie)', r.status === 200 && asked[0] && asked[0].url === 'https://www.frenchtoday.com/'
+    asked = []; r = await callAs('/p/www.wordreference.com/', { cookie: SITES, 'sec-fetch-dest': 'document' });
+    ok('with it: the page is fetched as for a listed site (honest User-Agent, no cookie)', r.status === 200 && asked[0] && asked[0].url === 'https://www.wordreference.com/'
         && !new Headers(asked[0].init.headers).has('cookie') && /AI-Ebook-Reader/.test(new Headers(asked[0].init.headers).get('user-agent')));
     // (Node has no HTMLRewriter: the rewriting pieces are checked one by one with the hosts the proxy gives that page.)
     const { hostsFor } = await loadFn('p/[[path]].js');
-    const hs = hostsFor('www.frenchtoday.com');
-    ok('its own links (with or without www.) stay in the proxy; other sites load directly', proxiedUrl('https://www.frenchtoday.com/a.htm', 'www.frenchtoday.com', hs) === '/p/www.frenchtoday.com/a.htm'
-        && proxiedUrl('https://frenchtoday.com/b.htm', 'www.frenchtoday.com', hs) === '/p/frenchtoday.com/b.htm' && proxiedUrl('https://other.example/c', 'www.frenchtoday.com', hs) === 'https://other.example/c'
-        && proxiedUrl('https://www.frenchtoday.com/a.htm', 'francaisfacile.rfi.fr') === 'https://www.frenchtoday.com/a.htm');
+    const hs = hostsFor('www.wordreference.com');
+    ok('its own links (with or without www.) stay in the proxy; other sites load directly', proxiedUrl('https://www.wordreference.com/a.htm', 'www.wordreference.com', hs) === '/p/www.wordreference.com/a.htm'
+        && proxiedUrl('https://wordreference.com/b.htm', 'www.wordreference.com', hs) === '/p/wordreference.com/b.htm' && proxiedUrl('https://other.example/c', 'www.wordreference.com', hs) === 'https://other.example/c'
+        && proxiedUrl('https://www.wordreference.com/a.htm', 'francaisfacile.rfi.fr') === 'https://www.wordreference.com/a.htm');
     ok('a listed site keeps the list only', hostsFor('francaisfacile.rfi.fr') === PROXY_HOSTS);
-    { let html = ''; new HeadInjector('www.frenchtoday.com', hs).element({ prepend(x) { html = x; } });
-      ok('the panel script is told about that site', /data-hosts="[^"]*www\.frenchtoday\.com[^"]*"/.test(html) && /data-host="www\.frenchtoday\.com"/.test(html), html); }
-    { const w = new InlineScriptRewriter(hs); let out = ''; w.element({ hasAttribute: () => false }); w.text({ text: 'var u="https:\\/\\/www.frenchtoday.com\\/x.js"', lastInTextNode: true, replace(x) { out = x; }, remove() {} });
-      ok('inline script addresses of that site point at the proxy', out === 'var u="\\/p\\/www.frenchtoday.com\\/x.js"', out); }
+    { let html = ''; new HeadInjector('www.wordreference.com', hs).element({ prepend(x) { html = x; } });
+      ok('the panel script is told about that site', /data-hosts="[^"]*www\.wordreference\.com[^"]*"/.test(html) && /data-host="www\.wordreference\.com"/.test(html), html); }
+    { const w = new InlineScriptRewriter(hs); let out = ''; w.element({ hasAttribute: () => false }); w.text({ text: 'var u="https:\\/\\/www.wordreference.com\\/x.js"', lastInTextNode: true, replace(x) { out = x; }, remove() {} });
+      ok('inline script addresses of that site point at the proxy', out === 'var u="\\/p\\/www.wordreference.com\\/x.js"', out); }
+}
+// ---- the owner's browser: no ads, and every site's links through the proxy (owner, 2026-12-20)
+{
+    const m = await loadFn('p/[[path]].js');
+    const { OWNER_KEY } = await import('./functions_loader.mjs');
+    const gate = await loadFn('_owner.js');
+    const env = { OWNER_KEY };
+    const SITES = `${gate.SITES_COOKIE}=${await gate.sitesToken(env)}`;
+    ok('surfUrl: an https link to any public site -> its /p/ address; never http, a port, the app\'s domains or BAnQ', m.surfUrl('https://www.wordreference.com/x?a=1#b') === '/p/www.wordreference.com/x?a=1#b'
+        && m.surfUrl('//cnn.com/z') === '/p/cnn.com/z' && m.surfUrl('http://a.com/') === '' && m.surfUrl('https://a.com:8443/') === '' && m.surfUrl('https://ai-ebook-reader.uk/') === ''
+        && m.surfUrl('https://web.ai-ebook-reader.uk/p/x') === '' && m.surfUrl('https://www.banq.qc.ca/') === '' && m.surfUrl('/relative') === '' && m.surfUrl('mailto:a@b.c') === '');
+    ok('adHost: the ad networks and their subdomains, not Google itself or the site', m.adHost('pagead2.googlesyndication.com') && m.adHost('securepubads.g.doubleclick.net') && m.adHost('cdn.taboola.com')
+        && m.adHost('go.ezojs.com') && !m.adHost('google.com') && !m.adHost('www.googletagmanager.com') && !m.adHost('notdoubleclick.net') && !m.adHost('www.bbc.co.uk'));
+    { let html = ''; new HeadInjector('www.bbc.co.uk', PROXY_HOSTS, true).element({ prepend(x) { html = x; } });
+      let plain = ''; new HeadInjector('www.bbc.co.uk', PROXY_HOSTS).element({ prepend(x) { plain = x; } });
+      ok('the owner\'s panel is told to surf and which ad hosts to blank; a visitor\'s is not', /data-surf="1"/.test(html) && /data-adhosts="[^"]*doubleclick\.net/.test(html) && !/data-surf|data-adhosts/.test(plain), html); }
+    const callAs = (path, headers = {}) => { const request = new Request(P + path, { headers }); return onRequest({ request, params: { path: new URL(request.url).pathname.replace(/^\/p\//, '').split('/').map(decodeURIComponent) }, env }); };
+    reply = () => new Response(null, { status: 302, headers: { location: 'https://www.wordreference.com/definition/x' } });
+    let r = await callAs('/p/www.bbc.co.uk/learningenglish/', { cookie: SITES, 'sec-fetch-dest': 'script' });
+    ok('the owner: a redirect to another site stays in the proxy', r.status === 302 && r.headers.get('location') === '/p/www.wordreference.com/definition/x', r.headers.get('location'));
+    r = await callAs('/p/www.bbc.co.uk/learningenglish/', { 'sec-fetch-dest': 'script' });
+    ok('a visitor: that redirect leaves the proxy as before', r.status === 302 && r.headers.get('location') === 'https://www.wordreference.com/definition/x', r.headers.get('location'));
+    reply = () => new Response('ok', { headers: { 'content-type': 'text/plain' } });
 }
 // ---- a page refused while reading goes to the site itself (owner, 2026-12-20)
 {
@@ -217,10 +240,10 @@ ok('the app opens through the proxy exactly the sites the proxy serves', appHost
     ok('a listed site that answers: ok, served to anyone', j.ok === true && j.served === true && asked.length === 1 && /AI-Ebook-Reader/.test(new Headers(asked[0].init.headers).get('user-agent')) && !new Headers(asked[0].init.headers).has('cookie'));
     asked = []; j = await ask('https://francaisfacile.rfi.fr/fr/other');
     ok('the same site again within six hours: the kept answer, the site not asked', j.ok === true && asked.length === 0);
-    reply = (url) => String(url) === 'https://www.frenchtoday.com/' ? new Response(null, { status: 301, headers: { location: '/accueil.htm' } }) : new Response('<html>accueil</html>', { headers: { 'content-type': 'text/html' } });
-    asked = []; j = await ask('https://www.frenchtoday.com/', { cookie: OWNER });
-    ok('another site, the owner: redirects followed and checked; served', j.ok === true && j.served === true && asked.map(a => a.url).join(' ') === 'https://www.frenchtoday.com/ https://www.frenchtoday.com/accueil.htm', JSON.stringify(asked.map(a => a.url)));
-    store.clear(); asked = []; j = await ask('https://www.frenchtoday.com/');
+    reply = (url) => String(url) === 'https://www.wordreference.com/' ? new Response(null, { status: 301, headers: { location: '/accueil.htm' } }) : new Response('<html>accueil</html>', { headers: { 'content-type': 'text/html' } });
+    asked = []; j = await ask('https://www.wordreference.com/', { cookie: OWNER });
+    ok('another site, the owner: redirects followed and checked; served', j.ok === true && j.served === true && asked.map(a => a.url).join(' ') === 'https://www.wordreference.com/ https://www.wordreference.com/accueil.htm', JSON.stringify(asked.map(a => a.url)));
+    store.clear(); asked = []; j = await ask('https://www.wordreference.com/');
     ok('the same site for a visitor: the verdict, but not served (the proxy opens it for the owner only)', j.ok === true && j.served === false);
     reply = () => new Response('<html><title>Just a moment...</title></html>', { status: 403, headers: { 'content-type': 'text/html', 'cf-mitigated': 'challenge' } });
     asked = []; j = await ask('https://www.example-blocked.com/', { cookie: OWNER });
