@@ -145,6 +145,27 @@ check('6f5 on the app\'s own hosts a proxied link goes through /api/voice-pass (
      && readingProxyOpenUrl(rfi, 'http://localhost:8000') === readingProxyUrl(rfi)
      && readingProxyOpenUrl(rfi, 'https://evil-ai-ebook-reader.pages.dev') === readingProxyUrl(rfi)
      && readingProxyOpenUrl('https://example.com/x', 'https://ai-ebook-reader.pages.dev') === ''; })()""")
+check('6f5b each site is checked once added (functions/api/proxy-check.js): a listed site that refuses the proxy opens directly; another site goes through the proxy only when it lets the proxy in AND this browser is the owner\'s; never BAnQ', """(() => {
+   writeStored('reader_proxy_check', JSON.stringify({
+     'francaisfacile.rfi.fr': { ok: false, served: true, reason: 'challenge', at: Date.now() },
+     'www.lepointdufle.net': { ok: true, served: true, at: Date.now() },
+     'www.tv5monde.com': { ok: true, served: false, at: Date.now() },
+     'www.bonjourdefrance.com': { ok: false, served: true, reason: 'refused', at: Date.now() },
+     'www.banq.qc.ca': { ok: true, served: true, at: Date.now() } }));
+   const rfi = 'https://francaisfacile.rfi.fr/fr/exercices/a1/', own = 'https://www.lepointdufle.net/p/conjugaison.htm?a=1';
+   const card = u => savedLinkCard({ url: u, title: 'x' });
+   const res = readingProxyUrl(rfi) === '' && card(rfi).querySelector('a.saved-link-main').href === rfi
+     && card(rfi).querySelector('.saved-link-host').textContent === 'francaisfacile.rfi.fr · ↗ ' + t('linksDirect')
+     && readingProxyUrl(own) === 'https://web.ai-ebook-reader.uk/p/www.lepointdufle.net/p/conjugaison.htm?a=1'
+     && readingProxyOpenUrl(own, 'https://ai-ebook-reader.pages.dev') === 'https://ai-ebook-reader.pages.dev/api/voice-pass?to=' + encodeURIComponent('/p/www.lepointdufle.net/p/conjugaison.htm?a=1')
+     && card(own).querySelector('.saved-link-host').textContent === 'lepointdufle.net · 🌐 ' + t('linksTranslated')
+     && readingProxyUrl('https://www.tv5monde.com/langue-francaise') === '' && !card('https://www.tv5monde.com/x').querySelector('.saved-link-host').textContent.includes('↗')
+     && readingProxyUrl('https://www.bonjourdefrance.com/') === '' && card('https://www.bonjourdefrance.com/').querySelector('.saved-link-host').textContent.endsWith('↗ ' + t('linksDirect'))
+     && readingProxyUrl('https://www.banq.qc.ca/') === '' && readingProxyUrl('http://www.lepointdufle.net/') === ''
+     && readingProxyUrl('https://www.lepointdufle.net:8443/') === '';
+   localStorage.removeItem('reader_proxy_check');
+   return res && readingProxyUrl(rfi) !== ''; })()""")
+check('6f5c a local copy (no server) never asks for a check', "(async () => { const before = performance.getEntriesByType('resource').filter(e => e.name.includes('/api/proxy-check')).length; const v = await checkLinkProxy('https://www.lepointdufle.net/', true); return v === null && performance.getEntriesByType('resource').filter(e => e.name.includes('/api/proxy-check')).length === before; })()")
 check('6f6 every reader has BAnQ and BAnQ numérique after their own links: direct (never through the proxy), no 🗑, not in the saved list', """(cards => {
    const own = [...document.querySelectorAll('#library-list .saved-link')].findIndex(c => c.classList.contains('saved-link-default'));
    return cards.map(c => c.querySelector('a.saved-link-main').href).join(' ') === 'https://www.banq.qc.ca/ https://numerique.banq.qc.ca/'
