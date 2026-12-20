@@ -65,6 +65,30 @@ async function initPdf(file, epoch = readerEpoch.book) {
     await setupContinuousPdf(doc, startPage, bm);
     if (epoch !== readerEpoch.book) return;
     enterMobileFullScreenIfNeeded();
+    setTimeout(() => { if (epoch === readerEpoch.book) detectPdfBookLang(doc, epoch); }, 0);   // after the first page is drawn
+}
+
+// The book's language from its own text (js/lang-detect.js bookLangFromSample): a few pages spread over the book, read
+// once after opening, so the cover and the publisher's page do not decide it alone. A page the view is not showing gives
+// its memory back at once (as the page-label scan does, js/pdf-outline.js).
+const PDF_LANG_SAMPLE_PAGES = 8, PDF_LANG_SAMPLE_CHARS = 8000;
+async function detectPdfBookLang(doc, epoch) {
+    const isCurrent = () => epoch === readerEpoch.book && state.pdfDoc === doc && state.format === 'pdf';
+    const n = doc.numPages, pages = new Set();
+    for (let i = 0; i < Math.min(n, PDF_LANG_SAMPLE_PAGES); i++)
+        pages.add(n <= PDF_LANG_SAMPLE_PAGES ? i + 1 : 1 + Math.round((n - 1) * (i + 0.5) / PDF_LANG_SAMPLE_PAGES));
+    let text = '';
+    for (const p of pages) {
+        if (!isCurrent()) return;
+        if (text.length >= PDF_LANG_SAMPLE_CHARS) break;
+        try {
+            const page = await doc.getPage(p);
+            if (!isCurrent()) return;
+            text += (await page.getTextContent()).items.map(item => item.str).join(' ') + '\n';
+            if (typeof pdfWantedPages === 'undefined' || !pdfWantedPages.has(p)) page.cleanup();
+        } catch (e) { /* a broken page: the others still count */ }
+    }
+    if (isCurrent()) setAutoBookLang(bookLangFromSample(text));
 }
 
 // Renders ONE page into a GIVEN wrapper element — page-agnostic, callable for

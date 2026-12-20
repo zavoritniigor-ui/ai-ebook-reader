@@ -251,7 +251,7 @@ async function openBookFile(file) {
     state.pdfDoc = null; state.pdfOutline = null; state.epubZip = null; state.spine = []; state.txtLines = [];
     if (typeof resetPdfPageLabels === 'function') resetPdfPageLabels();
     state.bookTextOffset = null; state.blockWeights = null;
-    state.bookLangMeta = ''; state.sourceLang = null;
+    state.bookLangMeta = ''; state.bookLangAuto = ''; state.sourceLang = null;
     state.totalPages = 0; state.pageInChapter = 0; state.totalPagesInChapter = 1;
     state.currentIndex = 0; state.lastAskContext = ''; state.lastGrammarSentence = ''; state.lastAskParagraph = ''; state.lastGrammarSourceText = null;
     state.inkMode = false; setPageArrows(false);

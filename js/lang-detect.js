@@ -487,7 +487,8 @@ function syncBookLangSelect() {
     if (!sel) return;
     sel.disabled = !state.bookKey;
     sel.value = state.bookLangManual || '';
-    sel.options[0].textContent = t('bookLangAuto') + (state.bookLangMeta ? ` (${BOOK_LANG_NAMES[state.bookLangMeta]})` : '');
+    const auto = state.bookLangMeta || state.bookLangAuto;   // з файлу, або (PDF) визначена за текстом сторінок
+    sel.options[0].textContent = t('bookLangAuto') + (auto ? ` (${BOOK_LANG_NAMES[auto]})` : '');
 }
 document.getElementById('book-lang-select')?.addEventListener('change', (e) => {
     if (!state.bookKey) return;
@@ -522,7 +523,31 @@ function updateSourceLang() {
     els.pages.lang = state.sourceLang.slice(0, 2);
     for (const listener of SOURCE_LANG_SET) listener(state.sourceLang);   // e.g. js/translation.js warms the local translator
 }
-function pageLang() { return state.sourceLang || (explicitBookLang() && LATIN_LANG_LOCALES[explicitBookLang()]) || 'en-US'; }
+function pageLang() { return state.sourceLang || LATIN_LANG_LOCALES[explicitBookLang() || state.bookLangAuto] || 'en-US'; }
+// Мова PDF-книги. У PDF немає мови з файлу, а updateSourceLang() читає лише текст EPUB/Word/TXT у els.pages, тож PDF на
+// «Автоматично» завжди вважався англійським: короткі речення польського підручника («Dzień dobry!», «Gdzie jest
+// dworzec?») читались англійським голосом, а довгі — польським (власник, 2026-12-20). Тепер js/pdf-render.js один раз
+// дає сюди текст кількох сторінок. Рахується лише латиниця: пояснення кирилицею в підручнику польської для українців не
+// роблять книгу «українською» (голос для кирилиці й так вибирається окремо, js/tts.js). Відповідь — лише мова з меню
+// «Мова книги» або '' (тоді, як і раніше, англійська підказка). Вибір у меню й мова з файлу завжди важливіші.
+const PL_ONLY_LETTERS_RE = /[ąćęłńśźż]/;
+function bookLangFromSample(text) {
+    const words = String(text || '').toLocaleLowerCase().match(/\p{Script=Latin}+(?:['’]\p{Script=Latin}+)*/gu) || [];
+    if (words.length < 20) return '';
+    const latin = words.join(' ');
+    const found = identifyLatinLanguage(latin);
+    // Літери ą ę ł ś ż… є лише в польській з мов меню: у помітній частці слів вони означають польську книгу, навіть коли
+    // службових слів мало (списки слів, вправи) або коли довші пояснення англійською переважають за кількістю слів.
+    if (found !== 'pl' && words.filter(w => PL_ONLY_LETTERS_RE.test(w)).length >= words.length * 0.06) return 'pl';
+    if (found) return normalizeBookLang(found);
+    return normalizeBookLang(detectLang(latin));
+}
+function setAutoBookLang(code) {
+    const before = pageLang();
+    state.bookLangAuto = normalizeBookLang(code);
+    syncBookLangSelect();
+    if (pageLang() !== before) for (const listener of SOURCE_LANG_SET) listener(pageLang());   // e.g. js/translation.js warms the local translator
+}
 // Мова КОНКРЕТНОГО фрагмента в межах ЯВНО переданого контексту (речення чи ширше):
 // шукаємо точну позицію фрагмента в контексті й беремо мову САМЕ ТОГО відрізка за
 // найбільшим перекриттям (найточніше: "car" у "Il reste car il pleut" і "car" у "I

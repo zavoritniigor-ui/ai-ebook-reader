@@ -101,4 +101,30 @@ c.js("state.bookLangManual = ''; state.bookLangMeta = ''; state.ctxSentence = ''
 bad = json.loads(c.js("JSON.stringify(%s.map(([text, want, page]) => { state.sourceLang = page || null; const got = langForText(text).slice(0, 2); return got === want ? null : [text, want, got, page || '']; }).filter(Boolean))" % json.dumps(FRAGMENTS, ensure_ascii=False)))
 assert not bad, bad
 print('PASS', len(FRAGMENTS), 'fragment-language cases (homographs, quotes, short foreign quotes, no false alarms)', flush=True)
+
+# ---- 18. a PDF finds its own language from its text (owner, 2026-12-20): before, a PDF on «Автоматично» was always English,
+# so the short sentences of a Polish textbook («Dzień dobry!», «Kot») were read with the English voice. ----
+from pdf_audit_fixtures import pdf_document
+PL_LINES = ["Lekcja 3. Rodzina", "Mam na imie Anna i jestem z Polski.", "To jest moj dom, a to jest moj ogrod.",
+            "Czy to jest kot? Tak, to jest kot.", "Ona ma brata i siostre. On jest w domu, ale ja nie.", "Co to jest? To jest stol."]
+EN_LINES = ["Unit 3. Family", "Read the dialogue and answer the questions.", "Then listen and repeat the new words with your partner.",
+            "What is this? This is a table.", "She has a brother and a sister. He is at home, but I am not."]
+def lines_pdf(lines, pages=3):
+    return base64.b64encode(pdf_document([{'lines': [(t, 40, 740 - 30 * i, 14) for i, t in enumerate(lines)]} for _ in range(pages)])).decode()
+def open_pdf(data, name, stamp):
+    c.js("window.__pdfOk = 0; openBookFile(new File([Uint8Array.from(atob(%s), ch => ch.charCodeAt(0))], %s, {type: 'application/pdf', lastModified: %d})).then(() => { window.__pdfOk = 1; }); 1" % (json.dumps(data), json.dumps(name), stamp))
+    c.wait("window.__pdfOk === 1 && state.format === 'pdf' && !!state.pdfDoc", timeout=30)
+c.js("localStorage.clear(); state.ctxSentence = ''; 1")
+open_pdf(lines_pdf(PL_LINES), 'polski.pdf', 31)
+c.wait("state.bookLangAuto === 'pl'", timeout=20)
+check('18 a Polish PDF on «Автоматично» is Polish: the book language, the select label and short sentences',
+      "pageLang() === 'pl-PL' && document.getElementById('book-lang-select').options[0].textContent.includes('Polski') && ['Dzień dobry!', 'Gdzie jest dworzec?', 'Kot', 'Ćwiczenie 2. Uzupełnij zdania.'].every(t => buildLanguageSegments(t, pageLang().slice(0, 2)).map(x => x.lang).join() === 'pl') || [pageLang(), state.bookLangAuto].join()")
+check('18b ... while a clearly English sentence in it is still English', "buildLanguageSegments('Read the dialogue and answer the questions.', pageLang().slice(0, 2)).map(x => x.lang).join() === 'en'")
+c.js("const s3 = document.getElementById('book-lang-select'); s3.value = 'de'; s3.dispatchEvent(new Event('change')); 1")
+check('18c a language picked by hand still wins in a PDF, and «Автоматично» returns to the found one', "(() => { const hand = pageLang(); const s = document.getElementById('book-lang-select'); s.value = ''; s.dispatchEvent(new Event('change')); return hand === 'de-DE' && pageLang() === 'pl-PL'; })() || pageLang()")
+open_pdf(lines_pdf(EN_LINES), 'english.pdf', 32)
+c.wait("!!state.pdfDoc && state.bookLangAuto === 'en'", timeout=20)
+check('19 the next PDF (English) starts fresh and is English', "pageLang() === 'en-US' && state.bookLangManual === ''")
+check('20 the sample rule: Polish letters, Cyrillic explanations, other languages, too little text',
+      "bookLangFromSample('Dzień dobry! Gdzie jest dworzec? Ćwiczenie 2. Uzupełnij zdania. Mój brat ma dwadzieścia lat, a moja siostra jest młodsza. Kot. Pies. '.repeat(2) + 'Прочитайте текст і дайте відповіді на запитання. '.repeat(6)) === 'pl' && bookLangFromSample('Прочитайте текст і дайте відповіді на запитання. '.repeat(10)) === '' && bookLangFromSample('Le père de Marie travaille à Paris depuis dix ans. Je pense que tu as raison. '.repeat(5)) === 'fr' && bookLangFromSample('Kot') === ''")
 print('ALL PASS')
