@@ -30,7 +30,12 @@
 // shown here: the reader is sent to the site itself, where the «Переклад» bookmark or Mauril translates. Detection only.
 import { isSitesOwner } from '../_owner.js';
 import { proxyVerdict, publicHost, readStart } from '../_proxy_check.js';
-export const PROXY_HOSTS = new Set(['francaisfacile.rfi.fr', 's.francaisfacile.rfi.fr', 'fle-rfi.h5p.com', 'c.h5p.io', 'eu-west-1.cdn.h5p.com', 'www.francaisfacile.com']);
+// The learning sites every reader has among the links (owner, 2026-12-20: «можеш додати їх усі»), each checked that day with
+// /api/proxy-check from the proxy's own server: French (Bonjour de France … Radio-Canada OHdio) and English (Breaking News
+// English … ESL Lab). js/saved-links.js DEFAULT_LINKS lists them.
+export const PROXY_HOSTS = new Set(['francaisfacile.rfi.fr', 's.francaisfacile.rfi.fr', 'fle-rfi.h5p.com', 'c.h5p.io', 'eu-west-1.cdn.h5p.com', 'www.francaisfacile.com',
+    'www.bonjourdefrance.com', 'www.podcastfrancaisfacile.com', 'www.lepointdufle.net', 'ccdmd.qc.ca', 'vitrinelinguistique.oqlf.gouv.qc.ca', 'lingua.com', 'ici.radio-canada.ca',
+    'breakingnewsenglish.com', 'www.newsinlevels.com', 'www.bbc.co.uk', 'learnenglish.britishcouncil.org', 'learningenglish.voanews.com', 'www.elllo.org', 'www.esl-lab.com']);
 // A host whose addresses are pointed at /p/<host>/.
 export const proxiedHost = host => PROXY_HOSTS.has(host);
 // Every BAnQ host (its public site, collections, the sign-in gateway *.res.banq.qc.ca): never proxied, a /p/ address is sent there.
@@ -48,7 +53,7 @@ export const proxyServedHere = hostname => hostname === PROXY_SERVING_HOST || /^
 export const PROXY_UA = 'AI-Ebook-Reader/1.0 (reading proxy; +https://ai-ebook-reader.pages.dev)';
 // The first 12 hex of the SHA-256 of proxy-assets/translate.js + proxy-assets/dict-worker.js, in their addresses: the domain's browser cache keeps static files
 // for hours, so without it a phone kept an old script (tests/reading_proxy_test.mjs checks it matches the file).
-export const TRANSLATE_JS_VERSION = '0604f341e354';
+export const TRANSLATE_JS_VERSION = 'c16d846736c5';
 const DROP_HEADERS = ['content-security-policy', 'content-security-policy-report-only', 'x-frame-options', 'set-cookie', 'clear-site-data',
     'cross-origin-embedder-policy', 'cross-origin-opener-policy', 'cross-origin-resource-policy', 'content-length', 'content-encoding',
     'strict-transport-security', 'report-to', 'nel', 'permissions-policy', 'alt-svc'];

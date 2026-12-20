@@ -12,7 +12,7 @@
  * A site whose security rules (CSP) refuse scripts from other sites: the bookmark says so instead of doing nothing.
  */
 (() => {
-    const VERSION = 'ea87cfb468f5';
+    const VERSION = '020812276553';
     const me = document.currentScript;
     const base = me ? new URL('..', me.src).href : 'https://ai-ebook-reader.pages.dev/';
     if (document.querySelector('script[data-mode="bookmarklet"], div[data-pp], button[data-pp], script[src*="/proxy-assets/translate.js"]')) {
@@ -30,7 +30,22 @@
         s.onerror = () => {
             if (failed) return;
             failed = true;
-            alert('Переклад: цей сайт не дозволяє завантажити панель перекладу (захист сайту). Тут допоможе тільки розширення у Firefox.');
+            // in the device's language (owner, 2026-12-20); English when the device's language has no line here
+            const said = {
+                uk: 'Переклад: цей сайт не дозволяє завантажити панель перекладу (захист сайту). Тут допоможе тільки розширення у Firefox.',
+                en: 'Translate: this site does not let the translation panel load (site protection). Only the Firefox extension helps here.',
+                fr: 'Traduction : ce site ne permet pas de charger le panneau de traduction (protection du site). Seule l’extension Firefox peut aider ici.',
+                ru: 'Перевод: этот сайт не позволяет загрузить панель перевода (защита сайта). Здесь поможет только расширение для Firefox.',
+                zh: '翻译：此网站不允许加载翻译面板（网站保护）。这里只能使用 Firefox 扩展。',
+                ko: '번역: 이 사이트는 번역 패널을 불러올 수 없게 합니다(사이트 보호). 여기서는 Firefox 확장 프로그램만 도움이 됩니다.',
+                hi: 'अनुवाद: यह साइट अनुवाद पैनल लोड नहीं होने देती (साइट सुरक्षा)। यहाँ केवल Firefox एक्सटेंशन मदद कर सकता है।',
+                ga: 'Aistriúchán: ní ligeann an suíomh seo don phainéal aistriúcháin lódáil (cosaint an tsuímh). Ní chabhróidh ach an breiseán Firefox anseo.',
+                es: 'Traducir: este sitio no deja cargar el panel de traducción (protección del sitio). Aquí solo sirve la extensión de Firefox.',
+                ar: 'الترجمة: هذا الموقع لا يسمح بتحميل لوحة الترجمة (حماية الموقع). هنا تفيد إضافة Firefox فقط.'
+            };
+            let lang = 'en';
+            try { lang = Array.from(navigator.languages || [navigator.language]).map(t => String(t || '').toLowerCase().split(/[-_]/)[0]).find(c => said[c]) || 'en'; } catch (e) {}
+            alert(said[lang]);
         };
         (document.head || document.documentElement).appendChild(s);
     }

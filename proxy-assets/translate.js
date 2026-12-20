@@ -112,7 +112,37 @@
     const LANGS = [['uk', 'Українська'], ['en', 'English'], ['fr', 'Français'], ['ru', 'Русский'], ['zh', '中文'], ['ko', '한국어'], ['hi', 'हिन्दी'],
         ['ga', 'Gaeilge'], ['de', 'Deutsch'], ['es', 'Español'], ['fa', 'فارسی'], ['ar', 'العربية'], ['pl', 'Polski']];
     const googleTl = tl => tl === 'zh' ? 'zh-CN' : tl;   // Google's code for Simplified Chinese
-    const readTl = () => { try { return localStorage.getItem(TL_KEY) || 'uk'; } catch (e) { return 'uk'; } };
+    // The panel speaks the device's language (owner, 2026-12-20: «завжди мова застосунку ... підлаштовуватися під
+    // системну мову гаджета»); it was Ukrainian for everyone. Menu language: the app's own choice (same origin through the
+    // proxy), else the first device language the menu has, else English. Translation language: this panel's pick, else
+    // the app's, else the device's, else English. The bookmark and the extension run on other sites: device languages only.
+    const PP_MENU = ['uk', 'en', 'fr', 'ru', 'zh', 'ko', 'hi', 'ga', 'es', 'ar'];   // = the app's menu languages
+    const deviceLangs = () => { try { return Array.from(navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]).map(tag => String(tag || '').toLowerCase().split(/[-_]/)[0]); } catch (e) { return []; } };
+    const appStored = key => { if (EXT) return null; try { return localStorage.getItem(key); } catch (e) { return null; } };
+    const UI_LANG = (() => { const own = appStored('reader_ui_lang'); return PP_MENU.includes(own) ? own : (deviceLangs().find(c => PP_MENU.includes(c)) || 'en'); })();
+    // One line per text, in PP_MENU's order: uk, en, fr, ru, zh, ko, hi, ga, es, ar.
+    const PP_TEXT = {
+        search: ['Шукати в Google', 'Search on Google', 'Rechercher sur Google', 'Искать в Google', '在 Google 上搜索', 'Google에서 검색', 'Google पर खोजें', 'Cuardaigh ar Google', 'Buscar en Google', 'ابحث في Google'],
+        listen: ['Слухати', 'Listen', 'Écouter', 'Слушать', '收听', '듣기', 'सुनें', 'Éist', 'Escuchar', 'استمع'],
+        close: ['Закрити', 'Close', 'Fermer', 'Закрыть', '关闭', '닫기', 'बंद करें', 'Dún', 'Cerrar', 'إغلاق'],
+        sentence: ['Речення ⤢', 'Sentence ⤢', 'Phrase ⤢', 'Предложение ⤢', '句子 ⤢', '문장 ⤢', 'वाक्य ⤢', 'Abairt ⤢', 'Frase ⤢', 'الجملة ⤢'],
+        auto: ['Авто 🔊', 'Auto 🔊', 'Auto 🔊', 'Авто 🔊', '自动 🔊', '자동 🔊', 'स्वतः 🔊', 'Uath 🔊', 'Auto 🔊', 'تلقائي 🔊'],
+        tl: ['Мова перекладу', 'Translation language', 'Langue de traduction', 'Язык перевода', '翻译语言', '번역 언어', 'अनुवाद की भाषा', 'Teanga an aistriúcháin', 'Idioma de traducción', 'لغة الترجمة'],
+        autoOn: ['Автоматичне озвучення: увімкнено', 'Read aloud automatically: on', 'Lecture automatique : activée', 'Автоматическое озвучивание: включено', '自动朗读：开', '자동 읽기: 켜짐', 'अपने आप पढ़कर सुनाएँ: चालू', 'Léamh os ard go huathoibríoch: ar siúl', 'Lectura automática: activada', 'القراءة التلقائية: مفعّلة'],
+        autoOff: ['Автоматичне озвучення: вимкнено', 'Read aloud automatically: off', 'Lecture automatique : désactivée', 'Автоматическое озвучивание: выключено', '自动朗读：关', '자동 읽기: 꺼짐', 'अपने आप पढ़कर सुनाएँ: बंद', 'Léamh os ard go huathoibríoch: múchta', 'Lectura automática: desactivada', 'القراءة التلقائية: معطّلة'],
+        unavailable: ['Переклад зараз недоступний.', 'Translation is not available right now.', 'La traduction n’est pas disponible pour le moment.', 'Перевод сейчас недоступен.', '暂时无法翻译。', '지금은 번역할 수 없습니다.', 'अभी अनुवाद उपलब्ध नहीं है।', 'Níl aistriúchán ar fáil faoi láthair.', 'La traducción no está disponible ahora.', 'الترجمة غير متاحة الآن.'],
+        tapOn: ['Переклад дотиком: увімкнено', 'Tap to translate: on', 'Traduction au toucher : activée', 'Перевод касанием: включён', '点按翻译：开', '탭하여 번역: 켜짐', 'टैप करके अनुवाद: चालू', 'Aistriú le tadhall: ar siúl', 'Traducir al tocar: activado', 'الترجمة باللمس: مفعّلة'],
+        tapOff: ['Переклад дотиком: вимкнено', 'Tap to translate: off', 'Traduction au toucher : désactivée', 'Перевод касанием: выключен', '点按翻译：关', '탭하여 번역: 꺼짐', 'टैप करके अनुवाद: बंद', 'Aistriú le tadhall: múchta', 'Traducir al tocar: desactivado', 'الترجمة باللمس: معطّلة']
+    };
+    const say = key => PP_TEXT[key][PP_MENU.indexOf(UI_LANG)] || PP_TEXT[key][1];
+    const escAttr = text => String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const isTl = code => LANGS.some(([c]) => c === code);
+    const readTl = () => {
+        let own = null; try { own = localStorage.getItem(TL_KEY); } catch (e) {}
+        if (own) return own;
+        const app = appStored('reader_target_lang');
+        return isTl(app) ? app : (deviceLangs().find(isTl) || 'en');
+    };
     const inFrame = window.top !== window;
     const clean = text => String(text || '').replace(/\s+/g, ' ').trim().slice(0, 400);
     const worth = text => text.length > 0 && /\p{L}/u.test(text);
@@ -759,15 +789,15 @@
             @media (prefers-color-scheme: dark) { .box { background: #1f2024; color: #f1f2f4; } .tr { color: #8fb0ff; } .dict { color: #d1d5db; } .dict i { color: #9ca3af; }
                 button, select { background: #2a2b30; border-color: #3a3c43; } button.sent { color: #8fb0ff; border-color: #8fb0ff; } .w.on { background: rgba(143,176,255,.3); box-shadow: 0 0 0 2px rgba(143,176,255,.3); } }
         </style>
-        <div class="box" role="dialog" aria-live="polite">
-            <div class="top"><div class="src"></div><button class="icon search" type="button" aria-label="Шукати в Google" title="Шукати в Google">🔍</button><button class="icon speak" type="button" aria-label="Слухати">🔊</button><button class="icon close" type="button" aria-label="Закрити">✕</button></div>
+        <div class="box" role="dialog" aria-live="polite" dir="${UI_LANG === 'ar' ? 'rtl' : 'ltr'}">
+            <div class="top"><div class="src"></div><button class="icon search" type="button" aria-label="${escAttr(say('search'))}" title="${escAttr(say('search'))}">🔍</button><button class="icon speak" type="button" aria-label="${escAttr(say('listen'))}">🔊</button><button class="icon close" type="button" aria-label="${escAttr(say('close'))}">✕</button></div>
             <div class="tr" dir="auto"></div>
             <div class="dict" hidden></div>
-            <div class="row"><button class="sent" type="button">Речення ⤢</button><button class="auto" type="button" aria-pressed="true">Авто 🔊</button><select class="tl" aria-label="Мова перекладу">${LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select><span class="brand">AI E-book Reader</span></div>
+            <div class="row"><button class="sent" type="button">${escAttr(say('sentence'))}</button><button class="auto" type="button" aria-pressed="true">${escAttr(say('auto'))}</button><select class="tl" aria-label="${escAttr(say('tl'))}">${LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select><span class="brand">AI E-book Reader</span></div>
         </div>`;
         view = { src: root.querySelector('.src'), tr: root.querySelector('.tr'), tl: root.querySelector('.tl'), speak: root.querySelector('.speak'), search: root.querySelector('.search'),
             close: root.querySelector('.close'), sent: root.querySelector('.sent'), dict: root.querySelector('.dict'), auto: root.querySelector('.auto'), lang: 'fr' };
-        const syncAuto = () => { const on = autoSpeak(); view.auto.setAttribute('aria-pressed', String(on)); view.auto.title = on ? 'Автоматичне озвучення: увімкнено' : 'Автоматичне озвучення: вимкнено'; };
+        const syncAuto = () => { const on = autoSpeak(); view.auto.setAttribute('aria-pressed', String(on)); view.auto.title = say(on ? 'autoOn' : 'autoOff'); };
         syncAuto();
         view.auto.addEventListener('click', () => { try { localStorage.setItem(SPEAK_KEY, autoSpeak() ? '0' : '1'); } catch (e) {} syncAuto(); });
         view.tl.value = readTl();
@@ -816,7 +846,7 @@
             } else view.tr.textContent = r.text;
         } catch (e) {
             if (my !== token) return;
-            view.tr.textContent = 'Переклад зараз недоступний.'; view.tr.classList.add('err');
+            view.tr.textContent = say('unavailable'); view.tr.classList.add('err');
         }
     }
     // Light a word on one side (s: the text, t: the translation) and its counterpart on the other, and the word on the page.
@@ -878,7 +908,7 @@
         const addChip = () => {
             chip = document.createElement('button');
             chip.type = 'button'; chip.setAttribute('data-pp', ''); chip.textContent = '⇄';
-            const sync = () => { const on = tapOn(); chip.setAttribute('aria-pressed', String(on)); chip.title = on ? 'Переклад дотиком: увімкнено' : 'Переклад дотиком: вимкнено';
+            const sync = () => { const on = tapOn(); chip.setAttribute('aria-pressed', String(on)); chip.title = say(on ? 'tapOn' : 'tapOff');
                 chip.setAttribute('aria-label', chip.title); chip.style.background = on ? '#1a56db' : '#9aa1ad'; };
             // Above the bottom bars sites put there (RFI: «Accueil … Menu»), not on them.
             Object.assign(chip.style, { position: 'fixed', right: '12px', bottom: 'calc(88px + env(safe-area-inset-bottom))', zIndex: '2147483646', width: '46px', height: '46px',
