@@ -174,9 +174,11 @@ function takeReadingReturn() {
 // Повернулися без перезавантаження — книга й так на місці, позначка більше не потрібна.
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && state.bookKey) try { sessionStorage.removeItem(READING_RETURN_KEY); } catch (e) {} });
 // Вкладку перезавантажено: відкрити ту саму книгу (місце читання відновлює її закладка).
+// readingReturnOpening: done once that book is open (js/saved-links.js opens the library window over it after that).
+let readingReturnOpening = null;
 window.addEventListener('load', () => {
     const key = takeReadingReturn();
-    if (key && !state.bookKey) openShelfBook(key).catch(() => {});
+    if (key && !state.bookKey) readingReturnOpening = openShelfBook(key).catch(() => {});
 });
 async function removeShelfBook(key) {
     if (shelfPendingKey === key) shelfPendingKey = null;   // щойно видалену книгу відкладене збереження не повертає
