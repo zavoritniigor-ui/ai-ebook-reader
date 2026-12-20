@@ -33,7 +33,7 @@ function buildPracticeTopicMic(input) {
         if (typeof dictationBusy === 'function' && dictationBusy()) stopDictation();
         try {
             rec = new Ctor();
-            rec.lang = (els.micLang && els.micLang.value) || 'uk-UA';
+            rec.lang = (els.micLang && els.micLang.value) || (LANGUAGE_CONFIG[state.uiLang] && LANGUAGE_CONFIG[state.uiLang].locale) || 'en-US';
             rec.continuous = false; rec.interimResults = false; rec.maxAlternatives = 1;
             rec.onresult = e => {
                 const heard = [...e.results].map(r => r[0] && r[0].transcript || '').join(' ').trim();

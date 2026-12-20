@@ -96,6 +96,10 @@ tests/ask_prompt_browser.py
 tests/local_translator_warmup_browser.py
 tests/menu_autohide_browser.py
 tests/ui_lang_system_browser.py
+tests/ui_lang_all_labels_browser.py
+tests/target_lang_system_browser.py
+tests/mic_lang_browser.py
+tests/ui_lang_boot_browser.py
 tests/rules_tap_translate_browser.py
 tests/translation_robust_browser.py
 tests/sentence_ai_only_browser.py
@@ -190,6 +194,7 @@ tests/regex_timing_browser.py
 tests/pdf_qr_browser.py
 tests/saved_links_browser.py
 tests/reading_proxy_browser.py
+tests/proxy_panel_lang_browser.py
 tests/tts_google_fallback_browser.py
 tests/grammar_local_tables_browser.py
 tests/grammar_local_tables_en_browser.py

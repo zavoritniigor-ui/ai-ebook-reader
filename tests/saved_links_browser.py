@@ -78,7 +78,7 @@ check('2e the list is synced between devices like a setting', "SYNC_SETTINGS.inc
 # ---------------------------------------------------------------- the «Посилання» tab of «Мої книги»
 c.js("goToPhysicalPage(4, {instant: true}); openLibrary('shelf'); 1")
 c.wait("document.getElementById('library-modal').classList.contains('open') && !!document.querySelector('#library-status .shelf-tab[data-kind=\"link\"]')", timeout=10)
-check('3 «Мої книги» has a third tab «Посилання» with the count', "(b => b.textContent.startsWith(t('shelfLinks')) && b.textContent.endsWith('(3)'))(document.querySelector('#library-status .shelf-tab[data-kind=\"link\"]'))")   # 1 saved + 2 BAnQ for everyone
+check('3 «Мої книги» has a third tab «Посилання» with the count', "(b => b.textContent.startsWith(t('shelfLinks')) && b.textContent.endsWith('(' + (1 + DEFAULT_LINKS.length) + ')'))(document.querySelector('#library-status .shelf-tab[data-kind=\"link\"]'))")   # 1 saved + the default links for everyone
 click_at('#library-status .shelf-tab[data-kind="link"]')
 check('3b the tab lists the saved code: a logo, a bold name, its site and page', """(card => !!card && card.querySelector('.saved-link-title').textContent === 'Example — Qr test'
    && card.querySelector('.saved-link-host').textContent === 'example.com · 📖 ' + t('page') + ' 2'
@@ -148,24 +148,24 @@ check('6f5 on the app\'s own hosts a proxied link goes through /api/voice-pass (
 check('6f5b each site is checked once added (functions/api/proxy-check.js): a listed site that refuses the proxy opens directly; another site goes through the proxy only when it lets the proxy in AND this browser is the owner\'s; never BAnQ', """(() => {
    writeStored('reader_proxy_check', JSON.stringify({
      'francaisfacile.rfi.fr': { ok: false, served: true, reason: 'challenge', at: Date.now() },
-     'www.lepointdufle.net': { ok: true, served: true, at: Date.now() },
+     'www.frenchtoday.com': { ok: true, served: true, at: Date.now() },
      'www.tv5monde.com': { ok: true, served: false, at: Date.now() },
      'www.bonjourdefrance.com': { ok: false, served: true, reason: 'refused', at: Date.now() },
      'www.banq.qc.ca': { ok: true, served: true, at: Date.now() } }));
-   const rfi = 'https://francaisfacile.rfi.fr/fr/exercices/a1/', own = 'https://www.lepointdufle.net/p/conjugaison.htm?a=1';
+   const rfi = 'https://francaisfacile.rfi.fr/fr/exercices/a1/', own = 'https://www.frenchtoday.com/p/conjugaison.htm?a=1';
    const card = u => savedLinkCard({ url: u, title: 'x' });
    const res = readingProxyUrl(rfi) === '' && card(rfi).querySelector('a.saved-link-main').href === rfi
      && card(rfi).querySelector('.saved-link-host').textContent === 'francaisfacile.rfi.fr · ↗ ' + t('linksDirect')
-     && readingProxyUrl(own) === 'https://web.ai-ebook-reader.uk/p/www.lepointdufle.net/p/conjugaison.htm?a=1'
-     && readingProxyOpenUrl(own, 'https://ai-ebook-reader.pages.dev') === 'https://ai-ebook-reader.pages.dev/api/voice-pass?to=' + encodeURIComponent('/p/www.lepointdufle.net/p/conjugaison.htm?a=1')
-     && card(own).querySelector('.saved-link-host').textContent === 'lepointdufle.net · 🌐 ' + t('linksTranslated')
+     && readingProxyUrl(own) === 'https://web.ai-ebook-reader.uk/p/www.frenchtoday.com/p/conjugaison.htm?a=1'
+     && readingProxyOpenUrl(own, 'https://ai-ebook-reader.pages.dev') === 'https://ai-ebook-reader.pages.dev/api/voice-pass?to=' + encodeURIComponent('/p/www.frenchtoday.com/p/conjugaison.htm?a=1')
+     && card(own).querySelector('.saved-link-host').textContent === 'frenchtoday.com · 🌐 ' + t('linksTranslated')
      && readingProxyUrl('https://www.tv5monde.com/langue-francaise') === '' && !card('https://www.tv5monde.com/x').querySelector('.saved-link-host').textContent.includes('↗')
      && readingProxyUrl('https://www.bonjourdefrance.com/') === '' && card('https://www.bonjourdefrance.com/').querySelector('.saved-link-host').textContent.endsWith('↗ ' + t('linksDirect'))
-     && readingProxyUrl('https://www.banq.qc.ca/') === '' && readingProxyUrl('http://www.lepointdufle.net/') === ''
-     && readingProxyUrl('https://www.lepointdufle.net:8443/') === '';
+     && readingProxyUrl('https://www.banq.qc.ca/') === '' && readingProxyUrl('http://www.frenchtoday.com/') === ''
+     && readingProxyUrl('https://www.frenchtoday.com:8443/') === '';
    localStorage.removeItem('reader_proxy_check');
    return res && readingProxyUrl(rfi) !== ''; })()""")
-check('6f5c a local copy (no server) never asks for a check', "(async () => { const before = performance.getEntriesByType('resource').filter(e => e.name.includes('/api/proxy-check')).length; const v = await checkLinkProxy('https://www.lepointdufle.net/', true); return v === null && performance.getEntriesByType('resource').filter(e => e.name.includes('/api/proxy-check')).length === before; })()")
+check('6f5c a local copy (no server) never asks for a check', "(async () => { const before = performance.getEntriesByType('resource').filter(e => e.name.includes('/api/proxy-check')).length; const v = await checkLinkProxy('https://www.frenchtoday.com/', true); return v === null && performance.getEntriesByType('resource').filter(e => e.name.includes('/api/proxy-check')).length === before; })()")
 check('6f5d a device whose storage refuses the answer asks each site once and redraws the list a bounded number of times (the logos blinked without end)', """(async () => {
    const realFetch = window.fetch, realWrite = writeStored, realRun = window.runShelfList;
    let asks = 0, redraws = 0;
@@ -179,7 +179,7 @@ check('6f5d a device whose storage refuses the answer asks each site once and re
    try {
      runShelfList();
      await new Promise(r => setTimeout(r, 3000));
-     const hosts = new Set(listSavedLinks().map(l => new URL(l.url).hostname)).size;
+     const hosts = new Set([...listSavedLinks(), ...defaultLinksShown()].map(l => new URL(l.url).hostname)).size;
      return asks <= hosts && redraws <= 3 || JSON.stringify({ asks, hosts, redraws });
    } finally {
      window.fetch = realFetch; window.writeStored = realWrite; window.runShelfList = realRun; linkProxyServerHere = () => onAppHost();
@@ -190,17 +190,22 @@ check('6f5e a logo already shown on this page is shown at once when the card is 
    linkLogosShown.add('logo.example'); const a = savedLinkLogo('https://logo.example/x', 'Logo').classList.contains('has-img');
    linkLogosShown.delete('logo.example'); const b = savedLinkLogo('https://logo.example/x', 'Logo').classList.contains('has-img');
    return a && !b; })()""")
-check('6f6 every reader has BAnQ and BAnQ numérique after their own links: direct (never through the proxy), no 🗑, not in the saved list', """(cards => {
+check('6f6 every reader has the learning sites and BAnQ and BAnQ numérique after their own links, no 🗑, not in the saved list: the learning sites through the proxy («з перекладом»), TV5MONDE, the Portail linguistique du Canada and BAnQ directly', """(cards => {
    const own = [...document.querySelectorAll('#library-list .saved-link')].findIndex(c => c.classList.contains('saved-link-default'));
-   return cards.map(c => c.querySelector('a.saved-link-main').href).join(' ') === 'https://www.banq.qc.ca/ https://numerique.banq.qc.ca/'
-     && cards.map(c => c.querySelector('.saved-link-title').textContent).join('|') === 'BAnQ|BAnQ numérique'
-     && cards.every(c => c.querySelector('a.saved-link-main').target === '_blank' && !c.querySelector('.saved-link-remove') && !c.querySelector('.saved-link-host').textContent.includes('🌐'))
-     && own === listSavedLinks().length && !listSavedLinks().some(l => /banq/.test(l.url)); })([...document.querySelectorAll('#library-list .saved-link-default')])""")
+   const href = c => c.querySelector('a.saved-link-main').href, sub = c => c.querySelector('.saved-link-host').textContent;
+   const direct = ['https://apprendre.tv5monde.com/fr', 'https://nos-langues.canada.ca/fr/index', 'https://www.banq.qc.ca/', 'https://numerique.banq.qc.ca/'];
+   const bad = cards.filter(c => direct.includes(href(c)) ? sub(c).includes('🌐') : !(href(c).startsWith('https://web.ai-ebook-reader.uk/p/') && sub(c).includes('🌐 ' + t('linksTranslated'))));
+   return cards.length === DEFAULT_LINKS.length && DEFAULT_LINKS.length === 18 && bad.length === 0
+     && cards.slice(-2).map(c => c.querySelector('.saved-link-title').textContent).join('|') === 'BAnQ|BAnQ numérique' && !DEFAULT_LINKS.some(d => d.url.includes('collections.banq'))
+     && cards.filter(c => direct.includes(href(c))).length === 4
+     && DEFAULT_LINKS.every(d => !d.url.startsWith('https://') || READING_PROXY_HOSTS.includes(new URL(d.url).host) || direct.includes(d.url))
+     && cards.every(c => c.querySelector('a.saved-link-main').target === '_blank' && !c.querySelector('.saved-link-remove'))
+     && own === listSavedLinks().length && !listSavedLinks().some(l => /banq/.test(l.url)) || JSON.stringify(bad.map(href)); })([...document.querySelectorAll('#library-list .saved-link-default')])""")
 c.js("saveLink({ url: 'https://www.banq.qc.ca/', title: 'Моя BAnQ' }); 1")
 check('6f7 a BAnQ address the reader saved shows once, as theirs (with 🗑)', """[...document.querySelectorAll('#library-list a.saved-link-main')].filter(a => a.href === 'https://www.banq.qc.ca/').length === 1
-   && document.querySelectorAll('#library-list .saved-link-default').length === 1 && document.querySelector('#library-list .saved-link').querySelector('.saved-link-title').textContent === 'Моя BAnQ'""", timeout=5)
+   && document.querySelectorAll('#library-list .saved-link-default').length === DEFAULT_LINKS.length - 1 && document.querySelector('#library-list .saved-link').querySelector('.saved-link-title').textContent === 'Моя BAnQ'""", timeout=5)
 c.js("removeSavedLink('https://www.banq.qc.ca/'); 1")
-check('6f8 removed, the default comes back', "document.querySelectorAll('#library-list .saved-link-default').length === 2 && listSavedLinks().length === 2", timeout=5)
+check('6f8 removed, the default comes back', "document.querySelectorAll('#library-list .saved-link-default').length === DEFAULT_LINKS.length && listSavedLinks().length === 2", timeout=5)
 click_at('#library-status .links-add-btn'); click_at('#library-status .links-cancel')
 check('6g Cancel closes the form without saving', "getComputedStyle(document.querySelector('#library-status .links-form')).display === 'none' && getComputedStyle(document.querySelector('#library-status .links-add-btn')).display !== 'none' && listSavedLinks().length === 2")
 check('6h names from addresses', """(() => { const cases = {
@@ -226,10 +231,10 @@ c.js("closeLibrary(); sessionStorage.clear(); 1")   # no return mark (4 left one
 c.call('Page.reload')
 c.wait("document.readyState==='complete' && !document.body.inert && typeof saveLink==='function'", timeout=30); pause(1.5)
 c.js("shelfView = 'link'; renderRecentBooks(); 1")
-check('9 the start screen shows the same tab with the saved links', "!!document.querySelector('#recent-books .shelf-tab[data-kind=\"link\"][aria-pressed=\"true\"]') && document.querySelectorAll('#recent-books .saved-link:not(.saved-link-default)').length === 1 && document.querySelectorAll('#recent-books .saved-link-default').length === 2 && !!document.querySelector('#recent-books .links-add-btn')", timeout=5)
+check('9 the start screen shows the same tab with the saved links', "!!document.querySelector('#recent-books .shelf-tab[data-kind=\"link\"][aria-pressed=\"true\"]') && document.querySelectorAll('#recent-books .saved-link:not(.saved-link-default)').length === 1 && document.querySelectorAll('#recent-books .saved-link-default').length === DEFAULT_LINKS.length && !!document.querySelector('#recent-books .links-add-btn')", timeout=5)
 
 check('10 the new labels are localized in every menu language', """(() => { const bad = [];
-   for (const k of ['shelfLinks','linksEmpty','linksNewTitle','linksUrlLabel','linksNameLabel','linksPaste','linksSave','linksCancel','linksAdd','linksBadUrl','linksOpen','linksToBook','linksRemove','linksSaved','linksUnsaved','linksSaveQr','linksTranslated'])
+   for (const k of ['shelfLinks','linksEmpty','linksNewTitle','linksUrlLabel','linksNameLabel','linksPaste','linksSave','linksCancel','linksAdd','linksBadUrl','linksOpen','linksToBook','linksRemove','linksSaved','linksUnsaved','linksSaveQr','linksTranslated','linksDirect'])
      for (const l of ['uk','en','fr','ru','zh','ko','hi','ga','es']) { const v = I18N[k] && I18N[k][l]; if (!v || v === k) bad.push(k + ':' + l); }
    return bad.length === 0 || JSON.stringify(bad); })()""")
 check('11 no page errors', "__errors.length === 0 || JSON.stringify(__errors)")
