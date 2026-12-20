@@ -127,4 +127,30 @@ c.wait("!!state.pdfDoc && state.bookLangAuto === 'en'", timeout=20)
 check('19 the next PDF (English) starts fresh and is English', "pageLang() === 'en-US' && state.bookLangManual === ''")
 check('20 the sample rule: Polish letters, Cyrillic explanations, other languages, too little text',
       "bookLangFromSample('Dzień dobry! Gdzie jest dworzec? Ćwiczenie 2. Uzupełnij zdania. Mój brat ma dwadzieścia lat, a moja siostra jest młodsza. Kot. Pies. '.repeat(2) + 'Прочитайте текст і дайте відповіді на запитання. '.repeat(6)) === 'pl' && bookLangFromSample('Прочитайте текст і дайте відповіді на запитання. '.repeat(10)) === '' && bookLangFromSample('Le père de Marie travaille à Paris depuis dix ans. Je pense que tu as raison. '.repeat(5)) === 'fr' && bookLangFromSample('Kot') === ''")
+
+# ---- 21. read-aloud of a PDF: a space between lines and items (owner, 2026-12-20: Polish «некоректно читає»). Range text over a
+# PDF text layer has no separator between items, so the voice got «À laprochaine !», «etallemand», «bientôt !Salut !» and spoke
+# each glued pair as one unknown word. A word hyphenated at a line end is spoken whole.
+SPACE_LINES = ["Mam na imie Anna i", "jestem z Polski. To jest", "moj dom. Czy to jest kot?", "Tak! Dzien dobry, to jest po-", "czatek lekcji."]
+c.js("writeStored('reader_local_speech', '0'); localStorage.clear(); state.ctxSentence = ''; 1")
+open_pdf(base64.b64encode(pdf_document([{'lines': [(t, 40, 740 - 30 * i, 14) for i, t in enumerate(SPACE_LINES)]} for _ in range(3)])).decode(), 'spaces.pdf', 33)
+c.wait("document.querySelectorAll('.pdf-text-layer span').length > 4", timeout=20)
+spoken = json.loads(c.js("""(() => { const layer = document.querySelector('.pdf-text-layer'); const r = document.createRange(); r.selectNodeContents(layer);
+  return JSON.stringify(buildSentenceRanges(r).map(x => x.text)); })()"""))
+joined = ' | '.join(spoken)
+for glued in ('ijestem', 'Jestmoj', 'jestmoj', 'po-czatek', 'po- czatek', 'Tomoj'):
+    assert glued not in joined, (glued, joined)
+assert 'i jestem z Polski.' in joined and 'To jest moj dom.' in joined and 'po' + 'czatek lekcji.' in joined, joined
+print('PASS 21 PDF read-aloud: a space between lines, a line-end hyphen joins the word:', joined, flush=True)
+check('21b the highlight Range of a PDF sentence covers its own text (no separator leaks into the DOM)',
+      "(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.pdf-text-layer')); const s = buildSentenceRanges(r); return s.length >= 3 && s.every(x => x.range.toString().replace(/\\s+/g, '').replace(/-/g, '') === x.text.replace(/\\s+/g, '')) || JSON.stringify(s.map(x => [x.text, x.range.toString()])); })()")
+# ---- 22. a short Polish phrase while the book is English, French or not known yet: Polish (it went to the English voice).
+check('22 short Polish phrases in an en/fr/unknown book read with the Polish voice; English/French unchanged',
+      "['en', 'fr', ''].every(b => ['Dzień dobry!', 'Dziękuję bardzo.', 'Mam na imię Ola.', 'Ćwiczenie 3.'].every(t => buildLanguageSegments(t, b).map(x => x.lang).join() === 'pl'))"
+      " && buildLanguageSegments('Read the text.', 'en').map(x => x.lang).join() === 'en' && buildLanguageSegments('Je ne sais pas.', 'fr').map(x => x.lang).join() === 'fr'"
+      " && buildLanguageSegments('Ich heiße Anna.', 'de').map(x => x.lang).join() === 'de'")
+# ---- 23. the owner's server voice for Polish and the other reading languages: only when the server's /health lists them.
+check('23 Polish goes to the server only when its /health lists Polish (the owner); otherwise the device voice',
+      "(() => { writeStored('reader_local_speech', '1'); localSpeechHealth = { at: Date.now(), ok: true }; localSpeechServerLangs = new Set(['en', 'fr', 'uk']); const visitor = localSpeechReady('pl');"
+      " localSpeechServerLangs = new Set(['en', 'fr', 'pl', 'de']); const owner = localSpeechReady('pl') && localSpeechReady('de') && !localSpeechReady('ar'); writeStored('reader_local_speech', '0'); return !visitor && owner; })()")
 print('ALL PASS')

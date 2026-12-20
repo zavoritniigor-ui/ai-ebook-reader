@@ -20,6 +20,11 @@
 // /api/speech, яка передає запит на сервер через тунель (functions/api/speech/[[path]].js).
 const LOCAL_SPEECH_URL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8880' : '/api/speech';
 const LOCAL_SPEECH_LANGS = new Set(['en', 'fr']);
+// Languages the server voices only for the owner (functions/api/speech: Microsoft's voices, owner, 2026-12-20: «польську,
+// німецьку, слов'янські, італійську, іспанську, португальську»). They go to the server only when its /health lists them,
+// i.e. for the owner; everyone else keeps the device's own voice for them, as before.
+const LOCAL_SPEECH_EXTRA_LANGS = new Set(['pl', 'de', 'es', 'it', 'pt', 'ru']);
+let localSpeechServerLangs = new Set();
 const LOCAL_SPEECH_HEALTH_TTL_MS = 30000;
 const LOCAL_SPEECH_HEALTH_TIMEOUT_MS = 1500;
 const LOCAL_SPEECH_REQUEST_TIMEOUT_MS = 20000;
@@ -44,14 +49,20 @@ function refreshLocalSpeech() {
     if (Date.now() - localSpeechHealth.at < LOCAL_SPEECH_HEALTH_TTL_MS) return;
     localSpeechHealth.at = Date.now();   // не запускати дубльовані перевірки
     fetch(LOCAL_SPEECH_URL + '/health', { signal: AbortSignal.timeout(LOCAL_SPEECH_HEALTH_TIMEOUT_MS) })
-        .then(r => { localSpeechHealth = { at: Date.now(), ok: r.ok }; })
+        .then(async r => {
+            localSpeechHealth = { at: Date.now(), ok: r.ok };
+            try { if (r.ok) localSpeechServerLangs = new Set(Object.keys((await r.json()).languages || {})); } catch (e) {}
+        })
         .catch(() => { localSpeechHealth = { at: Date.now(), ok: false }; });
 }
 
 // Health is advisory: do not send the first tap to the system voice while it is pending.
 // The speech request itself establishes availability and has a bounded fallback.
 function localSpeechReady(langCode) {
-    if (!localSpeechEnabled() || !LOCAL_SPEECH_LANGS.has(langCode)) return false;
+    const extra = LOCAL_SPEECH_EXTRA_LANGS.has(langCode);
+    if (!localSpeechEnabled() || !(LOCAL_SPEECH_LANGS.has(langCode) || extra)) return false;
+    // Not confirmed by the last /health: the device's voice now, and a fresh check for the next phrase.
+    if (extra && !localSpeechServerLangs.has(langCode)) { refreshLocalSpeech(); return false; }
     const recentlyFailed = localSpeechHealth.failed && Date.now() - localSpeechHealth.at < LOCAL_SPEECH_HEALTH_TTL_MS;
     refreshLocalSpeech();
     if (recentlyFailed) return false;
@@ -303,7 +314,10 @@ function refreshLocalSpeechStatus() {
     const ask = ++localSpeechStatusAsk;
     localSpeechHealth.at = Date.now();
     fetch(LOCAL_SPEECH_URL + '/health', { signal: AbortSignal.timeout(LOCAL_SPEECH_HEALTH_TIMEOUT_MS) })
-        .then(r => { localSpeechHealth = { at: Date.now(), ok: r.ok }; })
+        .then(async r => {
+            localSpeechHealth = { at: Date.now(), ok: r.ok };
+            try { if (r.ok) localSpeechServerLangs = new Set(Object.keys((await r.json()).languages || {})); } catch (e) {}
+        })
         .catch(() => { localSpeechHealth = { at: Date.now(), ok: false }; })
         .finally(() => { if (ask === localSpeechStatusAsk) paintLine(); });
 }
