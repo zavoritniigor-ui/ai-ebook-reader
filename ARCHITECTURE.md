@@ -28,7 +28,7 @@ Vendor: `jszip`, `mammoth`, `marked`, `pdf.mjs` (module) + `js/pdf-worker-setup.
 `grammar-run` → `grammar-rules-data-fr/en` → `grammar-rules-details-fr/en` → `grammar-rules-local` → `grammar-rules` →
 `ai-client` → `translation-ai` → `page-translate` → `practice-session` → `practice-worksheet` → `dictation` → `offline-catalog` → `offline-dict-catalog` →
 `offline-translate` → `offline-dict` → `device-llm-catalog` → `device-llm` → `pdf-ink` → `text-ink` → `pdf-crop` → `pdf-qr` →
-`pdf-outline` → `pdf-thumbnails` → `pdf-continuous` → `pdf-contrast` → `publication-files` → `pdf-render` →
+`pdf-outline` → `pdf-thumbnails` → `pdf-continuous` → `pdf-contrast` → `publication-files` → `pdf-render` → `pdf-ocr` →
 `book-audio` → `book-speech` → `formats` → `comics` → `onboarding` → `library-queue` → `library` → `book-shelf` → `saved-links` →
 `ocr-client` → `scanner` → `sync` → `quick-wheel` → `developer` → `ants` → `games` → `say-letters` → `game-say` → `game-sounds` → `game-syllables` → `game-spell` → `game-listen` → `game-verbs` → `my-words` → `main` → `demo-textbook` → `pwa-lifecycle` → `i18n-es`
 
@@ -98,6 +98,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `pdf-continuous.js`, `pdf-thumbnails.js`, `pdf-outline.js` | continuous scroll, thumbnails, outline/page labels/links |
 | `pdf-zoom-pan.js` | zoom, pinch, pan |
 | `pdf-contrast.js` | automatic contrast for faded scans |
+| `pdf-ocr.js` | text for scanned PDF pages without a text layer: on-device OCR of the open page ±2 (scanner's engine), kept in IndexedDB `reader-pdf-ocr` (100 MB, oldest books dropped first) |
 | `pdf-ink.js`, `text-ink.js` | handwriting over PDF pages / text books (IndexedDB) |
 | `pdf-crop.js` | region selection → AI vision, web search of the crop (owner: one tap to Google Lens via `functions/api/crop-image.js`), text selection in text books |
 | `pdf-qr.js` | QR codes on rendered PDF pages: highlighted, one tap opens the link (or searches the text) |
