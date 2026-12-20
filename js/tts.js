@@ -395,7 +395,7 @@ function buildSentenceRanges(range) {
         const span = ttsPdfSpanOf(part.node);
         if (span && prevSpan && span !== prevSpan && chars.length) {
             const last = chars.at(-1);
-            if (!/\s/.test(last.ch) && !/^\s/.test(part.node.nodeValue[part.from]) && !pdfSpansContinueWord(prevSpan, span)) {
+            if (!/\s/.test(last.ch) && !/^\s/.test(part.node.nodeValue[part.from]) && !ttsPdfContinuesWord(prevSpan, span)) {
                 const before = chars.at(-2);
                 if (last.ch === '-' && before && /\p{L}/u.test(before.ch) && /^\p{Ll}/u.test(part.node.nodeValue.slice(part.from))) last.ch = '­';
                 else chars.push({ node: last.node, i: last.i, ch: ' ', separator: true });
@@ -449,10 +449,14 @@ function buildSentenceRanges(range) {
     }
     return sentences;
 }
+// Whether the next PDF item merely continues this one's word: js/selection-pdf-order.js gives its rule (pdfSpansContinueWord)
+// here at load, so read-aloud and a tapped sentence space PDF text alike without the two files calling each other.
+let ttsPdfContinuesWord = null;
+function registerTtsPdfWordRule(rule) { ttsPdfContinuesWord = rule; }
 // The PDF text-layer item a text node belongs to (null outside a PDF text layer: EPUB, Word, TXT keep their own spaces).
 function ttsPdfSpanOf(node) {
     const el = node.parentElement;
-    if (!el || typeof pdfSpansContinueWord !== 'function' || !el.closest('.pdf-text-layer')) return null;
+    if (!el || !ttsPdfContinuesWord || !el.closest('.pdf-text-layer')) return null;
     return el.closest('.pdf-text-layer > span, .markedContent > span') || el.closest('span');
 }
 
