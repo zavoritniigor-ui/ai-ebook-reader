@@ -11,7 +11,8 @@
  *    the exercise; «⇄» in the corner turns tap-to-translate off for an exercise whose words are themselves to be tapped.
  *    🔍 opens a real Google search for the text in a new tab (owner, 2026-12-20: Google Translate does not explain an
  *    idiom; on Google's own page its free AI Mode can be asked too).
- *    A selection made the system way (long press, drag) is still translated.
+ *    A selection made the system way (long press, drag) is still translated. After «Речення ⤢» the tapped word is lit in
+ *    the sentence and in its translation (owner, 2026-12-20), with Google's free answer only: see «focus» below.
  * 3. Inside an embedded exercise (an H5P frame, also proxied) the word and its sentence are sent up to the top page,
  *    which shows the one panel; a frame too small for it never has to hold it.
  * Nothing here reads or sends anything but the selected text.
@@ -166,17 +167,85 @@
             } catch (e) { /* Google below */ }
         }
         const job = (async () => {
-            const url = `${TR_HOST}/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(googleTl(tl))}&dt=t&q=${encodeURIComponent(text)}`;
+            // A sentence also asks for Google's phrase split (dt=at), in the same request: it lights the tapped word's phrase.
+            const url = `${TR_HOST}/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(googleTl(tl))}&dt=t${/\s/.test(text) ? '&dt=at' : ''}&q=${encodeURIComponent(text)}`;
             const res = EXT ? await EXT.fetch(url) : await fetch(url);   // not wrapped: another site
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
             const out = { text: (data[0] || []).map(p => p[0]).join(''), from: data[2] || '' };
+            const segs = phrasesOf(data, text);
+            if (segs) out.segs = segs;
             c.set(key, out); saveCache();
             return out;
         })();
         pending.set(key, job);
         try { return await job; } finally { pending.delete(key); }
     }
+    // Google's phrase split (dt=at, not documented, so read with care): data[5] lists the source phrases, each with its
+    // translations (the first is the one in the answer) and its place in the text. Any entry that does not look like that is
+    // skipped; nothing usable gives null, and the word is then found by its own translation only.
+    function phrasesOf(data, q) {
+        const list = Array.isArray(data) && Array.isArray(data[5]) ? data[5] : null;
+        if (!list) return null;
+        const out = []; let after = 0;
+        for (const e of list) {
+            if (!Array.isArray(e) || typeof e[0] !== 'string' || !e[0]) continue;
+            const tr = Array.isArray(e[2]) && Array.isArray(e[2][0]) && typeof e[2][0][0] === 'string' ? e[2][0][0].trim() : '';
+            if (!tr) continue;
+            const span = Array.isArray(e[3]) && Array.isArray(e[3][0]) ? e[3][0] : null;
+            let from = span && Number.isInteger(span[0]) && Number.isInteger(span[1]) && q.slice(span[0], span[1]) === e[0] ? span[0] : q.indexOf(e[0], after);
+            if (from < 0) continue;
+            out.push({ from, to: from + e[0].length, tr }); after = from + e[0].length;
+        }
+        return out.length ? out : null;
+    }
+    // ---------- focus: the tapped word, lit in its sentence and in the sentence's translation ----------
+    // The reader links words with an AI model (js/translation-ai.js); this page has no AI (functions/p/[[path]].js), so it
+    // uses what Google already answered, with no request of its own: (1) the word's own translation found in the sentence's
+    // translation (exact, or the same beginning: «брат» → «братом»); (2) else the translation of Google's phrase that holds the
+    // word. Nothing found lights nothing.
+    const LETTERS = /[\p{L}\p{M}'’-]+/gu;
+    const isLetter = ch => !!ch && /[\p{L}\p{M}\p{N}]/u.test(ch);
+    // Every place of needle in hay as a whole word (case ignored).
+    function placesOf(hay, needle) {
+        const h = hay.toLowerCase(), n = needle.toLowerCase().trim(), out = [];
+        if (!n) return out;
+        for (let i = h.indexOf(n); i >= 0; i = h.indexOf(n, i + 1))
+            if (!isLetter(h[i - 1]) && !isLetter(h[i + n.length])) out.push({ start: i, end: i + n.length });
+        return out;
+    }
+    // Of several places, the one nearest where the word stands in its sentence (a word that comes twice).
+    const nearest = (list, want) => list.reduce((best, p) => !best || Math.abs(p.start - want) < Math.abs(best.start - want) ? p : best, null);
+    function focusRange(tr, focus, wordTr, segs) {
+        const want = focus.len ? Math.round(focus.at / focus.len * tr.length) : 0;
+        const clean = String(wordTr || '').replace(/[.,;:!?«»"“”()]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (clean) {
+            const exact = nearest(placesOf(tr, clean), want);
+            if (exact) return exact;
+        }
+        const seg = segs && segs.find(sg => focus.at >= sg.from && focus.at < sg.to);
+        if (seg) {
+            const hit = nearest(placesOf(tr, seg.tr.replace(/[.,;:!?]+$/, '')), want);
+            if (hit) return hit;
+        }
+        // The same beginning: a translation word of 4+ letters whose first ~60% opens a word of the sentence's translation.
+        const words = [...tr.matchAll(LETTERS)].map(m => ({ start: m.index, end: m.index + m[0].length, w: m[0].toLowerCase() }));
+        for (const t of clean.toLowerCase().match(LETTERS) || []) {
+            if ([...t].length < 4) continue;
+            const stem = t.slice(0, Math.max(4, Math.ceil(t.length * 0.6)));
+            const hit = nearest(words.filter(x => x.w.startsWith(stem)), want);
+            if (hit) return { start: hit.start, end: hit.end };
+        }
+        return null;
+    }
+    // text into el, with [start, end) in a <mark>.
+    function putMarked(el, text, range) {
+        el.replaceChildren();
+        if (!range || range.start < 0 || range.end > text.length || range.end <= range.start) { el.textContent = text; return; }
+        const m = document.createElement('mark'); m.textContent = text.slice(range.start, range.end);
+        el.append(text.slice(0, range.start), m, text.slice(range.end));
+    }
+
     // Speech (owner, 2026-11-21: «озвучення слова не працює … хочу щоб озвучення було автоматично»): the phone's own
     // voices were silent when no French voice is installed, or when Chrome on Android left the engine stuck. Google
     // Translate's voice is the first choice (an MP3 played here, the same for every device; ≤ 180 characters a piece,
@@ -434,19 +503,22 @@
         const block = c.node.parentElement.closest(BLOCK) || c.node.parentElement;
         const bt = blockTexts(block);
         const p = bt.parts.find(x => x.node === c.node);
-        let sentence = '', sRange = null;
+        let sentence = '', sRange = null, wordAt = -1;
         if (p) {
             const sp = sentenceAround(bt.text, p.at + found.start, p.at + found.end);
             sentence = clean(bt.text.slice(sp.start, sp.end));
             sRange = rangeOf(bt.parts, sp.start, sp.end);
+            // where the word stands in the sentence as clean() wrote it (spaces joined, none in front)
+            wordAt = bt.text.slice(sp.start, p.at + found.start).replace(/\s+/g, ' ').replace(/^ /, '').length;
+            if (sentence.slice(wordAt, wordAt + found.word.length) !== found.word) wordAt = -1;
         }
-        return { word: found.word, wordRange: wr, sentence: sentence !== found.word ? sentence : '', sentenceRange: sRange };
+        return { word: found.word, wordRange: wr, sentence: sentence !== found.word ? sentence : '', sentenceRange: sRange, wordAt };
     }
     function translateHit(hit) {
         marked = hit; mark(hit.wordRange, 'pp-word');
         if (autoSpeak()) speak(hit.word);   // here, in the frame that was touched: the tap allows the sound
-        if (inFrame) window.top.postMessage({ pp: 'translate', text: hit.word, sentence: hit.sentence, frame: true }, ORIGIN);
-        else show(hit.word, hit.sentence);
+        if (inFrame) window.top.postMessage({ pp: 'translate', text: hit.word, sentence: hit.sentence, wordAt: hit.wordAt, frame: true }, ORIGIN);
+        else show(hit.word, hit.sentence, false, hit.wordAt);
     }
     document.addEventListener('click', e => {
         if (dragEndedAt && Date.now() - dragEndedAt < 600) { dragEndedAt = 0; return; }   // the click a drag ends with
@@ -579,7 +651,7 @@
         view.dict.hidden = !view.dict.childElementCount;
     }
 
-    let panel = null, view = null, token = 0, chip = null, current = { sentence: '', fromFrame: false };
+    let panel = null, view = null, token = 0, chip = null, current = { sentence: '', fromFrame: false, word: '', wordAt: -1 }, focus = null;
     function ensurePanel() {
         if (panel) return;
         panel = document.createElement('div');
@@ -593,6 +665,7 @@
             .src { flex: 1; font-weight: 650; overflow-wrap: anywhere; max-height: 7.5em; overflow: auto; }
             .tr { margin-top: 6px; font-size: 17px; color: #1a56db; overflow-wrap: anywhere; min-height: 1.4em; max-height: 9em; overflow: auto; }
             .tr.err { color: #b42318; font-size: 14px; }
+            mark { background: rgba(26,86,219,.18); color: inherit; border-radius: 4px; padding: 0 1px; }
             .dict { margin-top: 6px; font-size: 14.5px; line-height: 1.4; color: #374151; max-height: 6em; overflow: auto; }
             .dict[hidden] { display: none; }
             .dict .d + .d { margin-top: 2px; }
@@ -605,7 +678,7 @@
             .row { display: flex; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
             .brand { margin-left: auto; font-size: 12px; color: #6b7280; }
             @media (prefers-color-scheme: dark) { .box { background: #1f2024; color: #f1f2f4; } .tr { color: #8fb0ff; } .dict { color: #d1d5db; } .dict i { color: #9ca3af; }
-                button, select { background: #2a2b30; border-color: #3a3c43; } button.sent { color: #8fb0ff; border-color: #8fb0ff; } }
+                button, select { background: #2a2b30; border-color: #3a3c43; } button.sent { color: #8fb0ff; border-color: #8fb0ff; } mark { background: rgba(143,176,255,.28); } }
         </style>
         <div class="box" role="dialog" aria-live="polite">
             <div class="top"><div class="src"></div><button class="icon search" type="button" aria-label="Шукати в Google" title="Шукати в Google">🔍</button><button class="icon speak" type="button" aria-label="Слухати">🔊</button><button class="icon close" type="button" aria-label="Закрити">✕</button></div>
@@ -622,40 +695,46 @@
         view.close.addEventListener('click', hide);
         view.speak.addEventListener('click', () => speak(view.src.textContent, view.lang || SRC));
         view.search.addEventListener('click', () => searchWeb(view.src.textContent, view.lang || SRC));
-        view.tl.addEventListener('change', () => { try { localStorage.setItem(TL_KEY, view.tl.value); } catch (e) {} translateInto(view.src.textContent); });
+        view.tl.addEventListener('change', () => { try { localStorage.setItem(TL_KEY, view.tl.value); } catch (e) {} translateInto(view.src.textContent, focus); });
         view.sent.addEventListener('click', () => {
             const s = current.sentence; if (!s) return;
+            const word = current.word, at = current.wordAt;
             current.sentence = '';
             if (current.fromFrame) for (const f of document.querySelectorAll('iframe')) { try { f.contentWindow.postMessage({ pp: 'mark-sentence' }, ORIGIN); } catch (e) {} }
             else if (marked) mark(marked.sentenceRange, 'pp-sentence');
-            show(s, '', current.fromFrame);
+            show(s, '', current.fromFrame, -1, at >= 0 ? { word, at, len: s.length } : null);
             if (autoSpeak()) speak(s);
         });
         // A tap inside the panel is ours, not the exercise's (and does not clear the selection that opened it).
         for (const type of ['pointerdown', 'mousedown', 'touchstart', 'click']) panel.addEventListener(type, e => e.stopPropagation());
         document.documentElement.appendChild(panel);
     }
-    async function translateInto(text) {
+    async function translateInto(text, fx = null) {
         const my = ++token;
-        view.src.textContent = text; view.tr.textContent = '…'; view.tr.classList.remove('err');
+        putMarked(view.src, text, fx ? { start: fx.at, end: fx.at + fx.word.length } : null);
+        view.tr.textContent = '…'; view.tr.classList.remove('err');
         view.dict.hidden = true;
         if (view.tl.value === 'uk' && !/\s/.test(text)) lookupDict(text).then(entries => { if (my === token) renderDict(entries); });
         try {
             const r = await translate(text, view.tl.value);
             if (my !== token) return;
-            view.tr.textContent = r.text; view.lang = r.from || 'fr';
+            view.lang = r.from || 'fr';
+            // The word's own translation only from what is kept (no request): it was translated a moment ago, as the word.
+            const wordTr = fx ? (loadCache().get(view.tl.value + '|' + fx.word) || {}).text : '';
+            putMarked(view.tr, r.text, fx ? focusRange(r.text, fx, wordTr, r.segs) : null);
         } catch (e) {
             if (my !== token) return;
             view.tr.textContent = 'Переклад зараз недоступний.'; view.tr.classList.add('err');
         }
     }
-    function show(text, sentence = '', fromFrame = false) {
+    function show(text, sentence = '', fromFrame = false, wordAt = -1, fx = null) {
         ensurePanel();
-        current = { sentence, fromFrame };
+        current = { sentence, fromFrame, word: text, wordAt: Number.isInteger(wordAt) ? wordAt : -1 };
+        focus = fx;
         view.sent.hidden = !sentence;
         panel.style.display = 'block';
         if (chip) chip.style.display = 'none';
-        translateInto(text);
+        translateInto(text, fx);
         if (sentence) translate(sentence, view.tl.value).catch(() => {});   // ready before «Речення ⤢» is pressed
     }
     function hide() {
@@ -685,7 +764,7 @@
         window.addEventListener('message', e => {
             if (e.origin !== ORIGIN || !e.data || e.data.pp !== 'translate') return;
             const text = clean(e.data.text);
-            if (worth(text)) show(text, clean(e.data.sentence || ''), !!e.data.frame);
+            if (worth(text)) show(text, clean(e.data.sentence || ''), !!e.data.frame, Number.isInteger(e.data.wordAt) ? e.data.wordAt : -1);
         });
         document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
         // «⇄» in the corner: tap-to-translate on or off (an exercise whose own words are to be tapped).
