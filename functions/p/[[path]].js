@@ -108,7 +108,15 @@ export async function onRequest({ request, params }) {
     const upstream = new URL(`https://${host}${here.pathname.slice(`/p/${host}`.length) || '/'}${here.search}`);
 
     const headers = new Headers({ 'user-agent': UA });
-    for (const h of PASS_REQUEST_HEADERS) { const v = request.headers.get(h); if (v) headers.set(h, v); }
+    // A page (a tab or an exercise frame) is always asked for in full: a «not modified» answer would make the browser show
+    // its old copy, whose script address still names the old panel (owner, 2026-12-20: the 🔍 of #642 did not come to
+    // the tablet). Pictures, scripts and styles keep their «not modified» answers.
+    const dest = request.headers.get('sec-fetch-dest') || '';
+    const page = /^(document|iframe|frame)$/.test(dest) || (!dest && /text\/html/i.test(request.headers.get('accept') || ''));
+    for (const h of PASS_REQUEST_HEADERS) {
+        if (page && (h === 'if-none-match' || h === 'if-modified-since')) continue;
+        const v = request.headers.get(h); if (v) headers.set(h, v);
+    }
     // The page that asked, as the site would see it (embeds such as H5P check where they are shown).
     const ref = request.headers.get('referer');
     if (ref) { try { const r = new URL(ref); const m = r.pathname.match(/^\/p\/([^/]+)(\/.*)?$/); if (m && proxiedHost(m[1])) headers.set('referer', `https://${m[1]}${m[2] || '/'}${r.search}`); } catch (e) {} }
@@ -126,6 +134,12 @@ export async function onRequest({ request, params }) {
     const loc = res.headers.get('location');
     if (loc) out.set('location', proxiedUrl(new URL(loc, upstream).href, host));
     const type = res.headers.get('content-type') || '';
+    if (/text\/html/i.test(type)) {
+        // Never kept by the browser: the page carries our script's address, which changes with every new version of the
+        // panel, while the site's own caching rules (and its ETag) know nothing of that.
+        for (const h of ['etag', 'last-modified', 'expires', 'age']) out.delete(h);
+        out.set('cache-control', 'no-store');
+    }
     if (/text\/html/i.test(type) && request.method !== 'HEAD') {
         let rw = new HTMLRewriter().on('head', new HeadInjector(host)).on('script', new InlineScriptRewriter());
         for (const [sel, attr] of [['a', 'href'], ['link', 'href'], ['script', 'src'], ['img', 'src'], ['img', 'srcset'], ['source', 'src'], ['source', 'srcset'],
