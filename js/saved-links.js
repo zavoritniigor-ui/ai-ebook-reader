@@ -34,11 +34,11 @@ const SAVED_LINKS_KEY = 'reader_saved_links', SAVED_LINKS_MAX = 300;
 // The reading proxy (functions/p/[[path]].js): exercise sites listed there open through it, so a selected word or
 // sentence on them is translated. The same hosts as PROXY_HOSTS there (tests/reading_proxy_test.mjs compares them).
 const READING_PROXY_ORIGIN = 'https://web.ai-ebook-reader.uk';
-// BAnQ (Bibliothèque et Archives nationales du Québec, owner 2026-12-08): the site, its digital collections and their documents.
-const READING_PROXY_HOSTS = ['francaisfacile.rfi.fr', 's.francaisfacile.rfi.fr', 'fle-rfi.h5p.com', 'c.h5p.io', 'eu-west-1.cdn.h5p.com', 'www.francaisfacile.com', 'www.banq.qc.ca', 'numerique.banq.qc.ca', 'collections.banq.qc.ca'];
-// The library's resources behind its sign-in (www-eni-training-com.res.banq.qc.ca, PressReader …) open DIRECTLY (owner,
-// 2026-12-09): the library's sign-in server is behind a bot check that stops the proxy («Erreur technique - page
-// demandée»); in the browser the sign-in works, and the «Переклад» bookmark or the extension puts the panel there.
+const READING_PROXY_HOSTS = ['francaisfacile.rfi.fr', 's.francaisfacile.rfi.fr', 'fle-rfi.h5p.com', 'c.h5p.io', 'eu-west-1.cdn.h5p.com', 'www.francaisfacile.com'];
+// BAnQ (Bibliothèque et Archives nationales du Québec) opens DIRECTLY, all of it: the library's resources behind its
+// sign-in since 2026-12-09 (its sign-in server is behind a bot check that stops the proxy), and its public site,
+// collections and documents since 2026-12-20 (owner: the site banned the proxied pages as a robot). In the browser the
+// «Переклад» bookmark or the extension puts the panel there.
 function readingProxyUrl(url) {
     try { const u = new URL(url); if (u.protocol === 'https:' && READING_PROXY_HOSTS.includes(u.host)) return `${READING_PROXY_ORIGIN}/p/${u.host}${u.pathname}${u.search}${u.hash}`; } catch (e) {}
     return '';
@@ -56,6 +56,16 @@ function readingProxyOpenUrl(url, origin = location.origin) {
     if (!VOICE_PASS_HOSTS.includes(host) && !host.endsWith('.ai-ebook-reader.pages.dev')) return proxied;
     return `${origin}/api/voice-pass?to=${encodeURIComponent(proxied.slice(READING_PROXY_ORIGIN.length))}`;
 }
+
+// Links every reader has, after their own (owner, 2026-12-20: BAnQ's three services «по замовчуванню … щоб вони було видно
+// для всіх»). They open directly, never through the proxy, and have no 🗑: they are part of the app, not of the reader's list.
+const DEFAULT_LINKS = [
+    { url: 'https://www.banq.qc.ca/', title: 'BAnQ' },
+    { url: 'https://numerique.banq.qc.ca/', title: 'BAnQ numérique' },
+    { url: 'https://collections.banq.qc.ca/', title: 'BAnQ collections' },
+];
+// The defaults the reader has not saved themselves (a saved one shows once, as theirs).
+const defaultLinksShown = (own = listSavedLinks()) => DEFAULT_LINKS.filter(d => !own.some(l => l.url === d.url));
 
 function savedLinkUrl(value) {
     const v = String(value || '').trim();
@@ -190,8 +200,8 @@ function savedLinkAdder() {
 }
 
 // A card: the whole left part (logo, name, site) is the link; 📖 and 🗑 are small icons on the right.
-function savedLinkCard(link, preview = false) {
-    const card = document.createElement('div'); card.className = 'saved-link';
+function savedLinkCard(link, preview = false, builtIn = false) {
+    const card = document.createElement('div'); card.className = builtIn ? 'saved-link saved-link-default' : 'saved-link';
     const main = document.createElement(preview ? 'div' : 'a'); main.className = 'saved-link-main';
     if (!preview) {
         // A tab of its own: opened in the app's own window (installed app on the tablet) a library page closed at once
@@ -209,7 +219,7 @@ function savedLinkCard(link, preview = false) {
     main.append(savedLinkLogo(link.url, link.title), text, go);
     if (!preview) main.setAttribute('aria-label', `${t('linksOpen')} ${link.title}`);
     card.append(main);
-    if (preview) return card;
+    if (preview || builtIn) return card;
     if (link.bookKey) {
         const page = document.createElement('button'); page.type = 'button'; page.className = 'saved-link-icon-btn saved-link-page'; page.textContent = '📖';
         page.title = `${t('linksToBook')}: ${shelfTitle(link.bookName || '')}${link.page ? ', ' + t('page') + ' ' + link.page : ''}`; page.setAttribute('aria-label', page.title);
@@ -226,11 +236,12 @@ function savedLinkCard(link, preview = false) {
 function renderSavedLinks(list, note) {
     const links = listSavedLinks();
     if (note) note.textContent = links.length ? '' : t('linksEmpty');
-    list.replaceChildren(...links.map(link => savedLinkCard(link)));   // not map(savedLinkCard): the index would be «preview»
+    list.replaceChildren(...links.map(link => savedLinkCard(link)),   // not map(savedLinkCard): the index would be «preview»
+        ...defaultLinksShown(links).map(link => savedLinkCard(link, false, true)));
 }
 registerShelfTab({
     kind: 'link', label: 'shelfLinks',
-    count: () => listSavedLinks().length,
+    count: () => { const own = listSavedLinks(); return own.length + defaultLinksShown(own).length; },
     renderHome(host) {
         const note = document.createElement('p'); note.className = 'recent-empty';
         const list = document.createElement('div'); list.className = 'saved-links-list';
