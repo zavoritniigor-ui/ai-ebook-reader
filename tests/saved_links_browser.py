@@ -78,7 +78,7 @@ check('2e the list is synced between devices like a setting', "SYNC_SETTINGS.inc
 # ---------------------------------------------------------------- the «Посилання» tab of «Мої книги»
 c.js("goToPhysicalPage(4, {instant: true}); openLibrary('shelf'); 1")
 c.wait("document.getElementById('library-modal').classList.contains('open') && !!document.querySelector('#library-status .shelf-tab[data-kind=\"link\"]')", timeout=10)
-check('3 «Мої книги» has a third tab «Посилання» with the count', "(b => b.textContent.startsWith(t('shelfLinks')) && b.textContent.endsWith('(1)'))(document.querySelector('#library-status .shelf-tab[data-kind=\"link\"]'))")
+check('3 «Мої книги» has a third tab «Посилання» with the count', "(b => b.textContent.startsWith(t('shelfLinks')) && b.textContent.endsWith('(4)'))(document.querySelector('#library-status .shelf-tab[data-kind=\"link\"]'))")   # 1 saved + 3 BAnQ for everyone
 click_at('#library-status .shelf-tab[data-kind="link"]')
 check('3b the tab lists the saved code: a logo, a bold name, its site and page', """(card => !!card && card.querySelector('.saved-link-title').textContent === 'Example — Qr test'
    && card.querySelector('.saved-link-host').textContent === 'example.com · 📖 ' + t('page') + ' 2'
@@ -118,8 +118,8 @@ check('6e a name the reader typed is kept when the address changes', "document.q
 click_at('#library-status .links-save')
 check('6f Save adds it on top and closes the form', """(cards => cards.length === 2 && cards[0].querySelector('.saved-link-title').textContent === 'Passé composé'
    && listSavedLinks()[0].url === 'https://francaisfacile.rfi.fr/fr/exercices/passe-compose-2' && !cards[0].querySelector('.saved-link-page')
-   && document.querySelector('#library-status .links-form').hidden && __toasts.includes(t('linksSaved')))([...document.querySelectorAll('#library-list .saved-link')])""", timeout=5)
-check('6f2 every card, not only the first, is a link with its own 🗑 (and 📖 when it came from a book)', """[...document.querySelectorAll('#library-list .saved-link')].every(card => {
+   && document.querySelector('#library-status .links-form').hidden && __toasts.includes(t('linksSaved')))([...document.querySelectorAll('#library-list .saved-link:not(.saved-link-default)')])""", timeout=5)
+check('6f2 every card, not only the first, is a link with its own 🗑 (and 📖 when it came from a book)', """[...document.querySelectorAll('#library-list .saved-link:not(.saved-link-default)')].every(card => {
    const href = card.querySelector('a.saved-link-main')?.href; const l = listSavedLinks().find(x => x.url === href || readingProxyUrl(x.url) === href);
    return !!l && !!card.querySelector('.saved-link-remove') && !!card.querySelector('.saved-link-page') === !!l.bookKey; })""")
 check('6f3 an exercise site of the reading proxy opens through it, «з перекладом»; other sites open as they are', """(cards => {
@@ -128,14 +128,34 @@ check('6f3 an exercise site of the reading proxy opens through it, «з пере
    return rfi.querySelector('a.saved-link-main').href === 'https://web.ai-ebook-reader.uk/p/francaisfacile.rfi.fr/fr/exercices/passe-compose-2'
      && rfi.querySelector('.saved-link-host').textContent === 'francaisfacile.rfi.fr · 🌐 ' + t('linksTranslated')
      && other.querySelector('a.saved-link-main').href === 'https://example.com/qr-test?a=1' && !other.querySelector('.saved-link-host').textContent.includes('🌐'); })([...document.querySelectorAll('#library-list .saved-link')])""")
-check('6f4 a library resource behind its sign-in (*.res.banq.qc.ca) opens directly, without «з перекладом», in a tab of its own; the public BAnQ site still through the proxy', """(() => {
+check('6f4 BAnQ opens directly, without «з перекладом», in a tab of its own: a library resource behind its sign-in (*.res.banq.qc.ca) and, since 2026-12-20, its public site too', """(() => {
    const libCard = savedLinkCard({ url: 'https://www-eni-training-com.res.banq.qc.ca/portal/client/home', title: 'ENI' });
    const lib = libCard.querySelector('a.saved-link-main');
-   const pub = savedLinkCard({ url: 'https://www.banq.qc.ca/', title: 'BAnQ' }).querySelector('a.saved-link-main');
+   const pubCard = savedLinkCard({ url: 'https://www.banq.qc.ca/', title: 'BAnQ' }); const pub = pubCard.querySelector('a.saved-link-main');
    const rfi = document.querySelector('#library-list a.saved-link-main');
    return lib.href === 'https://www-eni-training-com.res.banq.qc.ca/portal/client/home' && lib.target === '_blank'
      && !libCard.querySelector('.saved-link-host').textContent.includes('🌐')
-     && pub.href === 'https://web.ai-ebook-reader.uk/p/www.banq.qc.ca/' && pub.target === '_blank' && rfi.target === '_blank'; })()""")
+     && pub.href === 'https://www.banq.qc.ca/' && pub.target === '_blank' && !pubCard.querySelector('.saved-link-host').textContent.includes('🌐')
+     && rfi.target === '_blank'; })()""")
+check('6f5 on the app\'s own hosts a proxied link goes through /api/voice-pass (the owner\'s Microsoft voice there); a local copy and other sites unchanged', """(() => {
+   const rfi = 'https://francaisfacile.rfi.fr/fr/exercices/passe-compose-2?a=1';
+   return readingProxyOpenUrl(rfi, 'https://ai-ebook-reader.pages.dev') === 'https://ai-ebook-reader.pages.dev/api/voice-pass?to=' + encodeURIComponent('/p/francaisfacile.rfi.fr/fr/exercices/passe-compose-2?a=1')
+     && readingProxyOpenUrl(rfi, 'https://ai-ebook-reader.uk').startsWith('https://ai-ebook-reader.uk/api/voice-pass?to=%2Fp%2F')
+     && readingProxyOpenUrl(rfi, 'https://claude-x.ai-ebook-reader.pages.dev').startsWith('https://claude-x.ai-ebook-reader.pages.dev/api/voice-pass?to=')
+     && readingProxyOpenUrl(rfi, 'http://localhost:8000') === readingProxyUrl(rfi)
+     && readingProxyOpenUrl(rfi, 'https://evil-ai-ebook-reader.pages.dev') === readingProxyUrl(rfi)
+     && readingProxyOpenUrl('https://example.com/x', 'https://ai-ebook-reader.pages.dev') === ''; })()""")
+check('6f6 every reader has BAnQ\'s three services after their own links: direct (never through the proxy), no 🗑, not in the saved list', """(cards => {
+   const own = [...document.querySelectorAll('#library-list .saved-link')].findIndex(c => c.classList.contains('saved-link-default'));
+   return cards.map(c => c.querySelector('a.saved-link-main').href).join(' ') === 'https://www.banq.qc.ca/ https://numerique.banq.qc.ca/ https://collections.banq.qc.ca/'
+     && cards.map(c => c.querySelector('.saved-link-title').textContent).join('|') === 'BAnQ|BAnQ numérique|BAnQ collections'
+     && cards.every(c => c.querySelector('a.saved-link-main').target === '_blank' && !c.querySelector('.saved-link-remove') && !c.querySelector('.saved-link-host').textContent.includes('🌐'))
+     && own === listSavedLinks().length && !listSavedLinks().some(l => /banq/.test(l.url)); })([...document.querySelectorAll('#library-list .saved-link-default')])""")
+c.js("saveLink({ url: 'https://www.banq.qc.ca/', title: 'Моя BAnQ' }); 1")
+check('6f7 a BAnQ address the reader saved shows once, as theirs (with 🗑)', """[...document.querySelectorAll('#library-list a.saved-link-main')].filter(a => a.href === 'https://www.banq.qc.ca/').length === 1
+   && document.querySelectorAll('#library-list .saved-link-default').length === 2 && document.querySelector('#library-list .saved-link').querySelector('.saved-link-title').textContent === 'Моя BAnQ'""", timeout=5)
+c.js("removeSavedLink('https://www.banq.qc.ca/'); 1")
+check('6f8 removed, the default comes back', "document.querySelectorAll('#library-list .saved-link-default').length === 3 && listSavedLinks().length === 2", timeout=5)
 click_at('#library-status .links-add-btn'); click_at('#library-status .links-cancel')
 check('6g Cancel closes the form without saving', "getComputedStyle(document.querySelector('#library-status .links-form')).display === 'none' && getComputedStyle(document.querySelector('#library-status .links-add-btn')).display !== 'none' && listSavedLinks().length === 2")
 check('6h names from addresses', """(() => { const cases = {
@@ -147,7 +167,7 @@ check('6h names from addresses', """(() => { const cases = {
    const bad = Object.entries(cases).filter(([u, want]) => savedLinkAutoTitle(u) !== want).map(([u]) => u + ' → ' + savedLinkAutoTitle(u));
    return bad.length === 0 || JSON.stringify(bad); })()""")
 click_at('#library-list .saved-link .saved-link-remove')
-check('7 🗑 removes a link', "listSavedLinks().length === 1 && listSavedLinks()[0].url === 'https://example.com/qr-test?a=1' && document.querySelectorAll('#library-list .saved-link').length === 1", timeout=5)
+check('7 🗑 removes a link', "listSavedLinks().length === 1 && listSavedLinks()[0].url === 'https://example.com/qr-test?a=1' && document.querySelectorAll('#library-list .saved-link:not(.saved-link-default)').length === 1", timeout=5)
 CSP = next(l for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '_headers')) if 'Content-Security-Policy' in l)
 assert "https://www.google.com" in CSP.split('img-src')[1].split(';')[0] and "https://*.gstatic.com" in CSP.split('img-src')[1].split(';')[0], CSP
 print('PASS 7b the production CSP lets the logos load (img-src only)')
@@ -161,7 +181,7 @@ c.js("closeLibrary(); sessionStorage.clear(); 1")   # no return mark (4 left one
 c.call('Page.reload')
 c.wait("document.readyState==='complete' && !document.body.inert && typeof saveLink==='function'", timeout=30); pause(1.5)
 c.js("shelfView = 'link'; renderRecentBooks(); 1")
-check('9 the start screen shows the same tab with the saved links', "!!document.querySelector('#recent-books .shelf-tab[data-kind=\"link\"][aria-pressed=\"true\"]') && document.querySelectorAll('#recent-books .saved-link').length === 1 && !!document.querySelector('#recent-books .links-add-btn')", timeout=5)
+check('9 the start screen shows the same tab with the saved links', "!!document.querySelector('#recent-books .shelf-tab[data-kind=\"link\"][aria-pressed=\"true\"]') && document.querySelectorAll('#recent-books .saved-link:not(.saved-link-default)').length === 1 && document.querySelectorAll('#recent-books .saved-link-default').length === 3 && !!document.querySelector('#recent-books .links-add-btn')", timeout=5)
 
 check('10 the new labels are localized in every menu language', """(() => { const bad = [];
    for (const k of ['shelfLinks','linksEmpty','linksNewTitle','linksUrlLabel','linksNameLabel','linksPaste','linksSave','linksCancel','linksAdd','linksBadUrl','linksOpen','linksToBook','linksRemove','linksSaved','linksUnsaved','linksSaveQr','linksTranslated'])

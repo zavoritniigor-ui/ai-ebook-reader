@@ -21,18 +21,20 @@
 // proxy-assets/translate.js (select a word or a sentence → translation, 🔊) — injected first in <head>.
 // The H5P CDNs too: their stylesheets name icon fonts the CDN gives only to H5P's own sites (CORS), so the exercise's
 // buttons lost their icons when the CSS came straight from the CDN.
-// BAnQ (Bibliothèque et Archives nationales du Québec, owner 2026-12-08): the site, its digital collections and their documents.
-export const PROXY_HOSTS = new Set(['francaisfacile.rfi.fr', 's.francaisfacile.rfi.fr', 'fle-rfi.h5p.com', 'c.h5p.io', 'eu-west-1.cdn.h5p.com', 'www.francaisfacile.com', 'www.banq.qc.ca', 'numerique.banq.qc.ca', 'collections.banq.qc.ca']);
+// BAnQ (Bibliothèque et Archives nationales du Québec) was on the list from 2026-12-08 and taken off on 2026-12-20 (owner:
+// «одразу мене кидають в бан як робота»): its site answers the proxy's requests as a robot's. All of *.banq.qc.ca now
+// opens directly, like the library's sign-in resources below; the panel there comes from the «Переклад» bookmark or the extension.
+export const PROXY_HOSTS = new Set(['francaisfacile.rfi.fr', 's.francaisfacile.rfi.fr', 'fle-rfi.h5p.com', 'c.h5p.io', 'eu-west-1.cdn.h5p.com', 'www.francaisfacile.com']);
 // A host whose addresses are pointed at /p/<host>/.
 export const proxiedHost = host => PROXY_HOSTS.has(host);
-// The library's other hosts (its sign-in gateway *.res.banq.qc.ca and the rest): never proxied, a /p/ address is sent there.
+// Every BAnQ host (its public site, collections, the sign-in gateway *.res.banq.qc.ca): never proxied, a /p/ address is sent there.
 const LIBRARY_SIGN_IN = /^(?:[a-z0-9-]+\.)+banq\.qc\.ca$/;
 export const PROXY_SERVING_HOST = 'web.ai-ebook-reader.uk';
 export const proxyServedHere = hostname => hostname === PROXY_SERVING_HOST || /^[a-z0-9-]+\.ai-ebook-reader\.pages\.dev$/.test(hostname);
 const UA = 'AI-Ebook-Reader/1.0 (reading proxy; +https://ai-ebook-reader.pages.dev)';
 // The first 12 hex of the SHA-256 of proxy-assets/translate.js + proxy-assets/dict-worker.js, in their addresses: the domain's browser cache keeps static files
 // for hours, so without it a phone kept an old script (tests/reading_proxy_test.mjs checks it matches the file).
-export const TRANSLATE_JS_VERSION = '2d8cac1982fa';
+export const TRANSLATE_JS_VERSION = 'a73550c458ea';
 const DROP_HEADERS = ['content-security-policy', 'content-security-policy-report-only', 'x-frame-options', 'set-cookie', 'clear-site-data',
     'cross-origin-embedder-policy', 'cross-origin-opener-policy', 'cross-origin-resource-policy', 'content-length', 'content-encoding',
     'strict-transport-security', 'report-to', 'nel', 'permissions-policy', 'alt-svc'];
@@ -94,7 +96,7 @@ export async function onRequest({ request, params }) {
     const parts = Array.isArray(params.path) ? params.path : String(params.path || '').split('/');
     const host = parts[0] || '';
     if (!proxiedHost(host)) {
-        // A library address behind its sign-in (an old link, a saved /p/ address): straight to the library itself.
+        // A BAnQ address (an old link, a saved /p/ address, a link on a proxied page): straight to the library itself.
         // A redirect, not 401/403: an app service worker installed on this domain before sw.js left /p/ alone swapped any
         // non-ok page for the app's start screen.
         if (LIBRARY_SIGN_IN.test(host) && request.method === 'GET') {
@@ -108,7 +110,15 @@ export async function onRequest({ request, params }) {
     const upstream = new URL(`https://${host}${here.pathname.slice(`/p/${host}`.length) || '/'}${here.search}`);
 
     const headers = new Headers({ 'user-agent': UA });
-    for (const h of PASS_REQUEST_HEADERS) { const v = request.headers.get(h); if (v) headers.set(h, v); }
+    // A page (a tab or an exercise frame) is always asked for in full: a «not modified» answer would make the browser show
+    // its old copy, whose script address still names the old panel (owner, 2026-12-20: the 🔍 of #642 did not come to
+    // the tablet). Pictures, scripts and styles keep their «not modified» answers.
+    const dest = request.headers.get('sec-fetch-dest') || '';
+    const page = /^(document|iframe|frame)$/.test(dest) || (!dest && /text\/html/i.test(request.headers.get('accept') || ''));
+    for (const h of PASS_REQUEST_HEADERS) {
+        if (page && (h === 'if-none-match' || h === 'if-modified-since')) continue;
+        const v = request.headers.get(h); if (v) headers.set(h, v);
+    }
     // The page that asked, as the site would see it (embeds such as H5P check where they are shown).
     const ref = request.headers.get('referer');
     if (ref) { try { const r = new URL(ref); const m = r.pathname.match(/^\/p\/([^/]+)(\/.*)?$/); if (m && proxiedHost(m[1])) headers.set('referer', `https://${m[1]}${m[2] || '/'}${r.search}`); } catch (e) {} }
@@ -126,6 +136,12 @@ export async function onRequest({ request, params }) {
     const loc = res.headers.get('location');
     if (loc) out.set('location', proxiedUrl(new URL(loc, upstream).href, host));
     const type = res.headers.get('content-type') || '';
+    if (/text\/html/i.test(type)) {
+        // Never kept by the browser: the page carries our script's address, which changes with every new version of the
+        // panel, while the site's own caching rules (and its ETag) know nothing of that.
+        for (const h of ['etag', 'last-modified', 'expires', 'age']) out.delete(h);
+        out.set('cache-control', 'no-store');
+    }
     if (/text\/html/i.test(type) && request.method !== 'HEAD') {
         let rw = new HTMLRewriter().on('head', new HeadInjector(host)).on('script', new InlineScriptRewriter());
         for (const [sel, attr] of [['a', 'href'], ['link', 'href'], ['script', 'src'], ['img', 'src'], ['img', 'srcset'], ['source', 'src'], ['source', 'srcset'],

@@ -27,6 +27,8 @@ c.call('Page.addScriptToEvaluateOnNewDocument', source=r'''
 window.__errors = []; addEventListener('error', e => __errors.push(e.message));
 window.__asked = []; window.__tr = [];
 window.__dev = [];
+// 🔍 opens a new tab: recorded, nothing opens (translate.js wraps this stub).
+window.__opened = []; window.open = (u, ...r) => (__opened.push(String(u) + '|' + r.join(',')), null);
 // Sound: Google Translate's voice is an <audio>; the device's voice is speechSynthesis. Both recorded, nothing plays.
 window.__plays = []; window.__sys = []; window.__audioFails = false;
 window.Audio = function (src) { return { src, play() { __plays.push(src); return __audioFails ? Promise.reject(new Error('NotAllowedError')) : Promise.resolve(); }, pause() {} }; };
@@ -45,12 +47,16 @@ if (sessionStorage.getItem('pp_test_on_device') === '1') window.Translator = {
 const realFetch = window.fetch;
 // Every request leaves through here (after translate.js's own wrapper): record it; answer Google Translate with a stub.
 window.__local = []; window.__localVoice = 'off';
+window.__trMap = {}; window.__atMap = {};
 window.fetch = (input, init) => { const u = typeof input === 'string' ? input : input.url; __asked.push(u);
   // The owner's speech server (/api/speech): 'on' answers with sound, 'off' as when the computer is off.
   if (u === '/api/speech/speak') { __local.push(JSON.parse(init.body));
     return Promise.resolve(__localVoice === 'on' ? new Response(new Blob([new Uint8Array(64)], { type: 'audio/wav' }), { status: 200 }) : new Response('offline', { status: 502 })); }
-  if (/translate\.googleapis\.com/.test(u)) { const q = new URL(u); __tr.push({ tl: q.searchParams.get('tl'), q: q.searchParams.get('q') });
-    return Promise.resolve(new Response(JSON.stringify([[['[' + q.searchParams.get('tl') + '] ' + q.searchParams.get('q'), q.searchParams.get('q')]], null, 'fr']), { headers: { 'content-type': 'application/json' } })); }
+  // __trMap: a fixed answer for a text; __atMap: Google's phrase split (data[5], dt=at) for a text, sent only when dt=at was asked.
+  if (/translate\.googleapis\.com/.test(u)) { const q = new URL(u), text = q.searchParams.get('q'); __tr.push({ tl: q.searchParams.get('tl'), q: text, at: q.searchParams.getAll('dt').includes('at') });
+    const data = [[[__trMap[text] || '[' + q.searchParams.get('tl') + '] ' + text, text]], null, 'fr'];
+    if (q.searchParams.getAll('dt').includes('at') && __atMap[text]) data[5] = __atMap[text];
+    return Promise.resolve(new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } })); }
   return Promise.resolve(new Response('{}', { status: 404 })); };
 const realOpen = XMLHttpRequest.prototype.open;
 XMLHttpRequest.prototype.open = function (m, u, ...r) { __asked.push(String(u)); return realOpen.call(this, m, u, ...r); };
@@ -102,6 +108,10 @@ check('3 a plain tap opens nothing (the exercise keeps its taps)', f"!{SHOWN} &&
 select('#t')
 check('4 a selected sentence opens the panel with its translation', f"{SHOWN} && {TR} === '[uk] Le prix Goncourt' && {PANEL}.shadowRoot.querySelector('.src').textContent === 'Le prix Goncourt'", timeout=3)
 check('4b the panel has 🔊 and a language choice, Ukrainian first', f"!!{PANEL}.shadowRoot.querySelector('.speak') && {PANEL}.shadowRoot.querySelector('.tl').value === 'uk'")
+c.js(f"{PANEL}.shadowRoot.querySelector('.search').click(); 1")
+check('4c 🔍 opens a real Google search for the text in a new tab (French: with «signification»)',
+      "__opened.length === 1 && __opened[0] === 'https://www.google.com/search?q=Le%20prix%20Goncourt%20signification|_blank,noopener'")
+check('4d ... and the panel stays open', f"{SHOWN}")
 c.js(f"(s => {{ s.value = 'en'; s.dispatchEvent(new Event('change')); }})({PANEL}.shadowRoot.querySelector('.tl')); 1")
 check('5 another language translates again and is remembered', f"{TR} === '[en] Le prix Goncourt' && localStorage.getItem('pp_target_lang') === 'en'", timeout=3)
 # Owner 2026-11-28: the bar offers every translation language the app has (index.html #target-lang), Polish kept.
@@ -320,5 +330,38 @@ check('22f a pen hovering over a word: the page does not pan, so touching down s
 chip = c.js("(b => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })([...document.querySelectorAll('button[data-pp]')].pop())")
 c.call('Input.dispatchMouseEvent', type='mouseMoved', x=chip['x'], y=chip['y'], buttons=0, pointerType='pen'); pause(.3)
 check('22g ... away from the text, panning is back', "document.documentElement.style.touchAction === ''")
+# ---------------------------------------------------------------- the tapped word lit in the sentence's translation
+# (owner, 2026-12-20): with Google's free answer only, no request of its own.
+S = "Je vais à l'école aujourd'hui avec mon frère."
+MAPS = f"""__trMap['frère'] = 'брат'; __trMap[{json.dumps(S)}] = 'Я йду до школи сьогодні з моїм братом.'; __trMap['école'] = 'навчальний заклад';"""
+def fresh(extra=''):
+    c.js("localStorage.removeItem('pp_tr_cache'); 1")
+    c.call('Page.reload'); c.wait("document.readyState === 'complete'", timeout=20); pause(.5)
+    c.js(MAPS + extra + ' 1')
+MARK_TR = f"({PANEL}?.shadowRoot.querySelector('.tr mark')?.textContent || '')"
+MARK_SRC = f"({PANEL}?.shadowRoot.querySelector('.src mark')?.textContent || '')"
+fresh()
+tap_word('#q', 'frère')
+check('23 the sentence is asked for with Google\'s phrase split, in the same request; the word alone without it',
+      f"{SHOWN} && __tr.some(x => x.q === {json.dumps(S)} && x.at) && __tr.some(x => x.q === 'frère' && !x.at)", timeout=3)
+check('23a the word alone lights nothing', f"{TR} === 'брат' && !{PANEL}.shadowRoot.querySelector('mark')", timeout=3)
+n = c.js('__tr.length')
+c.js(f"{PANEL}.shadowRoot.querySelector('.sent').click(); 1")
+check('23b «Речення ⤢»: the word is lit in the sentence, its translation in the sentence\'s translation (same beginning: брат → братом)',
+      f"{TR} === 'Я йду до школи сьогодні з моїм братом.' && {MARK_SRC} === 'frère' && {MARK_TR} === 'братом'", timeout=3)
+check('23c ... with no new request', f"__tr.length === {n}")
+fresh(f"""__atMap[{json.dumps(S)}] = [['Je vais', 0, [['Я йду', 1000, true, false]], [[0, 7]], 'Je vais', 0, 0],
+    ["à l'école", 0, [['до школи', 1000, true, false]], [[8, 17]], "à l'école", 0, 0],
+    ["aujourd'hui", 0, [['сьогодні', 1000, true, false]], [[18, 29]], "aujourd'hui", 0, 0]];""")
+tap_word('#q', 'école')
+c.js(f"{PANEL}.shadowRoot.querySelector('.sent').click(); 1")
+check('23d a word whose own translation is not in the sentence\'s: Google\'s phrase holding it is lit',
+      f"{MARK_SRC} === 'école' && {MARK_TR} === 'до школи'", timeout=3)
+c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); 1")
+tap_word('#q', 'avec')
+c.js(f"{PANEL}.shadowRoot.querySelector('.sent').click(); 1")
+check('23e a word in no phrase and with no match: nothing is lit in the translation, the translation is whole',
+      f"{MARK_SRC} === 'avec' && !{PANEL}.shadowRoot.querySelector('.tr mark') && {TR} === 'Я йду до школи сьогодні з моїм братом.'", timeout=3)
+c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); 1")
 check('8 no page errors', "__errors.length === 0 || JSON.stringify(__errors)")
 print('ALL PASS')
