@@ -330,38 +330,49 @@ check('22f a pen hovering over a word: the page does not pan, so touching down s
 chip = c.js("(b => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })([...document.querySelectorAll('button[data-pp]')].pop())")
 c.call('Input.dispatchMouseEvent', type='mouseMoved', x=chip['x'], y=chip['y'], buttons=0, pointerType='pen'); pause(.3)
 check('22g ... away from the text, panning is back', "document.documentElement.style.touchAction === ''")
-# ---------------------------------------------------------------- the tapped word lit in the sentence's translation
-# (owner, 2026-12-20): with Google's free answer only, no request of its own.
+# ---------------------------------------------------------------- word links, both ways, as in the reader
+# (owner, 2026-12-20: tap a word in the text or its translation and see its counterpart), with Google's free answers only.
 S = "Je vais à l'école aujourd'hui avec mon frère."
-MAPS = f"""__trMap['frère'] = 'брат'; __trMap[{json.dumps(S)}] = 'Я йду до школи сьогодні з моїм братом.'; __trMap['école'] = 'навчальний заклад';"""
+T = 'Я йду до школи сьогодні з моїм братом.'
+MAPS = f"""__trMap['frère'] = 'брат'; __trMap[{json.dumps(S)}] = {json.dumps(T)}; __trMap['école'] = 'навчальний заклад';"""
+AT = f"""__atMap[{json.dumps(S)}] = [['Je vais', 0, [['Я йду', 1000, true, false]], [[0, 7]], 'Je vais', 0, 0],
+    ["à l'école", 0, [['до школи', 1000, true, false]], [[8, 17]], "à l'école", 0, 0],
+    ["aujourd'hui", 0, [['сьогодні', 1000, true, false]], [[18, 29]], "aujourd'hui", 0, 0]];"""
 def fresh(extra=''):
     c.js("localStorage.removeItem('pp_tr_cache'); 1")
     c.call('Page.reload'); c.wait("document.readyState === 'complete'", timeout=20); pause(.5)
     c.js(MAPS + extra + ' 1')
-MARK_TR = f"({PANEL}?.shadowRoot.querySelector('.tr mark')?.textContent || '')"
-MARK_SRC = f"({PANEL}?.shadowRoot.querySelector('.src mark')?.textContent || '')"
+def lit(line):
+    return f"[...({PANEL}?.shadowRoot.querySelectorAll('.{line} .on') || [])].map(x => x.textContent).join(' ')"
+def tap_in(line, word):
+    c.js(f"[...{PANEL}.shadowRoot.querySelectorAll('.{line} .w')].find(x => x.textContent === {json.dumps(word)}).click(); 1")
 fresh()
 tap_word('#q', 'frère')
 check('23 the sentence is asked for with Google\'s phrase split, in the same request; the word alone without it',
       f"{SHOWN} && __tr.some(x => x.q === {json.dumps(S)} && x.at) && __tr.some(x => x.q === 'frère' && !x.at)", timeout=3)
-check('23a the word alone lights nothing', f"{TR} === 'брат' && !{PANEL}.shadowRoot.querySelector('mark')", timeout=3)
+check('23a the word alone: no word links', f"{TR} === 'брат' && !{PANEL}.shadowRoot.querySelector('.w')", timeout=3)
 n = c.js('__tr.length')
 c.js(f"{PANEL}.shadowRoot.querySelector('.sent').click(); 1")
-check('23b «Речення ⤢»: the word is lit in the sentence, its translation in the sentence\'s translation (same beginning: брат → братом)',
-      f"{TR} === 'Я йду до школи сьогодні з моїм братом.' && {MARK_SRC} === 'frère' && {MARK_TR} === 'братом'", timeout=3)
-check('23c ... with no new request', f"__tr.length === {n}")
-fresh(f"""__atMap[{json.dumps(S)}] = [['Je vais', 0, [['Я йду', 1000, true, false]], [[0, 7]], 'Je vais', 0, 0],
-    ["à l'école", 0, [['до школи', 1000, true, false]], [[8, 17]], "à l'école", 0, 0],
-    ["aujourd'hui", 0, [['сьогодні', 1000, true, false]], [[18, 29]], "aujourd'hui", 0, 0]];""")
+check('23b «Речення ⤢»: the tapped word is lit in the sentence and in its translation (same beginning: брат → братом)',
+      f"{TR} === {json.dumps(T)} && {lit('src')} === 'frère' && {lit('tr')} === 'братом'", timeout=3)
+check('23c ... with no new request, and the word lit on the page too', f"__tr.length === {n} && CSS.highlights.has('pp-word') && CSS.highlights.has('pp-sentence')")
+fresh(AT)
 tap_word('#q', 'école')
 c.js(f"{PANEL}.shadowRoot.querySelector('.sent').click(); 1")
 check('23d a word whose own translation is not in the sentence\'s: Google\'s phrase holding it is lit',
-      f"{MARK_SRC} === 'école' && {MARK_TR} === 'до школи'", timeout=3)
-c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); 1")
-tap_word('#q', 'avec')
-c.js(f"{PANEL}.shadowRoot.querySelector('.sent').click(); 1")
-check('23e a word in no phrase and with no match: nothing is lit in the translation, the translation is whole',
-      f"{MARK_SRC} === 'avec' && !{PANEL}.shadowRoot.querySelector('.tr mark') && {TR} === 'Я йду до школи сьогодні з моїм братом.'", timeout=3)
-c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); 1")
+      f"{lit('src')} === 'école' && {lit('tr')} === 'до школи'", timeout=3)
+tap_in('tr', 'сьогодні')
+check('24 a word tapped in the translation lights its word in the text (Google\'s one-word phrase)', f"{lit('tr')} === 'сьогодні' && {lit('src')} === \"aujourd'hui\"", timeout=3)
+check('24a ... and on the page', "CSS.highlights.has('pp-word') && [...CSS.highlights.get('pp-word')][0].toString() === \"aujourd'hui\"")
+tap_in('tr', 'братом')
+check('24b a translation word outside Google\'s phrases: the source words\' own translations find it (брат → братом)', f"{lit('src')} === 'frère'", timeout=3)
+tap_in('src', 'Je')
+check('24c a text word with no own match: its phrase pair is lit', f"{lit('src')} === 'Je' && {lit('tr')} === 'Я йду'", timeout=3)
+tap_in('src', 'avec')
+check('24d nothing to go by: only the tapped word is lit', f"{lit('src')} === 'avec' && {lit('tr')} === ''", timeout=3)
+c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); getSelection().removeAllRanges(); 1")
+drag('#q', 'Hier', 'pleuvait', 'mouse')
+check('25 a dragged selection gets word links too', f"{SHOWN} && {PANEL}.shadowRoot.querySelectorAll('.src .w').length === 3 && {PANEL}.shadowRoot.querySelectorAll('.tr .w').length > 0", timeout=3)
+c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); getSelection().removeAllRanges(); 1")
 check('8 no page errors', "__errors.length === 0 || JSON.stringify(__errors)")
 print('ALL PASS')
