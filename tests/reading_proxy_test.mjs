@@ -33,7 +33,7 @@ asked = []; let r = await call('/p/evil.example/x');
 ok('a site not on the list -> 403, nothing fetched', r.status === 403 && asked.length === 0);
 asked = []; r = await call('/p/francaisfacile.rfi.fr/fr/', { method: 'PUT' });
 ok('only GET, HEAD and POST', r.status === 405 && asked.length === 0);
-ok('the list is the exercise sites and BAnQ only', [...PROXY_HOSTS].sort().join(' ') === 'c.h5p.io collections.banq.qc.ca eu-west-1.cdn.h5p.com fle-rfi.h5p.com francaisfacile.rfi.fr numerique.banq.qc.ca s.francaisfacile.rfi.fr www.banq.qc.ca www.francaisfacile.com');
+ok('the list is the exercise sites only (BAnQ taken off 2026-12-20)', [...PROXY_HOSTS].sort().join(' ') === 'c.h5p.io eu-west-1.cdn.h5p.com fle-rfi.h5p.com francaisfacile.rfi.fr s.francaisfacile.rfi.fr www.francaisfacile.com');
 
 // ---- the request it makes
 asked = []; r = await call('/p/francaisfacile.rfi.fr/fr/actualit%C3%A9/20261106-france-le-prix-goncourt-2026?x=1', {
@@ -98,7 +98,16 @@ ok('the app opens through the proxy exactly the sites the proxy serves', appHost
     ok('an old /p/ address of a library resource -> 302 to the library itself, nothing fetched', rr.status === 302 && rr.headers.get('location') === eni + '?a=1' && asked.length === 0, rr.status + ' ' + rr.headers.get('location'));
     asked = []; const rp = await call('/p/www-eni-training-com.res.banq.qc.ca/login', { method: 'POST', body: 'x=1' });
     ok('a form posted to one -> 403, nothing fetched', rp.status === 403 && asked.length === 0);
-    ok('the panel script is not told about library hosts any more', (() => { let s = ''; new HeadInjector('www.banq.qc.ca').element({ prepend(h) { s = h; } }); return !s.includes('data-session'); })());
+    ok('the panel script is not told about library hosts any more', (() => { let s = ''; new HeadInjector('www.francaisfacile.com').element({ prepend(h) { s = h; } }); return !s.includes('data-session') && !s.includes('banq'); })());
+    // The public site and its collections are not proxied either (owner, 2026-12-20: BAnQ banned the proxied pages as a robot).
+    for (const u of ['https://www.banq.qc.ca/', 'https://numerique.banq.qc.ca/patrimoine/details/52327/1', 'https://collections.banq.qc.ca/ark:/52327/1']) {
+        ok(`a link to ${new URL(u).host} on a proxied page stays direct`, proxiedUrl(u, 'francaisfacile.rfi.fr') === u);
+    }
+    for (const [path, direct] of [['/p/www.banq.qc.ca/rechercher/?q=a', 'https://www.banq.qc.ca/rechercher/?q=a'], ['/p/numerique.banq.qc.ca/patrimoine/details/52327/1', 'https://numerique.banq.qc.ca/patrimoine/details/52327/1'], ['/p/collections.banq.qc.ca/ark:/52327/1', 'https://collections.banq.qc.ca/ark:/52327/1']]) {
+        asked = []; const rb = await call(path);
+        ok(`an old ${path.split('/')[2]} /p/ address -> 302 to BAnQ itself, nothing fetched`, rb.status === 302 && rb.headers.get('location') === direct && asked.length === 0, rb.status + ' ' + rb.headers.get('location'));
+    }
+    ok('inline script text keeps BAnQ addresses as they are', (() => { const w = new InlineScriptRewriter(); let out = ''; w.element({ hasAttribute: () => false }); w.text({ text: 'a="https://www.banq.qc.ca/x"', lastInTextNode: true, replace(s) { out = s; }, remove() {} }); return out === 'a="https://www.banq.qc.ca/x"'; })());
 }
 const appOrigin = readFileSync(join(root, 'js', 'saved-links.js'), 'utf8').match(/READING_PROXY_ORIGIN = '([^']+)'/)[1];
 ok('the app sends them to the host the proxy serves on', proxyServedHere(new URL(appOrigin).hostname), appOrigin);
