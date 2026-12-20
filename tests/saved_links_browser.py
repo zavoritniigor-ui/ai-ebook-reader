@@ -78,7 +78,7 @@ check('2e the list is synced between devices like a setting', "SYNC_SETTINGS.inc
 # ---------------------------------------------------------------- the «Посилання» tab of «Мої книги»
 c.js("goToPhysicalPage(4, {instant: true}); openLibrary('shelf'); 1")
 c.wait("document.getElementById('library-modal').classList.contains('open') && !!document.querySelector('#library-status .shelf-tab[data-kind=\"link\"]')", timeout=10)
-check('3 «Мої книги» has a third tab «Посилання» with the count', "(b => b.textContent.startsWith(t('shelfLinks')) && b.textContent.endsWith('(4)'))(document.querySelector('#library-status .shelf-tab[data-kind=\"link\"]'))")   # 1 saved + 3 BAnQ for everyone
+check('3 «Мої книги» has a third tab «Посилання» with the count', "(b => b.textContent.startsWith(t('shelfLinks')) && b.textContent.endsWith('(3)'))(document.querySelector('#library-status .shelf-tab[data-kind=\"link\"]'))")   # 1 saved + 2 BAnQ for everyone
 click_at('#library-status .shelf-tab[data-kind="link"]')
 check('3b the tab lists the saved code: a logo, a bold name, its site and page', """(card => !!card && card.querySelector('.saved-link-title').textContent === 'Example — Qr test'
    && card.querySelector('.saved-link-host').textContent === 'example.com · 📖 ' + t('page') + ' 2'
@@ -166,14 +166,14 @@ check('6f5b each site is checked once added (functions/api/proxy-check.js): a li
    localStorage.removeItem('reader_proxy_check');
    return res && readingProxyUrl(rfi) !== ''; })()""")
 check('6f5c a local copy (no server) never asks for a check', "(async () => { const before = performance.getEntriesByType('resource').filter(e => e.name.includes('/api/proxy-check')).length; const v = await checkLinkProxy('https://www.frenchtoday.com/', true); return v === null && performance.getEntriesByType('resource').filter(e => e.name.includes('/api/proxy-check')).length === before; })()")
-check('6f6 every reader has the learning sites and BAnQ\'s three services after their own links, no 🗑, not in the saved list: the learning sites through the proxy («з перекладом»), TV5MONDE, the Portail linguistique du Canada and BAnQ directly', """(cards => {
+check('6f6 every reader has the learning sites and BAnQ and BAnQ numérique after their own links, no 🗑, not in the saved list: the learning sites through the proxy («з перекладом»), TV5MONDE, the Portail linguistique du Canada and BAnQ directly', """(cards => {
    const own = [...document.querySelectorAll('#library-list .saved-link')].findIndex(c => c.classList.contains('saved-link-default'));
    const href = c => c.querySelector('a.saved-link-main').href, sub = c => c.querySelector('.saved-link-host').textContent;
-   const direct = ['https://apprendre.tv5monde.com/fr', 'https://nos-langues.canada.ca/fr/index', 'https://www.banq.qc.ca/', 'https://numerique.banq.qc.ca/', 'https://collections.banq.qc.ca/'];
+   const direct = ['https://apprendre.tv5monde.com/fr', 'https://nos-langues.canada.ca/fr/index', 'https://www.banq.qc.ca/', 'https://numerique.banq.qc.ca/'];
    const bad = cards.filter(c => direct.includes(href(c)) ? sub(c).includes('🌐') : !(href(c).startsWith('https://web.ai-ebook-reader.uk/p/') && sub(c).includes('🌐 ' + t('linksTranslated'))));
-   return cards.length === DEFAULT_LINKS.length && DEFAULT_LINKS.length === 19 && bad.length === 0
-     && cards.slice(-3).map(c => c.querySelector('.saved-link-title').textContent).join('|') === 'BAnQ|BAnQ numérique|BAnQ collections'
-     && cards.filter(c => direct.includes(href(c))).length === 5
+   return cards.length === DEFAULT_LINKS.length && DEFAULT_LINKS.length === 18 && bad.length === 0
+     && cards.slice(-2).map(c => c.querySelector('.saved-link-title').textContent).join('|') === 'BAnQ|BAnQ numérique' && !DEFAULT_LINKS.some(d => d.url.includes('collections.banq'))
+     && cards.filter(c => direct.includes(href(c))).length === 4
      && DEFAULT_LINKS.every(d => !d.url.startsWith('https://') || READING_PROXY_HOSTS.includes(new URL(d.url).host) || direct.includes(d.url))
      && cards.every(c => c.querySelector('a.saved-link-main').target === '_blank' && !c.querySelector('.saved-link-remove'))
      && own === listSavedLinks().length && !listSavedLinks().some(l => /banq/.test(l.url)) || JSON.stringify(bad.map(href)); })([...document.querySelectorAll('#library-list .saved-link-default')])""")
