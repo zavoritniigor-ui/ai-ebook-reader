@@ -55,4 +55,52 @@ r = await say({});
 ok('anyone else\'s request carries no such mark', r.status === 200 && !toPc.has('x-speech-owner'));
 r = await say({ 'x-speech-owner': '1' });
 ok('a visitor\'s own «X-Speech-Owner» header is not passed on', r.status === 200 && !toPc.has('x-speech-owner'));
+// ---- the owner's voice on the reading proxy's host (functions/api/voice-pass.js, owner 2026-12-20)
+const W = 'https://web.ai-ebook-reader.uk';
+const VOICE = `${gate.VOICE_COOKIE}=${await gate.voiceToken(env)}`;
+const pass = await gate.voicePass(env);
+ok('a fresh pass is valid', await gate.voicePassValid(env, pass));
+ok('a pass is not valid after two minutes', !(await gate.voicePassValid(env, pass, Date.now() + gate.VOICE_PASS_MS + 1000)));
+ok('a forged or altered pass is not valid', !(await gate.voicePassValid(env, pass.slice(0, -1) + (pass.endsWith('0') ? '1' : '0'))) && !(await gate.voicePassValid(env, 'x')) && !(await gate.voicePassValid(env, '')));
+ok('a pass made far in the future is not valid', !(await gate.voicePassValid(env, await gate.voicePass(env, Date.now() + 3600000))));
+ok('a new OWNER_KEY makes old passes invalid', !(await gate.voicePassValid({ OWNER_KEY: 'another-password-0123456789' }, pass)));
+ok('the voice cookie is not the owner (no AI, no limits lifted)', !(await gate.isOwner(req({ cookie: VOICE }), env)) && await gate.isVoiceOwner(req({ cookie: VOICE }), env));
+ok('the owner\'s cookie value under the voice name is not the voice', !(await gate.isVoiceOwner(req({ cookie: gate.VOICE_COOKIE + '=' + OWNER.split('=')[1] }), env)));
+const vc = gate.voiceCookieHeader('v');
+ok('the voice cookie: only /api/speech, HttpOnly, Secure', /Path=\/api\/speech;/.test(vc) && /HttpOnly/.test(vc) && /Secure/.test(vc), vc);
+const vp = await loadFunction('api/voice-pass.js');
+const PAGE = '/p/francaisfacile.rfi.fr/fr/exercices/a1/?x=1';
+const open = (origin, query, headers = {}) => vp.onRequestGet({ request: new Request(origin + '/api/voice-pass?' + query, { headers }), env });
+r = await open(O, 'to=' + encodeURIComponent(PAGE), { cookie: OWNER });
+let loc = new URL(r.headers.get('location'));
+ok('the owner, from the app: 302 to the proxy\'s host with a pass and the page', r.status === 302 && loc.origin === W && loc.pathname === '/api/voice-pass'
+    && await gate.voicePassValid(env, loc.searchParams.get('p')) && loc.searchParams.get('to') === PAGE && !r.headers.has('set-cookie'), r.headers.get('location'));
+r = await open(W, loc.search.slice(1));
+ok('the proxy\'s host turns the pass into the voice cookie and opens the page', r.status === 302 && r.headers.get('location') === PAGE && r.headers.get('set-cookie').startsWith(VOICE + ';'));
+r = await open(O, 'to=' + encodeURIComponent(PAGE));
+ok('a visitor: straight to the page on the proxy\'s host, no pass', r.status === 302 && r.headers.get('location') === W + PAGE && !r.headers.has('set-cookie'));
+r = await open(W, 'p=1&to=' + encodeURIComponent(PAGE));
+ok('a wrong pass: the page opens, no cookie', r.status === 302 && r.headers.get('location') === PAGE && !r.headers.has('set-cookie'));
+r = await open(O, loc.search.slice(1));
+ok('a pass is turned into the cookie only on the proxy\'s host', r.status === 302 && !r.headers.has('set-cookie'));
+for (const bad of ['https://evil.example/p/francaisfacile.rfi.fr/', '//evil.example/p/x', '/p/evil.example/x', '/api/owner', '/p/francaisfacile.rfi.fr\\@evil.example', '/p/../api/owner', ''])
+    ok('not a page of the proxy -> 404, no redirect: ' + JSON.stringify(bad), (await open(O, 'to=' + encodeURIComponent(bad), { cookie: OWNER })).status === 404);
+// The voice cookie on the proxy's host: the computer first (Kokoro, owner 2026-12-20 «Першим Kokoro»), Microsoft's voice
+// only when the computer does not answer.
+let asked = [], pcUp = true;
+globalThis.fetch = async (url, init) => { asked.push(String(url)); toPc = new Headers(init.headers);
+    if (String(url).startsWith('https://tunnel.example/') && !pcUp) return new Response('tunnel down', { status: 530 });
+    return new Response(new Uint8Array([73, 68, 51]), { headers: { 'content-type': 'audio/mpeg' } }); };
+const sayOnProxy = headers => speech.onRequest({ request: new Request(W + '/api/speech/speak', { method: 'POST', headers: { origin: W, 'content-type': 'application/json', ...headers }, body: '{"text":"bonjour","lang":"fr"}' }),
+    env: { SPEECH_TUNNEL_URL: 'https://tunnel.example', SPEECH_TOKEN: 't', OWNER_KEY, AZURE_SPEECH_KEY: 'k', AZURE_SPEECH_REGION: 'westeurope' }, params: { path: ['speak'] } });
+r = await sayOnProxy({ cookie: VOICE });
+ok('the owner on the proxy\'s host, computer on: Kokoro on the computer, Microsoft not asked', r.status === 200 && asked.length === 1 && asked[0].startsWith('https://tunnel.example/')
+    && toPc.get('x-speech-owner') === '1' && !r.headers.get('x-speech-engine'), JSON.stringify(asked));
+asked = []; pcUp = false;
+r = await sayOnProxy({ cookie: VOICE });
+ok('the owner on the proxy\'s host, computer off: Microsoft\'s voice (Denise for French)', r.status === 200 && r.headers.get('x-speech-engine') === 'azure'
+    && r.headers.get('x-speech-voice') === 'fr-FR-DeniseNeural' && asked.length === 2 && asked[1].includes('tts.speech.microsoft.com'), JSON.stringify(asked));
+asked = [];
+r = await sayOnProxy({});
+ok('a visitor there, computer off: no Microsoft voice (the page then reads with Google)', r.status === 530 && asked.length === 1 && asked[0].startsWith('https://tunnel.example/') && !toPc.has('x-speech-owner'), JSON.stringify(asked));
 console.log('ALL OWNER GATE CHECKS PASSED');

@@ -136,6 +136,14 @@ check('6f4 a library resource behind its sign-in (*.res.banq.qc.ca) opens direct
    return lib.href === 'https://www-eni-training-com.res.banq.qc.ca/portal/client/home' && lib.target === '_blank'
      && !libCard.querySelector('.saved-link-host').textContent.includes('🌐')
      && pub.href === 'https://web.ai-ebook-reader.uk/p/www.banq.qc.ca/' && pub.target === '_blank' && rfi.target === '_blank'; })()""")
+check('6f5 on the app\'s own hosts a proxied link goes through /api/voice-pass (the owner\'s Microsoft voice there); a local copy and other sites unchanged', """(() => {
+   const rfi = 'https://francaisfacile.rfi.fr/fr/exercices/passe-compose-2?a=1';
+   return readingProxyOpenUrl(rfi, 'https://ai-ebook-reader.pages.dev') === 'https://ai-ebook-reader.pages.dev/api/voice-pass?to=' + encodeURIComponent('/p/francaisfacile.rfi.fr/fr/exercices/passe-compose-2?a=1')
+     && readingProxyOpenUrl(rfi, 'https://ai-ebook-reader.uk').startsWith('https://ai-ebook-reader.uk/api/voice-pass?to=%2Fp%2F')
+     && readingProxyOpenUrl(rfi, 'https://claude-x.ai-ebook-reader.pages.dev').startsWith('https://claude-x.ai-ebook-reader.pages.dev/api/voice-pass?to=')
+     && readingProxyOpenUrl(rfi, 'http://localhost:8000') === readingProxyUrl(rfi)
+     && readingProxyOpenUrl(rfi, 'https://evil-ai-ebook-reader.pages.dev') === readingProxyUrl(rfi)
+     && readingProxyOpenUrl('https://example.com/x', 'https://ai-ebook-reader.pages.dev') === ''; })()""")
 click_at('#library-status .links-add-btn'); click_at('#library-status .links-cancel')
 check('6g Cancel closes the form without saving', "getComputedStyle(document.querySelector('#library-status .links-form')).display === 'none' && getComputedStyle(document.querySelector('#library-status .links-add-btn')).display !== 'none' && listSavedLinks().length === 2")
 check('6h names from addresses', """(() => { const cases = {
