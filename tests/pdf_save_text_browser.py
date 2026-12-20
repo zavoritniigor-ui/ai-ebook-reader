@@ -60,9 +60,9 @@ window.__open = async (blob, name) => {
 };
 window.__done = () => !__pdfOcrSave.state.running;
 window.__textOf = async (file) => {
-  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, out = [];
+  const task = pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }), doc = await task.promise, out = [];
   for (let n = 1; n <= doc.numPages; n++) out.push((await (await doc.getPage(n)).getTextContent()).items.map(i => i.str).join(' '));
-  await doc.destroy(); return out;
+  await task.destroy(); return out;
 };
 // every image stream of a PDF, as base64 of its raw (still compressed) bytes
 window.__images = async (bytes) => {
@@ -98,6 +98,7 @@ check('the copy has the recognised text of pages 1 and 3, page 2 keeps only its 
 check('every image of the original is in the copy byte for byte',
       "(async () => { const a = await __images(new Uint8Array(await __scan3.arrayBuffer())), b = await __images(new Uint8Array(await __pdfOcrSave.state.file.arrayBuffer()));"
       " return a.length === 3 && a.every(x => b.includes(x)) || JSON.stringify({ a: a.length, b: b.length }); })()", timeout=60)
+print('INFO save trace:', c.js("JSON.stringify(__pdfOcr.state.trace.filter(s => /^save/.test(s[1])))"), flush=True)
 c.js("document.querySelector('#pdf-save-dialog .ps-save').click(); 1")
 check('«Зберегти файл» saves that file', "__saved.length === 1 && __saved[0] === __pdfOcrSave.state.file", timeout=10)
 c.js("document.getElementById('pdf-save-dialog').close(); 1")
