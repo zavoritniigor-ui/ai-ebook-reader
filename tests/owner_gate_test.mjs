@@ -85,15 +85,22 @@ r = await open(O, loc.search.slice(1));
 ok('a pass is turned into the cookie only on the proxy\'s host', r.status === 302 && !r.headers.has('set-cookie'));
 for (const bad of ['https://evil.example/p/francaisfacile.rfi.fr/', '//evil.example/p/x', '/p/evil.example/x', '/api/owner', '/p/francaisfacile.rfi.fr\\@evil.example', '/p/../api/owner', ''])
     ok('not a page of the proxy -> 404, no redirect: ' + JSON.stringify(bad), (await open(O, 'to=' + encodeURIComponent(bad), { cookie: OWNER })).status === 404);
-// The voice cookie on the proxy's host: Microsoft's voice first when the page asks for it ({engine:'azure'}).
-let asked = [];
-globalThis.fetch = async (url, init) => { asked.push(String(url)); toPc = new Headers(init.headers); return new Response(new Uint8Array([73, 68, 51]), { headers: { 'content-type': 'audio/mpeg' } }); };
-const sayOnProxy = headers => speech.onRequest({ request: new Request(W + '/api/speech/speak', { method: 'POST', headers: { origin: W, 'content-type': 'application/json', ...headers }, body: '{"text":"bonjour","lang":"fr","engine":"azure"}' }),
+// The voice cookie on the proxy's host: the computer first (Kokoro, owner 2026-12-20 «Першим Kokoro»), Microsoft's voice
+// only when the computer does not answer.
+let asked = [], pcUp = true;
+globalThis.fetch = async (url, init) => { asked.push(String(url)); toPc = new Headers(init.headers);
+    if (String(url).startsWith('https://tunnel.example/') && !pcUp) return new Response('tunnel down', { status: 530 });
+    return new Response(new Uint8Array([73, 68, 51]), { headers: { 'content-type': 'audio/mpeg' } }); };
+const sayOnProxy = headers => speech.onRequest({ request: new Request(W + '/api/speech/speak', { method: 'POST', headers: { origin: W, 'content-type': 'application/json', ...headers }, body: '{"text":"bonjour","lang":"fr"}' }),
     env: { SPEECH_TUNNEL_URL: 'https://tunnel.example', SPEECH_TOKEN: 't', OWNER_KEY, AZURE_SPEECH_KEY: 'k', AZURE_SPEECH_REGION: 'westeurope' }, params: { path: ['speak'] } });
 r = await sayOnProxy({ cookie: VOICE });
-ok('the owner on the proxy\'s host: Microsoft\'s voice (Denise for French), the computer not asked', r.status === 200 && r.headers.get('x-speech-engine') === 'azure'
-    && r.headers.get('x-speech-voice') === 'fr-FR-DeniseNeural' && asked.length === 1 && asked[0].includes('tts.speech.microsoft.com'), JSON.stringify(asked));
+ok('the owner on the proxy\'s host, computer on: Kokoro on the computer, Microsoft not asked', r.status === 200 && asked.length === 1 && asked[0].startsWith('https://tunnel.example/')
+    && toPc.get('x-speech-owner') === '1' && !r.headers.get('x-speech-engine'), JSON.stringify(asked));
+asked = []; pcUp = false;
+r = await sayOnProxy({ cookie: VOICE });
+ok('the owner on the proxy\'s host, computer off: Microsoft\'s voice (Denise for French)', r.status === 200 && r.headers.get('x-speech-engine') === 'azure'
+    && r.headers.get('x-speech-voice') === 'fr-FR-DeniseNeural' && asked.length === 2 && asked[1].includes('tts.speech.microsoft.com'), JSON.stringify(asked));
 asked = [];
 r = await sayOnProxy({});
-ok('a visitor there: the computer as before, Microsoft never asked', r.status === 200 && asked.length === 1 && asked[0].startsWith('https://tunnel.example/') && !toPc.has('x-speech-owner'), JSON.stringify(asked));
+ok('a visitor there, computer off: no Microsoft voice (the page then reads with Google)', r.status === 530 && asked.length === 1 && asked[0].startsWith('https://tunnel.example/') && !toPc.has('x-speech-owner'), JSON.stringify(asked));
 console.log('ALL OWNER GATE CHECKS PASSED');
