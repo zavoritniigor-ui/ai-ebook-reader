@@ -206,6 +206,29 @@ check('6f7 a BAnQ address the reader saved shows once, as theirs (with 🗑)', "
    && document.querySelectorAll('#library-list .saved-link-default').length === DEFAULT_LINKS.length - 1 && document.querySelector('#library-list .saved-link').querySelector('.saved-link-title').textContent === 'Моя BAnQ'""", timeout=5)
 c.js("removeSavedLink('https://www.banq.qc.ca/'); 1")
 check('6f8 removed, the default comes back', "document.querySelectorAll('#library-list .saved-link-default').length === DEFAULT_LINKS.length && listSavedLinks().length === 2", timeout=5)
+check('6f9 a site that opens directly has 🌐 «how to translate here» (own links and defaults); a site the proxy translates has none', """(cards => {
+   const by = u => cards.find(c => c.querySelector('a.saved-link-main').href === u);
+   const ex = by('https://example.com/qr-test?a=1'), banq = by('https://www.banq.qc.ca/'), tv5 = by('https://apprendre.tv5monde.com/fr');
+   const rfi = cards.find(c => c.querySelector('a.saved-link-main').href.startsWith('https://web.ai-ebook-reader.uk/p/francaisfacile.rfi.fr/'));
+   const bonj = cards.find(c => c.querySelector('a.saved-link-main').href.startsWith('https://web.ai-ebook-reader.uk/p/www.bonjourdefrance.com/'));
+   return !!ex.querySelector('.saved-link-howto') && !!banq.querySelector('.saved-link-howto') && !!tv5.querySelector('.saved-link-howto')
+     && !rfi.querySelector('.saved-link-howto') && !bonj.querySelector('.saved-link-howto')
+     && ex.querySelector('.saved-link-howto').getAttribute('aria-label') === t('linksHowTo'); })([...document.querySelectorAll('#library-list .saved-link')])""")
+c.js("document.querySelector('#library-list .saved-link:not(.saved-link-default) .saved-link-howto').click(); 1")
+check('6f10 it opens the bookmark window in the menu language: the steps with the bookmark\'s name, the bookmark line to copy, and the site', """(d => d && d.open && d.querySelector('.th-title').textContent === t('linksHowTo')
+   && d.querySelectorAll('.th-once-steps li').length === 3 && d.querySelectorAll('.th-each-steps li').length === 3
+   && [...d.querySelectorAll('.th-each-steps li')][1].textContent.includes('«' + t('linksBmName') + '»') && !d.textContent.includes('{name}')
+   && d.querySelector('.th-code').value.startsWith('javascript:') && d.querySelector('.th-code').value.includes('/proxy-assets/bookmarklet.js')
+   && d.querySelector('.th-open').href === 'https://example.com/qr-test?a=1' && d.querySelector('.th-open').target === '_blank')(document.getElementById('translate-how-dialog'))""", timeout=3)
+check('6f11 in Arabic, Spanish and every menu language: its own words (right to left for Arabic)', """(() => { const was = state.uiLang, bad = [];
+   for (const l of ['uk','en','fr','ru','zh','ko','hi','ga','es','ar']) {
+     state.uiLang = l; const d = translateHowDialog({ url: 'https://example.com/', title: 'x' });
+     for (const k of ['linksHowTo','linksHowIntro','linksBmName','linksHowCopy','linksHowCopied','linksHowOnce','linksHowOnceSteps','linksHowEach','linksHowEachSteps'])
+       if (!I18N[k][l] || (l !== 'en' && I18N[k][l] === I18N[k].en)) bad.push(k + ':' + l);
+     if (d.querySelector('.th-intro').textContent !== I18N.linksHowIntro[l] || d.dir !== (l === 'ar' ? 'rtl' : 'ltr')) bad.push('dialog:' + l);
+   }
+   state.uiLang = was; document.getElementById('translate-how-dialog').close();
+   return bad.length === 0 || JSON.stringify(bad); })()""")
 click_at('#library-status .links-add-btn'); click_at('#library-status .links-cancel')
 check('6g Cancel closes the form without saving', "getComputedStyle(document.querySelector('#library-status .links-form')).display === 'none' && getComputedStyle(document.querySelector('#library-status .links-add-btn')).display !== 'none' && listSavedLinks().length === 2")
 check('6h names from addresses', """(() => { const cases = {
@@ -234,7 +257,7 @@ c.js("shelfView = 'link'; renderRecentBooks(); 1")
 check('9 the start screen shows the same tab with the saved links', "!!document.querySelector('#recent-books .shelf-tab[data-kind=\"link\"][aria-pressed=\"true\"]') && document.querySelectorAll('#recent-books .saved-link:not(.saved-link-default)').length === 1 && document.querySelectorAll('#recent-books .saved-link-default').length === DEFAULT_LINKS.length && !!document.querySelector('#recent-books .links-add-btn')", timeout=5)
 
 check('10 the new labels are localized in every menu language', """(() => { const bad = [];
-   for (const k of ['shelfLinks','linksEmpty','linksNewTitle','linksUrlLabel','linksNameLabel','linksPaste','linksSave','linksCancel','linksAdd','linksBadUrl','linksOpen','linksToBook','linksRemove','linksSaved','linksUnsaved','linksSaveQr','linksTranslated','linksDirect'])
+   for (const k of ['shelfLinks','linksEmpty','linksNewTitle','linksUrlLabel','linksNameLabel','linksPaste','linksSave','linksCancel','linksAdd','linksBadUrl','linksOpen','linksToBook','linksRemove','linksSaved','linksUnsaved','linksSaveQr','linksTranslated','linksDirect','linksHowTo','linksHowIntro','linksBmName','linksHowCopy','linksHowCopied','linksHowOnce','linksHowOnceSteps','linksHowEach','linksHowEachSteps'])
      for (const l of ['uk','en','fr','ru','zh','ko','hi','ga','es']) { const v = I18N[k] && I18N[k][l]; if (!v || v === k) bad.push(k + ':' + l); }
    return bad.length === 0 || JSON.stringify(bad); })()""")
 check('11 no page errors', "__errors.length === 0 || JSON.stringify(__errors)")
