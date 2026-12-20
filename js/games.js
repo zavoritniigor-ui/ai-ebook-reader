@@ -317,7 +317,7 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
     window.readerGameWords = (src, limit) => ownPairs(src, limit).then(list => list.map(({ sentence, due, ...p }) => p)).catch(() => []);
     // Starter pairs of the mode's language, without a word or a translation the reader's own pairs already hold.
     function starterPairs(src, own) {
-        const tgt = STARTER[0][state.targetLang] && state.targetLang !== src ? state.targetLang : (src === 'uk' ? 'en' : 'uk');
+        const tgt = STARTER[0][state.targetLang] && state.targetLang !== src ? state.targetLang : (src === 'en' ? 'fr' : 'en');   // never Ukrainian by default (owner, 2026-12-20)
         const words = new Set(own.map(p => lc(p.word))), trs = new Set(own.map(p => lc(p.tr)));
         return STARTER.map(r => ({ word: r[src], tr: r[tgt], src, tgt, starter: true })).filter(p => !words.has(lc(p.word)) && !trs.has(lc(p.tr)));
     }

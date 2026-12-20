@@ -27,6 +27,7 @@ Object.assign(I18N, {
     linksRemove: { uk: 'Прибрати посилання', en: 'Remove the link', fr: 'Retirer le lien', ru: 'Убрать ссылку', zh: '移除链接', ko: '링크 삭제', hi: 'लिंक हटाएँ', ga: 'Bain an nasc', es: 'Quitar el enlace' },
     linksSaved: { uk: 'Збережено в «Мої книги → Посилання»', en: 'Saved to «My books → Links»', fr: 'Enregistré dans « Mes livres → Liens »', ru: 'Сохранено в «Мои книги → Ссылки»', zh: '已保存到「我的书 → 链接」', ko: '«내 책 → 링크»에 저장했습니다', hi: '«मेरी किताबें → लिंक» में सहेजा गया', ga: 'Sábháilte i «Mo leabhair → Naisc»', es: 'Guardado en «Mis libros → Enlaces»' },
     linksUnsaved: { uk: 'Прибрано з посилань', en: 'Removed from links', fr: 'Retiré des liens', ru: 'Убрано из ссылок', zh: '已从链接中移除', ko: '링크에서 삭제했습니다', hi: 'लिंक से हटाया गया', ga: 'Bainte de na naisc', es: 'Quitado de los enlaces' },
+    linksDirect: { uk: 'відкривається напряму', en: 'opens directly', fr: "s'ouvre directement", ru: 'открывается напрямую', zh: '直接打开', ko: '직접 열림', hi: 'सीधे खुलता है', ga: 'osclaítear go díreach', es: 'se abre directamente' },
     linksSaveQr: { uk: 'Зберегти в «Мої посилання»', en: 'Save to «My links»', fr: 'Enregistrer dans « Mes liens »', ru: 'Сохранить в «Мои ссылки»', zh: '保存到「我的链接」', ko: '«내 링크»에 저장', hi: '«मेरे लिंक» में सहेजें', ga: 'Sábháil i «Mo naisc»', es: 'Guardar en «Mis enlaces»' },
 });
 
@@ -39,30 +40,78 @@ const READING_PROXY_HOSTS = ['francaisfacile.rfi.fr', 's.francaisfacile.rfi.fr',
 // sign-in since 2026-12-09 (its sign-in server is behind a bot check that stops the proxy), and its public site,
 // collections and documents since 2026-12-20 (owner: the site banned the proxied pages as a robot). In the browser the
 // «Переклад» bookmark or the extension puts the panel there.
+//
+// Every other site the reader adds is checked by the server (functions/api/proxy-check.js; owner, 2026-12-20: «посилання
+// додається в будь-якому разі, а застосунок перевіряє, чи пускає сайт проксі. Якщо пускає, відкриває через проксі … якщо ні,
+// відкриває напряму»). The answer is kept on this device (not synced: «served» depends on this browser being the owner's):
+//   ok      the site gave the proxy's own request a page, not a refusal or a bot check;
+//   served  the proxy opens it for this browser: a listed exercise site, or any public site for the owner.
+// A listed site that refuses the proxy opens directly too. The check is asked when a link is added and again a day later;
+// a page refused while reading is sent to the site by the proxy itself (functions/p/[[path]].js).
+const PROXY_CHECK_KEY = 'reader_proxy_check', PROXY_CHECK_AGE = 24 * 3600 * 1000, PROXY_CHECK_MAX = 300;
+function proxyVerdicts() {
+    try { const v = JSON.parse(readStored(PROXY_CHECK_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; }
+}
+const proxyVerdictFor = host => { const v = proxyVerdicts()[host]; return v && typeof v === 'object' ? v : null; };
+// 'listed' (the proxy's own list), 'own' (any site, this browser is the owner's and the site lets the proxy in) or '' (directly).
+function readingProxyRoute(url) {
+    let u; try { u = new URL(url); } catch (e) { return ''; }
+    if (u.protocol !== 'https:' || u.port) return '';
+    const v = proxyVerdictFor(u.hostname);
+    if (READING_PROXY_HOSTS.includes(u.host)) return v && v.ok === false ? '' : 'listed';
+    return v && v.ok === true && v.served === true && !/(^|\.)banq\.qc\.ca$/.test(u.hostname) ? 'own' : '';
+}
 function readingProxyUrl(url) {
-    try { const u = new URL(url); if (u.protocol === 'https:' && READING_PROXY_HOSTS.includes(u.host)) return `${READING_PROXY_ORIGIN}/p/${u.host}${u.pathname}${u.search}${u.hash}`; } catch (e) {}
-    return '';
+    if (!readingProxyRoute(url)) return '';
+    const u = new URL(url);
+    return `${READING_PROXY_ORIGIN}/p/${u.host}${u.pathname}${u.search}${u.hash}`;
+}
+const onAppHost = (origin = location.origin) => {
+    let host = ''; try { host = new URL(origin).hostname; } catch (e) {}
+    return VOICE_PASS_HOSTS.includes(host) || host.endsWith('.ai-ebook-reader.pages.dev');
+};
+const proxyChecksRunning = new Set();
+// Ask the server about a link's site (on the app's own hosts only: a local copy has no server). Redraws the links when the answer changes.
+async function checkLinkProxy(url, force = false) {
+    let u; try { u = new URL(url); } catch (e) { return null; }
+    const host = u.hostname;
+    if (!onAppHost() || u.protocol !== 'https:' || u.port || /(^|\.)banq\.qc\.ca$/.test(host) || proxyChecksRunning.has(host)) return null;
+    const old = proxyVerdictFor(host);
+    if (!force && old && Date.now() - (Number(old.at) || 0) < PROXY_CHECK_AGE) return old;
+    proxyChecksRunning.add(host);
+    try {
+        const res = await fetch('/api/proxy-check?url=' + encodeURIComponent(u.href), { cache: 'no-store' });
+        if (!res.ok) return null;
+        const j = await res.json();
+        const v = { ok: j.ok === true, served: j.served === true, reason: String(j.reason || '').slice(0, 20), at: Date.now() };
+        const all = proxyVerdicts(); delete all[host]; all[host] = v;
+        const keys = Object.keys(all);
+        for (const k of keys.slice(0, Math.max(0, keys.length - PROXY_CHECK_MAX))) delete all[k];
+        try { writeStored(PROXY_CHECK_KEY, JSON.stringify(all)); } catch (e) {}
+        if (!old || old.ok !== v.ok || old.served !== v.served) refreshLinkViews();
+        return v;
+    } catch (e) { return null; } finally { proxyChecksRunning.delete(host); }
 }
 
 // The address a link in the app opens (owner, 2026-12-20: Microsoft's voice on RFI pages): on the app's own hosts it goes
 // through /api/voice-pass (functions/api/voice-pass.js), which gives the owner's device the voice cookie on the proxy's
 // host and sends everyone else straight on. Elsewhere (a local copy without the server) the proxy's address itself.
+// An owner's own site («own», above) goes the same way: the same pass gives the owner's browser the sites cookie there.
 const VOICE_PASS_HOSTS = ['ai-ebook-reader.uk', 'ai-ebook-reader.pages.dev'];
 function readingProxyOpenUrl(url, origin = location.origin) {
     const proxied = readingProxyUrl(url);
     if (!proxied) return '';
-    let host = '';
-    try { host = new URL(origin).hostname; } catch (e) {}
-    if (!VOICE_PASS_HOSTS.includes(host) && !host.endsWith('.ai-ebook-reader.pages.dev')) return proxied;
+    if (!onAppHost(origin)) return proxied;
     return `${origin}/api/voice-pass?to=${encodeURIComponent(proxied.slice(READING_PROXY_ORIGIN.length))}`;
 }
 
-// Links every reader has, after their own (owner, 2026-12-20: BAnQ's three services «по замовчуванню … щоб вони було видно
+// Links every reader has, after their own (owner, 2026-12-20: BAnQ's services «по замовчуванню … щоб вони було видно
 // для всіх»). They open directly, never through the proxy, and have no 🗑: they are part of the app, not of the reader's list.
+// No collections.banq.qc.ca: its home page answers 401 (it only serves the documents BAnQ numérique opens), owner
+// 2026-12-20: «Прибери collections».
 const DEFAULT_LINKS = [
     { url: 'https://www.banq.qc.ca/', title: 'BAnQ' },
     { url: 'https://numerique.banq.qc.ca/', title: 'BAnQ numérique' },
-    { url: 'https://collections.banq.qc.ca/', title: 'BAnQ collections' },
 ];
 // The defaults the reader has not saved themselves (a saved one shows once, as theirs).
 const defaultLinksShown = (own = listSavedLinks()) => DEFAULT_LINKS.filter(d => !own.some(l => l.url === d.url));
@@ -79,10 +128,13 @@ function listSavedLinks() {
         return Array.isArray(list) ? list.filter(l => l && savedLinkUrl(l.url) === l.url) : [];
     } catch (e) { return []; }
 }
-function writeSavedLinks(list) {
-    try { writeStored(SAVED_LINKS_KEY, JSON.stringify(list.slice(0, SAVED_LINKS_MAX))); } catch (e) { showToast(t('publicationStorageFull')); return false; }
+function refreshLinkViews() {
     if (typeof renderRecentBooks === 'function' && shelfView === 'link') renderRecentBooks();
     if (typeof libraryState !== 'undefined' && libraryState.source === 'shelf' && shelfView === 'link' && typeof runShelfList === 'function') runShelfList();
+}
+function writeSavedLinks(list) {
+    try { writeStored(SAVED_LINKS_KEY, JSON.stringify(list.slice(0, SAVED_LINKS_MAX))); } catch (e) { showToast(t('publicationStorageFull')); return false; }
+    refreshLinkViews();
     return true;
 }
 const isLinkSaved = url => listSavedLinks().some(l => l.url === url);
@@ -94,7 +146,9 @@ function saveLink(entry) {
     const host = new URL(url).host;
     const link = { url, title: String(entry.title || '').trim().slice(0, 200) || savedLinkAutoTitle(url) || host, at: Date.now() };
     if (entry.bookKey) Object.assign(link, { bookKey: entry.bookKey, bookName: String(entry.bookName || '').slice(0, 200), page: Number(entry.page) || 0 });
-    return writeSavedLinks([link, ...rest]);
+    if (!writeSavedLinks([link, ...rest])) return false;
+    checkLinkProxy(url, true);   // added: does its site let the proxy in? (the card changes when the answer comes)
+    return true;
 }
 function removeSavedLink(url) { return writeSavedLinks(listSavedLinks().filter(l => l.url !== url)); }
 
@@ -207,13 +261,16 @@ function savedLinkCard(link, preview = false, builtIn = false) {
         // A tab of its own: opened in the app's own window (installed app on the tablet) a library page closed at once
         // with «недійсний …» (owner, 2026-12-09).
         main.href = readingProxyOpenUrl(link.url) || link.url; main.target = '_blank'; main.rel = 'noopener noreferrer';
-        main.addEventListener('click', () => { if (typeof rememberReadingSpot === 'function') rememberReadingSpot(); });
+        main.addEventListener('click', () => { if (typeof rememberReadingSpot === 'function') rememberReadingSpot(); if (!builtIn) checkLinkProxy(link.url); });
     }
     const text = document.createElement('span'); text.className = 'saved-link-text';
     const name = document.createElement('b'); name.className = 'saved-link-title'; name.textContent = link.title;
     const sub = document.createElement('small'); sub.className = 'saved-link-host';
     let host = ''; try { host = new URL(link.url).hostname.replace(/^www\./, ''); } catch (e) {}
-    sub.textContent = host + (readingProxyUrl(link.url) ? ` · 🌐 ${t('linksTranslated')}` : '') + (link.page ? ` · 📖 ${t('page')} ${link.page}` : '');
+    // «відкривається напряму»: a site the proxy could have opened, but which refused it (a bot check, «access denied»).
+    let refused = false;
+    try { const u = new URL(link.url), v = proxyVerdictFor(u.hostname); refused = !!v && v.ok === false && (v.served === true || READING_PROXY_HOSTS.includes(u.host)); } catch (e) {}
+    sub.textContent = host + (readingProxyUrl(link.url) ? ` · 🌐 ${t('linksTranslated')}` : refused ? ` · ↗ ${t('linksDirect')}` : '') + (link.page ? ` · 📖 ${t('page')} ${link.page}` : '');
     text.append(name, sub);
     const go = document.createElement('span'); go.className = 'saved-link-go'; go.setAttribute('aria-hidden', 'true'); go.textContent = '↗';
     main.append(savedLinkLogo(link.url, link.title), text, go);
@@ -238,6 +295,7 @@ function renderSavedLinks(list, note) {
     if (note) note.textContent = links.length ? '' : t('linksEmpty');
     list.replaceChildren(...links.map(link => savedLinkCard(link)),   // not map(savedLinkCard): the index would be «preview»
         ...defaultLinksShown(links).map(link => savedLinkCard(link, false, true)));
+    for (const link of links.slice(0, 30)) checkLinkProxy(link.url);   // only those not asked about for a day go to the server
 }
 registerShelfTab({
     kind: 'link', label: 'shelfLinks',
