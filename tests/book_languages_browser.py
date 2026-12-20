@@ -113,7 +113,7 @@ def lines_pdf(lines, pages=3):
     return base64.b64encode(pdf_document([{'lines': [(t, 40, 740 - 30 * i, 14) for i, t in enumerate(lines)]} for _ in range(pages)])).decode()
 def open_pdf(data, name, stamp):
     c.js("window.__pdfOk = 0; openBookFile(new File([Uint8Array.from(atob(%s), ch => ch.charCodeAt(0))], %s, {type: 'application/pdf', lastModified: %d})).then(() => { window.__pdfOk = 1; }); 1" % (json.dumps(data), json.dumps(name), stamp))
-    c.wait("window.__pdfOk === 1 && state.format === 'pdf' && state.pdfDoc", timeout=30)
+    c.wait("window.__pdfOk === 1 && state.format === 'pdf' && !!state.pdfDoc", timeout=30)
 c.js("localStorage.clear(); state.ctxSentence = ''; 1")
 open_pdf(lines_pdf(PL_LINES), 'polski.pdf', 31)
 c.wait("state.bookLangAuto === 'pl'", timeout=20)
@@ -123,7 +123,7 @@ check('18b ... while a clearly English sentence in it is still English', "buildL
 c.js("const s3 = document.getElementById('book-lang-select'); s3.value = 'de'; s3.dispatchEvent(new Event('change')); 1")
 check('18c a language picked by hand still wins in a PDF, and «Автоматично» returns to the found one', "(() => { const hand = pageLang(); const s = document.getElementById('book-lang-select'); s.value = ''; s.dispatchEvent(new Event('change')); return hand === 'de-DE' && pageLang() === 'pl-PL'; })() || pageLang()")
 open_pdf(lines_pdf(EN_LINES), 'english.pdf', 32)
-c.wait("state.pdfDoc && state.bookLangAuto === 'en'", timeout=20)
+c.wait("!!state.pdfDoc && state.bookLangAuto === 'en'", timeout=20)
 check('19 the next PDF (English) starts fresh and is English', "pageLang() === 'en-US' && state.bookLangManual === ''")
 check('20 the sample rule: Polish letters, Cyrillic explanations, other languages, too little text',
       "bookLangFromSample('Dzień dobry! Gdzie jest dworzec? Ćwiczenie 2. Uzupełnij zdania. Mój brat ma dwadzieścia lat, a moja siostra jest młodsza. Kot. Pies. '.repeat(2) + 'Прочитайте текст і дайте відповіді на запитання. '.repeat(6)) === 'pl' && bookLangFromSample('Прочитайте текст і дайте відповіді на запитання. '.repeat(10)) === '' && bookLangFromSample('Le père de Marie travaille à Paris depuis dix ans. Je pense que tu as raison. '.repeat(5)) === 'fr' && bookLangFromSample('Kot') === ''")
