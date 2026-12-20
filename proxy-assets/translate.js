@@ -381,11 +381,17 @@
         try { if (!window.CSS || !CSS.highlights) return; CSS.highlights.delete('pp-word'); CSS.highlights.delete('pp-sentence'); if (range) CSS.highlights.set(name, new Highlight(range)); } catch (e) {}
     }
     // The page's own controls: links, buttons, answers, fields, things to drag; and anything drawn as clickable when it is
-    // small (a card, an answer) — a whole clickable column of text is not one.
+    // small (a card, an answer) — a whole clickable column of text is not one. Only the element that sets the hand
+    // cursor counts: the cursor is inherited, so a short paragraph inside a big clickable block is not a button either
+    // (owner, 2026-12-20: a pen had to be held on such text before it was translated).
     function ownedByPage(t) {
         if (t.closest(INTERACTIVE)) return true;
-        for (let el = t; el && el !== document.body; el = el.parentElement)
-            if (getComputedStyle(el).cursor === 'pointer' && el.getBoundingClientRect().height <= 160) return true;
+        for (let el = t; el && el !== document.body; el = el.parentElement) {
+            if (getComputedStyle(el).cursor !== 'pointer') continue;
+            const up = el.parentElement;
+            if (up && up !== document.body && getComputedStyle(up).cursor === 'pointer') continue;   // inherited from above
+            if (el.getBoundingClientRect().height <= 160) return true;
+        }
         return false;
     }
     // anyControl: a long press translates even the words of buttons, answers and links (a tap there is the exercise's).
