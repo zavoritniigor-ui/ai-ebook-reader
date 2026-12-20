@@ -39,7 +39,7 @@ Vendor: `jszip`, `mammoth`, `marked`, `pdf.mjs` (module) + `js/pdf-worker-setup.
   was one file, cut into consecutive pieces (2026-11-14);
 - `main.js` near the end: its startup calls into tts/navigation/dictation;
 - `pwa-lifecycle.js` after `pdf-crop.js` (top-level reference to `cropDialog`); it lifts `document.body.inert` on `load`;
-- `i18n-es.js` last: it covers every `I18N` key added by the other files.
+- `i18n-fill.js`, `i18n-ar.js`, `i18n-es.js` last: they cover every `I18N` key added by the other files.
 
 A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL`, the test's pinned list, and a line below.
 
@@ -58,6 +58,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `main.js` | settings wiring and app bootstrap not owned by a feature module |
 | `pwa-lifecycle.js` | background activity switch-off, overlay/back-button stack, update banner, toasts, install button |
 | `i18n-es.js` | Spanish UI strings |
+| `i18n-fill.js` | menu texts a module left without some menu language (Chinese, Korean, Hindi, Irish, …) |
 | `boot-lang.js` | first script in `<head>`: menu language and `<html lang>` before anything else; hides untranslated labels until `core-i18n.js` / `main.js` translate them |
 | `welcome.js`, `onboarding.js`, `developer.js`, `demo-textbook.js` | welcome video, first-use hints, «from the developer» dialog, guided demo tour |
 | `ants.js` | easter egg: a few ants run over the page after the app was away ≥ 1 min, one bites a few letters or pictures, one steals a letter and carries it off while some of the others fight it for the letter (the damage stays until the page is redrawn); each visit plays one scene of `ants-acts.js` (bridge, football, word, comma, queen, panic, sleeper, march, seesaw, repair) or this classic one, never the same twice in a row; «🐜 Мурашки» switch, `window.__ants` test hook |
