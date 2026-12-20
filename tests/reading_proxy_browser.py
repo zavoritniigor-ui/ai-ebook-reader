@@ -27,6 +27,8 @@ c.call('Page.addScriptToEvaluateOnNewDocument', source=r'''
 window.__errors = []; addEventListener('error', e => __errors.push(e.message));
 window.__asked = []; window.__tr = [];
 window.__dev = [];
+// 🔍 opens a new tab: recorded, nothing opens (translate.js wraps this stub).
+window.__opened = []; window.open = (u, ...r) => (__opened.push(String(u) + '|' + r.join(',')), null);
 // Sound: Google Translate's voice is an <audio>; the device's voice is speechSynthesis. Both recorded, nothing plays.
 window.__plays = []; window.__sys = []; window.__audioFails = false;
 window.Audio = function (src) { return { src, play() { __plays.push(src); return __audioFails ? Promise.reject(new Error('NotAllowedError')) : Promise.resolve(); }, pause() {} }; };
@@ -102,6 +104,10 @@ check('3 a plain tap opens nothing (the exercise keeps its taps)', f"!{SHOWN} &&
 select('#t')
 check('4 a selected sentence opens the panel with its translation', f"{SHOWN} && {TR} === '[uk] Le prix Goncourt' && {PANEL}.shadowRoot.querySelector('.src').textContent === 'Le prix Goncourt'", timeout=3)
 check('4b the panel has 🔊 and a language choice, Ukrainian first', f"!!{PANEL}.shadowRoot.querySelector('.speak') && {PANEL}.shadowRoot.querySelector('.tl').value === 'uk'")
+c.js(f"{PANEL}.shadowRoot.querySelector('.search').click(); 1")
+check('4c 🔍 opens a real Google search for the text in a new tab (French: with «signification»)',
+      "__opened.length === 1 && __opened[0] === 'https://www.google.com/search?q=Le%20prix%20Goncourt%20signification|_blank,noopener'")
+check('4d ... and the panel stays open', f"{SHOWN}")
 c.js(f"(s => {{ s.value = 'en'; s.dispatchEvent(new Event('change')); }})({PANEL}.shadowRoot.querySelector('.tl')); 1")
 check('5 another language translates again and is remembered', f"{TR} === '[en] Le prix Goncourt' && localStorage.getItem('pp_target_lang') === 'en'", timeout=3)
 # Owner 2026-11-28: the bar offers every translation language the app has (index.html #target-lang), Polish kept.
