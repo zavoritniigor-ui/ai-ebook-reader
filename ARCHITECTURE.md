@@ -58,6 +58,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `main.js` | settings wiring and app bootstrap not owned by a feature module |
 | `pwa-lifecycle.js` | background activity switch-off, overlay/back-button stack, update banner, toasts, install button |
 | `i18n-es.js` | Spanish UI strings |
+| `boot-lang.js` | first script in `<head>`: menu language and `<html lang>` before anything else; hides untranslated labels until `core-i18n.js` / `main.js` translate them |
 | `welcome.js`, `onboarding.js`, `developer.js`, `demo-textbook.js` | welcome video, first-use hints, «from the developer» dialog, guided demo tour |
 | `ants.js` | easter egg: a few ants run over the page after the app was away ≥ 1 min, one bites a few letters or pictures, one steals a letter and carries it off while some of the others fight it for the letter (the damage stays until the page is redrawn); each visit plays one scene of `ants-acts.js` (bridge, football, word, comma, queen, panic, sleeper, march, seesaw, repair) or this classic one, never the same twice in a row; «🐜 Мурашки» switch, `window.__ants` test hook |
 | `ladybug.js` | easter egg apart from the ants, own «🐞 Сонечко» switch (uses `window.ReaderAnts.kit`): after a break a seven-spot ladybug lands on the page, crawls, cleans its antennae, airs its wings, hops, nibbles a letter or a picture, flies off; tap = vibrate + run, flick = flies and lands again, hold = plays dead, a touch near it startles it, many taps = gone; `window.__ladybug` test hook |
