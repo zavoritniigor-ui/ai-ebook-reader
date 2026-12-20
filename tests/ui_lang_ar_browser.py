@@ -42,8 +42,9 @@ check('9 another menu language: left to right again', "state.uiLang === 'fr' && 
 c.js("els.uiLang.value = 'ar'; els.uiLang.dispatchEvent(new Event('change')); 1"); time.sleep(0.3)
 c.call('Page.reload'); c.wait(READY, timeout=30); time.sleep(0.5)
 check('10 the Arabic choice survives a restart', "state.uiLang === 'ar' && document.body.classList.contains('ui-rtl') && t('tClose') === I18N_AR.tClose")
-# A French system keeps the old rule: translations into Ukrainian (French and English are the languages learnt here).
+# A French system: French menu and translations into French (owner, 2026-12-20: every setting follows the device's language;
+# it used to translate into Ukrainian).
 c.call('Page.addScriptToEvaluateOnNewDocument', source="Object.defineProperty(navigator,'languages',{get:()=>['fr-FR'],configurable:true});")
 c.js("localStorage.clear(); 1"); c.call('Page.reload'); c.wait(READY, timeout=30); time.sleep(0.5)
-check('11 a French system: French menu, translations into Ukrainian as before', "state.uiLang === 'fr' && state.targetLang === 'uk'")
+check('11 a French system: French menu, translations into French', "state.uiLang === 'fr' && state.targetLang === 'fr'")
 print('ALL PASS')

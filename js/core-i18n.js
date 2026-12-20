@@ -1192,6 +1192,8 @@ function applyI18n() {
     }
     if (typeof loadVoices === 'function') loadVoices();   // назви груп голосів
     for (const refresh of I18N_REFRESHERS) refresh();   // написи модулів (порядок — порядок їх завантаження)
+    window.__i18nApplied = true;
+    document.documentElement.classList.remove('i18n-pending');   // js/boot-lang.js: every label is in the menu language now
 }
 
 
@@ -1200,3 +1202,40 @@ const LANG_NAMES = Object.fromEntries(Object.entries(LANGUAGE_CONFIG).map(([code
 // Мова ПОЯСНЕНЬ AI («Запитай AI», мовний розбір, граматика, правила, розбір речення) — мова меню: на телефоні з російським
 // меню пояснення йшли українською, бо брались за мовою ПЕРЕКЛАДУ (типово українська). Самі переклади — як і раніше мовою перекладу.
 function explainLangName() { return LANG_NAMES[state.uiLang] || LANG_NAMES[state.targetLang] || 'українською'; }
+
+// The browser could not store data (js/core.js writeStored): said in the menu language, not always in Ukrainian.
+Object.assign(I18N, {
+    storageWarn: {
+        uk: 'Браузер не зміг зберегти налаштування або позначки. Після закриття сторінки останні зміни можуть бути втрачені. Перевірте вільне місце та дозвіл на збереження даних.',
+        en: 'The browser could not save your settings or marks. Recent changes may be lost when the page closes. Check free space and permission to store data.',
+        fr: "Le navigateur n'a pas pu enregistrer vos réglages ou vos annotations. Les dernières modifications peuvent être perdues à la fermeture de la page. Vérifiez l'espace libre et l'autorisation de stocker des données.",
+        ru: 'Браузер не смог сохранить настройки или пометки. После закрытия страницы последние изменения могут быть потеряны. Проверьте свободное место и разрешение на хранение данных.',
+        zh: '浏览器无法保存您的设置或标记。关闭页面后，最近的更改可能会丢失。请检查可用空间和存储数据的权限。',
+        ko: '브라우저가 설정이나 표시를 저장하지 못했습니다. 페이지를 닫으면 최근 변경 사항이 사라질 수 있습니다. 여유 공간과 데이터 저장 권한을 확인하세요.',
+        hi: 'ब्राउज़र आपकी सेटिंग्स या निशान सहेज नहीं सका। पेज बंद करने पर हाल के बदलाव खो सकते हैं। खाली जगह और डेटा सहेजने की अनुमति जाँचें।',
+        ga: 'Níorbh fhéidir leis an mbrabhsálaí do shocruithe ná do mharcanna a shábháil. D’fhéadfadh na hathruithe is déanaí a chailleadh nuair a dhúnfar an leathanach. Seiceáil an spás saor agus an cead sonraí a stóráil.',
+        es: 'El navegador no pudo guardar tus ajustes o marcas. Los últimos cambios pueden perderse al cerrar la página. Comprueba el espacio libre y el permiso para guardar datos.',
+        ar: 'تعذّر على المتصفح حفظ إعداداتك أو علاماتك. قد تضيع التغييرات الأخيرة عند إغلاق الصفحة. تحقّق من المساحة الفارغة ومن إذن تخزين البيانات.'
+    }
+});
+
+// Early pass (owner, 2026-12-20: the menu always in the device's language). js/boot-lang.js hid the Ukrainian labels of
+// index.html; the labels whose texts are already loaded (most of the menu: they live in this file) are put in the menu
+// language now, instead of after every other script. A label whose key a later module adds stays hidden until
+// applyI18n() (js/main.js). Spanish and Arabic arrive with js/i18n-es.js / js/i18n-ar.js: here they show English first.
+function applyI18nEarly() {
+    try {
+        document.documentElement.lang = state.uiLang;
+        if (document.body) document.body.classList.toggle('ui-rtl', !!(LANGUAGE_CONFIG[state.uiLang] && LANGUAGE_CONFIG[state.uiLang].rtl));
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            if (!I18N[el.dataset.i18n]) return;
+            const text = t(el.dataset.i18n);
+            el.textContent = el.hasAttribute('data-i18n-plain') ? plainLabel(text) : text;
+            el.setAttribute('data-i18n-early', '');
+        });
+        document.querySelectorAll('[data-i18n-title]').forEach(el => { if (I18N[el.dataset.i18nTitle]) el.title = t(el.dataset.i18nTitle); });
+        document.querySelectorAll('[data-i18n-aria]').forEach(el => { if (I18N[el.dataset.i18nAria]) el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+        document.querySelectorAll('[data-i18n-ph]').forEach(el => { if (I18N[el.dataset.i18nPh]) el.placeholder = t(el.dataset.i18nPh); });
+    } catch (e) { /* applyI18n() at the end of the start does it all */ }
+}
+applyI18nEarly();
