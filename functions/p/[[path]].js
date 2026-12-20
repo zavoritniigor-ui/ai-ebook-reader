@@ -24,14 +24,28 @@
 // BAnQ (Bibliothèque et Archives nationales du Québec) was on the list from 2026-12-08 and taken off on 2026-12-20 (owner:
 // «одразу мене кидають в бан як робота»): its site answers the proxy's requests as a robot's. All of *.banq.qc.ca now
 // opens directly, like the library's sign-in resources below; the panel there comes from the «Переклад» bookmark or the extension.
+// The owner's own sites (owner, 2026-12-20: «посилання додається в будь-якому разі, а застосунок перевіряє, чи пускає сайт
+// проксі»): any other public site too, but only for the owner's browser (the sites cookie, functions/_owner.js), so this is
+// still no open proxy for anyone else. A page the site refuses (a bot check, 403, 429: functions/_proxy_check.js) is not
+// shown here: the reader is sent to the site itself, where the «Переклад» bookmark or Mauril translates. Detection only.
+import { isSitesOwner } from '../_owner.js';
+import { proxyVerdict, publicHost, readStart } from '../_proxy_check.js';
 export const PROXY_HOSTS = new Set(['francaisfacile.rfi.fr', 's.francaisfacile.rfi.fr', 'fle-rfi.h5p.com', 'c.h5p.io', 'eu-west-1.cdn.h5p.com', 'www.francaisfacile.com']);
 // A host whose addresses are pointed at /p/<host>/.
 export const proxiedHost = host => PROXY_HOSTS.has(host);
 // Every BAnQ host (its public site, collections, the sign-in gateway *.res.banq.qc.ca): never proxied, a /p/ address is sent there.
 const LIBRARY_SIGN_IN = /^(?:[a-z0-9-]+\.)+banq\.qc\.ca$/;
+// A site the owner may open here although it is not on the list: a public name, never BAnQ, never the app's own domains.
+export const ownerSiteHost = host => publicHost(host) && !LIBRARY_SIGN_IN.test(host);
+// The hosts pointed at /p/ on a page of `host`: the list, and for an owner's site that site itself (with or without www.).
+export function hostsFor(host) {
+    if (PROXY_HOSTS.has(host)) return PROXY_HOSTS;
+    const twin = host.startsWith('www.') ? host.slice(4) : 'www.' + host;
+    return new Set([...PROXY_HOSTS, host, ...(ownerSiteHost(twin) ? [twin] : [])]);
+}
 export const PROXY_SERVING_HOST = 'web.ai-ebook-reader.uk';
 export const proxyServedHere = hostname => hostname === PROXY_SERVING_HOST || /^[a-z0-9-]+\.ai-ebook-reader\.pages\.dev$/.test(hostname);
-const UA = 'AI-Ebook-Reader/1.0 (reading proxy; +https://ai-ebook-reader.pages.dev)';
+export const PROXY_UA = 'AI-Ebook-Reader/1.0 (reading proxy; +https://ai-ebook-reader.pages.dev)';
 // The first 12 hex of the SHA-256 of proxy-assets/translate.js + proxy-assets/dict-worker.js, in their addresses: the domain's browser cache keeps static files
 // for hours, so without it a phone kept an old script (tests/reading_proxy_test.mjs checks it matches the file).
 export const TRANSLATE_JS_VERSION = 'fec672ac641e';
@@ -41,24 +55,24 @@ const DROP_HEADERS = ['content-security-policy', 'content-security-policy-report
 const PASS_REQUEST_HEADERS = ['accept', 'accept-language', 'content-type', 'range', 'if-none-match', 'if-modified-since'];
 
 // An URL as the page wrote it → where the browser must ask for it on our host (unchanged when it is not ours to proxy).
-export function proxiedUrl(raw, currentHost) {
+export function proxiedUrl(raw, currentHost, hosts = PROXY_HOSTS) {
     const v = String(raw || '').trim();
     if (!v || /^(#|data:|blob:|javascript:|mailto:|tel:|about:)/i.test(v)) return raw;
-    if (v.startsWith('//')) return proxiedUrl('https:' + v, currentHost);
+    if (v.startsWith('//')) return proxiedUrl('https:' + v, currentHost, hosts);
     if (v.startsWith('/')) return v.startsWith('/p/') ? v : `/p/${currentHost}${v}`;
     if (/^https?:\/\//i.test(v)) {
-        try { const u = new URL(v); if (proxiedHost(u.host)) return `/p/${u.host}${u.pathname}${u.search}${u.hash}`; } catch (e) {}
+        try { const u = new URL(v); if (hosts.has(u.host)) return `/p/${u.host}${u.pathname}${u.search}${u.hash}`; } catch (e) {}
     }
     return raw;   // relative paths resolve against /p/<host>/… by themselves; other sites load directly
 }
-const srcset = (value, host) => value.split(',').map(part => { const [u, ...d] = part.trim().split(/\s+/); return [proxiedUrl(u, host), ...d].join(' '); }).join(', ');
+const srcset = (value, host, hosts) => value.split(',').map(part => { const [u, ...d] = part.trim().split(/\s+/); return [proxiedUrl(u, host, hosts), ...d].join(' '); }).join(', ');
 
 class AttrRewriter {
-    constructor(host, attr) { this.host = host; this.attr = attr; }
+    constructor(host, attr, hosts = PROXY_HOSTS) { this.host = host; this.attr = attr; this.hosts = hosts; }
     element(el) {
         const v = el.getAttribute(this.attr);
         if (v === null) return;
-        const out = this.attr === 'srcset' ? srcset(v, this.host) : proxiedUrl(v, this.host);
+        const out = this.attr === 'srcset' ? srcset(v, this.host, this.hosts) : proxiedUrl(v, this.host, this.hosts);
         if (out !== v) el.setAttribute(this.attr, out);
     }
 }
@@ -66,36 +80,37 @@ class AttrRewriter {
 // exercise frame from such a string once cookies are accepted, and H5P keeps its own request URLs the same way. The text
 // is collected (it arrives in chunks) and allowed hosts are pointed at /p/<host>/ before the page ever sees them.
 export class InlineScriptRewriter {
-    constructor() { this.buf = ''; }
+    constructor(hosts = PROXY_HOSTS) { this.buf = ''; this.hosts = hosts; }
     element(el) { this.skip = el.hasAttribute('src'); this.buf = ''; }
     text(t) {
         if (this.skip) return;
         this.buf += t.text;
         if (!t.lastInTextNode) { t.remove(); return; }
         let out = this.buf; this.buf = '';
-        for (const h of PROXY_HOSTS) {
+        for (const h of this.hosts) {
             out = out.split(`https:\\/\\/${h}\\/`).join(`\\/p\\/${h}\\/`).split(`https://${h}/`).join(`/p/${h}/`);
         }
         t.replace(out, { html: true });
     }
 }
 export class HeadInjector {
-    constructor(host) { this.host = host; }
+    constructor(host, hosts = PROXY_HOSTS) { this.host = host; this.hosts = hosts; }
     element(el) {
         // First in <head>, not deferred: it must wrap fetch / XMLHttpRequest before the site's own scripts run.
         // charset="utf-8": without it a script is read in the PAGE's encoding, and a windows-1252 site (francaisfacile.com)
         // turned the panel's Ukrainian labels and emoji into «Ð£ÐºÑ€Ð°Ñ—Ð½ÑÑŒÐºÐ°», «ðŸ"Š».
-        el.prepend(`<script src="/proxy-assets/translate.js?v=${TRANSLATE_JS_VERSION}" charset="utf-8" data-host="${this.host}" data-hosts="${[...PROXY_HOSTS].join(' ')}"></script>`, { html: true });
+        el.prepend(`<script src="/proxy-assets/translate.js?v=${TRANSLATE_JS_VERSION}" charset="utf-8" data-host="${this.host}" data-hosts="${[...this.hosts].join(' ')}"></script>`, { html: true });
     }
 }
 
-export async function onRequest({ request, params }) {
+export async function onRequest({ request, params, env }) {
     const here = new URL(request.url);
     if (!proxyServedHere(here.hostname)) return new Response('Not here', { status: 404 });
     if (!['GET', 'HEAD', 'POST'].includes(request.method)) return new Response('Method not allowed', { status: 405 });
     const parts = Array.isArray(params.path) ? params.path : String(params.path || '').split('/');
-    const host = parts[0] || '';
-    if (!proxiedHost(host)) {
+    const host = String(parts[0] || '').toLowerCase();
+    const allowed = proxiedHost(host) || (ownerSiteHost(host) && await isSitesOwner(request, env));
+    if (!allowed) {
         // A BAnQ address (an old link, a saved /p/ address, a link on a proxied page): straight to the library itself.
         // A redirect, not 401/403: an app service worker installed on this domain before sw.js left /p/ alone swapped any
         // non-ok page for the app's start screen.
@@ -107,9 +122,10 @@ export async function onRequest({ request, params }) {
     }
     // The path exactly as the browser sent it (already percent-encoded: «actualit%C3%A9»); params.path is decoded, and
     // encoding it again turned é into %25C3%25A9 — a 404 on every accented address.
+    const hosts = hostsFor(host);
     const upstream = new URL(`https://${host}${here.pathname.slice(`/p/${host}`.length) || '/'}${here.search}`);
 
-    const headers = new Headers({ 'user-agent': UA });
+    const headers = new Headers({ 'user-agent': PROXY_UA });
     // A page (a tab or an exercise frame) is always asked for in full: a «not modified» answer would make the browser show
     // its old copy, whose script address still names the old panel (owner, 2026-12-20: the 🔍 of #642 did not come to
     // the tablet). Pictures, scripts and styles keep their «not modified» answers.
@@ -121,20 +137,35 @@ export async function onRequest({ request, params }) {
     }
     // The page that asked, as the site would see it (embeds such as H5P check where they are shown).
     const ref = request.headers.get('referer');
-    if (ref) { try { const r = new URL(ref); const m = r.pathname.match(/^\/p\/([^/]+)(\/.*)?$/); if (m && proxiedHost(m[1])) headers.set('referer', `https://${m[1]}${m[2] || '/'}${r.search}`); } catch (e) {} }
+    if (ref) { try { const r = new URL(ref); const m = r.pathname.match(/^\/p\/([^/]+)(\/.*)?$/); if (m && hosts.has(m[1])) headers.set('referer', `https://${m[1]}${m[2] || '/'}${r.search}`); } catch (e) {} }
     let res;
     try {
         res = await fetch(upstream.href, { method: request.method, headers, body: request.method === 'POST' ? await request.arrayBuffer() : undefined, redirect: 'manual' });
     } catch (e) { return new Response('The site did not answer', { status: 502 }); }
+
+    // A page the site refuses to the proxy (a bot check, «access denied», too many requests): the reader goes to the site
+    // itself instead of a block page, and reads there with the «Переклад» bookmark or Mauril. Only the start of a refused
+    // answer is read; an ordinary page is never held back. Never a second try with anything changed.
+    if (page && request.method === 'GET') {
+        const refusedStatus = res.status >= 400 || /challenge/i.test(res.headers.get('cf-mitigated') || '') || (res.status >= 300 && res.status < 400);
+        if (refusedStatus) {
+            const text = res.status >= 400 ? await readStart(res, 262144) : '';
+            const verdict = proxyVerdict(res.status, res.headers, text);
+            if (!verdict.ok && verdict.reason !== 'down' && verdict.reason !== 'status') {
+                return new Response(null, { status: 302, headers: { location: upstream.href, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-proxy-refused': verdict.reason } });
+            }
+            if (res.status >= 400) res = new Response(text, { status: res.status, statusText: res.statusText, headers: res.headers });
+        }
+    }
 
     const out = new Headers(res.headers);
     for (const h of DROP_HEADERS) out.delete(h);
     out.set('x-robots-tag', 'noindex, nofollow');
     out.set('referrer-policy', 'same-origin');
     const link = res.headers.get('link');
-    if (link) out.set('link', link.replace(/<([^>]+)>/g, (m, u) => `<${proxiedUrl(u, host)}>`));
+    if (link) out.set('link', link.replace(/<([^>]+)>/g, (m, u) => `<${proxiedUrl(u, host, hosts)}>`));
     const loc = res.headers.get('location');
-    if (loc) out.set('location', proxiedUrl(new URL(loc, upstream).href, host));
+    if (loc) out.set('location', proxiedUrl(new URL(loc, upstream).href, host, hosts));
     const type = res.headers.get('content-type') || '';
     if (/text\/html/i.test(type)) {
         // Never kept by the browser: the page carries our script's address, which changes with every new version of the
@@ -143,13 +174,13 @@ export async function onRequest({ request, params }) {
         out.set('cache-control', 'no-store');
     }
     if (/text\/html/i.test(type) && request.method !== 'HEAD') {
-        let rw = new HTMLRewriter().on('head', new HeadInjector(host)).on('script', new InlineScriptRewriter());
+        let rw = new HTMLRewriter().on('head', new HeadInjector(host, hosts)).on('script', new InlineScriptRewriter(hosts));
         for (const [sel, attr] of [['a', 'href'], ['link', 'href'], ['script', 'src'], ['img', 'src'], ['img', 'srcset'], ['source', 'src'], ['source', 'srcset'],
-            ['audio', 'src'], ['video', 'src'], ['video', 'poster'], ['iframe', 'src'], ['form', 'action'], ['track', 'src']]) rw = rw.on(`${sel}[${attr}]`, new AttrRewriter(host, attr));
+            ['audio', 'src'], ['video', 'src'], ['video', 'poster'], ['iframe', 'src'], ['form', 'action'], ['track', 'src']]) rw = rw.on(`${sel}[${attr}]`, new AttrRewriter(host, attr, hosts));
         return rw.transform(new Response(res.body, { status: res.status, statusText: res.statusText, headers: out }));
     }
     if (/text\/css/i.test(type) && request.method !== 'HEAD') {
-        const css = (await res.text()).replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (m, q, u) => `url(${q}${proxiedUrl(u, host)}${q})`);
+        const css = (await res.text()).replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (m, q, u) => `url(${q}${proxiedUrl(u, host, hosts)}${q})`);
         return new Response(css, { status: res.status, headers: out });
     }
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers: out });

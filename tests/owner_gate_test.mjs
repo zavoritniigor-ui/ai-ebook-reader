@@ -85,6 +85,25 @@ r = await open(O, loc.search.slice(1));
 ok('a pass is turned into the cookie only on the proxy\'s host', r.status === 302 && !r.headers.has('set-cookie'));
 for (const bad of ['https://evil.example/p/francaisfacile.rfi.fr/', '//evil.example/p/x', '/p/evil.example/x', '/api/owner', '/p/francaisfacile.rfi.fr\\@evil.example', '/p/../api/owner', ''])
     ok('not a page of the proxy -> 404, no redirect: ' + JSON.stringify(bad), (await open(O, 'to=' + encodeURIComponent(bad), { cookie: OWNER })).status === 404);
+// The owner's own sites (owner, 2026-12-20): a /p/ page of a site not on the proxy's list, on the owner's way only.
+{
+    const SITE = '/p/www.lepointdufle.net/p/conjugaison.htm';
+    const SITES = `${gate.SITES_COOKIE}=${await gate.sitesToken(env)}`;
+    r = await open(O, 'to=' + encodeURIComponent(SITE), { cookie: OWNER });
+    let l2 = new URL(r.headers.get('location'));
+    ok('the owner, another site: the same pass to the proxy\'s host', r.status === 302 && l2.origin === W && await gate.voicePassValid(env, l2.searchParams.get('p')) && l2.searchParams.get('to') === SITE);
+    r = await open(W, l2.search.slice(1));
+    const cookies = r.headers.getSetCookie ? r.headers.getSetCookie() : [r.headers.get('set-cookie')];
+    ok('there it gives the voice cookie and the sites cookie (only /p/, HttpOnly, Secure) and opens the page', r.status === 302 && r.headers.get('location') === SITE
+        && cookies.some(c => c.startsWith(VOICE + ';')) && cookies.some(c => c.startsWith(SITES + ';') && /Path=\/p\/;/.test(c) && /HttpOnly/.test(c) && /Secure/.test(c)), JSON.stringify(cookies));
+    ok('the sites cookie is not the owner', !(await gate.isOwner(req({ cookie: SITES }), env)) && await gate.isSitesOwner(req({ cookie: SITES }), env));
+    r = await open(O, 'to=' + encodeURIComponent(SITE));
+    ok('a visitor, a site not on the list: 404 (never a redirect to another site from the app\'s host)', r.status === 404 && !r.headers.has('location'));
+    r = await open(W, 'p=1&to=' + encodeURIComponent(SITE));
+    ok('a wrong pass, a site not on the list: 404, no cookie', r.status === 404 && !r.headers.has('set-cookie'));
+    for (const bad of ['/p/127.0.0.1/x', '/p/localhost/x', '/p/www.banq.qc.ca/x', '/p/web.ai-ebook-reader.uk/x'])
+        ok('never for the owner either: ' + bad, (await open(O, 'to=' + encodeURIComponent(bad), { cookie: OWNER })).status === 404);
+}
 // The voice cookie on the proxy's host: the computer first (Kokoro, owner 2026-12-20 «Першим Kokoro»), Microsoft's voice
 // only when the computer does not answer.
 let asked = [], pcUp = true;
