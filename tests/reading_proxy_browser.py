@@ -231,6 +231,17 @@ c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); 1")
 tap_word('#bigclick', 'cliquable')
 check('18b a big block drawn as clickable (a whole card of text) is not taken for a button', f"{SHOWN} && {PANEL}.shadowRoot.querySelector('.src').textContent === 'cliquable'", timeout=3)
 c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); 1")
+# Built here, not in the fixture page, so nothing on that page moves.
+c.js("""(() => { const d = document.createElement('div'); d.id = 'bigcard'; d.style.cssText = 'cursor:pointer;min-height:240px';
+  d.innerHTML = '<p id="bigcard-p">Un paragraphe court dans une grande carte.</p><div id="smallcard" style="cursor:pointer;height:50px"><span>Choix rapide</span></div>';
+  document.body.prepend(d); scrollTo(0, 0); return 1; })()""")
+tap_word('#bigcard-p', 'paragraphe')
+check('18c a short paragraph inside a big clickable block (the hand cursor inherited) is translated by one tap', f"{SHOWN} && {PANEL}.shadowRoot.querySelector('.src').textContent === 'paragraphe'", timeout=3)
+c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); 1")
+tap_word('#smallcard', 'rapide')
+check('18d ... but a small card inside it that sets the hand cursor itself is still the page\'s', f"!{SHOWN} && !__tr.some(x => /rapide/.test(x.q))")
+c.js("document.getElementById('bigcard').remove(); 1")
+c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); 1")
 pt = c.js("""(() => { const n = document.querySelector('#r').firstChild; const r = document.createRange(); r.setStart(n, 0); r.setEnd(n, 7); const b = r.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()""")
 c.js(f"window.__cm = new MouseEvent('contextmenu', {{ bubbles: true, cancelable: true, clientX: {pt['x']}, clientY: {pt['y']} }}); document.querySelector('#r').dispatchEvent(__cm); 1")
 check('19 a long press on an answer translates its word (and no system menu), the answer is not chosen', f"__cm.defaultPrevented && {SHOWN} && {PANEL}.shadowRoot.querySelector('.src').textContent === 'Réponse'", timeout=3)

@@ -381,11 +381,24 @@
         try { if (!window.CSS || !CSS.highlights) return; CSS.highlights.delete('pp-word'); CSS.highlights.delete('pp-sentence'); if (range) CSS.highlights.set(name, new Highlight(range)); } catch (e) {}
     }
     // The page's own controls: links, buttons, answers, fields, things to drag; and anything drawn as clickable when it is
-    // small (a card, an answer) — a whole clickable column of text is not one.
+    // small (a card, an answer) — a whole clickable column of text is not one. Only an element that sets the hand
+    // cursor itself counts: the cursor is inherited, so a short paragraph inside a big clickable block is not a button
+    // either (owner, 2026-12-20: a pen had to be held on such text before it was translated). A small card inside
+    // that block which sets the cursor itself still is one.
+    function setsPointer(el) {
+        const up = el.parentElement;
+        if (!up || getComputedStyle(up).cursor !== 'pointer') return true;
+        // The parent is clickable too: cut what it passes down for a moment, and see whether this one still has it.
+        const had = up.getAttribute('style');
+        up.style.setProperty('cursor', 'auto', 'important');
+        const own = getComputedStyle(el).cursor === 'pointer';
+        if (had === null) up.removeAttribute('style'); else up.setAttribute('style', had);
+        return own;
+    }
     function ownedByPage(t) {
         if (t.closest(INTERACTIVE)) return true;
         for (let el = t; el && el !== document.body; el = el.parentElement)
-            if (getComputedStyle(el).cursor === 'pointer' && el.getBoundingClientRect().height <= 160) return true;
+            if (getComputedStyle(el).cursor === 'pointer' && el.getBoundingClientRect().height <= 160 && setsPointer(el)) return true;
         return false;
     }
     // anyControl: a long press translates even the words of buttons, answers and links (a tap there is the exercise's).
