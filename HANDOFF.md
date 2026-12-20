@@ -9,6 +9,7 @@ Read before your first edit; add your row; remove it after your merge ([how](doc
 
 | Agent | Branch | Files / area | State | Since |
 | --- | --- | --- | --- | --- |
+| Claude Code, cloud session «Автоматичний OCR для PDF без текстового шару» (background save) | `claude/pdf-save-background` | `js/pdf-ocr-save.js` (background job, log, chip, resume), `js/pdf-ocr.js` (title/intent params), `js/storage-usage.js`, `js/dictation.js`, CSS in `index.html`, `tests/pdf_save_text_browser.py` | branch ready; PR after the queue; merge on the owner's go; this row leaves inside the PR | 2026-12-20 |
 | Claude Code, cloud session «План комерційного запуску» (usage meter) | `claude/usage-meter` | new `functions/_meter.js`, new `functions/api/meter.js`, `functions/api/ai.js` (metering for visitors), `js/ai-client.js` (task header, limit message, balance line), `js/page-translate.js` (page header), new `tests/usage_meter_test.mjs` + `tests/d1_fake.mjs` (run from `tests/shared_ai_proxy_test.mjs`) | PR open, merge on the owner's go | 2026-12-18 |
 | Claude Code, cloud session «Мої слова» (butterfly size) | `claude/butterfly-plus-20` | `js/butterfly.js` (size), `tests/butterfly_browser.py` C8 | PR open, merge on the owner's go | 2026-12-12 |
 | Claude Code, cloud session «Порівняння функцій конкурентів» | `ccr-a7aab2dd-fip6w9` | untangling module cycles: `core-i18n.js`, `pwa-lifecycle.js`, `ui-tooltip.js`, label refreshers in `tts`/`navigation`/`dictation`/`learning-stats`/`lang-detect`/`grammar-lookup`/`book-audio` | PR open | 2026-11-14 |

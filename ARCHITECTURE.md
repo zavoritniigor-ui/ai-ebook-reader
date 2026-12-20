@@ -99,7 +99,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `pdf-zoom-pan.js` | zoom, pinch, pan |
 | `pdf-contrast.js` | automatic contrast for faded scans |
 | `pdf-ocr.js` | text for scanned PDF pages without a text layer: on-device OCR of the open page ±2 (scanner's engine), kept in IndexedDB `reader-pdf-ocr` (100 MB, oldest books dropped first) |
-| `pdf-ocr-save.js` | «Зберегти PDF з текстом»: recognises every page of a scan and saves a copy of the original PDF with an invisible text layer (pdf-lib, original objects unchanged) |
+| `pdf-ocr-save.js` | «Зберегти PDF з текстом»: recognises every page of a scan and saves a copy of the original PDF with an invisible text layer (pdf-lib, original objects unchanged). A background job of the app (IndexedDB `reader-pdf-save`: its own copy of the original, the log, the next page): another book or section does not stop it, a chip at the bottom shows it, it logs start / end / app hidden and back / restart, and resumes by itself on the next start |
 | `pdf-ink.js`, `text-ink.js` | handwriting over PDF pages / text books (IndexedDB) |
 | `pdf-crop.js` | region selection → AI vision, web search of the crop (owner: one tap to Google Lens via `functions/api/crop-image.js`), text selection in text books |
 | `pdf-qr.js` | QR codes on rendered PDF pages: highlighted, one tap opens the link (or searches the text) |

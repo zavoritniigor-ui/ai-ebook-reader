@@ -698,6 +698,24 @@
         #pdf-save-dialog .ps-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
         #pdf-save-dialog .ps-acts > button { flex: 1 1 140px; min-height: 44px; }
         #pdf-save-dialog .ps-acts > button[hidden] { display: none; }
+        #pdf-save-dialog .ps-other { margin: 0 0 10px; font-weight: 600; }
+        #pdf-save-dialog .ps-other:empty { display: none; }
+        #pdf-save-dialog .ps-log-title { margin: 18px 0 6px; font-size: 15px; }
+        #pdf-save-dialog .ps-log-title[hidden] { display: none; }
+        #pdf-save-dialog .ps-log { margin: 0; padding: 0 0 0 4px; list-style: none; max-height: 34vh; overflow: auto; font-size: 13px; line-height: 1.45; }
+        #pdf-save-dialog .ps-log li { padding: 3px 0; border-bottom: 1px solid var(--border-color); overflow-wrap: anywhere; }
+        #pdf-save-dialog .ps-log li[data-e="hidden"], #pdf-save-dialog .ps-log li[data-e="restart"], #pdf-save-dialog .ps-log li[data-e="pageFailed"] { color: #b45309; }
+        /* фонове «Зберегти PDF з текстом» (js/pdf-ocr-save.js): видно в будь-якому розділі застосунку, дотик — вікно з журналом */
+        #pdf-save-chip { position: fixed; left: max(10px, env(safe-area-inset-left)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 10040;
+            display: flex; align-items: center; gap: 6px; max-width: calc(100vw - 96px); min-height: 40px; padding: 6px 14px 6px 10px; border-radius: 999px;
+            border: 1px solid var(--border-color); background: color-mix(in srgb, var(--panel-bg) 92%, transparent); color: var(--text-color);
+            backdrop-filter: blur(8px); box-shadow: 0 4px 16px rgba(0,0,0,.14); font: inherit; font-size: 13px; cursor: pointer; }
+        #pdf-save-chip[hidden] { display: none; }
+        #pdf-save-chip > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #pdf-save-chip .mi { flex: none; color: #0369a1; }
+        #pdf-save-chip.busy .mi { animation: pdf-ocr-pulse 1.6s ease-in-out infinite; }
+        #pdf-save-chip.failed .mi { color: #b45309; }
+        @media (prefers-reduced-motion: reduce) { #pdf-save-chip.busy .mi { animation: none; } }
         .gm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         /* «Мої слова» (js/my-words.js): the word list and the review cards, in the games dialog; the badge on a games row. */
         .menu-row .mr-badge { flex: none; min-width: 26px; height: 26px; padding: 0 8px; margin-left: 6px; border-radius: 13px; display: inline-grid; place-items: center; background: var(--accent-color); color: var(--accent-contrast); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -2821,6 +2839,9 @@
             .pdf-ocr-badge {
                 display: none !important;
             }
+            #pdf-save-chip {
+                display: none !important;
+            }
             .workspace {
                 margin: 0 !important;
                 height: auto !important;
@@ -3562,7 +3583,7 @@
     <script src="js/page-translate.js?v=9a48c2d1834d"></script>
     <script src="js/practice-session.js?v=c95d9ce72869"></script>
     <script src="js/practice-worksheet.js?v=b8d04b13afd6"></script>
-    <script src="js/dictation.js?v=3cf0990f1c3b"></script>
+    <script src="js/dictation.js?v=f60f5a8d7c83"></script>
     <script src="js/offline-catalog.js?v=54e6010ccbac"></script>
     <script src="js/offline-dict-catalog.js?v=16288e0c6804"></script>
     <script src="js/offline-translate.js?v=bcf3446a6272"></script>
@@ -3579,8 +3600,8 @@
     <script src="js/pdf-contrast.js?v=5fa157a712be"></script>
     <script src="js/publication-files.js?v=724b3c68f574"></script>
     <script src="js/pdf-render.js?v=071a77b54e23"></script>
-    <script src="js/pdf-ocr.js?v=7de92fef769f"></script>
-    <script src="js/pdf-ocr-save.js?v=1d0a8946b003"></script>
+    <script src="js/pdf-ocr.js?v=fca9fef5eb16"></script>
+    <script src="js/pdf-ocr-save.js?v=d25cdda0fb4d"></script>
     <script src="js/book-audio.js?v=4f08528ae05c"></script>
     <script src="js/book-speech.js?v=4a4832ad347d"></script>
     <script src="js/formats.js?v=f5862a9f3794"></script>
@@ -3609,7 +3630,7 @@
     <script src="js/game-listen.js?v=9db9c832ee1e"></script>
     <script src="js/game-verbs.js?v=1e4800c2c85a"></script>
     <script src="js/my-words.js?v=49d9549e28e3"></script>
-    <script src="js/storage-usage.js?v=a6ef09b1e214"></script>
+    <script src="js/storage-usage.js?v=761b54c68f4a"></script>
     <script src="js/main.js?v=f91e68b65a1e"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
     <script src="js/pwa-lifecycle.js?v=3c2e0447b748"></script>
