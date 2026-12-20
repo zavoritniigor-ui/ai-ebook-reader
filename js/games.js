@@ -125,44 +125,44 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
     const GP_SIGNS = ['●', '▲', '■', '★', '◆', '♥', '✚', '☾'];
     const backOf = i => { const r = Math.floor(i / 4); return [GP_COLORS[(i * 3 + r) % 8], GP_SIGNS[(i * 5 + r * 2) % 8]]; };
 
-    // Starter words: {lang: word} rows; the mode's language → the translation language (Ukrainian when that one is missing).
+    // Starter words: {lang: word} rows; the mode's language → the translation language (every translation language has its column).
     const STARTER = [
-        { fr: 'maison', en: 'house', uk: 'будинок', ru: 'дом', es: 'casa', de: 'Haus' },
-        { fr: 'livre', en: 'book', uk: 'книга', ru: 'книга', es: 'libro', de: 'Buch' },
-        { fr: 'arbre', en: 'tree', uk: 'дерево', ru: 'дерево', es: 'árbol', de: 'Baum' },
-        { fr: 'soleil', en: 'sun', uk: 'сонце', ru: 'солнце', es: 'sol', de: 'Sonne' },
-        { fr: 'eau', en: 'water', uk: 'вода', ru: 'вода', es: 'agua', de: 'Wasser' },
-        { fr: 'pain', en: 'bread', uk: 'хліб', ru: 'хлеб', es: 'pan', de: 'Brot' },
-        { fr: 'chien', en: 'dog', uk: 'собака', ru: 'собака', es: 'perro', de: 'Hund' },
-        { fr: 'chat', en: 'cat', uk: 'кіт', ru: 'кот', es: 'gato', de: 'Katze' },
-        { fr: 'mer', en: 'sea', uk: 'море', ru: 'море', es: 'mar', de: 'Meer' },
-        { fr: 'ville', en: 'city', uk: 'місто', ru: 'город', es: 'ciudad', de: 'Stadt' },
-        { fr: 'ami', en: 'friend', uk: 'друг', ru: 'друг', es: 'amigo', de: 'Freund' },
-        { fr: 'nuit', en: 'night', uk: 'ніч', ru: 'ночь', es: 'noche', de: 'Nacht' },
-        { fr: 'fleur', en: 'flower', uk: 'квітка', ru: 'цветок', es: 'flor', de: 'Blume' },
-        { fr: 'pomme', en: 'apple', uk: 'яблуко', ru: 'яблоко', es: 'manzana', de: 'Apfel' },
-        { fr: 'route', en: 'road', uk: 'дорога', ru: 'дорога', es: 'camino', de: 'Straße' },
-        { fr: 'lune', en: 'moon', uk: 'місяць', ru: 'луна', es: 'luna', de: 'Mond' },
-        { fr: 'fenêtre', en: 'window', uk: 'вікно', ru: 'окно', es: 'ventana', de: 'Fenster' },
-        { fr: 'oiseau', en: 'bird', uk: 'птах', ru: 'птица', es: 'pájaro', de: 'Vogel' },
-        { fr: 'porte', en: 'door', uk: 'двері', ru: 'дверь', es: 'puerta', de: 'Tür' },
-        { fr: 'table', en: 'table', uk: 'стіл', ru: 'стол', es: 'mesa', de: 'Tisch' },
-        { fr: 'main', en: 'hand', uk: 'рука', ru: 'рука', es: 'mano', de: 'Hand' },
-        { fr: 'cheval', en: 'horse', uk: 'кінь', ru: 'лошадь', es: 'caballo', de: 'Pferd' },
-        { fr: 'neige', en: 'snow', uk: 'сніг', ru: 'снег', es: 'nieve', de: 'Schnee' },
-        { fr: 'pluie', en: 'rain', uk: 'дощ', ru: 'дождь', es: 'lluvia', de: 'Regen' },
-        { fr: 'jardin', en: 'garden', uk: 'сад', ru: 'сад', es: 'jardín', de: 'Garten' },
-        { fr: 'lait', en: 'milk', uk: 'молоко', ru: 'молоко', es: 'leche', de: 'Milch' },
-        { fr: 'école', en: 'school', uk: 'школа', ru: 'школа', es: 'escuela', de: 'Schule' },
-        { fr: 'enfant', en: 'child', uk: 'дитина', ru: 'ребёнок', es: 'niño', de: 'Kind' },
-        { fr: 'voiture', en: 'car', uk: 'автомобіль', ru: 'машина', es: 'coche', de: 'Auto' },
-        { fr: 'montagne', en: 'mountain', uk: 'гора', ru: 'гора', es: 'montaña', de: 'Berg' },
-        { fr: 'étoile', en: 'star', uk: 'зірка', ru: 'звезда', es: 'estrella', de: 'Stern' },
-        { fr: 'poisson', en: 'fish', uk: 'риба', ru: 'рыба', es: 'pez', de: 'Fisch' },
-        { fr: 'forêt', en: 'forest', uk: 'ліс', ru: 'лес', es: 'bosque', de: 'Wald' },
-        { fr: 'cœur', en: 'heart', uk: 'серце', ru: 'сердце', es: 'corazón', de: 'Herz' },
-        { fr: 'feu', en: 'fire', uk: 'вогонь', ru: 'огонь', es: 'fuego', de: 'Feuer' },
-        { fr: 'clé', en: 'key', uk: 'ключ', ru: 'ключ', es: 'llave', de: 'Schlüssel' }
+        { fr: 'maison', en: 'house', uk: 'будинок', ru: 'дом', es: 'casa', de: 'Haus', zh: '房子', ko: '집', hi: 'घर', ga: 'teach', ar: 'بيت', fa: 'خانه' },
+        { fr: 'livre', en: 'book', uk: 'книга', ru: 'книга', es: 'libro', de: 'Buch', zh: '书', ko: '책', hi: 'किताब', ga: 'leabhar', ar: 'كتاب', fa: 'کتاب' },
+        { fr: 'arbre', en: 'tree', uk: 'дерево', ru: 'дерево', es: 'árbol', de: 'Baum', zh: '树', ko: '나무', hi: 'पेड़', ga: 'crann', ar: 'شجرة', fa: 'درخت' },
+        { fr: 'soleil', en: 'sun', uk: 'сонце', ru: 'солнце', es: 'sol', de: 'Sonne', zh: '太阳', ko: '해', hi: 'सूरज', ga: 'grian', ar: 'شمس', fa: 'خورشید' },
+        { fr: 'eau', en: 'water', uk: 'вода', ru: 'вода', es: 'agua', de: 'Wasser', zh: '水', ko: '물', hi: 'पानी', ga: 'uisce', ar: 'ماء', fa: 'آب' },
+        { fr: 'pain', en: 'bread', uk: 'хліб', ru: 'хлеб', es: 'pan', de: 'Brot', zh: '面包', ko: '빵', hi: 'रोटी', ga: 'arán', ar: 'خبز', fa: 'نان' },
+        { fr: 'chien', en: 'dog', uk: 'собака', ru: 'собака', es: 'perro', de: 'Hund', zh: '狗', ko: '개', hi: 'कुत्ता', ga: 'madra', ar: 'كلب', fa: 'سگ' },
+        { fr: 'chat', en: 'cat', uk: 'кіт', ru: 'кот', es: 'gato', de: 'Katze', zh: '猫', ko: '고양이', hi: 'बिल्ली', ga: 'cat', ar: 'قطة', fa: 'گربه' },
+        { fr: 'mer', en: 'sea', uk: 'море', ru: 'море', es: 'mar', de: 'Meer', zh: '海', ko: '바다', hi: 'समुद्र', ga: 'farraige', ar: 'بحر', fa: 'دریا' },
+        { fr: 'ville', en: 'city', uk: 'місто', ru: 'город', es: 'ciudad', de: 'Stadt', zh: '城市', ko: '도시', hi: 'शहर', ga: 'cathair', ar: 'مدينة', fa: 'شهر' },
+        { fr: 'ami', en: 'friend', uk: 'друг', ru: 'друг', es: 'amigo', de: 'Freund', zh: '朋友', ko: '친구', hi: 'दोस्त', ga: 'cara', ar: 'صديق', fa: 'دوست' },
+        { fr: 'nuit', en: 'night', uk: 'ніч', ru: 'ночь', es: 'noche', de: 'Nacht', zh: '夜晚', ko: '밤', hi: 'रात', ga: 'oíche', ar: 'ليل', fa: 'شب' },
+        { fr: 'fleur', en: 'flower', uk: 'квітка', ru: 'цветок', es: 'flor', de: 'Blume', zh: '花', ko: '꽃', hi: 'फूल', ga: 'bláth', ar: 'زهرة', fa: 'گل' },
+        { fr: 'pomme', en: 'apple', uk: 'яблуко', ru: 'яблоко', es: 'manzana', de: 'Apfel', zh: '苹果', ko: '사과', hi: 'सेब', ga: 'úll', ar: 'تفاحة', fa: 'سیب' },
+        { fr: 'route', en: 'road', uk: 'дорога', ru: 'дорога', es: 'camino', de: 'Straße', zh: '路', ko: '길', hi: 'सड़क', ga: 'bóthar', ar: 'طريق', fa: 'جاده' },
+        { fr: 'lune', en: 'moon', uk: 'місяць', ru: 'луна', es: 'luna', de: 'Mond', zh: '月亮', ko: '달', hi: 'चाँद', ga: 'gealach', ar: 'قمر', fa: 'ماه' },
+        { fr: 'fenêtre', en: 'window', uk: 'вікно', ru: 'окно', es: 'ventana', de: 'Fenster', zh: '窗户', ko: '창문', hi: 'खिड़की', ga: 'fuinneog', ar: 'نافذة', fa: 'پنجره' },
+        { fr: 'oiseau', en: 'bird', uk: 'птах', ru: 'птица', es: 'pájaro', de: 'Vogel', zh: '鸟', ko: '새', hi: 'चिड़िया', ga: 'éan', ar: 'طائر', fa: 'پرنده' },
+        { fr: 'porte', en: 'door', uk: 'двері', ru: 'дверь', es: 'puerta', de: 'Tür', zh: '门', ko: '문', hi: 'दरवाज़ा', ga: 'doras', ar: 'باب', fa: 'در' },
+        { fr: 'table', en: 'table', uk: 'стіл', ru: 'стол', es: 'mesa', de: 'Tisch', zh: '桌子', ko: '탁자', hi: 'मेज़', ga: 'bord', ar: 'طاولة', fa: 'میز' },
+        { fr: 'main', en: 'hand', uk: 'рука', ru: 'рука', es: 'mano', de: 'Hand', zh: '手', ko: '손', hi: 'हाथ', ga: 'lámh', ar: 'يد', fa: 'دست' },
+        { fr: 'cheval', en: 'horse', uk: 'кінь', ru: 'лошадь', es: 'caballo', de: 'Pferd', zh: '马', ko: '말', hi: 'घोड़ा', ga: 'capall', ar: 'حصان', fa: 'اسب' },
+        { fr: 'neige', en: 'snow', uk: 'сніг', ru: 'снег', es: 'nieve', de: 'Schnee', zh: '雪', ko: '눈', hi: 'बर्फ़', ga: 'sneachta', ar: 'ثلج', fa: 'برف' },
+        { fr: 'pluie', en: 'rain', uk: 'дощ', ru: 'дождь', es: 'lluvia', de: 'Regen', zh: '雨', ko: '비', hi: 'बारिश', ga: 'báisteach', ar: 'مطر', fa: 'باران' },
+        { fr: 'jardin', en: 'garden', uk: 'сад', ru: 'сад', es: 'jardín', de: 'Garten', zh: '花园', ko: '정원', hi: 'बगीचा', ga: 'gairdín', ar: 'حديقة', fa: 'باغ' },
+        { fr: 'lait', en: 'milk', uk: 'молоко', ru: 'молоко', es: 'leche', de: 'Milch', zh: '牛奶', ko: '우유', hi: 'दूध', ga: 'bainne', ar: 'حليب', fa: 'شیر' },
+        { fr: 'école', en: 'school', uk: 'школа', ru: 'школа', es: 'escuela', de: 'Schule', zh: '学校', ko: '학교', hi: 'स्कूल', ga: 'scoil', ar: 'مدرسة', fa: 'مدرسه' },
+        { fr: 'enfant', en: 'child', uk: 'дитина', ru: 'ребёнок', es: 'niño', de: 'Kind', zh: '孩子', ko: '아이', hi: 'बच्चा', ga: 'páiste', ar: 'طفل', fa: 'کودک' },
+        { fr: 'voiture', en: 'car', uk: 'автомобіль', ru: 'машина', es: 'coche', de: 'Auto', zh: '汽车', ko: '자동차', hi: 'गाड़ी', ga: 'carr', ar: 'سيارة', fa: 'ماشین' },
+        { fr: 'montagne', en: 'mountain', uk: 'гора', ru: 'гора', es: 'montaña', de: 'Berg', zh: '山', ko: '산', hi: 'पहाड़', ga: 'sliabh', ar: 'جبل', fa: 'کوه' },
+        { fr: 'étoile', en: 'star', uk: 'зірка', ru: 'звезда', es: 'estrella', de: 'Stern', zh: '星星', ko: '별', hi: 'तारा', ga: 'réalta', ar: 'نجمة', fa: 'ستاره' },
+        { fr: 'poisson', en: 'fish', uk: 'риба', ru: 'рыба', es: 'pez', de: 'Fisch', zh: '鱼', ko: '물고기', hi: 'मछली', ga: 'iasc', ar: 'سمكة', fa: 'ماهی' },
+        { fr: 'forêt', en: 'forest', uk: 'ліс', ru: 'лес', es: 'bosque', de: 'Wald', zh: '森林', ko: '숲', hi: 'जंगल', ga: 'foraois', ar: 'غابة', fa: 'جنگل' },
+        { fr: 'cœur', en: 'heart', uk: 'серце', ru: 'сердце', es: 'corazón', de: 'Herz', zh: '心', ko: '마음', hi: 'दिल', ga: 'croí', ar: 'قلب', fa: 'قلب' },
+        { fr: 'feu', en: 'fire', uk: 'вогонь', ru: 'огонь', es: 'fuego', de: 'Feuer', zh: '火', ko: '불', hi: 'आग', ga: 'tine', ar: 'نار', fa: 'آتش' },
+        { fr: 'clé', en: 'key', uk: 'ключ', ru: 'ключ', es: 'llave', de: 'Schlüssel', zh: '钥匙', ko: '열쇠', hi: 'चाबी', ga: 'eochair', ar: 'مفتاح', fa: 'کلید' }
     ];
 
     const lc = s => String(s || '').toLocaleLowerCase();
@@ -317,7 +317,7 @@ function closeReaderGame() { const d = document.getElementById('games-dialog'); 
     window.readerGameWords = (src, limit) => ownPairs(src, limit).then(list => list.map(({ sentence, due, ...p }) => p)).catch(() => []);
     // Starter pairs of the mode's language, without a word or a translation the reader's own pairs already hold.
     function starterPairs(src, own) {
-        const tgt = STARTER[0][state.targetLang] && state.targetLang !== src ? state.targetLang : (src === 'uk' ? 'en' : 'uk');
+        const tgt = STARTER[0][state.targetLang] && state.targetLang !== src ? state.targetLang : (src === 'en' ? 'fr' : 'en');   // never Ukrainian by default (owner, 2026-12-20)
         const words = new Set(own.map(p => lc(p.word))), trs = new Set(own.map(p => lc(p.tr)));
         return STARTER.map(r => ({ word: r[src], tr: r[tgt], src, tgt, starter: true })).filter(p => !words.has(lc(p.word)) && !trs.has(lc(p.tr)));
     }

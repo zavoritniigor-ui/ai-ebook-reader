@@ -87,7 +87,7 @@ for (const bad of ['https://evil.example/p/francaisfacile.rfi.fr/', '//evil.exam
     ok('not a page of the proxy -> 404, no redirect: ' + JSON.stringify(bad), (await open(O, 'to=' + encodeURIComponent(bad), { cookie: OWNER })).status === 404);
 // The owner's own sites (owner, 2026-12-20): a /p/ page of a site not on the proxy's list, on the owner's way only.
 {
-    const SITE = '/p/www.lepointdufle.net/p/conjugaison.htm';
+    const SITE = '/p/www.frenchtoday.com/p/conjugaison.htm';
     const SITES = `${gate.SITES_COOKIE}=${await gate.sitesToken(env)}`;
     r = await open(O, 'to=' + encodeURIComponent(SITE), { cookie: OWNER });
     let l2 = new URL(r.headers.get('location'));

@@ -249,7 +249,21 @@ function toggleDictation(e) {
     startDictationSession();
 }
 if (!SpeechRecognitionCtor || !micSecureOk) els.micBtn.style.display = 'none';
-els.micLang.addEventListener('change', () => stopDictation());
+// Microphone language (owner, 2026-12-20: voice input follows the device's language). It used to start on Ukrainian on
+// every device and forget the reader's pick. Now: the reader's own pick, kept on the device; otherwise the menu language,
+// which is the device's language unless the reader chose another; English if the microphone list does not have it.
+const MIC_LANG_KEY = 'reader_mic_lang';
+function defaultMicLang() {
+    const codes = [...els.micLang.options].map(o => o.value);
+    const saved = readStored(MIC_LANG_KEY);
+    if (codes.includes(saved)) return saved;
+    const menu = LANGUAGE_CONFIG[state.uiLang] && LANGUAGE_CONFIG[state.uiLang].locale;
+    return codes.includes(menu) ? menu : 'en-US';
+}
+els.micLang.value = defaultMicLang();
+els.micLang.addEventListener('change', () => { writeStored(MIC_LANG_KEY, els.micLang.value); stopDictation(); });
+// a new menu language moves the microphone with it, until the reader picks the microphone's language themselves
+onI18nApplied(() => { if (!readStored(MIC_LANG_KEY) && !(dictation.wanted || dictation.finishing)) els.micLang.value = defaultMicLang(); });
 // Covers the close button, panel switching and Android Back alike.
 new MutationObserver(() => {
     if (!els.askPanel.classList.contains('expanded') && (dictation.wanted || dictation.finishing)) stopDictation();

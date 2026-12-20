@@ -566,16 +566,17 @@ function systemUiLanguage() {
     } catch (e) { /* navigator недоступний — типова мова */ }
     return 'en';
 }
-// Мова перекладу при першому запуску — мова системи, якщо це не мова, яку тут вивчають (англійська, французька): на
-// російському телефоні переклад одразу російською, а не завжди українською. Інакше — українська, як і раніше.
+// Translation language on first launch (owner, 2026-12-20: every setting follows the device's language): the first device
+// language that the app translates into, English and French included (an English phone reading French gets English, a
+// French phone reading English gets French); none of them -> English, never Ukrainian. Until then English and French
+// devices got Ukrainian, as if every reader were Ukrainian. A language the reader chose (reader_target_lang) is kept.
 function systemTargetLanguage() {
     try {
         const prefs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language];
         for (const tag of prefs) {
             const code = String(tag || '').toLowerCase().split(/[-_]/)[0];
-            if (code === 'en' || code === 'fr') return 'uk';
             if (TARGET_LANGUAGE_CODES.includes(code)) return code;
         }
     } catch (e) {}
-    return 'uk';
+    return 'en';
 }

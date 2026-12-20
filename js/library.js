@@ -123,6 +123,15 @@ const LIBRARY_WS_GENRES = {
 };
 // Internet Archive: живий пошук через свій проксі; коди мов — як у самому архіві (MARC).
 const LIBRARY_IA_LANGS = [['ukr', '🇺🇦 Українська'], ['eng', '🇬🇧 English'], ['fre', '🇫🇷 Français'], ['ger', '🇩🇪 Deutsch'], ['spa', '🇪🇸 Español'], ['ita', '🇮🇹 Italiano'], ['pol', '🇵🇱 Polski'], ['rus', '🇷🇺 Русский'], ['', null]];
+// First book language of Wikisource / Internet Archive (owner, 2026-12-20: settings follow the device's language): the
+// menu language (= the device's unless chosen) when the source has it, else French, like Project Gutenberg. It used to be
+// Ukrainian for every visitor. A language the reader picked (reader_library_filters) is kept.
+const LIBRARY_ISO3 = { uk: 'ukr', en: 'eng', fr: 'fre', de: 'ger', es: 'spa', it: 'ita', pl: 'pol', ru: 'rus' };
+function libraryDeviceLang(list, fallback) {
+    const two = typeof state === 'object' && state ? state.uiLang : '';
+    const code = list === LIBRARY_IA_LANGS ? LIBRARY_ISO3[two] : two;
+    return code && list.some(([c]) => c === code) ? code : fallback;
+}
 
 // Bibliothèque numérique romande і Standard Ebooks: живий пошук через свій проксі (він розбирає HTML їхнього пошуку); кожна — однією
 // мовою, жанри — лише ті, що мають свої рубрики/теми там (той самий перелік, що BNR_GENRES і SE_GENRES у functions/api/library.js).
@@ -264,7 +273,7 @@ function buildLibrary() {
     box.append(head, chipsWrap, tools, adv, status, list, more, source); buildLibraryQueue(box); modal.append(box); document.body.append(modal);
     const saved = (() => { try { return JSON.parse(localStorage.getItem('reader_library_filters') || '{}'); } catch (e) { return {}; } })();
     libraryState.source = LIBRARY_SOURCES.includes(saved.source) ? saved.source : 'gutenberg';
-    libraryState.langBySource = { gutenberg: saved.lang !== undefined ? saved.lang : 'fr', wikisource: saved.wsLang || 'uk', archive: saved.iaLang !== undefined ? saved.iaLang : 'ukr', loc: saved.locLang || '', press: saved.pressLang || '' };
+    libraryState.langBySource = { gutenberg: saved.lang !== undefined ? saved.lang : 'fr', wikisource: saved.wsLang || libraryDeviceLang(LIBRARY_WS_LANGS, 'fr'), archive: saved.iaLang !== undefined ? saved.iaLang : libraryDeviceLang(LIBRARY_IA_LANGS, 'fre'), loc: saved.locLang || '', press: saved.pressLang || '' };
     libraryState.pub = saved.pub && LIBRARY_PRESS.some(([slug]) => slug === saved.pub) ? saved.pub : '';
     src.value = libraryState.source;
     libraryState.topic = LIBRARY_GENRES.some(([topic]) => topic && topic === saved.topic) ? saved.topic : '';
