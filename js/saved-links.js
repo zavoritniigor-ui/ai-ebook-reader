@@ -38,6 +38,32 @@ Object.assign(I18N, {
     linksHowEach: { uk: 'Щоразу на сайті', en: 'Each time, on the site', fr: 'À chaque fois, sur le site', ru: 'Каждый раз на сайте', zh: '每次在网站上', ko: '매번 사이트에서', hi: 'हर बार साइट पर', ga: 'Gach uair, ar an suíomh', es: 'Cada vez, en el sitio' },
     linksHowEachSteps: { uk: 'Відкрийте сайт.\nТоркніться адресного рядка й наберіть {name}.\nУ підказках виберіть закладку {name} (зі значком ☆), а не пошук. З\'явиться панель: торкніться слова, щоб побачити переклад.', en: 'Open the site.\nTap the address bar and type {name}.\nIn the suggestions, pick the {name} bookmark (with ☆), not the search. The panel appears: tap a word to see its translation.', fr: 'Ouvrez le site.\nTouchez la barre d\'adresse et tapez {name}.\nDans les suggestions, choisissez le favori {name} (avec ☆), pas la recherche. Le panneau apparaît : touchez un mot pour voir sa traduction.', ru: 'Откройте сайт.\nКоснитесь адресной строки и наберите {name}.\nВ подсказках выберите закладку {name} (со значком ☆), а не поиск. Появится панель: коснитесь слова, чтобы увидеть перевод.', zh: '打开网站。\n点按地址栏，输入 {name}。\n在建议中选择书签 {name}（带 ☆），不要选搜索。面板出现后，点按单词即可看到翻译。', ko: '사이트를 여세요.\n주소창을 누르고 {name}을(를) 입력하세요.\n추천 목록에서 검색이 아니라 ☆ 표시가 있는 {name} 북마크를 고르세요. 패널이 나타나면 단어를 눌러 번역을 보세요.', hi: 'साइट खोलें।\nपता बार छुएँ और {name} लिखें।\nसुझावों में खोज नहीं, बल्कि ☆ वाला बुकमार्क {name} चुनें। पैनल दिखेगा: अनुवाद देखने के लिए किसी शब्द को छुएँ।', ga: 'Oscail an suíomh.\nBrúigh an barra seoltaí agus clóscríobh {name}.\nSna moltaí, roghnaigh an leabharmharc {name} (le ☆), ní an cuardach. Tagann an painéal: brúigh focal chun a aistriúchán a fheiceáil.', es: 'Abre el sitio.\nToca la barra de direcciones y escribe {name}.\nEn las sugerencias, elige el marcador {name} (con ☆), no la búsqueda. Aparece el panel: toca una palabra para ver su traducción.' },
     linksSaveQr: { uk: 'Зберегти в «Мої посилання»', en: 'Save to «My links»', fr: 'Enregistrer dans « Mes liens »', ru: 'Сохранить в «Мои ссылки»', zh: '保存到「我的链接」', ko: '«내 링크»에 저장', hi: '«मेरे लिंक» में सहेजें', ga: 'Sábháil i «Mo naisc»', es: 'Guardar en «Mis enlaces»' },
+    linksGroupFrLearn: { uk: 'Французька: уроки й вправи', en: 'French: lessons and exercises', fr: 'Français : leçons et exercices', ru: 'Французский: уроки и упражнения', zh: '法语：课程和练习', ko: '프랑스어: 수업과 연습', hi: 'फ़्रेंच: पाठ और अभ्यास', ga: 'Fraincis: ceachtanna agus cleachtaí', es: 'Francés: lecciones y ejercicios' },
+    linksGroupFrAudio: { uk: 'Французька: подкасти й аудіо', en: 'French: podcasts and audio', fr: 'Français : podcasts et audio', ru: 'Французский: подкасты и аудио', zh: '法语：播客和音频', ko: '프랑스어: 팟캐스트와 오디오', hi: 'फ़्रेंच: पॉडकास्ट और ऑडियो', ga: 'Fraincis: podchraoltaí agus fuaim', es: 'Francés: pódcasts y audio' },
+    linksGroupFrRead: { uk: 'Французька: читання й книжки', en: 'French: reading and books', fr: 'Français : lecture et livres', ru: 'Французский: чтение и книги', zh: '法语：阅读和图书', ko: '프랑스어: 읽기와 책', hi: 'फ़्रेंच: पढ़ना और किताबें', ga: 'Fraincis: léitheoireacht agus leabhair', es: 'Francés: lectura y libros' },
+    linksGroupFrDict: { uk: 'Французька: словники й дієвідміни', en: 'French: dictionaries and conjugation', fr: 'Français : dictionnaires et conjugaison', ru: 'Французский: словари и спряжение', zh: '法语：词典和动词变位', ko: '프랑스어: 사전과 동사 변화', hi: 'फ़्रेंच: शब्दकोश और क्रिया रूप', ga: 'Fraincis: foclóirí agus réimniú', es: 'Francés: diccionarios y conjugación' },
+    linksGroupEnLearn: { uk: 'Англійська: уроки й вправи', en: 'English: lessons and exercises', fr: 'Anglais : leçons et exercices', ru: 'Английский: уроки и упражнения', zh: '英语：课程和练习', ko: '영어: 수업과 연습', hi: 'अंग्रेज़ी: पाठ और अभ्यास', ga: 'Béarla: ceachtanna agus cleachtaí', es: 'Inglés: lecciones y ejercicios' },
+    linksGroupEnAudio: { uk: 'Англійська: подкасти й аудіо', en: 'English: podcasts and audio', fr: 'Anglais : podcasts et audio', ru: 'Английский: подкасты и аудио', zh: '英语：播客和音频', ko: '영어: 팟캐스트와 오디오', hi: 'अंग्रेज़ी: पॉडकास्ट और ऑडियो', ga: 'Béarla: podchraoltaí agus fuaim', es: 'Inglés: pódcasts y audio' },
+    linksGroupEnRead: { uk: 'Англійська: читання й книжки', en: 'English: reading and books', fr: 'Anglais : lecture et livres', ru: 'Английский: чтение и книги', zh: '英语：阅读和图书', ko: '영어: 읽기와 책', hi: 'अंग्रेज़ी: पढ़ना और किताबें', ga: 'Béarla: léitheoireacht agus leabhair', es: 'Inglés: lectura y libros' },
+    linksGroupEnDict: { uk: 'Англійська: словники', en: 'English: dictionaries', fr: 'Anglais : dictionnaires', ru: 'Английский: словари', zh: '英语：词典', ko: '영어: 사전', hi: 'अंग्रेज़ी: शब्दकोश', ga: 'Béarla: foclóirí', es: 'Inglés: diccionarios' },
+    linksGroupLibrary: { uk: 'Бібліотеки', en: 'Libraries', fr: 'Bibliothèques', ru: 'Библиотеки', zh: '图书馆', ko: '도서관', hi: 'पुस्तकालय', ga: 'Leabharlanna', es: 'Bibliotecas' },
+    linksGroupFav: { uk: '❤ Улюблені', en: '❤ Favourites', fr: '❤ Favoris', ru: '❤ Избранное', zh: '❤ 收藏', ko: '❤ 즐겨찾기', hi: '❤ पसंदीदा', ga: '❤ Ceanáin', es: '❤ Favoritos' },
+    linksGroupOwn: { uk: 'Мої посилання', en: 'My links', fr: 'Mes liens', ru: 'Мои ссылки', zh: '我的链接', ko: '내 링크', hi: 'मेरे लिंक', ga: 'Mo naisc', es: 'Mis enlaces' },
+    linksKindUniv: { uk: 'університет', en: 'university', fr: 'université', ru: 'университет', zh: '大学', ko: '대학교', hi: 'विश्वविद्यालय', ga: 'ollscoil', es: 'universidad' },
+    linksKindBroadcaster: { uk: 'громадський мовник', en: 'public broadcaster', fr: 'radiodiffuseur public', ru: 'общественный вещатель', zh: '公共广播机构', ko: '공영 방송', hi: 'सार्वजनिक प्रसारक', ga: 'craoltóir poiblí', es: 'radiotelevisión pública' },
+    linksKindGov: { uk: 'державна установа', en: 'government agency', fr: 'organisme public', ru: 'государственное учреждение', zh: '政府机构', ko: '정부 기관', hi: 'सरकारी संस्था', ga: 'gníomhaireacht stáit', es: 'organismo público' },
+    linksKindPublisher: { uk: 'видавництво словників', en: 'dictionary publisher', fr: 'éditeur de dictionnaires', ru: 'издательство словарей', zh: '词典出版社', ko: '사전 출판사', hi: 'शब्दकोश प्रकाशक', ga: 'foilsitheoir foclóirí', es: 'editorial de diccionarios' },
+    linksKindLibrary: { uk: 'бібліотека', en: 'library', fr: 'bibliothèque', ru: 'библиотека', zh: '图书馆', ko: '도서관', hi: 'पुस्तकालय', ga: 'leabharlann', es: 'biblioteca' },
+    linksKindTeacher: { uk: 'сайт викладача', en: 'a teacher\'s site', fr: 'site d\'un professeur', ru: 'сайт преподавателя', zh: '教师的网站', ko: '교사의 사이트', hi: 'शिक्षक की साइट', ga: 'suíomh múinteora', es: 'sitio de un profesor' },
+    linksKindSchool: { uk: 'мовна школа', en: 'language school', fr: 'école de langues', ru: 'языковая школа', zh: '语言学校', ko: '어학원', hi: 'भाषा विद्यालय', ga: 'scoil teanga', es: 'escuela de idiomas' },
+    linksKindProject: { uk: 'освітній проєкт', en: 'learning project', fr: 'projet éducatif', ru: 'образовательный проект', zh: '教育项目', ko: '교육 프로젝트', hi: 'शैक्षिक परियोजना', ga: 'tionscadal oideachais', es: 'proyecto educativo' },
+    linksKindWiki: { uk: 'вільна енциклопедія', en: 'free encyclopedia', fr: 'encyclopédie libre', ru: 'свободная энциклопедия', zh: '自由的百科全书', ko: '자유 백과사전', hi: 'मुक्त विश्वकोश', ga: 'ciclipéid shaor', es: 'enciclopedia libre' },
+    linksKindResearch: { uk: 'науковий центр', en: 'research centre', fr: 'centre de recherche', ru: 'научный центр', zh: '研究中心', ko: '연구 센터', hi: 'अनुसंधान केंद्र', ga: 'ionad taighde', es: 'centro de investigación' },
+    linksKindCulture: { uk: 'культурна організація', en: 'cultural institution', fr: 'institution culturelle', ru: 'культурная организация', zh: '文化机构', ko: '문화 기관', hi: 'सांस्कृतिक संस्था', ga: 'institiúid chultúrtha', es: 'institución cultural' },
+    linksFav: { uk: 'Додати до улюблених', en: 'Add to favourites', fr: 'Ajouter aux favoris', ru: 'Добавить в избранное', zh: '加入收藏', ko: '즐겨찾기에 추가', hi: 'पसंदीदा में जोड़ें', ga: 'Cuir leis na ceanáin', es: 'Añadir a favoritos' },
+    linksUnfav: { uk: 'Прибрати з улюблених', en: 'Remove from favourites', fr: 'Retirer des favoris', ru: 'Убрать из избранного', zh: '从收藏中移除', ko: '즐겨찾기에서 삭제', hi: 'पसंदीदा से हटाएँ', ga: 'Bain de na ceanáin', es: 'Quitar de favoritos' },
+    linksVisited: { uk: 'відвідано', en: 'visited', fr: 'visité', ru: 'посещено', zh: '已访问', ko: '방문함', hi: 'देखा गया', ga: 'tugadh cuairt', es: 'visitado' },
+    linksFromSite: { uk: 'Перевірте назву й натисніть «Зберегти»', en: 'Check the name and tap «Save»', fr: 'Vérifiez le nom et touchez « Enregistrer »', ru: 'Проверьте название и нажмите «Сохранить»', zh: '检查名称后点按「保存」', ko: '이름을 확인하고 «저장»을 누르세요', hi: 'नाम जाँचें और «सहेजें» दबाएँ', ga: 'Seiceáil an t-ainm agus brúigh «Sábháil»', es: 'Revisa el nombre y toca «Guardar»' },
 });
 
 const SAVED_LINKS_KEY = 'reader_saved_links', SAVED_LINKS_MAX = 300;
@@ -46,7 +72,15 @@ const SAVED_LINKS_KEY = 'reader_saved_links', SAVED_LINKS_MAX = 300;
 const READING_PROXY_ORIGIN = 'https://web.ai-ebook-reader.uk';
 const READING_PROXY_HOSTS = ['francaisfacile.rfi.fr', 's.francaisfacile.rfi.fr', 'fle-rfi.h5p.com', 'c.h5p.io', 'eu-west-1.cdn.h5p.com', 'www.francaisfacile.com',
     'www.bonjourdefrance.com', 'www.podcastfrancaisfacile.com', 'www.lepointdufle.net', 'ccdmd.qc.ca', 'vitrinelinguistique.oqlf.gouv.qc.ca', 'lingua.com', 'ici.radio-canada.ca',
-    'breakingnewsenglish.com', 'www.newsinlevels.com', 'www.bbc.co.uk', 'learnenglish.britishcouncil.org', 'learningenglish.voanews.com', 'www.elllo.org', 'www.esl-lab.com'];
+    'breakingnewsenglish.com', 'www.newsinlevels.com', 'www.bbc.co.uk', 'learnenglish.britishcouncil.org', 'learningenglish.voanews.com', 'www.elllo.org', 'www.esl-lab.com',
+    'francais.lingolia.com', 'www.lalanguefrancaise.com', 'www.laits.utexas.edu', 'www.leplaisirdapprendre.com', 'www.thefrenchexperiment.com', 'www.languageguide.org',
+    'www.frenchtoday.com', 'www.learnfrenchwithalexa.com', 'www.talkinfrench.com', 'savoirs.rfi.fr', 'www.innerfrench.com', 'www.coffeebreaklanguages.com',
+    'onethinginafrenchday.com', 'www.easyfrench.fm', 'www.ina.fr', 'www.litteratureaudio.com', 'www.audiocite.net', 'librivox.org', 'www.gutenberg.org', 'fr.wikipedia.org',
+    'la-conjugaison.nouvelobs.com', 'www.le-dictionnaire.com', 'www.larousse.fr', 'www.bescherelle.com', 'www.cnrtl.fr',
+    'learnenglishteens.britishcouncil.org', 'learnenglishkids.britishcouncil.org', 'www.ego4u.com', 'www.englishgrammar.org', 'www.grammar-monster.com', 'www.englisch-hilfen.de',
+    'www.grammarly.com', 'www.ef.com', 'americanenglish.state.gov', 'www.rachelsenglish.com', 'www.speakenglishwithvanessa.com', 'www.eslpod.com', 'teacherluke.co.uk',
+    'www.allearsenglish.com', 'culips.com', 'www.spotlightenglish.com', 'www.englishlikeanative.co.uk', 'www.leonardoenglish.com', 'etc.usf.edu', 'esl-bits.net',
+    'www.storynory.com', 'www.manythings.org', 'simple.wikipedia.org', 'www.vocabulary.com'];
 // BAnQ (Bibliothèque et Archives nationales du Québec) opens DIRECTLY, all of it: the library's resources behind its
 // sign-in since 2026-12-09 (its sign-in server is behind a bot check that stops the proxy), and its public site,
 // collections and documents since 2026-12-20 (owner: the site banned the proxied pages as a robot). In the browser the
@@ -136,28 +170,127 @@ function readingProxyOpenUrl(url, origin = location.origin) {
 // its home page answers 401 (it only serves the documents BAnQ numérique opens), owner 2026-12-20: «Прибери collections».
 // The learning sites (owner, 2026-12-20: «можеш додати їх усі, навіть ті, які не пропустили») open through the proxy, with
 // translation, like any listed site; TV5MONDE and the Portail linguistique du Canada refused the proxy that day, so they open directly.
+// Grouped by what they are for, each with who makes it (owner, 2026-12-20: «погрупувати за змістом … коротенький опис … якщо
+// це сайт популярного університету, це буде тільки підтверджувати його якість»): `org` is a proper name (never translated),
+// `kind` one of LINK_KINDS. The sites added that day were checked with /api/proxy-check and carry no ad network on their
+// home page (sites with ads stay off this list: the owner opens them as their own links, where the proxy drops the ads);
+// the podcasts and audio (owner: «супер чітка вимова … субтитри … скачати … PDF») are in the -audio groups.
+const LINK_GROUPS = ['fr-learn', 'fr-audio', 'fr-read', 'fr-dict', 'en-learn', 'en-audio', 'en-read', 'en-dict', 'library'];
+const LINK_KINDS = ['univ', 'broadcaster', 'gov', 'publisher', 'library', 'teacher', 'school', 'project', 'wiki', 'research', 'culture'];
 const DEFAULT_LINKS = [
-    { url: 'https://www.bonjourdefrance.com/', title: 'Bonjour de France' },
-    { url: 'https://www.podcastfrancaisfacile.com/', title: 'Podcast français facile' },
-    { url: 'https://www.lepointdufle.net/', title: 'Le Point du FLE' },
-    { url: 'https://ccdmd.qc.ca/ressources/?_langues=fr&_disciplines=602-francais-langue-seconde', title: 'CCDMD — français langue seconde' },
-    { url: 'https://vitrinelinguistique.oqlf.gouv.qc.ca/', title: 'Vitrine linguistique (OQLF)' },
-    { url: 'https://lingua.com/french/reading/', title: 'Lingua.com — lectures en français' },
-    { url: 'https://ici.radio-canada.ca/ohdio', title: 'Radio-Canada OHdio' },
-    { url: 'https://apprendre.tv5monde.com/fr', title: 'TV5MONDE — Apprendre le français' },
-    { url: 'https://nos-langues.canada.ca/fr/index', title: 'Portail linguistique du Canada' },
-    { url: 'https://breakingnewsenglish.com/', title: 'Breaking News English' },
-    { url: 'https://www.newsinlevels.com/', title: 'News in Levels' },
-    { url: 'https://www.bbc.co.uk/learningenglish/', title: 'BBC Learning English' },
-    { url: 'https://learnenglish.britishcouncil.org/', title: 'British Council LearnEnglish' },
-    { url: 'https://learningenglish.voanews.com/', title: 'VOA Learning English' },
-    { url: 'https://www.elllo.org/', title: 'ELLLO' },
-    { url: 'https://www.esl-lab.com/', title: 'ESL Lab' },
-    { url: 'https://www.banq.qc.ca/', title: 'BAnQ' },
-    { url: 'https://numerique.banq.qc.ca/', title: 'BAnQ numérique' },
+    // French: lessons and exercises
+    { url: 'https://www.bonjourdefrance.com/', title: 'Bonjour de France', group: 'fr-learn', org: 'Bonjour de France', kind: 'project' },
+    { url: 'https://www.lepointdufle.net/', title: 'Le Point du FLE', group: 'fr-learn', org: 'Le Point du FLE', kind: 'project' },
+    { url: 'https://ccdmd.qc.ca/ressources/?_langues=fr&_disciplines=602-francais-langue-seconde', title: 'CCDMD — français langue seconde', group: 'fr-learn', org: 'CCDMD (Québec)', kind: 'gov' },
+    { url: 'https://www.laits.utexas.edu/tex/', title: "Tex's French Grammar", group: 'fr-learn', org: 'University of Texas at Austin', kind: 'univ' },
+    { url: 'https://www.laits.utexas.edu/fi/', title: 'Français interactif', group: 'fr-learn', org: 'University of Texas at Austin', kind: 'univ' },
+    { url: 'https://www.leplaisirdapprendre.com/', title: "Le plaisir d'apprendre", group: 'fr-learn', org: 'CAVILAM – Alliance Française', kind: 'school' },
+    { url: 'https://francais.lingolia.com/fr/', title: 'Lingolia — grammaire française', group: 'fr-learn', org: 'Lingolia', kind: 'project' },
+    { url: 'https://www.lalanguefrancaise.com/', title: 'La langue française', group: 'fr-learn', org: 'La langue française', kind: 'project' },
+    { url: 'https://www.thefrenchexperiment.com/', title: 'The French Experiment', group: 'fr-learn', org: 'The French Experiment', kind: 'project' },
+    { url: 'https://www.languageguide.org/french/', title: 'Language Guide — French', group: 'fr-learn', org: 'LanguageGuide.org', kind: 'project' },
+    { url: 'https://www.frenchtoday.com/blog/', title: 'French Today', group: 'fr-learn', org: 'Camille Chevalier-Karfis', kind: 'teacher' },
+    { url: 'https://www.learnfrenchwithalexa.com/', title: 'Learn French with Alexa', group: 'fr-learn', org: 'Alexa Polidoro', kind: 'teacher' },
+    { url: 'https://www.talkinfrench.com/', title: 'Talk in French', group: 'fr-learn', org: 'Talk in French', kind: 'school' },
+    { url: 'https://apprendre.tv5monde.com/fr', title: 'TV5MONDE — Apprendre le français', group: 'fr-learn', org: 'TV5MONDE', kind: 'broadcaster' },
+    { url: 'https://nos-langues.canada.ca/fr/index', title: 'Portail linguistique du Canada', group: 'fr-learn', org: 'Gouvernement du Canada', kind: 'gov' },
+    // French: podcasts and audio
+    { url: 'https://francaisfacile.rfi.fr/fr/podcasts/journal-en-fran%C3%A7ais-facile/', title: 'Journal en français facile', group: 'fr-audio', org: 'RFI', kind: 'broadcaster' },
+    { url: 'https://www.podcastfrancaisfacile.com/', title: 'Podcast français facile', group: 'fr-audio', org: 'Podcast français facile', kind: 'project' },
+    { url: 'https://savoirs.rfi.fr/', title: 'RFI Savoirs', group: 'fr-audio', org: 'RFI', kind: 'broadcaster' },
+    { url: 'https://ici.radio-canada.ca/ohdio', title: 'Radio-Canada OHdio', group: 'fr-audio', org: 'Radio-Canada', kind: 'broadcaster' },
+    { url: 'https://www.innerfrench.com/', title: 'innerFrench', group: 'fr-audio', org: 'Hugo Cotton', kind: 'teacher' },
+    { url: 'https://onethinginafrenchday.com/', title: 'One Thing in a French Day', group: 'fr-audio', org: 'Laetitia Perraut', kind: 'teacher' },
+    { url: 'https://www.coffeebreaklanguages.com/coffeebreakfrench/', title: 'Coffee Break French', group: 'fr-audio', org: 'Radio Lingua', kind: 'school' },
+    { url: 'https://www.easyfrench.fm/', title: 'Easy French Podcast', group: 'fr-audio', org: 'Easy Languages', kind: 'project' },
+    { url: 'https://www.ina.fr/', title: 'INA — archives radio et télé', group: 'fr-audio', org: 'Institut national de l\'audiovisuel', kind: 'gov' },
+    { url: 'https://www.litteratureaudio.com/', title: 'Littérature audio', group: 'fr-audio', org: 'Littérature audio', kind: 'project' },
+    { url: 'https://www.audiocite.net/', title: 'Audiocité — livres audio', group: 'fr-audio', org: 'Audiocité', kind: 'project' },
+    { url: 'https://librivox.org/search?primary_key=2&search_category=language&search_page=1&search_form=get_results', title: 'LibriVox — livres audio en français', group: 'fr-audio', org: 'LibriVox', kind: 'project' },
+    // French: reading and books
+    { url: 'https://lingua.com/french/reading/', title: 'Lingua.com — lectures en français', group: 'fr-read', org: 'Lingua.com', kind: 'project' },
+    { url: 'https://www.gutenberg.org/browse/languages/fr', title: 'Project Gutenberg — livres en français', group: 'fr-read', org: 'Project Gutenberg', kind: 'library' },
+    { url: 'https://fr.wikipedia.org/', title: 'Wikipédia', group: 'fr-read', org: 'Wikimedia', kind: 'wiki' },
+    // French: dictionaries and conjugation
+    { url: 'https://vitrinelinguistique.oqlf.gouv.qc.ca/', title: 'Vitrine linguistique (OQLF)', group: 'fr-dict', org: 'Office québécois de la langue française', kind: 'gov' },
+    { url: 'https://www.larousse.fr/dictionnaires/francais', title: 'Larousse — dictionnaire', group: 'fr-dict', org: 'Larousse', kind: 'publisher' },
+    { url: 'https://www.cnrtl.fr/', title: 'CNRTL — dictionnaires', group: 'fr-dict', org: 'CNRS', kind: 'research' },
+    { url: 'https://www.bescherelle.com/', title: 'Bescherelle', group: 'fr-dict', org: 'Hatier', kind: 'publisher' },
+    { url: 'https://la-conjugaison.nouvelobs.com/', title: 'La conjugaison', group: 'fr-dict', org: 'Le Nouvel Obs', kind: 'publisher' },
+    { url: 'https://www.le-dictionnaire.com/', title: 'Le Dictionnaire', group: 'fr-dict', org: 'Le-dictionnaire.com', kind: 'project' },
+    // English: lessons and exercises
+    { url: 'https://learnenglish.britishcouncil.org/', title: 'British Council LearnEnglish', group: 'en-learn', org: 'British Council', kind: 'culture' },
+    { url: 'https://learnenglishteens.britishcouncil.org/', title: 'LearnEnglish Teens', group: 'en-learn', org: 'British Council', kind: 'culture' },
+    { url: 'https://learnenglishkids.britishcouncil.org/', title: 'LearnEnglish Kids', group: 'en-learn', org: 'British Council', kind: 'culture' },
+    { url: 'https://americanenglish.state.gov/', title: 'American English', group: 'en-learn', org: 'U.S. Department of State', kind: 'gov' },
+    { url: 'https://www.ego4u.com/', title: 'ego4u — English grammar', group: 'en-learn', org: 'ego4u', kind: 'project' },
+    { url: 'https://www.englishgrammar.org/', title: 'EnglishGrammar.org', group: 'en-learn', org: 'EnglishGrammar.org', kind: 'project' },
+    { url: 'https://www.grammar-monster.com/', title: 'Grammar Monster', group: 'en-learn', org: 'Grammar Monster', kind: 'project' },
+    { url: 'https://www.englisch-hilfen.de/en/', title: 'English Exercises (englisch-hilfen.de)', group: 'en-learn', org: 'englisch-hilfen.de', kind: 'project' },
+    { url: 'https://www.ef.com/wwen/english-resources/', title: 'EF English resources', group: 'en-learn', org: 'EF Education First', kind: 'school' },
+    { url: 'https://www.grammarly.com/blog/', title: 'Grammarly blog', group: 'en-learn', org: 'Grammarly', kind: 'project' },
+    { url: 'https://www.rachelsenglish.com/', title: "Rachel's English — pronunciation", group: 'en-learn', org: 'Rachel Smith', kind: 'teacher' },
+    { url: 'https://www.speakenglishwithvanessa.com/', title: 'Speak English with Vanessa', group: 'en-learn', org: 'Vanessa Rasmussen', kind: 'teacher' },
+    // English: podcasts and audio
+    { url: 'https://www.bbc.co.uk/learningenglish/', title: 'BBC Learning English', group: 'en-audio', org: 'BBC', kind: 'broadcaster' },
+    { url: 'https://www.bbc.co.uk/learningenglish/english/features/6-minute-english', title: 'BBC 6 Minute English', group: 'en-audio', org: 'BBC', kind: 'broadcaster' },
+    { url: 'https://learningenglish.voanews.com/', title: 'VOA Learning English', group: 'en-audio', org: 'Voice of America', kind: 'broadcaster' },
+    { url: 'https://www.elllo.org/', title: 'ELLLO', group: 'en-audio', org: 'Todd Beuckens', kind: 'teacher' },
+    { url: 'https://www.esl-lab.com/', title: 'ESL Lab', group: 'en-audio', org: 'Randall Davis', kind: 'teacher' },
+    { url: 'https://www.eslpod.com/', title: 'ESL Pod', group: 'en-audio', org: 'ESL Pod', kind: 'school' },
+    { url: 'https://teacherluke.co.uk/', title: "Luke's English Podcast", group: 'en-audio', org: 'Luke Thompson', kind: 'teacher' },
+    { url: 'https://www.allearsenglish.com/', title: 'All Ears English', group: 'en-audio', org: 'All Ears English', kind: 'school' },
+    { url: 'https://culips.com/', title: 'Culips', group: 'en-audio', org: 'Culips', kind: 'school' },
+    { url: 'https://www.spotlightenglish.com/', title: 'Spotlight English', group: 'en-audio', org: 'Spotlight', kind: 'project' },
+    { url: 'https://www.englishlikeanative.co.uk/', title: 'English Like a Native', group: 'en-audio', org: 'Anna Tyrie', kind: 'teacher' },
+    { url: 'https://www.leonardoenglish.com/', title: 'English Learning for Curious Minds', group: 'en-audio', org: 'Leonardo English', kind: 'school' },
+    { url: 'https://etc.usf.edu/lit2go/', title: 'Lit2Go — audiobooks with text', group: 'en-audio', org: 'University of South Florida', kind: 'univ' },
+    { url: 'https://librivox.org/', title: 'LibriVox — free audiobooks', group: 'en-audio', org: 'LibriVox', kind: 'project' },
+    { url: 'https://esl-bits.net/', title: 'ESL Bits — stories to listen and read', group: 'en-audio', org: 'ESL Bits', kind: 'project' },
+    { url: 'https://www.storynory.com/', title: 'Storynory — audio stories', group: 'en-audio', org: 'Storynory', kind: 'project' },
+    // English: reading and books
+    { url: 'https://breakingnewsenglish.com/', title: 'Breaking News English', group: 'en-read', org: 'Sean Banville', kind: 'teacher' },
+    { url: 'https://www.newsinlevels.com/', title: 'News in Levels', group: 'en-read', org: 'News in Levels', kind: 'project' },
+    { url: 'https://www.manythings.org/', title: 'ManyThings — reading and quizzes', group: 'en-read', org: 'Charles Kelly', kind: 'teacher' },
+    { url: 'https://www.gutenberg.org/browse/languages/en', title: 'Project Gutenberg — English books', group: 'en-read', org: 'Project Gutenberg', kind: 'library' },
+    { url: 'https://simple.wikipedia.org/', title: 'Simple English Wikipedia', group: 'en-read', org: 'Wikimedia', kind: 'wiki' },
+    // English: dictionaries
+    { url: 'https://www.vocabulary.com/', title: 'Vocabulary.com', group: 'en-dict', org: 'Vocabulary.com', kind: 'project' },
+    // Libraries
+    { url: 'https://www.banq.qc.ca/', title: 'BAnQ', group: 'library', org: 'Bibliothèque et Archives nationales du Québec', kind: 'library' },
+    { url: 'https://numerique.banq.qc.ca/', title: 'BAnQ numérique', group: 'library', org: 'Bibliothèque et Archives nationales du Québec', kind: 'library' },
 ];
 // The defaults the reader has not saved themselves (a saved one shows once, as theirs).
 const defaultLinksShown = (own = listSavedLinks()) => DEFAULT_LINKS.filter(d => !own.some(l => l.url === d.url));
+const defaultLinkFor = url => DEFAULT_LINKS.find(d => d.url === url) || null;
+
+// ❤ and «visited» (owner, 2026-12-20: «сердечко … виділяти ті, які сподобались найбільше … ті, які були вже відвідувані,
+// підсвічувати трошки іншим кольором … я можу його відвідувати, але не поставити сердечко»): two separate marks per
+// address, for the reader's own links and the defaults alike, { url: { fav: 1, seen: time } }. Synced like the list.
+const LINK_MARKS_KEY = 'reader_link_marks', LINK_MARKS_MAX = 600;
+function linkMarks() {
+    try { const v = JSON.parse(readStored(LINK_MARKS_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; }
+}
+const linkMark = url => { const m = linkMarks()[url]; return m && typeof m === 'object' ? m : {}; };
+function setLinkMark(url, change) {
+    const all = linkMarks(), m = Object.assign({}, all[url], change);
+    for (const k of Object.keys(m)) if (!m[k]) delete m[k];
+    delete all[url];
+    if (Object.keys(m).length) all[url] = m;
+    const keys = Object.keys(all);
+    for (const k of keys.slice(0, Math.max(0, keys.length - LINK_MARKS_MAX))) if (!all[k].fav) delete all[k];   // the oldest visits go first, never a ❤
+    try { writeStored(LINK_MARKS_KEY, JSON.stringify(all)); } catch (e) { return false; }
+    return true;
+}
+const isLinkFav = url => !!linkMark(url).fav;
+const isLinkSeen = url => !!linkMark(url).seen;
+// «Університет Техасу · університет»: who makes a default site and what kind of place it is.
+function linkAbout(link) {
+    const d = defaultLinkFor(link.url);
+    if (!d || !d.org) return '';
+    return LINK_KINDS.includes(d.kind) ? `${d.org} · ${t('linksKind' + d.kind[0].toUpperCase() + d.kind.slice(1))}` : d.org;
+}
+const linkGroupLabel = g => t('linksGroup' + g.split('-').map(p => p[0].toUpperCase() + p.slice(1)).join(''));
 
 function savedLinkUrl(value) {
     const v = String(value || '').trim();
@@ -291,6 +424,13 @@ function savedLinkAdder() {
         try { const text = (await navigator.clipboard.readText()).trim(); if (text) { url.value = text; refresh(); } } catch (e) { url.focus(); }
     });
     open.addEventListener('click', () => { open.hidden = true; form.hidden = false; named = false; url.value = ''; refresh(); url.focus(); });
+    // «➕ До моїх посилань» on a page read through the proxy (pendingLinkAdd, below): the form comes filled in; the reader saves it.
+    if (pendingLinkAdd) {
+        const add = pendingLinkAdd; pendingLinkAdd = null;
+        open.hidden = true; form.hidden = false; url.value = add.url; named = !!add.title; name.value = add.title; refresh();
+        requestAnimationFrame(() => { save.focus({ preventScroll: true }); form.scrollIntoView({ block: 'nearest' }); });
+        showToast(t('linksFromSite'));
+    }
     cancel.addEventListener('click', () => { form.hidden = true; open.hidden = false; });
     form.addEventListener('submit', e => {
         e.preventDefault();
@@ -350,8 +490,14 @@ function savedLinkCard(link, preview = false, builtIn = false) {
         // A tab of its own: opened in the app's own window (installed app on the tablet) a library page closed at once
         // with «недійсний …» (owner, 2026-12-09).
         main.href = readingProxyOpenUrl(link.url) || link.url; main.target = '_blank'; main.rel = 'noopener noreferrer';
-        main.addEventListener('click', () => { if (typeof rememberReadingSpot === 'function') rememberReadingSpot(); if (!builtIn) checkLinkProxy(link.url); });
+        main.addEventListener('click', () => {
+            if (typeof rememberReadingSpot === 'function') rememberReadingSpot();
+            if (!builtIn) checkLinkProxy(link.url);
+            if (setLinkMark(link.url, { seen: Date.now() })) { card.classList.add('saved-link-seen'); seen.hidden = false; }   // no redraw: the tab is leaving
+        });
     }
+    const seenNow = !preview && isLinkSeen(link.url);
+    if (seenNow) card.classList.add('saved-link-seen');
     const text = document.createElement('span'); text.className = 'saved-link-text';
     const name = document.createElement('b'); name.className = 'saved-link-title'; name.textContent = link.title;
     const sub = document.createElement('small'); sub.className = 'saved-link-host';
@@ -360,11 +506,23 @@ function savedLinkCard(link, preview = false, builtIn = false) {
     let refused = false;
     try { const u = new URL(link.url), v = proxyVerdictFor(u.hostname); refused = !!v && v.ok === false && (v.served === true || READING_PROXY_HOSTS.includes(u.host)); } catch (e) {}
     sub.textContent = host + (readingProxyUrl(link.url) ? ` · 🌐 ${t('linksTranslated')}` : refused ? ` · ↗ ${t('linksDirect')}` : '') + (link.page ? ` · 📖 ${t('page')} ${link.page}` : '');
+    const seen = document.createElement('span'); seen.className = 'saved-link-seen-mark'; seen.textContent = '✓ ' + t('linksVisited'); seen.hidden = !seenNow;
     text.append(name, sub);
+    const about = linkAbout(link);
+    if (about) { const a = document.createElement('small'); a.className = 'saved-link-about'; a.textContent = about; text.append(a); }
+    text.append(seen);
     const go = document.createElement('span'); go.className = 'saved-link-go'; go.setAttribute('aria-hidden', 'true'); go.textContent = '↗';
     main.append(savedLinkLogo(link.url, link.title), text, go);
     if (!preview) main.setAttribute('aria-label', `${t('linksOpen')} ${link.title}`);
     card.append(main);
+    if (!preview) {
+        const fav = document.createElement('button'); fav.type = 'button'; fav.className = 'saved-link-icon-btn saved-link-fav';
+        const syncFav = () => { const on = isLinkFav(link.url); fav.textContent = on ? '❤️' : '🤍'; fav.setAttribute('aria-pressed', String(on));
+            fav.title = t(on ? 'linksUnfav' : 'linksFav'); fav.setAttribute('aria-label', fav.title); };
+        syncFav();
+        fav.addEventListener('click', () => { if (setLinkMark(link.url, { fav: isLinkFav(link.url) ? 0 : 1 })) refreshLinkViews(); });
+        card.append(fav);
+    }
     if (!preview && !readingProxyUrl(link.url)) {
         const how = document.createElement('button'); how.type = 'button'; how.className = 'saved-link-icon-btn saved-link-howto'; how.textContent = '🌐';
         how.title = t('linksHowTo'); how.setAttribute('aria-label', t('linksHowTo'));
@@ -385,13 +543,48 @@ function savedLinkCard(link, preview = false, builtIn = false) {
     return card;
 }
 // The «Посилання» tab of the shelf (js/book-shelf.js registerShelfTab): on the start screen and in the library window.
+// In groups (owner, 2026-12-20: «погрупувати за змістом»): ❤ first (the reader's own and the defaults they liked), then the
+// reader's own links, then the defaults by what they are for (LINK_GROUPS), libraries last. A heading only over a non-empty group.
 function renderSavedLinks(list, note) {
-    const links = listSavedLinks();
+    const links = listSavedLinks(), defaults = defaultLinksShown(links);
     if (note) note.textContent = links.length ? '' : t('linksEmpty');
-    list.replaceChildren(...links.map(link => savedLinkCard(link)),   // not map(savedLinkCard): the index would be «preview»
-        ...defaultLinksShown(links).map(link => savedLinkCard(link, false, true)));
-    for (const link of [...links.slice(0, 30), ...defaultLinksShown(links)]) checkLinkProxy(link.url);   // only those not asked about for a day go to the server (BAnQ never)
+    const out = [];
+    const group = (label, cards, kind) => {
+        if (!cards.length) return;
+        const h = document.createElement('h4'); h.className = 'saved-links-group'; h.dataset.group = kind; h.textContent = label;
+        out.push(h, ...cards);
+    };
+    const own = links.map(link => savedLinkCard(link)), builtIn = defaults.map(link => savedLinkCard(link, false, true));   // not map(savedLinkCard): the index would be «preview»
+    const ownFav = links.map(l => isLinkFav(l.url)), defFav = defaults.map(l => isLinkFav(l.url));
+    group(t('linksGroupFav'), [...own.filter((c, i) => ownFav[i]), ...builtIn.filter((c, i) => defFav[i])], 'fav');
+    group(t('linksGroupOwn'), own.filter((c, i) => !ownFav[i]), 'own');
+    for (const g of LINK_GROUPS) group(linkGroupLabel(g), builtIn.filter((c, i) => !defFav[i] && defaults[i].group === g), g);
+    list.replaceChildren(...out);
+    for (const link of [...links.slice(0, 30), ...defaults]) checkLinkProxy(link.url);   // only those not asked about for a day go to the server (BAnQ never)
 }
+// «➕ До моїх посилань» (owner, 2026-12-20: «добавити адресу посилання тоді, коли я із навчального сайту був переадресований
+// на інший … там важко виділити адресу і скопіювати»): the panel on a proxied page (proxy-assets/translate.js) opens the app
+// with ?addlink=<the page's own address>&title=<its title>. «Мої книги → Посилання» opens with the form filled in; nothing is
+// saved until the reader taps «Зберегти» (any page could link here with an address of its choosing).
+let pendingLinkAdd = null;
+function takeLinkAddRequest(search = location.search) {
+    let q; try { q = new URLSearchParams(search); } catch (e) { return null; }
+    const url = savedLinkUrl(q.get('addlink'));
+    if (!q.has('addlink')) return null;
+    q.delete('addlink'); q.delete('title');
+    try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e) {}   // a reload does not ask again
+    if (!url) return null;
+    let title = ''; try { title = String(new URLSearchParams(search).get('title') || '').replace(/\s+/g, ' ').trim().slice(0, 200); } catch (e) {}
+    return { url, title };
+}
+function openLinkAddRequest() {
+    const add = takeLinkAddRequest();
+    if (!add) return;
+    pendingLinkAdd = add; shelfView = 'link';
+    if (typeof openLibrary === 'function') openLibrary('shelf'); else renderRecentBooks();
+}
+window.addEventListener('load', () => { setTimeout(openLinkAddRequest, 0); }, { once: true });
+
 registerShelfTab({
     kind: 'link', label: 'shelfLinks',
     count: () => { const own = listSavedLinks(); return own.length + defaultLinksShown(own).length; },
