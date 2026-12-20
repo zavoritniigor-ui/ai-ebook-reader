@@ -62,6 +62,23 @@ const css = await r.text();
 ok('CSS urls: root-relative and listed sites through the proxy, others untouched',
     css.includes('url(/p/francaisfacile.rfi.fr/img/a.png)') && css.includes('url("/p/fle-rfi.h5p.com/x.png")') && css.includes('url(https://other.example/y.png)'), css);
 
+// A page is never kept by the browser (owner, 2026-12-20: the 🔍 of #642 did not reach the tablet, whose browser kept the
+// page, with the old script address in it, by RFI's own caching rules); pictures and scripts keep theirs.
+reply = () => new Response('<html><head></head><body>x</body></html>', { headers: { 'content-type': 'text/html; charset=utf-8',
+    'cache-control': 'public, max-age=600', etag: '"abc"', 'last-modified': 'Sun, 20 Dec 2026 10:00:00 GMT', expires: 'Sun, 20 Dec 2026 11:00:00 GMT' } });
+// (HEAD: Node has no HTMLRewriter; the headers are the same for GET, which tests/reading_proxy_browser.py loads for real.)
+asked = []; r = await call('/p/francaisfacile.rfi.fr/fr/', { method: 'HEAD', headers: { 'sec-fetch-dest': 'document', 'if-none-match': '"abc"', 'if-modified-since': 'Sun, 20 Dec 2026 10:00:00 GMT' } });
+let hs = new Headers(asked[0].init.headers);
+ok('a page is asked for in full (no «not modified» from the site for an old copy)', !hs.has('if-none-match') && !hs.has('if-modified-since'));
+ok('a page is answered no-store, without the site\'s ETag, dates or max-age',
+    r.headers.get('cache-control') === 'no-store' && !r.headers.has('etag') && !r.headers.has('last-modified') && !r.headers.has('expires'), JSON.stringify([...r.headers]));
+asked = []; r = await call('/p/fle-rfi.h5p.com/content/1/embed', { method: 'HEAD', headers: { 'sec-fetch-dest': 'iframe', 'if-none-match': '"abc"' } });
+ok('an exercise frame too', !new Headers(asked[0].init.headers).has('if-none-match') && r.headers.get('cache-control') === 'no-store');
+reply = () => new Response('png', { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=600', etag: '"img"' } });
+asked = []; r = await call('/p/francaisfacile.rfi.fr/img/a.png', { headers: { 'sec-fetch-dest': 'image', 'if-none-match': '"img"' } });
+ok('a picture keeps its caching and its «not modified» check', new Headers(asked[0].init.headers).get('if-none-match') === '"img"'
+    && r.headers.get('etag') === '"img"' && r.headers.get('cache-control') === 'public, max-age=600');
+
 // ---- address rewriting
 const cases = [
     ['/build/js/main.js', '/p/francaisfacile.rfi.fr/build/js/main.js'], ['https://fle-rfi.h5p.com/content/1/embed', '/p/fle-rfi.h5p.com/content/1/embed'],
