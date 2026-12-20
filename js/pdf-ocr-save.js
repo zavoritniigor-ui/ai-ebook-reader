@@ -359,6 +359,8 @@ async function pdfSaveWithText() {
     const doc = state.pdfDoc;
     if (!doc || state.format !== 'pdf') return;
     pdfOcrFor(doc);
+    await pdfOcr.ready;
+    if (state.pdfDoc !== doc) return;
     const old = pdfSave.job;
     if (old && (old.state === 'running' || (old.state === 'done' && old.book === pdfOcr.book))) { pdfSaveOpen(); return; }
     const src = pdfSave.opened && pdfSave.opened.doc === doc ? pdfSave.opened.file : new Blob([await doc.getData()], { type: 'application/pdf' });

@@ -45,7 +45,7 @@ const PDF_OCR_STYLE = { fontFamily: 'sans-serif', ascent: 0.8, descent: -0.2, ve
 const pdfOcr = {
     doc: null, book: '', mem: new Map(),            // сторінка → елементи текстового шару ([] — розпізнано, тексту немає)
     lacking: new Set(), fails: new Map(), busy: 0, running: null, failsInRow: 0, stopped: false, sinceRecycle: 0, exporting: false,
-    lang: '', langText: '', langPages: new Set(), touched: false, trace: [], dbBroken: false
+    lang: '', langText: '', langPages: new Set(), touched: false, trace: [], dbBroken: false, ready: Promise.resolve()
 };
 
 function pdfOcrTrace(step) {
@@ -59,7 +59,15 @@ function pdfOcrFor(doc) {
         lang: '', langText: '', langPages: new Set(), touched: false });
     try { pdfOcr.book = typeof ptcBookId === 'function' ? ptcBookId() : ''; } catch (e) { pdfOcr.book = ''; }
     if (!pdfOcr.book && state.bookKey) pdfOcr.book = 'key:' + state.bookKey;
+    // Відбиток PDF.js без /ID у файлі — це MD5 першого кілобайта, однаковий у різних сканів з тим самим числом і розміром
+    // сторінок; розмір файлу до нього розводить такі книжки (pdfOcrBookId). Хто читає чи пише pdfOcr.book, чекає pdfOcr.ready.
+    const base = pdfOcr.book;
+    pdfOcr.ready = pdfOcrBookId(doc, base).then(id => { if (pdfOcr.doc === doc) pdfOcr.book = id; });
     document.body.classList.remove('pdf-scan');   // «Зберегти PDF з текстом» — лише для скану (js/pdf-ocr-save.js)
+}
+async function pdfOcrBookId(doc, base) {
+    if (!base || !base.startsWith('pdf:')) return base;
+    try { const info = await doc.getDownloadInfo(); return info && info.length ? base + '|' + info.length : base; } catch (e) { return base; }
 }
 function pdfOcrCurrent(doc) { return !!doc && pdfOcr.doc === doc && state.pdfDoc === doc && state.format === 'pdf'; }
 
@@ -223,6 +231,8 @@ async function pdfOcrLayerContent(pageNum, textContent, isWanted = () => true) {
     document.body.classList.add('pdf-scan');
     if (!pdfOcr.mem.has(pageNum)) {
         let words = null;
+        await pdfOcr.ready;
+        if (!pdfOcrCurrent(doc)) return textContent;
         try { words = await pdfOcrLoad(pdfOcr.book, pageNum); } catch (e) { words = null; }
         if (!pdfOcrCurrent(doc)) return textContent;
         if (words) {

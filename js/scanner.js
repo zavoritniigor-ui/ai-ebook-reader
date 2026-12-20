@@ -720,7 +720,10 @@ async function scanBuildPdf(pages, paper, nup = 1) {
     const xref = length;
     push(`xref\n0 ${info + 1}\n0000000000 65535 f \n`);
     for (let i = 1; i <= info; i++) push(String(offsets[i]).padStart(10, '0') + ' 00000 n \n');
-    push(`trailer\n<< /Size ${info + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    // Власний /ID у кожного PDF сканера: без нього PDF.js рахує відбиток книжки з першого кілобайта, а він однаковий у
+    // сканів з тим самим числом і розміром сторінок — і розпізнаний текст (js/pdf-ocr.js) та переклади сторінок плутали книжки.
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+    push(`trailer\n<< /Size ${info + 1} /Root 1 0 R /Info ${info} 0 R /ID [<${id}> <${id}>] >>\nstartxref\n${xref}\n%%EOF\n`);
     return new Blob(parts, { type: 'application/pdf' });
 }
 
