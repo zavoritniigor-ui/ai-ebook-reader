@@ -78,7 +78,7 @@ check('2e the list is synced between devices like a setting', "SYNC_SETTINGS.inc
 # ---------------------------------------------------------------- the «Посилання» tab of «Мої книги»
 c.js("goToPhysicalPage(4, {instant: true}); openLibrary('shelf'); 1")
 c.wait("document.getElementById('library-modal').classList.contains('open') && !!document.querySelector('#library-status .shelf-tab[data-kind=\"link\"]')", timeout=10)
-check('3 «Мої книги» has a third tab «Посилання» with the count', "(b => b.textContent.startsWith(t('shelfLinks')) && b.textContent.endsWith('(3)'))(document.querySelector('#library-status .shelf-tab[data-kind=\"link\"]'))")   # 1 saved + 2 BAnQ for everyone
+check('3 «Мої книги» has a third tab «Посилання» with the count', "(b => b.textContent.startsWith(t('shelfLinks')) && b.textContent.endsWith('(' + (1 + DEFAULT_LINKS.length) + ')'))(document.querySelector('#library-status .shelf-tab[data-kind=\"link\"]'))")   # 1 saved + the default links for everyone
 click_at('#library-status .shelf-tab[data-kind="link"]')
 check('3b the tab lists the saved code: a logo, a bold name, its site and page', """(card => !!card && card.querySelector('.saved-link-title').textContent === 'Example — Qr test'
    && card.querySelector('.saved-link-host').textContent === 'example.com · 📖 ' + t('page') + ' 2'
