@@ -15,6 +15,7 @@
  *    the sentence and in its translation (owner, 2026-12-20), with Google's free answer only: see «focus» below.
  * 3. Inside an embedded exercise (an H5P frame, also proxied) the word and its sentence are sent up to the top page,
  *    which shows the one panel; a frame too small for it never has to hold it.
+ *    «← Посилання» at the bottom left leads back to the app's «Посилання» (see the end of this file).
  * Nothing here reads or sends anything but the selected text.
  *
  * The bookmark (proxy-assets/bookmarklet.js) loads it with data-mode="bookmarklet": see EXT below.
@@ -131,6 +132,8 @@
         autoOff: ['Автоматичне озвучення: вимкнено', 'Read aloud automatically: off', 'Lecture automatique : désactivée', 'Автоматическое озвучивание: выключено', '自动朗读：关', '자동 읽기: 꺼짐', 'अपने आप पढ़कर सुनाएँ: बंद', 'Léamh os ard go huathoibríoch: múchta', 'Lectura automática: desactivada', 'القراءة التلقائية: معطّلة'],
         unavailable: ['Переклад зараз недоступний.', 'Translation is not available right now.', 'La traduction n’est pas disponible pour le moment.', 'Перевод сейчас недоступен.', '暂时无法翻译。', '지금은 번역할 수 없습니다.', 'अभी अनुवाद उपलब्ध नहीं है।', 'Níl aistriúchán ar fáil faoi láthair.', 'La traducción no está disponible ahora.', 'الترجمة غير متاحة الآن.'],
         tapOn: ['Переклад дотиком: увімкнено', 'Tap to translate: on', 'Traduction au toucher : activée', 'Перевод касанием: включён', '点按翻译：开', '탭하여 번역: 켜짐', 'टैप करके अनुवाद: चालू', 'Aistriú le tadhall: ar siúl', 'Traducir al tocar: activado', 'الترجمة باللمس: مفعّلة'],
+        links: ['← Посилання', '← Links', '← Liens', '← Ссылки', '← 链接', '← 링크', '← लिंक', '← Naisc', '← Enlaces', '→ الروابط'],
+        backToApp: ['Повернутися до «Посилань» у застосунку', 'Back to «Links» in the app', 'Retour aux « Liens » dans l’application', 'Вернуться к «Ссылкам» в приложении', '返回应用中的「链接」', '앱의 «링크»로 돌아가기', 'ऐप में «लिंक» पर लौटें', 'Ar ais chuig «Naisc» san aip', 'Volver a «Enlaces» en la aplicación', 'العودة إلى «الروابط» في التطبيق'],
         tapOff: ['Переклад дотиком: вимкнено', 'Tap to translate: off', 'Traduction au toucher : désactivée', 'Перевод касанием: выключен', '点按翻译：关', '탭하여 번역: 꺼짐', 'टैप करके अनुवाद: बंद', 'Aistriú le tadhall: múchta', 'Traducir al tocar: desactivado', 'الترجمة باللمس: معطّلة']
     };
     const say = key => PP_TEXT[key][PP_MENU.indexOf(UI_LANG)] || PP_TEXT[key][1];
@@ -811,5 +814,34 @@
             document.documentElement.appendChild(chip);
         };
         if (document.body) addChip(); else document.addEventListener('DOMContentLoaded', addChip);
+        // «← Посилання» on a page of the proxy (owner, 2026-12-20: closing a page opened from «Посилання» must lead back to
+        // that section of the app, never out of it). The app opens these pages in its own window (js/saved-links.js), so the
+        // way back is the history: past every page of this site's proxy (navigation.entries() holds only those, in one run)
+        // to the entry before them, the app, which shows «Посилання» again. A page with nothing before it (a tab of its own)
+        // tries to close itself; still here, it goes to the app's «Посилання» at its address. Not on the bookmark or the
+        // extension: there the page is someone else's site in the browser.
+        if (HOST && !EXT) {
+            const APP_LINKS = 'https://ai-ebook-reader.pages.dev/#links';
+            const addBack = () => {
+                const back = document.createElement('a');
+                back.href = APP_LINKS; back.setAttribute('data-pp', ''); back.setAttribute('data-pp-back', ''); back.textContent = say('links');
+                back.title = say('backToApp'); back.setAttribute('aria-label', back.title);
+                Object.assign(back.style, { position: 'fixed', left: '12px', bottom: 'calc(88px + env(safe-area-inset-bottom))', zIndex: '2147483646', height: '40px',
+                    padding: '0 14px', borderRadius: '20px', background: '#1a56db', color: '#fff', font: '600 15px/40px system-ui, sans-serif', textDecoration: 'none',
+                    boxShadow: '0 4px 14px rgba(0,0,0,.25)', whiteSpace: 'nowrap', direction: UI_LANG === 'ar' ? 'rtl' : 'ltr' });
+                back.addEventListener('click', e => {
+                    e.preventDefault(); e.stopPropagation();
+                    let left = false;
+                    addEventListener('pagehide', () => { left = true; }, { once: true });
+                    const fallback = () => setTimeout(() => { if (!left) location.href = APP_LINKS; }, 1500);
+                    const nav = window.navigation, cur = nav && nav.currentEntry;
+                    if (cur && cur.index >= 0 && history.length > nav.entries().length) { history.go(-(cur.index + 1)); fallback(); return; }
+                    if (history.length === 1) try { window.close(); } catch (err) {}
+                    fallback();
+                });
+                document.documentElement.appendChild(back);
+            };
+            if (document.body) addBack(); else document.addEventListener('DOMContentLoaded', addBack);
+        }
     }
 })();

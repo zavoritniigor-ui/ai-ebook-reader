@@ -23,7 +23,7 @@ c.call('Page.addScriptToEvaluateOnNewDocument', source=r'''
 window.__errors = []; addEventListener('error', e => __errors.push(e.message));
 addEventListener('unhandledrejection', e => __errors.push(String(e.reason)));
 window.__clicked = [];
-addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[target="_blank"]');
+addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[target="_blank"], a.saved-link-main');
   if (a) { __clicked.push(a.href); e.preventDefault(); } }, true);
 ''')
 
@@ -128,7 +128,7 @@ check('6f3 an exercise site of the reading proxy opens through it, «з пере
    return rfi.querySelector('a.saved-link-main').href === 'https://web.ai-ebook-reader.uk/p/francaisfacile.rfi.fr/fr/exercices/passe-compose-2'
      && rfi.querySelector('.saved-link-host').textContent === 'francaisfacile.rfi.fr · 🌐 ' + t('linksTranslated')
      && other.querySelector('a.saved-link-main').href === 'https://example.com/qr-test?a=1' && !other.querySelector('.saved-link-host').textContent.includes('🌐'); })([...document.querySelectorAll('#library-list .saved-link')])""")
-check('6f4 BAnQ opens directly, without «з перекладом», in a tab of its own: a library resource behind its sign-in (*.res.banq.qc.ca) and, since 2026-12-20, its public site too', """(() => {
+check('6f4 BAnQ opens directly, without «з перекладом», in a tab of its own: a library resource behind its sign-in (*.res.banq.qc.ca) and, since 2026-12-20, its public site too; a site the proxy translates opens in the app\'s own window', """(() => {
    const libCard = savedLinkCard({ url: 'https://www-eni-training-com.res.banq.qc.ca/portal/client/home', title: 'ENI' });
    const lib = libCard.querySelector('a.saved-link-main');
    const pubCard = savedLinkCard({ url: 'https://www.banq.qc.ca/', title: 'BAnQ' }); const pub = pubCard.querySelector('a.saved-link-main');
@@ -136,7 +136,7 @@ check('6f4 BAnQ opens directly, without «з перекладом», in a tab of
    return lib.href === 'https://www-eni-training-com.res.banq.qc.ca/portal/client/home' && lib.target === '_blank'
      && !libCard.querySelector('.saved-link-host').textContent.includes('🌐')
      && pub.href === 'https://www.banq.qc.ca/' && pub.target === '_blank' && !pubCard.querySelector('.saved-link-host').textContent.includes('🌐')
-     && rfi.target === '_blank'; })()""")
+     && rfi.target === ''; })()""")
 check('6f5 on the app\'s own hosts a proxied link goes through /api/voice-pass (the owner\'s Microsoft voice there); a local copy and other sites unchanged', """(() => {
    const rfi = 'https://francaisfacile.rfi.fr/fr/exercices/passe-compose-2?a=1';
    return readingProxyOpenUrl(rfi, 'https://ai-ebook-reader.pages.dev') === 'https://ai-ebook-reader.pages.dev/api/voice-pass?to=' + encodeURIComponent('/p/francaisfacile.rfi.fr/fr/exercices/passe-compose-2?a=1')
@@ -199,7 +199,7 @@ check('6f6 every reader has the learning sites and BAnQ and BAnQ numérique afte
      && cards.slice(-2).map(c => c.querySelector('.saved-link-title').textContent).join('|') === 'BAnQ|BAnQ numérique' && !DEFAULT_LINKS.some(d => d.url.includes('collections.banq'))
      && cards.filter(c => direct.includes(href(c))).length === 4
      && DEFAULT_LINKS.every(d => !d.url.startsWith('https://') || READING_PROXY_HOSTS.includes(new URL(d.url).host) || direct.includes(d.url))
-     && cards.every(c => c.querySelector('a.saved-link-main').target === '_blank' && !c.querySelector('.saved-link-remove'))
+     && cards.every(c => c.querySelector('a.saved-link-main').target === (direct.includes(href(c)) ? '_blank' : '') && !c.querySelector('.saved-link-remove'))
      && own === listSavedLinks().length && !listSavedLinks().some(l => /banq/.test(l.url)) || JSON.stringify(bad.map(href)); })([...document.querySelectorAll('#library-list .saved-link-default')])""")
 c.js("saveLink({ url: 'https://www.banq.qc.ca/', title: 'Моя BAnQ' }); 1")
 check('6f7 a BAnQ address the reader saved shows once, as theirs (with 🗑)', """[...document.querySelectorAll('#library-list a.saved-link-main')].filter(a => a.href === 'https://www.banq.qc.ca/').length === 1
@@ -261,4 +261,27 @@ check('10 the new labels are localized in every menu language', """(() => { cons
      for (const l of ['uk','en','fr','ru','zh','ko','hi','ga','es']) { const v = I18N[k] && I18N[k][l]; if (!v || v === k) bad.push(k + ':' + l); }
    return bad.length === 0 || JSON.stringify(bad); })()""")
 check('11 no page errors', "__errors.length === 0 || JSON.stringify(__errors)")
+
+# ---------------------------------------------------------------- back from a link (owner, 2026-12-20: «я не повинен виходити із застосунку … я повинен перейти … на той розділ меню із посиланнями, відки я заходив»)
+c.js("openLibrary('shelf'); 1"); c.wait("!!document.querySelector('#library-list a.saved-link-main[href^=\"https://web.ai-ebook-reader.uk/p/\"]')", timeout=10)
+c.js("__clicked.length = 0; document.querySelector('#library-list a.saved-link-main[href^=\"https://web.ai-ebook-reader.uk/p/\"]').click(); 1")
+check('12 a site the proxy translates is followed in this window, and the library window\'s «Посилання» is kept as the way back', """__clicked.length === 1 && __clicked[0].startsWith('https://web.ai-ebook-reader.uk/p/')
+   && JSON.parse(sessionStorage.getItem('reader_links_return')).where === 'library'""")
+c.call('Page.reload')
+c.wait("document.readyState==='complete' && !document.body.inert && typeof saveLink==='function'", timeout=30)
+check('12b back in the app (reloaded): the library window is open on «Посилання», the start screen too, and the mark is used up', """document.getElementById('library-modal').classList.contains('open')
+   && !!document.querySelector('#library-status .shelf-tab[data-kind="link"][aria-pressed="true"]') && !!document.querySelector('#recent-books .shelf-tab[data-kind="link"][aria-pressed="true"]')
+   && !!document.querySelector('#library-list .saved-link') && sessionStorage.getItem('reader_links_return') === null""", timeout=10)
+c.js("closeLibrary(); 1")
+c.js("document.querySelector('#recent-books a.saved-link-main[href^=\"https://web.ai-ebook-reader.uk/p/\"]').click(); 1")
+check('12c from the start screen the way back is the start screen', "JSON.parse(sessionStorage.getItem('reader_links_return')).where === 'home'")
+c.js("sessionStorage.setItem('reader_links_return', JSON.stringify({ where: 'library', at: Date.now() - 25 * 3600 * 1000 })); 1")
+c.call('Page.reload')
+c.wait("document.readyState==='complete' && !document.body.inert && typeof saveLink==='function'", timeout=30); pause(1)
+check('12d a mark a day old is not used', "!document.getElementById('library-modal').classList.contains('open') && !document.querySelector('#recent-books .shelf-tab[data-kind=\"link\"][aria-pressed=\"true\"]') && sessionStorage.getItem('reader_links_return') === null")
+c.call('Page.navigate', url=URL.split('#')[0] + ('&' if '?' in URL else '?') + 'back=1#links')   # a new load, not a jump inside the page
+c.wait("document.readyState==='complete' && !document.body.inert && typeof saveLink==='function'", timeout=30)
+check('12e <app>/#links («← Посилання» on a proxied page in a tab of its own) opens the start screen on «Посилання», and the address loses #links',
+      "!!document.querySelector('#recent-books .shelf-tab[data-kind=\"link\"][aria-pressed=\"true\"]') && location.hash === ''", timeout=10)
+check('12f no page errors', "__errors.length === 0 || JSON.stringify(__errors)")
 print('ALL PASS')

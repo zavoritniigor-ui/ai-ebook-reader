@@ -336,10 +336,48 @@ function translateHowDialog(link) {
     steps(d.querySelector('.th-each-steps'), 'linksHowEachSteps');
     const open = d.querySelector('.th-open');
     open.textContent = `${t('linksOpen')} ${link.title}`; open.href = link.url;
-    open.onclick = () => { if (typeof rememberReadingSpot === 'function') rememberReadingSpot(); d.close(); };
+    open.onclick = () => { if (typeof rememberReadingSpot === 'function') rememberReadingSpot(); rememberLinksReturn(); d.close(); };
     if (!d.open) d.showModal();
     return d;
 }
+
+// Back from a link (owner, 2026-12-20: «я повинен перейти на ... той розділ меню із посиланнями, звідки я заходив»). Before a
+// link is followed, the place it was opened from is kept in this tab's sessionStorage: the start screen or the library
+// window, both on «Посилання». If the app comes back reloaded (a page opened in its own window, or Android unloaded it in
+// the background), «Посилання» opens there again; over the book that was open, which js/book-shelf.js reopens first. The
+// proxy's «← Посилання» on a tab of its own comes to <app>/#links, which is the start screen's «Посилання».
+const LINKS_RETURN_KEY = 'reader_links_return', LINKS_RETURN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+function rememberLinksReturn() {
+    const inLibrary = !!document.getElementById('library-modal')?.classList.contains('open');
+    try { sessionStorage.setItem(LINKS_RETURN_KEY, JSON.stringify({ where: inLibrary ? 'library' : 'home', at: Date.now() })); } catch (e) {}
+}
+function takeLinksReturn() {
+    let spot = null;
+    try {
+        const raw = sessionStorage.getItem(LINKS_RETURN_KEY);
+        sessionStorage.removeItem(LINKS_RETURN_KEY);
+        const v = raw && JSON.parse(raw);
+        if (v && (v.where === 'home' || v.where === 'library') && Date.now() - v.at < LINKS_RETURN_MAX_AGE_MS) spot = v.where;
+    } catch (e) {}
+    if (location.hash === '#links') {
+        try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
+        spot = spot || 'home';
+    }
+    return spot;
+}
+async function openLinksReturn(spot) {
+    if (!spot) return;
+    shelfView = 'link'; shelfFolder = null;
+    renderRecentBooks();
+    if (spot !== 'library' || typeof openLibrary !== 'function') return;
+    try { await readingReturnOpening; } catch (e) {}   // the book first: opening it would cover the library window
+    openLibrary('shelf');
+}
+// Back without a reload (still in memory, or from the back-forward cache): everything is where it was, the mark is old.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') try { sessionStorage.removeItem(LINKS_RETURN_KEY); } catch (e) {} });
+window.addEventListener('pageshow', e => { if (e.persisted) try { sessionStorage.removeItem(LINKS_RETURN_KEY); } catch (err) {} });
+if (document.readyState === 'complete') openLinksReturn(takeLinksReturn());
+else window.addEventListener('load', () => openLinksReturn(takeLinksReturn()));
 
 // A card: the whole left part (logo, name, site) is the link; 📖 and 🗑 are small icons on the right; 🌐 on a site that opens
 // directly (no translation by the proxy there) explains the «Переклад» bookmark.
@@ -347,10 +385,14 @@ function savedLinkCard(link, preview = false, builtIn = false) {
     const card = document.createElement('div'); card.className = builtIn ? 'saved-link saved-link-default' : 'saved-link';
     const main = document.createElement(preview ? 'div' : 'a'); main.className = 'saved-link-main';
     if (!preview) {
-        // A tab of its own: opened in the app's own window (installed app on the tablet) a library page closed at once
-        // with «недійсний …» (owner, 2026-12-09).
-        main.href = readingProxyOpenUrl(link.url) || link.url; main.target = '_blank'; main.rel = 'noopener noreferrer';
-        main.addEventListener('click', () => { if (typeof rememberReadingSpot === 'function') rememberReadingSpot(); if (!builtIn) checkLinkProxy(link.url); });
+        // A site the proxy translates opens in the app's own window (owner, 2026-12-20: closing the page threw them out of the
+        // app; it must lead back to «Посилання»): Back, the window's ✕ or «← Посилання» on the page (proxy-assets/translate.js)
+        // return here. A site that opens directly keeps a tab of its own: the «Переклад» bookmark needs the browser's address
+        // bar, and a library page opened in the app's window closed at once with «недійсний …» (owner, 2026-12-09).
+        const proxied = readingProxyOpenUrl(link.url);
+        main.href = proxied || link.url; main.rel = 'noopener noreferrer';
+        if (!proxied) main.target = '_blank';
+        main.addEventListener('click', () => { if (typeof rememberReadingSpot === 'function') rememberReadingSpot(); rememberLinksReturn(); if (!builtIn) checkLinkProxy(link.url); });
     }
     const text = document.createElement('span'); text.className = 'saved-link-text';
     const name = document.createElement('b'); name.className = 'saved-link-title'; name.textContent = link.title;

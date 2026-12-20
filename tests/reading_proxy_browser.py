@@ -364,4 +364,17 @@ check('23e a word in no phrase and with no match: nothing is lit in the translat
       f"{MARK_SRC} === 'avec' && !{PANEL}.shadowRoot.querySelector('.tr mark') && {TR} === 'Я йду до школи сьогодні з моїм братом.'", timeout=3)
 c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); 1")
 check('8 no page errors', "__errors.length === 0 || JSON.stringify(__errors)")
+
+# «← Посилання» (owner, 2026-12-20: closing a page opened from «Посилання» leads back to that section of the app)
+check('24 «← Посилання» is on the page, in the menu language, to the app\'s «Посилання»; it is not a word to translate', """(a => !!a && a.href === 'https://ai-ebook-reader.pages.dev/#links'
+   && a.hasAttribute('data-pp') && a.textContent.includes('←') && !!a.getAttribute('aria-label') && document.querySelectorAll('a[data-pp-back]').length === 1)(document.querySelector('a[data-pp-back]'))""")
+if '127.0.0.1' in BASE:
+    APP = BASE.replace('127.0.0.1', 'localhost')   # another origin, standing in for the app
+    c.call('Page.navigate', url=APP + '/tests/fixtures/proxy/page.html?app'); c.wait("document.readyState === 'complete' && location.host.startsWith('localhost')", timeout=20)
+    c.call('Page.navigate', url=BASE + '/tests/fixtures/proxy/page.html?first'); c.wait("document.readyState === 'complete' && location.search === '?first' && !!document.querySelector('a[data-pp-back]')", timeout=20)
+    c.js("location.href = location.pathname + '?second'; 1")
+    c.wait("document.readyState === 'complete' && location.search === '?second' && !!document.querySelector('a[data-pp-back]')", timeout=20)
+    c.js("document.querySelector('a[data-pp-back]').click(); 1")
+    c.wait("location.host.startsWith('localhost') && location.search === '?app'", timeout=20)
+    print('PASS 24b ... after two pages of the site it goes back past both, to the page the site was opened from (the app)', flush=True)
 print('ALL PASS')
