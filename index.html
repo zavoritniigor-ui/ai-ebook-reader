@@ -5,7 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>AI E-book Reader</title>
     <meta name="theme-color" content="#f5f5f3">
-    <meta name="description" content="Читання книг з перекладом, граматичним розбором і озвученням тексту.">
+    <meta name="description" content="Read books with word and sentence translation, grammar help and read-aloud.">
+    <!-- the menu language before anything else (js/boot-lang.js): the Ukrainian labels below never flash on a device in another language -->
+    <script src="js/boot-lang.js?v=84adbe07c04e"></script>
 
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
@@ -24,6 +26,8 @@
     <script src="js/pdf-worker-setup.js?v=0756311d6dc4" type="module"></script>
 
     <style>
+        /* js/boot-lang.js: labels still in Ukrainian stay hidden until js/core-i18n.js / js/main.js translate them */
+        html.i18n-pending [data-i18n]:not([data-i18n-early]) { visibility: hidden; }
         :root {
             --bg-color: #f5f5f3; --text-color: #1f2328; --text-muted: #6b7280;
             --panel-bg: #ffffff; --surface-2: #fbfbfa; --border-color: #e5e5e1;
@@ -3285,9 +3289,9 @@
                 <div class="chat-input-area">
                     <select id="mic-lang" class="mic-lang">
                         <option value="uk-UA">🇺🇦 UK</option><option value="en-US">🇬🇧 EN</option><option value="fr-FR">🇫🇷 FR</option><option value="ru-RU">🇷🇺 RU</option>
-                        <option value="zh-CN">🇨🇳 中文</option><option value="ko-KR">🇰🇷 KO</option><option value="hi-IN">🇮🇳 HI</option><option value="ga-IE">🇮🇪 GA</option><option value="fa-IR">🇮🇷 FA</option><option value="ar-SA">🇸🇦 AR</option>
+                        <option value="zh-CN">🇨🇳 中文</option><option value="ko-KR">🇰🇷 KO</option><option value="hi-IN">🇮🇳 HI</option><option value="ga-IE">🇮🇪 GA</option><option value="es-ES">🇪🇸 ES</option><option value="fa-IR">🇮🇷 FA</option><option value="ar-SA">🇸🇦 AR</option>
                     </select>
-                    <button type="button" class="mic-btn" id="mic-btn" aria-label="Почати диктовку" aria-pressed="false"><svg class="mi" aria-hidden="true"><use href="#i-mic"/></svg></button>
+                    <button type="button" class="mic-btn" id="mic-btn" data-i18n-aria="dictationStart" aria-label="Start dictation" aria-pressed="false"><svg class="mi" aria-hidden="true"><use href="#i-mic"/></svg></button>
                     <input type="search" id="ask-input" name="conversational_query" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" enterkeyhint="send" data-i18n-ph="ask">
                     <button type="submit" id="ask-send-btn" class="btn-primary send-btn" data-i18n-aria="sendLabel" aria-label="Send"><svg class="mi" aria-hidden="true"><use href="#i-send"/></svg></button>
                 </div>
@@ -3481,12 +3485,12 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=ca171848ff38"></script>
+    <script src="js/core.js?v=98146d7c16c9"></script>
     <script src="js/core-text-layout.js?v=2adccaf900db"></script>
     <script src="js/core-languages.js?v=f4c579f88f0e"></script>
     <script src="js/core-state.js?v=cff29bbdcdcf"></script>
     <script src="js/core-voices.js?v=858460eaa8fb"></script>
-    <script src="js/core-i18n.js?v=423fcff87a58"></script>
+    <script src="js/core-i18n.js?v=2354e1350f76"></script>
     <script src="js/core-text.js?v=17197c408d62"></script>
     <script src="js/reader-workspace.js?v=33bf4da760d5"></script>
     <script src="js/lang-detect.js?v=312971fa404a"></script>
@@ -3514,7 +3518,7 @@
     <script src="js/grammar-prompts.js?v=c1f4b443fce1"></script>
     <script src="js/grammar-panel.js?v=b1bc1343e154"></script>
     <script src="js/grammar-lookup.js?v=6585be60c812"></script>
-    <script src="js/grammar-run.js?v=c3dea54f0a65"></script>
+    <script src="js/grammar-run.js?v=0fe4d7db13ff"></script>
     <script src="js/grammar-rules-data-fr.js?v=0544118f72ba"></script>
     <script src="js/grammar-rules-data-en.js?v=03c7cd8abfde"></script>
     <!-- Expanded rules in every explanation language (~0.9 MB): not run at start; js/grammar-rules.js loads them on first use. -->
@@ -3526,7 +3530,7 @@
     <script src="js/page-translate.js?v=9a48c2d1834d"></script>
     <script src="js/practice-session.js?v=c95d9ce72869"></script>
     <script src="js/practice-worksheet.js?v=b8d04b13afd6"></script>
-    <script src="js/dictation.js?v=836d94337c7e"></script>
+    <script src="js/dictation.js?v=3f7ee71f1d0c"></script>
     <script src="js/offline-catalog.js?v=54e6010ccbac"></script>
     <script src="js/offline-dict-catalog.js?v=16288e0c6804"></script>
     <script src="js/offline-translate.js?v=bcf3446a6272"></script>
@@ -3551,7 +3555,7 @@
     <script src="js/library-queue.js?v=d954903443fe"></script>
     <script src="js/library.js?v=eb7bebcc5c2c"></script>
     <script src="js/book-shelf.js?v=8bd9bba091e2"></script>
-    <script src="js/saved-links.js?v=847f9c214d6e"></script>
+    <script src="js/saved-links.js?v=249a88e6da20"></script>
     <script src="js/ocr-client.js?v=b8cdc8d5c22d"></script>
     <script src="js/scanner.js?v=8ea96b1f4189"></script>
     <script src="js/sync.js?v=01fd5d86deb6"></script>
@@ -3575,7 +3579,7 @@
     <script src="js/main.js?v=f91e68b65a1e"></script>
     <script src="js/demo-textbook.js?v=7e9663c4e569"></script>
     <script src="js/pwa-lifecycle.js?v=3c2e0447b748"></script>
-    <script src="js/i18n-ar.js?v=7d009e8e2cca"></script>
+    <script src="js/i18n-ar.js?v=98a2f12807c1"></script>
     <script src="js/i18n-es.js?v=9991c509df69"></script>
 </body>
 </html>

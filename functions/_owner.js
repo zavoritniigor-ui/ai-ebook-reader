@@ -79,3 +79,21 @@ export async function isVoiceOwner(request, env) {
 }
 export const voiceCookieHeader = value =>
     `${VOICE_COOKIE}=${value}; Path=/api/speech; Max-Age=${OWNER_COOKIE_MAX_AGE}; HttpOnly; Secure; SameSite=Lax`;
+
+// The owner's own sites through the reading proxy (owner, 2026-12-20: «посилання додається в будь-якому разі, а застосунок
+// перевіряє, чи пускає сайт проксі»). The proxy serves its listed exercise sites to everyone; any other public site only to
+// the owner's browser, known on the proxy's host by this cookie. It comes with the voice cookie from the same two-minute
+// pass (functions/api/voice-pass.js) and opens /p/ only: isOwner() ignores it, like the voice cookie, because the sites'
+// own scripts run on that host. The most a site there can do with it is ask the proxy for other public pages (never with
+// anyone's cookies: the proxy sends none) — the same thing it could do from its own server.
+export const SITES_COOKIE = 'reader_sites';
+export async function sitesToken(env) { const k = ownerKey(env); return k ? hmacHex(k, 'ai-ebook-reader sites v1') : ''; }
+export async function isSitesOwner(request, env) {
+    if (!request || !env) return false;
+    const got = readCookie(request, SITES_COOKIE);
+    if (!got) return false;
+    const want = await sitesToken(env);
+    return !!want && safeEqual(got, want);
+}
+export const sitesCookieHeader = value =>
+    `${SITES_COOKIE}=${value}; Path=/p/; Max-Age=${OWNER_COOKIE_MAX_AGE}; HttpOnly; Secure; SameSite=Lax`;

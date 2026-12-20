@@ -97,6 +97,8 @@ tests/local_translator_warmup_browser.py
 tests/menu_autohide_browser.py
 tests/ui_lang_system_browser.py
 tests/target_lang_system_browser.py
+tests/mic_lang_browser.py
+tests/ui_lang_boot_browser.py
 tests/rules_tap_translate_browser.py
 tests/translation_robust_browser.py
 tests/sentence_ai_only_browser.py
