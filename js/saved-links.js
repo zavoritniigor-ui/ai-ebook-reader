@@ -28,6 +28,15 @@ Object.assign(I18N, {
     linksSaved: { uk: 'Збережено в «Мої книги → Посилання»', en: 'Saved to «My books → Links»', fr: 'Enregistré dans « Mes livres → Liens »', ru: 'Сохранено в «Мои книги → Ссылки»', zh: '已保存到「我的书 → 链接」', ko: '«내 책 → 링크»에 저장했습니다', hi: '«मेरी किताबें → लिंक» में सहेजा गया', ga: 'Sábháilte i «Mo leabhair → Naisc»', es: 'Guardado en «Mis libros → Enlaces»' },
     linksUnsaved: { uk: 'Прибрано з посилань', en: 'Removed from links', fr: 'Retiré des liens', ru: 'Убрано из ссылок', zh: '已从链接中移除', ko: '링크에서 삭제했습니다', hi: 'लिंक से हटाया गया', ga: 'Bainte de na naisc', es: 'Quitado de los enlaces' },
     linksDirect: { uk: 'відкривається напряму', en: 'opens directly', fr: "s'ouvre directement", ru: 'открывается напрямую', zh: '直接打开', ko: '직접 열림', hi: 'सीधे खुलता है', ga: 'osclaítear go díreach', es: 'se abre directamente' },
+    linksHowTo: { uk: 'Як перекласти на цьому сайті', en: 'How to translate on this site', fr: 'Comment traduire sur ce site', ru: 'Как переводить на этом сайте', zh: '如何在此网站上翻译', ko: '이 사이트에서 번역하는 방법', hi: 'इस साइट पर अनुवाद कैसे करें', ga: 'Conas aistriú ar an suíomh seo', es: 'Cómo traducir en este sitio' },
+    linksHowIntro: { uk: 'Цей сайт відкривається напряму, без перекладу дотиком. Панель перекладу можна викликати закладкою: один раз збережіть її, і вона працюватиме на будь-якому сайті.', en: 'This site opens directly, without tap-to-translate. You can bring up the translation panel with a bookmark: save it once and it works on any site.', fr: 'Ce site s\'ouvre directement, sans traduction au toucher. Un favori affiche le panneau de traduction : enregistrez-le une fois, il marche sur n\'importe quel site.', ru: 'Этот сайт открывается напрямую, без перевода касанием. Панель перевода можно вызвать закладкой: сохраните её один раз, и она будет работать на любом сайте.', zh: '此网站直接打开，没有点按翻译。可以用书签调出翻译面板：保存一次，在任何网站上都能用。', ko: '이 사이트는 탭 번역 없이 바로 열립니다. 북마크로 번역 패널을 열 수 있습니다. 한 번 저장하면 어느 사이트에서나 작동합니다.', hi: 'यह साइट सीधे खुलती है, छूकर अनुवाद के बिना। अनुवाद पैनल एक बुकमार्क से खोला जा सकता है: इसे एक बार सहेजें, यह किसी भी साइट पर काम करेगा।', ga: 'Osclaítear an suíomh seo go díreach, gan aistriúchán le tadhall. Is féidir an painéal aistriúcháin a oscailt le leabharmharc: sábháil uair amháin é agus oibreoidh sé ar aon suíomh.', es: 'Este sitio se abre directamente, sin traducción al tocar. Puedes abrir el panel de traducción con un marcador: guárdalo una vez y funcionará en cualquier sitio.' },
+    linksBmName: { uk: 'Переклад', en: 'Translate', fr: 'Traduire', ru: 'Перевод', zh: '翻译', ko: '번역', hi: 'अनुवाद', ga: 'Aistrigh', es: 'Traducir' },
+    linksHowCopy: { uk: '📋 Скопіювати закладку', en: '📋 Copy the bookmark', fr: '📋 Copier le favori', ru: '📋 Скопировать закладку', zh: '📋 复制书签', ko: '📋 북마크 복사', hi: '📋 बुकमार्क कॉपी करें', ga: '📋 Cóipeáil an leabharmharc', es: '📋 Copiar el marcador' },
+    linksHowCopied: { uk: 'Закладку скопійовано', en: 'Bookmark copied', fr: 'Favori copié', ru: 'Закладка скопирована', zh: '书签已复制', ko: '북마크를 복사했습니다', hi: 'बुकमार्क कॉपी हो गया', ga: 'Cóipeáladh an leabharmharc', es: 'Marcador copiado' },
+    linksHowOnce: { uk: 'Один раз: зберегти закладку', en: 'Once: save the bookmark', fr: 'Une fois : enregistrer le favori', ru: 'Один раз: сохранить закладку', zh: '一次：保存书签', ko: '한 번: 북마크 저장', hi: 'एक बार: बुकमार्क सहेजें', ga: 'Uair amháin: sábháil an leabharmharc', es: 'Una vez: guardar el marcador' },
+    linksHowOnceSteps: { uk: 'Натисніть «Скопіювати закладку».\nУ браузері додайте будь-яку сторінку в закладки (☆ у меню ⋮).\nЗмініть цю закладку: назва {name}, а в поле адреси вставте скопійоване.', en: 'Tap «Copy the bookmark».\nIn the browser, bookmark any page (☆ in the ⋮ menu).\nEdit that bookmark: name it {name} and paste what you copied into the address field.', fr: 'Touchez « Copier le favori ».\nDans le navigateur, ajoutez n\'importe quelle page aux favoris (☆ dans le menu ⋮).\nModifiez ce favori : nommez-le {name} et collez ce que vous avez copié dans le champ de l\'adresse.', ru: 'Нажмите «Скопировать закладку».\nВ браузере добавьте любую страницу в закладки (☆ в меню ⋮).\nИзмените эту закладку: название {name}, а в поле адреса вставьте скопированное.', zh: '点按「复制书签」。\n在浏览器中把任意网页加入书签（⋮ 菜单中的 ☆）。\n编辑这个书签：名称填 {name}，在网址栏粘贴刚才复制的内容。', ko: '«북마크 복사»를 누르세요.\n브라우저에서 아무 페이지나 북마크에 추가하세요 (⋮ 메뉴의 ☆).\n그 북마크를 편집하세요: 이름은 {name}, 주소 칸에는 복사한 내용을 붙여넣으세요.', hi: '«बुकमार्क कॉपी करें» दबाएँ।\nब्राउज़र में कोई भी पेज बुकमार्क करें (⋮ मेनू में ☆)।\nउस बुकमार्क को बदलें: नाम {name} रखें और पते वाले खाने में कॉपी किया हुआ चिपकाएँ।', ga: 'Brúigh «Cóipeáil an leabharmharc».\nSa bhrabhsálaí, cuir leabharmharc ar aon leathanach (☆ sa roghchlár ⋮).\nCuir an leabharmharc sin in eagar: tabhair {name} air agus greamaigh a chóipeáil tú i réimse an tseolta.', es: 'Toca «Copiar el marcador».\nEn el navegador, guarda cualquier página en marcadores (☆ en el menú ⋮).\nEdita ese marcador: ponle el nombre {name} y pega lo copiado en el campo de la dirección.' },
+    linksHowEach: { uk: 'Щоразу на сайті', en: 'Each time, on the site', fr: 'À chaque fois, sur le site', ru: 'Каждый раз на сайте', zh: '每次在网站上', ko: '매번 사이트에서', hi: 'हर बार साइट पर', ga: 'Gach uair, ar an suíomh', es: 'Cada vez, en el sitio' },
+    linksHowEachSteps: { uk: 'Відкрийте сайт.\nТоркніться адресного рядка й наберіть {name}.\nУ підказках виберіть закладку {name} (зі значком ☆), а не пошук. З\'явиться панель: торкніться слова, щоб побачити переклад.', en: 'Open the site.\nTap the address bar and type {name}.\nIn the suggestions, pick the {name} bookmark (with ☆), not the search. The panel appears: tap a word to see its translation.', fr: 'Ouvrez le site.\nTouchez la barre d\'adresse et tapez {name}.\nDans les suggestions, choisissez le favori {name} (avec ☆), pas la recherche. Le panneau apparaît : touchez un mot pour voir sa traduction.', ru: 'Откройте сайт.\nКоснитесь адресной строки и наберите {name}.\nВ подсказках выберите закладку {name} (со значком ☆), а не поиск. Появится панель: коснитесь слова, чтобы увидеть перевод.', zh: '打开网站。\n点按地址栏，输入 {name}。\n在建议中选择书签 {name}（带 ☆），不要选搜索。面板出现后，点按单词即可看到翻译。', ko: '사이트를 여세요.\n주소창을 누르고 {name}을(를) 입력하세요.\n추천 목록에서 검색이 아니라 ☆ 표시가 있는 {name} 북마크를 고르세요. 패널이 나타나면 단어를 눌러 번역을 보세요.', hi: 'साइट खोलें।\nपता बार छुएँ और {name} लिखें।\nसुझावों में खोज नहीं, बल्कि ☆ वाला बुकमार्क {name} चुनें। पैनल दिखेगा: अनुवाद देखने के लिए किसी शब्द को छुएँ।', ga: 'Oscail an suíomh.\nBrúigh an barra seoltaí agus clóscríobh {name}.\nSna moltaí, roghnaigh an leabharmharc {name} (le ☆), ní an cuardach. Tagann an painéal: brúigh focal chun a aistriúchán a fheiceáil.', es: 'Abre el sitio.\nToca la barra de direcciones y escribe {name}.\nEn las sugerencias, elige el marcador {name} (con ☆), no la búsqueda. Aparece el panel: toca una palabra para ver su traducción.' },
     linksSaveQr: { uk: 'Зберегти в «Мої посилання»', en: 'Save to «My links»', fr: 'Enregistrer dans « Mes liens »', ru: 'Сохранить в «Мои ссылки»', zh: '保存到「我的链接」', ko: '«내 링크»에 저장', hi: '«मेरे लिंक» में सहेजें', ga: 'Sábháil i «Mo naisc»', es: 'Guardar en «Mis enlaces»' },
 });
 
@@ -54,7 +63,11 @@ const PROXY_CHECK_KEY = 'reader_proxy_check', PROXY_CHECK_AGE = 24 * 3600 * 1000
 function proxyVerdicts() {
     try { const v = JSON.parse(readStored(PROXY_CHECK_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; }
 }
-const proxyVerdictFor = host => { const v = proxyVerdicts()[host]; return v && typeof v === 'object' ? v : null; };
+// This session's answers too: on a device whose storage is full the answer was never kept, so every redraw asked again,
+// every answer redrew the list, and the logos blinked between the site's icon and its letter without end (owner,
+// 2026-12-20: «кілька іконок блимають … безкінечно»).
+const proxyVerdictsThisSession = {};
+const proxyVerdictFor = host => { const v = proxyVerdictsThisSession[host] || proxyVerdicts()[host]; return v && typeof v === 'object' ? v : null; };
 // 'listed' (the proxy's own list), 'own' (any site, this browser is the owner's and the site lets the proxy in) or '' (directly).
 function readingProxyRoute(url) {
     let u; try { u = new URL(url); } catch (e) { return ''; }
@@ -72,25 +85,36 @@ const onAppHost = (origin = location.origin) => {
     let host = ''; try { host = new URL(origin).hostname; } catch (e) {}
     return VOICE_PASS_HOSTS.includes(host) || host.endsWith('.ai-ebook-reader.pages.dev');
 };
-const proxyChecksRunning = new Set();
+const proxyChecksRunning = new Set(), proxyChecksAsked = new Set();   // asked in this session: once per site unless forced
+// Whether this page has the server that answers the check (overridden by the tests, which run on 127.0.0.1).
+let linkProxyServerHere = () => onAppHost();
+// The answers that change a card redraw the links once, together, not once per answer.
+let linkViewsRefreshTimer = 0;
+function refreshLinkViewsSoon() {
+    clearTimeout(linkViewsRefreshTimer);
+    linkViewsRefreshTimer = setTimeout(refreshLinkViews, 300);
+}
 // Ask the server about a link's site (on the app's own hosts only: a local copy has no server). Redraws the links when the answer changes.
 async function checkLinkProxy(url, force = false) {
     let u; try { u = new URL(url); } catch (e) { return null; }
     const host = u.hostname;
-    if (!onAppHost() || u.protocol !== 'https:' || u.port || /(^|\.)banq\.qc\.ca$/.test(host) || proxyChecksRunning.has(host)) return null;
+    if (!linkProxyServerHere() || u.protocol !== 'https:' || u.port || /(^|\.)banq\.qc\.ca$/.test(host) || proxyChecksRunning.has(host)) return null;
     const old = proxyVerdictFor(host);
     if (!force && old && Date.now() - (Number(old.at) || 0) < PROXY_CHECK_AGE) return old;
-    proxyChecksRunning.add(host);
+    if (!force && proxyChecksAsked.has(host)) return old;
+    const routeBefore = readingProxyRoute(u.href);
+    proxyChecksRunning.add(host); proxyChecksAsked.add(host);
     try {
         const res = await fetch('/api/proxy-check?url=' + encodeURIComponent(u.href), { cache: 'no-store' });
         if (!res.ok) return null;
         const j = await res.json();
         const v = { ok: j.ok === true, served: j.served === true, reason: String(j.reason || '').slice(0, 20), at: Date.now() };
+        proxyVerdictsThisSession[host] = v;
         const all = proxyVerdicts(); delete all[host]; all[host] = v;
         const keys = Object.keys(all);
         for (const k of keys.slice(0, Math.max(0, keys.length - PROXY_CHECK_MAX))) delete all[k];
         try { writeStored(PROXY_CHECK_KEY, JSON.stringify(all)); } catch (e) {}
-        if (!old || old.ok !== v.ok || old.served !== v.served) refreshLinkViews();
+        if (readingProxyRoute(u.href) !== routeBefore) refreshLinkViewsSoon();   // only when the card itself changes
         return v;
     } catch (e) { return null; } finally { proxyChecksRunning.delete(host); }
 }
@@ -207,6 +231,8 @@ function savedLinkAutoTitle(value) {
 // The site's logo: its favicon from Google's favicon service (it knows sites that refuse servers, like RFI), shown over a
 // coloured tile with the site's first letter. No logo, offline, or only the tiny default globe (< 32 px) → the tile stays.
 const LINK_LOGO_URL = host => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+// Sites whose logo has loaded on this page: a redrawn card shows it at once (the browser has it), not the letter first.
+const linkLogosShown = new Set();
 function savedLinkLogo(url, title) {
     const box = document.createElement('span'); box.className = 'link-logo'; box.setAttribute('aria-hidden', 'true');
     let host = ''; try { host = new URL(url).hostname; } catch (e) {}
@@ -216,8 +242,10 @@ function savedLinkLogo(url, title) {
     box.append(letter);
     if (host) {
         const img = document.createElement('img'); img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
-        img.addEventListener('load', () => { if (img.naturalWidth >= 32) box.classList.add('has-img'); else img.remove(); });
-        img.addEventListener('error', () => img.remove());
+        const noLogo = () => { linkLogosShown.delete(host); box.classList.remove('has-img'); img.remove(); };
+        img.addEventListener('load', () => { if (img.naturalWidth >= 32) { linkLogosShown.add(host); box.classList.add('has-img'); } else noLogo(); });
+        img.addEventListener('error', noLogo);
+        if (linkLogosShown.has(host)) box.classList.add('has-img');
         img.src = box.dataset.logo = LINK_LOGO_URL(host);
         box.append(img);
     }
@@ -272,7 +300,49 @@ function savedLinkAdder() {
     return box;
 }
 
-// A card: the whole left part (logo, name, site) is the link; 📖 and 🗑 are small icons on the right.
+// «🌐 Як перекласти на цьому сайті» (owner, 2026-12-20: on a site that opens directly, an easy way to the translation panel,
+// «не забувай про всі мови в меню»): the «Переклад» bookmark (proxy-assets/bookmarklet.js, the same line as
+// extensions/mauril/README.md), to copy and save once, and how to call it on the site. No page can put the panel on another
+// site by itself, so the bookmark is the way. Every text is in the menu language, the bookmark's name too.
+const TRANSLATE_BOOKMARK = "javascript:(function(){var s=document.createElement('script');s.src='https://ai-ebook-reader.pages.dev/proxy-assets/bookmarklet.js?t='+Date.now();s.onerror=function(){alert('Переклад: цей сайт не дозволяє панель перекладу.')};document.documentElement.appendChild(s)})()";
+function translateHowDialog(link) {
+    let d = document.getElementById('translate-how-dialog');
+    if (!d) {
+        d = document.createElement('dialog'); d.id = 'translate-how-dialog'; d.setAttribute('aria-labelledby', 'th-title');
+        d.innerHTML = '<div class="th-head"><h3 id="th-title" class="th-title"></h3><button type="button" class="close-panel-btn th-close"><svg class="mi" aria-hidden="true"><use href="#i-close"/></svg></button></div>'
+            + '<div class="th-body"><p class="th-intro"></p><h4 class="th-once"></h4><ol class="th-once-steps"></ol><textarea class="th-code" readonly rows="3"></textarea>'
+            + '<button type="button" class="btn-primary th-copy"></button><h4 class="th-each"></h4><ol class="th-each-steps"></ol><a class="btn-primary th-open" target="_blank" rel="noopener noreferrer"></a></div>';
+        document.body.appendChild(d);
+        d.querySelector('.th-close').addEventListener('click', () => d.close());
+        d.addEventListener('click', e => { if (e.target === d) d.close(); });
+        const code = d.querySelector('.th-code');
+        code.addEventListener('focus', () => code.select());
+        d.querySelector('.th-copy').addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(TRANSLATE_BOOKMARK); showToast(t('linksHowCopied')); }
+            catch (e) { code.focus(); code.select(); try { if (document.execCommand('copy')) showToast(t('linksHowCopied')); } catch (err) {} }
+        });
+    }
+    const name = `«${t('linksBmName')}»`;
+    const steps = (ol, key) => ol.replaceChildren(...t(key).split('\n').map(line => { const li = document.createElement('li'); li.textContent = line.replaceAll('{name}', name); return li; }));
+    d.dir = state.uiLang === 'ar' ? 'rtl' : 'ltr';
+    d.querySelector('.th-title').textContent = t('linksHowTo');
+    d.querySelector('.th-close').setAttribute('aria-label', t('tClose'));
+    d.querySelector('.th-intro').textContent = t('linksHowIntro');
+    d.querySelector('.th-once').textContent = t('linksHowOnce');
+    steps(d.querySelector('.th-once-steps'), 'linksHowOnceSteps');
+    d.querySelector('.th-code').value = TRANSLATE_BOOKMARK;
+    d.querySelector('.th-copy').textContent = t('linksHowCopy');
+    d.querySelector('.th-each').textContent = t('linksHowEach');
+    steps(d.querySelector('.th-each-steps'), 'linksHowEachSteps');
+    const open = d.querySelector('.th-open');
+    open.textContent = `${t('linksOpen')} ${link.title}`; open.href = link.url;
+    open.onclick = () => { if (typeof rememberReadingSpot === 'function') rememberReadingSpot(); d.close(); };
+    if (!d.open) d.showModal();
+    return d;
+}
+
+// A card: the whole left part (logo, name, site) is the link; 📖 and 🗑 are small icons on the right; 🌐 on a site that opens
+// directly (no translation by the proxy there) explains the «Переклад» bookmark.
 function savedLinkCard(link, preview = false, builtIn = false) {
     const card = document.createElement('div'); card.className = builtIn ? 'saved-link saved-link-default' : 'saved-link';
     const main = document.createElement(preview ? 'div' : 'a'); main.className = 'saved-link-main';
@@ -295,6 +365,12 @@ function savedLinkCard(link, preview = false, builtIn = false) {
     main.append(savedLinkLogo(link.url, link.title), text, go);
     if (!preview) main.setAttribute('aria-label', `${t('linksOpen')} ${link.title}`);
     card.append(main);
+    if (!preview && !readingProxyUrl(link.url)) {
+        const how = document.createElement('button'); how.type = 'button'; how.className = 'saved-link-icon-btn saved-link-howto'; how.textContent = '🌐';
+        how.title = t('linksHowTo'); how.setAttribute('aria-label', t('linksHowTo'));
+        how.addEventListener('click', () => translateHowDialog(link));
+        card.append(how);
+    }
     if (preview || builtIn) return card;
     if (link.bookKey) {
         const page = document.createElement('button'); page.type = 'button'; page.className = 'saved-link-icon-btn saved-link-page'; page.textContent = '📖';

@@ -166,6 +166,30 @@ check('6f5b each site is checked once added (functions/api/proxy-check.js): a li
    localStorage.removeItem('reader_proxy_check');
    return res && readingProxyUrl(rfi) !== ''; })()""")
 check('6f5c a local copy (no server) never asks for a check', "(async () => { const before = performance.getEntriesByType('resource').filter(e => e.name.includes('/api/proxy-check')).length; const v = await checkLinkProxy('https://www.frenchtoday.com/', true); return v === null && performance.getEntriesByType('resource').filter(e => e.name.includes('/api/proxy-check')).length === before; })()")
+check('6f5d a device whose storage refuses the answer asks each site once and redraws the list a bounded number of times (the logos blinked without end)', """(async () => {
+   const realFetch = window.fetch, realWrite = writeStored, realRun = window.runShelfList;
+   let asks = 0, redraws = 0;
+   linkProxyServerHere = () => true;
+   window.fetch = (u, o) => String(u).includes('/api/proxy-check')
+     ? (asks++, Promise.resolve(new Response(JSON.stringify({ ok: true, served: true }), { headers: { 'content-type': 'application/json' } })))
+     : realFetch(u, o);
+   window.writeStored = (k, v) => k === 'reader_proxy_check' ? false : realWrite(k, v);
+   window.runShelfList = (...a) => { redraws++; return realRun(...a); };
+   localStorage.removeItem('reader_proxy_check');
+   try {
+     runShelfList();
+     await new Promise(r => setTimeout(r, 3000));
+     const hosts = new Set([...listSavedLinks(), ...defaultLinksShown()].map(l => new URL(l.url).hostname)).size;
+     return asks <= hosts && redraws <= 3 || JSON.stringify({ asks, hosts, redraws });
+   } finally {
+     window.fetch = realFetch; window.writeStored = realWrite; window.runShelfList = realRun; linkProxyServerHere = () => onAppHost();
+     for (const k of Object.keys(proxyVerdictsThisSession)) delete proxyVerdictsThisSession[k];
+     proxyChecksAsked.clear(); runShelfList();
+   } })()""")
+check('6f5e a logo already shown on this page is shown at once when the card is drawn again, not the letter first', """(() => {
+   linkLogosShown.add('logo.example'); const a = savedLinkLogo('https://logo.example/x', 'Logo').classList.contains('has-img');
+   linkLogosShown.delete('logo.example'); const b = savedLinkLogo('https://logo.example/x', 'Logo').classList.contains('has-img');
+   return a && !b; })()""")
 check('6f6 every reader has the learning sites and BAnQ and BAnQ numérique after their own links, no 🗑, not in the saved list: the learning sites through the proxy («з перекладом»), TV5MONDE, the Portail linguistique du Canada and BAnQ directly', """(cards => {
    const own = [...document.querySelectorAll('#library-list .saved-link')].findIndex(c => c.classList.contains('saved-link-default'));
    const href = c => c.querySelector('a.saved-link-main').href, sub = c => c.querySelector('.saved-link-host').textContent;
@@ -182,6 +206,29 @@ check('6f7 a BAnQ address the reader saved shows once, as theirs (with 🗑)', "
    && document.querySelectorAll('#library-list .saved-link-default').length === DEFAULT_LINKS.length - 1 && document.querySelector('#library-list .saved-link').querySelector('.saved-link-title').textContent === 'Моя BAnQ'""", timeout=5)
 c.js("removeSavedLink('https://www.banq.qc.ca/'); 1")
 check('6f8 removed, the default comes back', "document.querySelectorAll('#library-list .saved-link-default').length === DEFAULT_LINKS.length && listSavedLinks().length === 2", timeout=5)
+check('6f9 a site that opens directly has 🌐 «how to translate here» (own links and defaults); a site the proxy translates has none', """(cards => {
+   const by = u => cards.find(c => c.querySelector('a.saved-link-main').href === u);
+   const ex = by('https://example.com/qr-test?a=1'), banq = by('https://www.banq.qc.ca/'), tv5 = by('https://apprendre.tv5monde.com/fr');
+   const rfi = cards.find(c => c.querySelector('a.saved-link-main').href.startsWith('https://web.ai-ebook-reader.uk/p/francaisfacile.rfi.fr/'));
+   const bonj = cards.find(c => c.querySelector('a.saved-link-main').href.startsWith('https://web.ai-ebook-reader.uk/p/www.bonjourdefrance.com/'));
+   return !!ex.querySelector('.saved-link-howto') && !!banq.querySelector('.saved-link-howto') && !!tv5.querySelector('.saved-link-howto')
+     && !rfi.querySelector('.saved-link-howto') && !bonj.querySelector('.saved-link-howto')
+     && ex.querySelector('.saved-link-howto').getAttribute('aria-label') === t('linksHowTo'); })([...document.querySelectorAll('#library-list .saved-link')])""")
+c.js("document.querySelector('#library-list .saved-link:not(.saved-link-default) .saved-link-howto').click(); 1")
+check('6f10 it opens the bookmark window in the menu language: the steps with the bookmark\'s name, the bookmark line to copy, and the site', """(d => d && d.open && d.querySelector('.th-title').textContent === t('linksHowTo')
+   && d.querySelectorAll('.th-once-steps li').length === 3 && d.querySelectorAll('.th-each-steps li').length === 3
+   && [...d.querySelectorAll('.th-each-steps li')][1].textContent.includes('«' + t('linksBmName') + '»') && !d.textContent.includes('{name}')
+   && d.querySelector('.th-code').value.startsWith('javascript:') && d.querySelector('.th-code').value.includes('/proxy-assets/bookmarklet.js')
+   && d.querySelector('.th-open').href === 'https://example.com/qr-test?a=1' && d.querySelector('.th-open').target === '_blank')(document.getElementById('translate-how-dialog'))""", timeout=3)
+check('6f11 in Arabic, Spanish and every menu language: its own words (right to left for Arabic)', """(() => { const was = state.uiLang, bad = [];
+   for (const l of ['uk','en','fr','ru','zh','ko','hi','ga','es','ar']) {
+     state.uiLang = l; const d = translateHowDialog({ url: 'https://example.com/', title: 'x' });
+     for (const k of ['linksHowTo','linksHowIntro','linksBmName','linksHowCopy','linksHowCopied','linksHowOnce','linksHowOnceSteps','linksHowEach','linksHowEachSteps'])
+       if (!I18N[k][l] || (l !== 'en' && I18N[k][l] === I18N[k].en)) bad.push(k + ':' + l);
+     if (d.querySelector('.th-intro').textContent !== I18N.linksHowIntro[l] || d.dir !== (l === 'ar' ? 'rtl' : 'ltr')) bad.push('dialog:' + l);
+   }
+   state.uiLang = was; document.getElementById('translate-how-dialog').close();
+   return bad.length === 0 || JSON.stringify(bad); })()""")
 click_at('#library-status .links-add-btn'); click_at('#library-status .links-cancel')
 check('6g Cancel closes the form without saving', "getComputedStyle(document.querySelector('#library-status .links-form')).display === 'none' && getComputedStyle(document.querySelector('#library-status .links-add-btn')).display !== 'none' && listSavedLinks().length === 2")
 check('6h names from addresses', """(() => { const cases = {
@@ -210,7 +257,7 @@ c.js("shelfView = 'link'; renderRecentBooks(); 1")
 check('9 the start screen shows the same tab with the saved links', "!!document.querySelector('#recent-books .shelf-tab[data-kind=\"link\"][aria-pressed=\"true\"]') && document.querySelectorAll('#recent-books .saved-link:not(.saved-link-default)').length === 1 && document.querySelectorAll('#recent-books .saved-link-default').length === DEFAULT_LINKS.length && !!document.querySelector('#recent-books .links-add-btn')", timeout=5)
 
 check('10 the new labels are localized in every menu language', """(() => { const bad = [];
-   for (const k of ['shelfLinks','linksEmpty','linksNewTitle','linksUrlLabel','linksNameLabel','linksPaste','linksSave','linksCancel','linksAdd','linksBadUrl','linksOpen','linksToBook','linksRemove','linksSaved','linksUnsaved','linksSaveQr','linksTranslated','linksDirect'])
+   for (const k of ['shelfLinks','linksEmpty','linksNewTitle','linksUrlLabel','linksNameLabel','linksPaste','linksSave','linksCancel','linksAdd','linksBadUrl','linksOpen','linksToBook','linksRemove','linksSaved','linksUnsaved','linksSaveQr','linksTranslated','linksDirect','linksHowTo','linksHowIntro','linksBmName','linksHowCopy','linksHowCopied','linksHowOnce','linksHowOnceSteps','linksHowEach','linksHowEachSteps'])
      for (const l of ['uk','en','fr','ru','zh','ko','hi','ga','es']) { const v = I18N[k] && I18N[k][l]; if (!v || v === k) bad.push(k + ':' + l); }
    return bad.length === 0 || JSON.stringify(bad); })()""")
 check('11 no page errors', "__errors.length === 0 || JSON.stringify(__errors)")
