@@ -12,7 +12,7 @@
  * A site whose security rules (CSP) refuse scripts from other sites: the bookmark says so instead of doing nothing.
  */
 (() => {
-    const VERSION = '96e643baf25b';
+    const VERSION = 'ea87cfb468f5';
     const me = document.currentScript;
     const base = me ? new URL('..', me.src).href : 'https://ai-ebook-reader.pages.dev/';
     if (document.querySelector('script[data-mode="bookmarklet"], div[data-pp], button[data-pp], script[src*="/proxy-assets/translate.js"]')) {
