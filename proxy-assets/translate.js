@@ -9,6 +9,8 @@
  *    reader makes), 🔊 (the device's voice) and «Речення ⤢» — the whole sentence around the word, translated. Taps on
  *    the page's own controls (links, buttons, answers, fields, things to drag, anything drawn as clickable) are left to
  *    the exercise; «⇄» in the corner turns tap-to-translate off for an exercise whose words are themselves to be tapped.
+ *    🔍 opens a real Google search for the text in a new tab (owner, 2026-12-20: Google Translate does not explain an
+ *    idiom; on Google's own page its free AI Mode can be asked too).
  *    A selection made the system way (long press, drag) is still translated.
  * 3. Inside an embedded exercise (an H5P frame, also proxied) the word and its sentence are sent up to the top page,
  *    which shows the one panel; a frame too small for it never has to hold it.
@@ -302,6 +304,20 @@
         next();
     }
 
+    // 🔍 in the panel (owner, 2026-12-20: «щоб працював реальний пошук в Google», a figurative expression Google Translate
+    // does not explain): Google's own results page in a new tab, where its AI Mode can be asked as well. French text gets
+    // «signification», English «meaning», so the first answers explain the expression; any other language is searched as
+    // it is. Nothing is sent from here: the browser opens the address, as a link would.
+    const SEARCH_WORD = { fr: 'signification', en: 'meaning' };
+    function searchUrl(text, lang) {
+        const word = SEARCH_WORD[String(lang || '').slice(0, 2).toLowerCase()];
+        return 'https://www.google.com/search?q=' + encodeURIComponent(word ? `${text} ${word}` : text);
+    }
+    function searchWeb(text, lang) {
+        if (!worth(text)) return;
+        try { window.open(searchUrl(text, lang), '_blank', 'noopener'); } catch (e) {}
+    }
+
     // ---------- the word under a tap, its sentence, a highlight ----------
     const TAP_KEY = 'pp_tap';
     const tapOn = () => { try { return localStorage.getItem(TAP_KEY) !== '0'; } catch (e) { return true; } };
@@ -588,12 +604,12 @@
                 button, select { background: #2a2b30; border-color: #3a3c43; } button.sent { color: #8fb0ff; border-color: #8fb0ff; } }
         </style>
         <div class="box" role="dialog" aria-live="polite">
-            <div class="top"><div class="src"></div><button class="icon speak" type="button" aria-label="Слухати">🔊</button><button class="icon close" type="button" aria-label="Закрити">✕</button></div>
+            <div class="top"><div class="src"></div><button class="icon search" type="button" aria-label="Шукати в Google" title="Шукати в Google">🔍</button><button class="icon speak" type="button" aria-label="Слухати">🔊</button><button class="icon close" type="button" aria-label="Закрити">✕</button></div>
             <div class="tr" dir="auto"></div>
             <div class="dict" hidden></div>
             <div class="row"><button class="sent" type="button">Речення ⤢</button><button class="auto" type="button" aria-pressed="true">Авто 🔊</button><select class="tl" aria-label="Мова перекладу">${LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select><span class="brand">AI E-book Reader</span></div>
         </div>`;
-        view = { src: root.querySelector('.src'), tr: root.querySelector('.tr'), tl: root.querySelector('.tl'), speak: root.querySelector('.speak'),
+        view = { src: root.querySelector('.src'), tr: root.querySelector('.tr'), tl: root.querySelector('.tl'), speak: root.querySelector('.speak'), search: root.querySelector('.search'),
             close: root.querySelector('.close'), sent: root.querySelector('.sent'), dict: root.querySelector('.dict'), auto: root.querySelector('.auto'), lang: 'fr' };
         const syncAuto = () => { const on = autoSpeak(); view.auto.setAttribute('aria-pressed', String(on)); view.auto.title = on ? 'Автоматичне озвучення: увімкнено' : 'Автоматичне озвучення: вимкнено'; };
         syncAuto();
@@ -601,6 +617,7 @@
         view.tl.value = readTl();
         view.close.addEventListener('click', hide);
         view.speak.addEventListener('click', () => speak(view.src.textContent, view.lang || SRC));
+        view.search.addEventListener('click', () => searchWeb(view.src.textContent, view.lang || SRC));
         view.tl.addEventListener('change', () => { try { localStorage.setItem(TL_KEY, view.tl.value); } catch (e) {} translateInto(view.src.textContent); });
         view.sent.addEventListener('click', () => {
             const s = current.sentence; if (!s) return;
