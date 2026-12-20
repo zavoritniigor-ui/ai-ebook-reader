@@ -1179,6 +1179,7 @@ function applyI18n() {
     document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
     document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
     document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+    document.querySelectorAll('[data-i18n-alt]').forEach(el => { el.alt = t(el.dataset.i18nAlt); });
     // Написи, що залежать від стану
     setMenuSwitch(els.translateBtn, state.translateMode);
     els.askTab.setAttribute('aria-label', t('tAskPanel'));
@@ -1219,6 +1220,22 @@ Object.assign(I18N, {
     }
 });
 
+// Labels of index.html that had only a Ukrainian aria-label, title or alt (owner, 2026-12-20: the device's language).
+Object.assign(I18N, {
+    pdfPageAria: { uk: "Сторінка PDF", en: "PDF page", fr: "Page du PDF", ru: "Страница PDF", zh: "PDF 页面", ko: "PDF 페이지", hi: "PDF पेज", ga: "Leathanach PDF", es: "Página del PDF", ar: "صفحة PDF" },
+    cropPreviewAlt: { uk: "Виділений фрагмент PDF", en: "Selected part of the PDF", fr: "Partie sélectionnée du PDF", ru: "Выделенный фрагмент PDF", zh: "PDF 中选定的部分", ko: "PDF에서 선택한 부분", hi: "PDF का चुना हुआ हिस्सा", ga: "An chuid roghnaithe den PDF", es: "Parte seleccionada del PDF", ar: "الجزء المحدد من PDF" },
+    inkPenT: { uk: "Ручка", en: "Pen", fr: "Stylo", ru: "Ручка", zh: "笔", ko: "펜", hi: "पेन", ga: "Peann", es: "Bolígrafo", ar: "قلم" },
+    inkMarkerT: { uk: "Маркер", en: "Marker", fr: "Surligneur", ru: "Маркер", zh: "记号笔", ko: "형광펜", hi: "मार्कर", ga: "Marcóir", es: "Rotulador", ar: "قلم تحديد" },
+    inkEraseT: { uk: "Гумка", en: "Eraser", fr: "Gomme", ru: "Ластик", zh: "橡皮擦", ko: "지우개", hi: "रबड़", ga: "Scriosán", es: "Goma", ar: "ممحاة" },
+    inkFingerT: { uk: "Писати й пальцем", en: "Write with a finger too", fr: "Écrire aussi avec le doigt", ru: "Писать и пальцем", zh: "也可用手指书写", ko: "손가락으로도 쓰기", hi: "उँगली से भी लिखें", ga: "Scríobh le méar freisin", es: "Escribir también con el dedo", ar: "الكتابة بالإصبع أيضًا" },
+    inkWidthT: { uk: "Товщина нового штриха в екранних пікселях", en: "Width of a new stroke in screen pixels", fr: "Épaisseur d'un nouveau trait en pixels d'écran", ru: "Толщина нового штриха в экранных пикселях", zh: "新笔画的粗细（屏幕像素）", ko: "새 획의 굵기(화면 픽셀)", hi: "नई रेखा की मोटाई (स्क्रीन पिक्सेल में)", ga: "Leithead stríoca nua i bpicteilíní scáileáin", es: "Grosor de un trazo nuevo en píxeles de pantalla", ar: "سمك الخط الجديد بوحدات بكسل الشاشة" },
+    inkWidthA: { uk: "Товщина пера", en: "Pen width", fr: "Épaisseur du stylo", ru: "Толщина пера", zh: "笔的粗细", ko: "펜 굵기", hi: "पेन की मोटाई", ga: "Leithead an phinn", es: "Grosor del bolígrafo", ar: "سمك القلم" },
+    inkUndoT: { uk: "Скасувати", en: "Undo", fr: "Annuler", ru: "Отменить", zh: "撤销", ko: "실행 취소", hi: "पूर्ववत करें", ga: "Cealaigh", es: "Deshacer", ar: "تراجع" },
+    inkRedoT: { uk: "Повернути", en: "Redo", fr: "Rétablir", ru: "Вернуть", zh: "重做", ko: "다시 실행", hi: "फिर से करें", ga: "Athdhéan", es: "Rehacer", ar: "إعادة" },
+    inkClearT: { uk: "Очистити сторінку", en: "Clear the page", fr: "Effacer la page", ru: "Очистить страницу", zh: "清除此页", ko: "페이지 지우기", hi: "पेज साफ़ करें", ga: "Glan an leathanach", es: "Borrar la página", ar: "مسح الصفحة" },
+    shareQrAlt: { uk: "QR-код AI Ebook Reader", en: "AI Ebook Reader QR code", fr: "Code QR d’AI Ebook Reader", ru: "QR-код AI Ebook Reader", zh: "AI Ebook Reader 二维码", ko: "AI Ebook Reader QR 코드", hi: "AI Ebook Reader का QR कोड", ga: "Cód QR AI Ebook Reader", es: "Código QR de AI Ebook Reader", ar: "رمز QR لـ AI Ebook Reader" }
+});
+
 // Early pass (owner, 2026-12-20: the menu always in the device's language). js/boot-lang.js hid the Ukrainian labels of
 // index.html; the labels whose texts are already loaded (most of the menu: they live in this file) are put in the menu
 // language now, instead of after every other script. A label whose key a later module adds stays hidden until
@@ -1236,6 +1253,7 @@ function applyI18nEarly() {
         document.querySelectorAll('[data-i18n-title]').forEach(el => { if (I18N[el.dataset.i18nTitle]) el.title = t(el.dataset.i18nTitle); });
         document.querySelectorAll('[data-i18n-aria]').forEach(el => { if (I18N[el.dataset.i18nAria]) el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
         document.querySelectorAll('[data-i18n-ph]').forEach(el => { if (I18N[el.dataset.i18nPh]) el.placeholder = t(el.dataset.i18nPh); });
+        document.querySelectorAll('[data-i18n-alt]').forEach(el => { if (I18N[el.dataset.i18nAlt]) el.alt = t(el.dataset.i18nAlt); });
     } catch (e) { /* applyI18n() at the end of the start does it all */ }
 }
 applyI18nEarly();

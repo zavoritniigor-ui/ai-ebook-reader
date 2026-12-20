@@ -34,6 +34,11 @@ got = c.js("[t('scanTitle'), t('libTitle'), t('syncTitle'), t('demoStart')]")
 assert got == ['文档扫描仪', '📚 免费图书馆', '🔄 设备间同步', '开始导览'], got
 print('PASS 3 a Chinese menu shows the scanner, library, sync and demo labels in Chinese', flush=True)
 
+left = c.js("""[...document.querySelectorAll('*')].flatMap(e => ['title', 'aria-label', 'placeholder', 'alt']
+    .filter(a => /[\\u0400-\\u04FF]/.test(e.getAttribute(a) || '')).map(a => (e.id || e.tagName) + '[' + a + ']'))""")
+assert left == [], ('Ukrainian title / aria-label / placeholder / alt on a Chinese menu (give it data-i18n-*)', left)
+print('PASS 4 no Ukrainian title, aria-label, placeholder or alt in a Chinese menu', flush=True)
+
 c.call('Page.removeScriptToEvaluateOnNewDocument', identifier=sid)
 c.js("localStorage.removeItem('reader_ui_lang'); 1")
 print('ALL PASS')
