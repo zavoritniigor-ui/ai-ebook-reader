@@ -247,6 +247,10 @@
     // their computer (Kokoro for French and English, Piper for Ukrainian), reached through /api/speech like the reader
     // does (js/local-speech.js). The computer off, the tunnel down or no answer in 4 s → Google's voice, and the server
     // is left alone for two minutes so every next word does not wait for it again. Played sound is kept for a repeat.
+    // engine 'azure' (owner, 2026-12-20: Microsoft's voice on RFI pages): on the owner's devices, which carry the voice
+    // cookie of functions/api/voice-pass.js, the server reads with Microsoft's voice first (fr-FR-DeniseNeural) and
+    // falls back to the computer when Microsoft refuses (the month's free characters used up). Anyone else's request
+    // ignores it and goes to the computer as before (functions/api/speech/[[path]].js).
     const LOCAL_LANGS = new Set(['fr', 'en', 'uk']), LOCAL_WAIT_MS = 4000, LOCAL_REST_MS = 120000;
     let localDownUntil = 0;
     const localAudio = new Map();
@@ -257,7 +261,7 @@
         try {
             const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), LOCAL_WAIT_MS);
             const res = await NATIVE_FETCH('/api/speech/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text, lang }), signal: ctl.signal });
+                body: JSON.stringify({ text, lang, engine: 'azure' }), signal: ctl.signal });
             const blob = res.ok ? await res.blob() : null;
             clearTimeout(timer);
             if (!blob || !blob.size) throw new Error('HTTP ' + res.status);

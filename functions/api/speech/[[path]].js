@@ -9,7 +9,7 @@
 // NOT an open proxy: only the app's own pages (Origin/Referer), two routes, a bounded body and text.
 // The owner's requests (functions/_owner.js) go to the computer marked X-Speech-Owner: 1, and its per-person limit
 // skips them (owner, 2026-11-23). Only this function holds the token, so nobody else can send that mark.
-import { isOwner } from '../../_owner.js';
+import { isOwner, isVoiceOwner } from '../../_owner.js';
 const ALLOWED = new Set(['health', 'speak']);
 const MAX_BODY_BYTES = 16 * 1024;   // фраза для озвучки коротка; сервер і так обмежує MAX_CHARS
 
@@ -92,7 +92,9 @@ export async function onRequest({ request, env, params }) {
     const token = String(env.SPEECH_TOKEN || '').trim();
     // Microsoft's voices are the owner's only (owner, 2026-12-08: «найкраще озвучення … від Azure … доступні тільки власнику»):
     // anyone else gets the computer's voice (Kokoro / Piper) or, when it is down, the browser's own voice in the app.
-    const owner = await isOwner(request, env);
+    // On the reading proxy's host the owner is known by the voice cookie (functions/api/voice-pass.js, owner 2026-12-20:
+    // Microsoft's voice on RFI pages); that cookie gives the voice only, never the owner's other rights.
+    const owner = await isOwner(request, env) || await isVoiceOwner(request, env);
     const azure = owner ? azureConfig(env) : null;
     if ((!base || !token) && !azure) return new Response('local speech is not configured', { status: 503 });
     if (request.method === 'POST' && Number(request.headers.get('content-length') || 0) > MAX_BODY_BYTES) {
