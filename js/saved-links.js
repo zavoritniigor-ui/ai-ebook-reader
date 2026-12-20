@@ -57,12 +57,13 @@ function readingProxyOpenUrl(url, origin = location.origin) {
     return `${origin}/api/voice-pass?to=${encodeURIComponent(proxied.slice(READING_PROXY_ORIGIN.length))}`;
 }
 
-// Links every reader has, after their own (owner, 2026-12-20: BAnQ's three services «по замовчуванню … щоб вони було видно
+// Links every reader has, after their own (owner, 2026-12-20: BAnQ's services «по замовчуванню … щоб вони було видно
 // для всіх»). They open directly, never through the proxy, and have no 🗑: they are part of the app, not of the reader's list.
+// No collections.banq.qc.ca: its home page answers 401 (it only serves the documents BAnQ numérique opens), owner
+// 2026-12-20: «Прибери collections».
 const DEFAULT_LINKS = [
     { url: 'https://www.banq.qc.ca/', title: 'BAnQ' },
     { url: 'https://numerique.banq.qc.ca/', title: 'BAnQ numérique' },
-    { url: 'https://collections.banq.qc.ca/', title: 'BAnQ collections' },
 ];
 // The defaults the reader has not saved themselves (a saved one shows once, as theirs).
 const defaultLinksShown = (own = listSavedLinks()) => DEFAULT_LINKS.filter(d => !own.some(l => l.url === d.url));
