@@ -2947,7 +2947,7 @@
     <!-- Top/full menu toggle — independent of the bottom Quick Menu. Its own control,
          its own state (body.immersive-mode), unchanged since before the Quick Menu
          existed: tap opens/closes the header+footer toolbar. -->
-    <button type="button" id="menu-handle" data-i18n-title="tMainMenu" aria-label="Головне меню" aria-expanded="false">☰</button>
+    <button type="button" id="menu-handle" data-i18n-title="tMainMenu" data-i18n-aria="tMainMenu" aria-label="Main menu" aria-expanded="false">☰</button>
     <!-- Bottom-center Quick Menu — a separate convenience control for thumb reach.
          #quick-menu-dock is a zero-size fixed anchor; every child is absolutely
          positioned from it, so nothing invisible ever blocks page turns. -->
@@ -3249,7 +3249,7 @@
                 </section>
             </div></div>
             
-            <div id="pdf-scrubber" class="collapsed" role="group" tabindex="0" aria-label="Сторінка PDF"><output id="pdf-page-preview">1</output><input id="pdf-page-range" aria-label="Сторінка PDF" type="range" min="1" max="1" value="1" step="1"></div>
+            <div id="pdf-scrubber" class="collapsed" role="group" tabindex="0" data-i18n-aria="pdfPageAria" aria-label="PDF page"><output id="pdf-page-preview">1</output><input id="pdf-page-range" data-i18n-aria="pdfPageAria" aria-label="PDF page" type="range" min="1" max="1" value="1" step="1"></div>
             <div id="word-tooltip">
                 <div class="tt-header">
                     <div class="tt-original-row">
@@ -3371,7 +3371,7 @@
 
     <dialog id="crop-dialog" aria-labelledby="crop-title">
         <h3 id="crop-title">PDF · Crop</h3>
-        <img id="crop-preview" alt="Виділений фрагмент PDF">
+        <img id="crop-preview" data-i18n-alt="cropPreviewAlt" alt="Selected part of the PDF">
         <div id="crop-actions">
             <button id="crop-save">Save PNG</button><button id="crop-share">Share</button>
             <button id="crop-copy">Copy image</button><button id="crop-web-search" data-i18n="cropWebSearch">Пошук в інтернеті</button><button id="crop-ai">Send to AI</button>
@@ -3383,11 +3383,11 @@
     <dialog id="games-dialog"></dialog>
     <dialog id="storage-dialog"></dialog>
     <div id="ink-tools">
-        <button class="ink-btn" id="ink-pen" title="Ручка">✏️</button>
-        <button class="ink-btn" id="ink-marker" title="Маркер">🖍️</button>
-        <button class="ink-btn" id="ink-erase" title="Гумка">🧽</button>
-        <button class="ink-btn" id="ink-finger" title="Писати й пальцем" aria-pressed="false" hidden>☝️</button>
-        <label id="ink-width-label" title="Товщина нового штриха в екранних пікселях">✏ <input id="ink-width" aria-label="Товщина пера" type="range" min="0.5" max="6" step="0.5" value="1.5"><output id="ink-width-value">1.5</output></label>
+        <button class="ink-btn" id="ink-pen" data-i18n-title="inkPenT" data-i18n-aria="inkPenT" title="Pen">✏️</button>
+        <button class="ink-btn" id="ink-marker" data-i18n-title="inkMarkerT" data-i18n-aria="inkMarkerT" title="Marker">🖍️</button>
+        <button class="ink-btn" id="ink-erase" data-i18n-title="inkEraseT" data-i18n-aria="inkEraseT" title="Eraser">🧽</button>
+        <button class="ink-btn" id="ink-finger" data-i18n-title="inkFingerT" data-i18n-aria="inkFingerT" title="Write with a finger too" aria-pressed="false" hidden>☝️</button>
+        <label id="ink-width-label" data-i18n-title="inkWidthT" title="Width of a new stroke in screen pixels">✏ <input id="ink-width" data-i18n-aria="inkWidthA" aria-label="Pen width" type="range" min="0.5" max="6" step="0.5" value="1.5"><output id="ink-width-value">1.5</output></label>
         <label id="ink-eraser-label" data-i18n-title="inkEraserSize" title="Розмір гумки" hidden>🧽 <input id="ink-eraser-size" data-i18n-aria="inkEraserSize" aria-label="Розмір гумки" type="range" min="4" max="40" step="2" value="10"><span id="ink-eraser-dot" aria-hidden="true"></span></label>
         <span class="ink-colors">
             <button class="ink-color" data-c="#1a56db" style="background:#1a56db"></button>
@@ -3398,9 +3398,9 @@
             <button class="ink-color" data-c="#f57c00" style="background:#f57c00"></button>
             <button class="ink-color" data-c="#8e24aa" style="background:#8e24aa"></button>
         </span>
-        <button class="ink-btn" id="ink-undo" title="Скасувати">↶</button>
-        <button class="ink-btn" id="ink-redo" title="Повернути">↷</button>
-        <button class="ink-btn" id="ink-clear" title="Очистити сторінку">🗑</button>
+        <button class="ink-btn" id="ink-undo" data-i18n-title="inkUndoT" data-i18n-aria="inkUndoT" title="Undo">↶</button>
+        <button class="ink-btn" id="ink-redo" data-i18n-title="inkRedoT" data-i18n-aria="inkRedoT" title="Redo">↷</button>
+        <button class="ink-btn" id="ink-clear" data-i18n-title="inkClearT" data-i18n-aria="inkClearT" title="Clear the page">🗑</button>
         <button class="ink-btn" id="ink-prev" title="◀ Назад" data-i18n-title="prev" hidden>‹</button>
         <button class="ink-btn" id="ink-next" title="Вперед ▶" data-i18n-title="next" hidden>›</button>
         <button class="ink-btn" id="ink-done" data-i18n="done">Готово</button>
@@ -3437,7 +3437,7 @@
     <div id="app-share-modal" hidden role="dialog" aria-modal="true" aria-labelledby="app-share-title">
         <div class="app-share-box">
             <div class="app-share-head"><h2 id="app-share-title" data-i18n="shareAppTitle">Поділитися застосунком</h2><button type="button" class="app-share-close" id="app-share-close" data-i18n-title="tClose" data-i18n-aria="tClose"><svg class="mi" aria-hidden="true"><use href="#i-close"/></svg></button></div>
-            <img class="app-share-qr" id="app-share-qr" src="ai-ebook-reader-qr.png" alt="QR-код AI Ebook Reader">
+            <img class="app-share-qr" id="app-share-qr" src="ai-ebook-reader-qr.png" data-i18n-alt="shareQrAlt" alt="AI Ebook Reader QR code">
             <div class="app-share-url" id="app-share-url" role="textbox" aria-readonly="true">https://ai-ebook-reader.uk</div>
             <div class="app-share-actions"><button type="button" class="btn-primary" id="app-share-native" data-i18n="shareAppNow">Поділитися</button><button type="button" class="btn-secondary" id="app-share-copy" data-i18n="shareAppCopy">Скопіювати адресу</button></div>
             <p class="app-share-status" id="app-share-status" role="status" aria-live="polite"></p>
@@ -3511,7 +3511,7 @@
     <script src="js/core-languages.js?v=f4c579f88f0e"></script>
     <script src="js/core-state.js?v=cff29bbdcdcf"></script>
     <script src="js/core-voices.js?v=858460eaa8fb"></script>
-    <script src="js/core-i18n.js?v=2354e1350f76"></script>
+    <script src="js/core-i18n.js?v=a4b332bc3120"></script>
     <script src="js/core-text.js?v=17197c408d62"></script>
     <script src="js/reader-workspace.js?v=33bf4da760d5"></script>
     <script src="js/lang-detect.js?v=312971fa404a"></script>
