@@ -35,7 +35,9 @@ const SAVED_LINKS_KEY = 'reader_saved_links', SAVED_LINKS_MAX = 300;
 // The reading proxy (functions/p/[[path]].js): exercise sites listed there open through it, so a selected word or
 // sentence on them is translated. The same hosts as PROXY_HOSTS there (tests/reading_proxy_test.mjs compares them).
 const READING_PROXY_ORIGIN = 'https://web.ai-ebook-reader.uk';
-const READING_PROXY_HOSTS = ['francaisfacile.rfi.fr', 's.francaisfacile.rfi.fr', 'fle-rfi.h5p.com', 'c.h5p.io', 'eu-west-1.cdn.h5p.com', 'www.francaisfacile.com'];
+const READING_PROXY_HOSTS = ['francaisfacile.rfi.fr', 's.francaisfacile.rfi.fr', 'fle-rfi.h5p.com', 'c.h5p.io', 'eu-west-1.cdn.h5p.com', 'www.francaisfacile.com',
+    'www.bonjourdefrance.com', 'www.podcastfrancaisfacile.com', 'www.lepointdufle.net', 'ccdmd.qc.ca', 'vitrinelinguistique.oqlf.gouv.qc.ca', 'lingua.com', 'ici.radio-canada.ca',
+    'breakingnewsenglish.com', 'www.newsinlevels.com', 'www.bbc.co.uk', 'learnenglish.britishcouncil.org', 'learningenglish.voanews.com', 'www.elllo.org', 'www.esl-lab.com'];
 // BAnQ (Bibliothèque et Archives nationales du Québec) opens DIRECTLY, all of it: the library's resources behind its
 // sign-in since 2026-12-09 (its sign-in server is behind a bot check that stops the proxy), and its public site,
 // collections and documents since 2026-12-20 (owner: the site banned the proxied pages as a robot). In the browser the
@@ -105,11 +107,28 @@ function readingProxyOpenUrl(url, origin = location.origin) {
     return `${origin}/api/voice-pass?to=${encodeURIComponent(proxied.slice(READING_PROXY_ORIGIN.length))}`;
 }
 
-// Links every reader has, after their own (owner, 2026-12-20: BAnQ's services «по замовчуванню … щоб вони було видно
-// для всіх»). They open directly, never through the proxy, and have no 🗑: they are part of the app, not of the reader's list.
-// No collections.banq.qc.ca: its home page answers 401 (it only serves the documents BAnQ numérique opens), owner
-// 2026-12-20: «Прибери collections».
+// Links every reader has, after their own, with no 🗑: they are part of the app, not of the reader's list. BAnQ and BAnQ
+// numérique (owner, 2026-12-20: «по замовчуванню … щоб вони було видно для всіх») open directly. No collections.banq.qc.ca:
+// its home page answers 401 (it only serves the documents BAnQ numérique opens), owner 2026-12-20: «Прибери collections».
+// The learning sites (owner, 2026-12-20: «можеш додати їх усі, навіть ті, які не пропустили») open through the proxy, with
+// translation, like any listed site; TV5MONDE and the Portail linguistique du Canada refused the proxy that day, so they open directly.
 const DEFAULT_LINKS = [
+    { url: 'https://www.bonjourdefrance.com/', title: 'Bonjour de France' },
+    { url: 'https://www.podcastfrancaisfacile.com/', title: 'Podcast français facile' },
+    { url: 'https://www.lepointdufle.net/', title: 'Le Point du FLE' },
+    { url: 'https://ccdmd.qc.ca/ressources/?_langues=fr&_disciplines=602-francais-langue-seconde', title: 'CCDMD — français langue seconde' },
+    { url: 'https://vitrinelinguistique.oqlf.gouv.qc.ca/', title: 'Vitrine linguistique (OQLF)' },
+    { url: 'https://lingua.com/french/reading/', title: 'Lingua.com — lectures en français' },
+    { url: 'https://ici.radio-canada.ca/ohdio', title: 'Radio-Canada OHdio' },
+    { url: 'https://apprendre.tv5monde.com/fr', title: 'TV5MONDE — Apprendre le français' },
+    { url: 'https://nos-langues.canada.ca/fr/index', title: 'Portail linguistique du Canada' },
+    { url: 'https://breakingnewsenglish.com/', title: 'Breaking News English' },
+    { url: 'https://www.newsinlevels.com/', title: 'News in Levels' },
+    { url: 'https://www.bbc.co.uk/learningenglish/', title: 'BBC Learning English' },
+    { url: 'https://learnenglish.britishcouncil.org/', title: 'British Council LearnEnglish' },
+    { url: 'https://learningenglish.voanews.com/', title: 'VOA Learning English' },
+    { url: 'https://www.elllo.org/', title: 'ELLLO' },
+    { url: 'https://www.esl-lab.com/', title: 'ESL Lab' },
     { url: 'https://www.banq.qc.ca/', title: 'BAnQ' },
     { url: 'https://numerique.banq.qc.ca/', title: 'BAnQ numérique' },
 ];
@@ -295,7 +314,7 @@ function renderSavedLinks(list, note) {
     if (note) note.textContent = links.length ? '' : t('linksEmpty');
     list.replaceChildren(...links.map(link => savedLinkCard(link)),   // not map(savedLinkCard): the index would be «preview»
         ...defaultLinksShown(links).map(link => savedLinkCard(link, false, true)));
-    for (const link of links.slice(0, 30)) checkLinkProxy(link.url);   // only those not asked about for a day go to the server
+    for (const link of [...links.slice(0, 30), ...defaultLinksShown(links)]) checkLinkProxy(link.url);   // only those not asked about for a day go to the server (BAnQ never)
 }
 registerShelfTab({
     kind: 'link', label: 'shelfLinks',
