@@ -144,11 +144,10 @@ check('6f5 every reader has BAnQ\'s three services after their own links: direct
      && cards.every(c => c.querySelector('a.saved-link-main').target === '_blank' && !c.querySelector('.saved-link-remove') && !c.querySelector('.saved-link-host').textContent.includes('🌐'))
      && own === listSavedLinks().length && !listSavedLinks().some(l => /banq/.test(l.url)); })([...document.querySelectorAll('#library-list .saved-link-default')])""")
 c.js("saveLink({ url: 'https://www.banq.qc.ca/', title: 'Моя BAnQ' }); 1")
-check('6f6 a BAnQ address the reader saved shows once, as theirs (with 🗑); removed, the default comes back', """(() => {
-   const once = [...document.querySelectorAll('#library-list a.saved-link-main')].filter(a => a.href === 'https://www.banq.qc.ca/').length === 1
-     && document.querySelectorAll('#library-list .saved-link-default').length === 2;
-   removeSavedLink('https://www.banq.qc.ca/');
-   return once && document.querySelectorAll('#library-list .saved-link-default').length === 3 && listSavedLinks().length === 2; })()""", timeout=5)
+check('6f6 a BAnQ address the reader saved shows once, as theirs (with 🗑)', """[...document.querySelectorAll('#library-list a.saved-link-main')].filter(a => a.href === 'https://www.banq.qc.ca/').length === 1
+   && document.querySelectorAll('#library-list .saved-link-default').length === 2 && document.querySelector('#library-list .saved-link').querySelector('.saved-link-title').textContent === 'Моя BAnQ'""", timeout=5)
+c.js("removeSavedLink('https://www.banq.qc.ca/'); 1")
+check('6f7 removed, the default comes back', "document.querySelectorAll('#library-list .saved-link-default').length === 3 && listSavedLinks().length === 2", timeout=5)
 click_at('#library-status .links-add-btn'); click_at('#library-status .links-cancel')
 check('6g Cancel closes the form without saving', "getComputedStyle(document.querySelector('#library-status .links-form')).display === 'none' && getComputedStyle(document.querySelector('#library-status .links-add-btn')).display !== 'none' && listSavedLinks().length === 2")
 check('6h names from addresses', """(() => { const cases = {
