@@ -6,6 +6,7 @@
 //   books       IndexedDB reader-books (the shelf: books and scans, js/book-shelf.js)
 //   audio       IndexedDB reader-book-audio (imported tracks and narrations, js/book-audio.js, js/book-speech.js)
 //   pages       IndexedDB reader-page-translations (translated PDF pages kept on the device, js/page-translate.js), per book
+//   ocr         IndexedDB reader-pdf-ocr (the text recognised on scanned PDF pages without a text layer, js/pdf-ocr.js)
 //   notes       IndexedDB reader-translations, reader-words, reader-ink, reader-text-ink, reader-books-folder (the reader's own work)
 //   deviceAi    Cache Storage reader-device-llm (the on-device AI model, js/device-llm.js)
 //   offlineTr   Cache Storage reader-offline-translation (offline translation packages, js/offline-translate.js)
@@ -42,6 +43,9 @@
             '번역된 책 페이지', 'किताबों के अनुवादित पृष्ठ', 'Leathanaigh leabhar aistrithe', 'Páginas de libros traducidas', 'صفحات الكتب المترجمة'),
         stPagesBook: L('{title}: {pages} стор.', '{title}: {pages} pages', '{title} : {pages} pages', '{title}: {pages} стр.', '{title}：{pages} 页', '{title}: {pages}쪽',
             '{title}: {pages} पृष्ठ', '{title}: {pages} leathanach', '{title}: {pages} págs.', '{title}: {pages} صفحة'),
+        stOcr: L('Розпізнаний текст сканованих книжок', 'Text recognised in scanned books', 'Texte reconnu dans les livres scannés',
+            'Распознанный текст сканированных книг', '扫描书籍中识别出的文字', '스캔한 책에서 인식한 텍스트', 'स्कैन की गई किताबों में पहचाना गया पाठ',
+            'Téacs aitheanta i leabhair scanta', 'Texto reconocido en libros escaneados', 'النص المتعرَّف عليه في الكتب الممسوحة ضوئيًا'),
         stOfflineTr: L('Переклад без інтернету', 'Offline translation', 'Traduction hors ligne', 'Перевод без интернета', '离线翻译', '오프라인 번역',
             'बिना इंटरनेट अनुवाद', 'Aistriúchán as líne', 'Traducción sin conexión', 'الترجمة دون إنترنت'),
         stApp: L('Сам застосунок (для роботи без інтернету)', 'The app itself (to work offline)', 'L’application (pour fonctionner hors ligne)',
@@ -80,11 +84,11 @@
     });
 })();
 
-const STORAGE_KNOWN_IDB = { 'reader-books': 'books', 'reader-page-translations': 'pages', 'reader-book-audio': 'audio', 'reader-translations': 'notes', 'reader-words': 'notes', 'reader-ink': 'notes',
+const STORAGE_KNOWN_IDB = { 'reader-books': 'books', 'reader-page-translations': 'pages', 'reader-pdf-ocr': 'ocr', 'reader-book-audio': 'audio', 'reader-translations': 'notes', 'reader-words': 'notes', 'reader-ink': 'notes',
     'reader-text-ink': 'notes', 'reader-books-folder': 'notes' };
 const STORAGE_KEPT_CACHES = { 'reader-device-llm': 'deviceAi', 'reader-offline-translation': 'offlineTr', 'reader-listen-review': 'listen' };
-const STORAGE_GROUPS = ['books', 'audio', 'pages', 'notes', 'deviceAi', 'offlineTr', 'listen', 'app', 'cache', 'other'];
-const STORAGE_TITLES = { books: 'stBooks', audio: 'stAudio', pages: 'stPages', notes: 'stNotes', deviceAi: 'stDeviceAi', offlineTr: 'stOfflineTr', listen: 'stListen', app: 'stApp', cache: 'stCache', other: 'stOther' };
+const STORAGE_GROUPS = ['books', 'audio', 'pages', 'ocr', 'notes', 'deviceAi', 'offlineTr', 'listen', 'app', 'cache', 'other'];
+const STORAGE_TITLES = { books: 'stBooks', audio: 'stAudio', pages: 'stPages', ocr: 'stOcr', notes: 'stNotes', deviceAi: 'stDeviceAi', offlineTr: 'stOfflineTr', listen: 'stListen', app: 'stApp', cache: 'stCache', other: 'stOther' };
 const storageCacheGroup = name => STORAGE_KEPT_CACHES[name] || (name.startsWith('ai-reader-shell-') ? 'app' : 'cache');
 
 // Bytes a stored value takes, roughly: Blobs and buffers by their size, text by its length, objects by their parts.
@@ -294,7 +298,7 @@ function storageDialog() {
     });
     return d;
 }
-const STORAGE_COLORS = { books: '#2f6fed', audio: '#e2640f', pages: '#0f766e', notes: '#1e9450', deviceAi: '#7c5cfa', offlineTr: '#0e9488', listen: '#c2410c', app: '#5b6472', cache: '#d97f00', other: '#9aa0a6' };
+const STORAGE_COLORS = { books: '#2f6fed', audio: '#e2640f', pages: '#0f766e', ocr: '#0369a1', notes: '#1e9450', deviceAi: '#7c5cfa', offlineTr: '#0e9488', listen: '#c2410c', app: '#5b6472', cache: '#d97f00', other: '#9aa0a6' };
 // A delete that cannot be undone asks for a second tap on the same button (no browser confirm()).
 function storageTwoTap(label, run) {
     const b = document.createElement('button');
@@ -330,6 +334,8 @@ function storageRender(m, done = '') {
         head.append(dot, name, size);
         if (g === 'deviceAi' && typeof deviceLlmRemove === 'function') head.append(storageTwoTap(t('stRemove'), async () => { await deviceLlmRemove(); return bytes; }));
         if (g === 'offlineTr' && typeof offlineTrForget === 'function') head.append(storageTwoTap(t('stRemove'), async () => { await offlineTrForget(); return bytes; }));
+        // the recognised text of every scanned book: the pages are simply read again when the book is next opened (js/pdf-ocr.js)
+        if (g === 'ocr' && typeof pdfOcrForgetAll === 'function') head.append(storageTwoTap(t('stRemove'), async () => { await pdfOcrForgetAll(); return bytes; }));
         if (g === 'listen' && typeof listenReviewForget === 'function') head.append(storageTwoTap(t('stRemove'), async () => { await listenReviewForget(); return bytes; }));
         li.append(head);
         if (g === 'app') { const p = document.createElement('p'); p.className = 'st-note'; p.textContent = t('stAppHint'); li.append(p); }

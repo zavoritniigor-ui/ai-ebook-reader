@@ -88,7 +88,10 @@ async function detectPdfBookLang(doc, epoch) {
             if (typeof pdfWantedPages === 'undefined' || !pdfWantedPages.has(p)) page.cleanup();
         } catch (e) { /* a broken page: the others still count */ }
     }
-    if (isCurrent()) setAutoBookLang(bookLangFromSample(text));
+    if (!isCurrent()) return;
+    // A scan without a text layer gives nothing here: the language the recognised pages gave stays (js/pdf-ocr.js).
+    const code = bookLangFromSample(text);
+    if (code || typeof pdfOcrBookLang !== 'function' || !pdfOcrBookLang()) setAutoBookLang(code);
 }
 
 // Renders ONE page into a GIVEN wrapper element — page-agnostic, callable for
@@ -198,13 +201,17 @@ async function renderPdfPageIntoImpl(pageNum, wrapperEl, scale, isWanted) {
                 }
             }
             if (!isWanted()) return false;
-            const textLayer = new pdfjsLib.TextLayer({ textContentSource: textContent, container: tl, viewport: vp });
+            // A scanned page without its own text gets the words recognised on the device (js/pdf-ocr.js), or joins the queue
+            // for them. Only the text layer takes them: contrast, page labels and audio marks keep the PDF's own items.
+            const layerContent = typeof pdfOcrLayerContent === 'function' ? await pdfOcrLayerContent(pageNum, textContent, isWanted) : textContent;
+            if (!isWanted()) return false;
+            const textLayer = new pdfjsLib.TextLayer({ textContentSource: layerContent, container: tl, viewport: vp });
             textTask = textLayer; activeTask.current = textLayer;
             try { await textLayer.render(); } finally { if (textTask === textLayer) textTask = null; if (activeTask.current === textLayer) activeTask.current = null; }
             if (!isWanted()) return false;
             // Each item's font on its span (pdf-flow.js tells a bold heading or instruction from the text under it).
             // TextLayer keeps one span per item that has a string, in the order of the items.
-            try {
+            if (layerContent === textContent) try {
                 const divs = textLayer.textDivs, strItems = textContent.items.filter(item => item.str !== undefined);
                 if (divs && divs.length === strItems.length) divs.forEach((d, k) => { if (strItems[k].fontName) d.dataset.font = strItems[k].fontName; });
             } catch (e) { /* fonts are a hint; the flow works without them */ }
@@ -255,6 +262,7 @@ async function renderPdfPageIntoImpl(pageNum, wrapperEl, scale, isWanted) {
         wrapperEl.classList.remove('pdf-placeholder');
         wrapperEl.dataset.rendered = '1';
         redrawInk(ink, pageNum); bindInkCanvas(ink, pageNum);
+        if (typeof pdfOcrDecorate === 'function') pdfOcrDecorate(pageNum, wrapperEl);   // «Розпізнаю текст сторінки…» (js/pdf-ocr.js)
         try { if (typeof attachPdfQrLayer === 'function') attachPdfQrLayer(pageNum, wrapperEl, c); } catch (e) { /* QR codes optional (js/pdf-qr.js) */ }
         if (typeof restorePdfSelection === 'function') {
             restorePdfSelection(pageNum, wrapperEl);
