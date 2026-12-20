@@ -166,6 +166,30 @@ check('6f5b each site is checked once added (functions/api/proxy-check.js): a li
    localStorage.removeItem('reader_proxy_check');
    return res && readingProxyUrl(rfi) !== ''; })()""")
 check('6f5c a local copy (no server) never asks for a check', "(async () => { const before = performance.getEntriesByType('resource').filter(e => e.name.includes('/api/proxy-check')).length; const v = await checkLinkProxy('https://www.lepointdufle.net/', true); return v === null && performance.getEntriesByType('resource').filter(e => e.name.includes('/api/proxy-check')).length === before; })()")
+check('6f5d a device whose storage refuses the answer asks each site once and redraws the list a bounded number of times (the logos blinked without end)', """(async () => {
+   const realFetch = window.fetch, realWrite = writeStored, realRun = window.runShelfList;
+   let asks = 0, redraws = 0;
+   linkProxyServerHere = () => true;
+   window.fetch = (u, o) => String(u).includes('/api/proxy-check')
+     ? (asks++, Promise.resolve(new Response(JSON.stringify({ ok: true, served: true }), { headers: { 'content-type': 'application/json' } })))
+     : realFetch(u, o);
+   window.writeStored = (k, v) => k === 'reader_proxy_check' ? false : realWrite(k, v);
+   window.runShelfList = (...a) => { redraws++; return realRun(...a); };
+   localStorage.removeItem('reader_proxy_check');
+   try {
+     runShelfList();
+     await new Promise(r => setTimeout(r, 3000));
+     const hosts = new Set(listSavedLinks().map(l => new URL(l.url).hostname)).size;
+     return asks <= hosts && redraws <= 3 || JSON.stringify({ asks, hosts, redraws });
+   } finally {
+     window.fetch = realFetch; window.writeStored = realWrite; window.runShelfList = realRun; linkProxyServerHere = () => onAppHost();
+     for (const k of Object.keys(proxyVerdictsThisSession)) delete proxyVerdictsThisSession[k];
+     proxyChecksAsked.clear(); runShelfList();
+   } })()""")
+check('6f5e a logo already shown on this page is shown at once when the card is drawn again, not the letter first', """(() => {
+   linkLogosShown.add('logo.example'); const a = savedLinkLogo('https://logo.example/x', 'Logo').classList.contains('has-img');
+   linkLogosShown.delete('logo.example'); const b = savedLinkLogo('https://logo.example/x', 'Logo').classList.contains('has-img');
+   return a && !b; })()""")
 check('6f6 every reader has BAnQ and BAnQ numérique after their own links: direct (never through the proxy), no 🗑, not in the saved list', """(cards => {
    const own = [...document.querySelectorAll('#library-list .saved-link')].findIndex(c => c.classList.contains('saved-link-default'));
    return cards.map(c => c.querySelector('a.saved-link-main').href).join(' ') === 'https://www.banq.qc.ca/ https://numerique.banq.qc.ca/'

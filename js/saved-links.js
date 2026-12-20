@@ -52,7 +52,11 @@ const PROXY_CHECK_KEY = 'reader_proxy_check', PROXY_CHECK_AGE = 24 * 3600 * 1000
 function proxyVerdicts() {
     try { const v = JSON.parse(readStored(PROXY_CHECK_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; }
 }
-const proxyVerdictFor = host => { const v = proxyVerdicts()[host]; return v && typeof v === 'object' ? v : null; };
+// This session's answers too: on a device whose storage is full the answer was never kept, so every redraw asked again,
+// every answer redrew the list, and the logos blinked between the site's icon and its letter without end (owner,
+// 2026-12-20: «кілька іконок блимають … безкінечно»).
+const proxyVerdictsThisSession = {};
+const proxyVerdictFor = host => { const v = proxyVerdictsThisSession[host] || proxyVerdicts()[host]; return v && typeof v === 'object' ? v : null; };
 // 'listed' (the proxy's own list), 'own' (any site, this browser is the owner's and the site lets the proxy in) or '' (directly).
 function readingProxyRoute(url) {
     let u; try { u = new URL(url); } catch (e) { return ''; }
@@ -70,25 +74,36 @@ const onAppHost = (origin = location.origin) => {
     let host = ''; try { host = new URL(origin).hostname; } catch (e) {}
     return VOICE_PASS_HOSTS.includes(host) || host.endsWith('.ai-ebook-reader.pages.dev');
 };
-const proxyChecksRunning = new Set();
+const proxyChecksRunning = new Set(), proxyChecksAsked = new Set();   // asked in this session: once per site unless forced
+// Whether this page has the server that answers the check (overridden by the tests, which run on 127.0.0.1).
+let linkProxyServerHere = () => onAppHost();
+// The answers that change a card redraw the links once, together, not once per answer.
+let linkViewsRefreshTimer = 0;
+function refreshLinkViewsSoon() {
+    clearTimeout(linkViewsRefreshTimer);
+    linkViewsRefreshTimer = setTimeout(refreshLinkViews, 300);
+}
 // Ask the server about a link's site (on the app's own hosts only: a local copy has no server). Redraws the links when the answer changes.
 async function checkLinkProxy(url, force = false) {
     let u; try { u = new URL(url); } catch (e) { return null; }
     const host = u.hostname;
-    if (!onAppHost() || u.protocol !== 'https:' || u.port || /(^|\.)banq\.qc\.ca$/.test(host) || proxyChecksRunning.has(host)) return null;
+    if (!linkProxyServerHere() || u.protocol !== 'https:' || u.port || /(^|\.)banq\.qc\.ca$/.test(host) || proxyChecksRunning.has(host)) return null;
     const old = proxyVerdictFor(host);
     if (!force && old && Date.now() - (Number(old.at) || 0) < PROXY_CHECK_AGE) return old;
-    proxyChecksRunning.add(host);
+    if (!force && proxyChecksAsked.has(host)) return old;
+    const routeBefore = readingProxyRoute(u.href);
+    proxyChecksRunning.add(host); proxyChecksAsked.add(host);
     try {
         const res = await fetch('/api/proxy-check?url=' + encodeURIComponent(u.href), { cache: 'no-store' });
         if (!res.ok) return null;
         const j = await res.json();
         const v = { ok: j.ok === true, served: j.served === true, reason: String(j.reason || '').slice(0, 20), at: Date.now() };
+        proxyVerdictsThisSession[host] = v;
         const all = proxyVerdicts(); delete all[host]; all[host] = v;
         const keys = Object.keys(all);
         for (const k of keys.slice(0, Math.max(0, keys.length - PROXY_CHECK_MAX))) delete all[k];
         try { writeStored(PROXY_CHECK_KEY, JSON.stringify(all)); } catch (e) {}
-        if (!old || old.ok !== v.ok || old.served !== v.served) refreshLinkViews();
+        if (readingProxyRoute(u.href) !== routeBefore) refreshLinkViewsSoon();   // only when the card itself changes
         return v;
     } catch (e) { return null; } finally { proxyChecksRunning.delete(host); }
 }
@@ -188,6 +203,8 @@ function savedLinkAutoTitle(value) {
 // The site's logo: its favicon from Google's favicon service (it knows sites that refuse servers, like RFI), shown over a
 // coloured tile with the site's first letter. No logo, offline, or only the tiny default globe (< 32 px) → the tile stays.
 const LINK_LOGO_URL = host => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+// Sites whose logo has loaded on this page: a redrawn card shows it at once (the browser has it), not the letter first.
+const linkLogosShown = new Set();
 function savedLinkLogo(url, title) {
     const box = document.createElement('span'); box.className = 'link-logo'; box.setAttribute('aria-hidden', 'true');
     let host = ''; try { host = new URL(url).hostname; } catch (e) {}
@@ -197,8 +214,10 @@ function savedLinkLogo(url, title) {
     box.append(letter);
     if (host) {
         const img = document.createElement('img'); img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
-        img.addEventListener('load', () => { if (img.naturalWidth >= 32) box.classList.add('has-img'); else img.remove(); });
-        img.addEventListener('error', () => img.remove());
+        const noLogo = () => { linkLogosShown.delete(host); box.classList.remove('has-img'); img.remove(); };
+        img.addEventListener('load', () => { if (img.naturalWidth >= 32) { linkLogosShown.add(host); box.classList.add('has-img'); } else noLogo(); });
+        img.addEventListener('error', noLogo);
+        if (linkLogosShown.has(host)) box.classList.add('has-img');
         img.src = box.dataset.logo = LINK_LOGO_URL(host);
         box.append(img);
     }
