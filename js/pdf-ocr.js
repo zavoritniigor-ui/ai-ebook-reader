@@ -387,5 +387,6 @@ function pdfOcrReport() {
     return { book: pdfOcrCurrent(state.pdfDoc), lacking: [...pdfOcr.lacking], busy: pdfOcr.busy, recognised: [...pdfOcr.mem.keys()].filter(n => pdfOcr.mem.get(n).length),
         stopped: pdfOcr.stopped, lang: pdfOcr.lang, trace: pdfOcr.trace.slice(-20) };
 }
+Object.assign(pdfPageTextHooks, { layerContent: pdfOcrLayerContent, decorate: pdfOcrDecorate, bookLang: pdfOcrBookLang });   // js/pdf-render.js
 window.__pdfOcr = { state: pdfOcr, lacksText: pdfOcrPageLacksText, toItems: pdfOcrWordsToItems, items: pdfOcrItems, next: pdfOcrNext,
     books: pdfOcrBooks, forgetAll: pdfOcrForgetAll, trim: (cap) => pdfOcrDb().then(db => pdfOcrTrim(db, pdfOcr.book, cap)), report: pdfOcrReport };

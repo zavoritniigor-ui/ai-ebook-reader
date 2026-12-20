@@ -104,7 +104,7 @@ c.js("document.getElementById('storage-dialog').close(); 1")
 c.js("window.__workers = 0; __open(new Blob([Uint8Array.from(atob(%r), ch => ch.charCodeAt(0))], { type: 'application/pdf' }), 'text.pdf')"
      % __import__('base64').b64encode(pdf_bytes(two_columns=True)).decode())
 c.wait('__opened', timeout=60)
-check('a page with its own text keeps it', "/Hello world/.test(__layerText(1))", timeout=30)
+check('a page with its own text keeps it', "/Left sentence/.test(__layerText(1))", timeout=30)
 time.sleep(2)
 check('a PDF with text: nothing queued, no engine', "__workers===0 && __pdfOcr.state.lacking.size===0 && !document.querySelector('.pdf-ocr-badge')")
 

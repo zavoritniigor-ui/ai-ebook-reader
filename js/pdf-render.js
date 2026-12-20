@@ -71,6 +71,10 @@ async function initPdf(file, epoch = readerEpoch.book) {
 // The book's language from its own text (js/lang-detect.js bookLangFromSample): a few pages spread over the book, read
 // once after opening, so the cover and the publisher's page do not decide it alone. A page the view is not showing gives
 // its memory back at once (as the page-label scan does, js/pdf-outline.js).
+// What js/pdf-ocr.js adds to a page (it fills these in; this file never names it, so the two do not use each other):
+// layerContent(pageNum, textContent, isWanted) → the textContent the text layer takes (the recognised words of a scan);
+// decorate(pageNum, wrapperEl) → its «Розпізнаю текст сторінки…» badge; bookLang() → the language its pages gave.
+const pdfPageTextHooks = { layerContent: null, decorate: null, bookLang: null };
 const PDF_LANG_SAMPLE_PAGES = 8, PDF_LANG_SAMPLE_CHARS = 8000;
 async function detectPdfBookLang(doc, epoch) {
     const isCurrent = () => epoch === readerEpoch.book && state.pdfDoc === doc && state.format === 'pdf';
@@ -91,7 +95,7 @@ async function detectPdfBookLang(doc, epoch) {
     if (!isCurrent()) return;
     // A scan without a text layer gives nothing here: the language the recognised pages gave stays (js/pdf-ocr.js).
     const code = bookLangFromSample(text);
-    if (code || typeof pdfOcrBookLang !== 'function' || !pdfOcrBookLang()) setAutoBookLang(code);
+    if (code || !pdfPageTextHooks.bookLang || !pdfPageTextHooks.bookLang()) setAutoBookLang(code);
 }
 
 // Renders ONE page into a GIVEN wrapper element — page-agnostic, callable for
@@ -203,7 +207,7 @@ async function renderPdfPageIntoImpl(pageNum, wrapperEl, scale, isWanted) {
             if (!isWanted()) return false;
             // A scanned page without its own text gets the words recognised on the device (js/pdf-ocr.js), or joins the queue
             // for them. Only the text layer takes them: contrast, page labels and audio marks keep the PDF's own items.
-            const layerContent = typeof pdfOcrLayerContent === 'function' ? await pdfOcrLayerContent(pageNum, textContent, isWanted) : textContent;
+            const layerContent = pdfPageTextHooks.layerContent ? await pdfPageTextHooks.layerContent(pageNum, textContent, isWanted) : textContent;
             if (!isWanted()) return false;
             const textLayer = new pdfjsLib.TextLayer({ textContentSource: layerContent, container: tl, viewport: vp });
             textTask = textLayer; activeTask.current = textLayer;
@@ -262,7 +266,7 @@ async function renderPdfPageIntoImpl(pageNum, wrapperEl, scale, isWanted) {
         wrapperEl.classList.remove('pdf-placeholder');
         wrapperEl.dataset.rendered = '1';
         redrawInk(ink, pageNum); bindInkCanvas(ink, pageNum);
-        if (typeof pdfOcrDecorate === 'function') pdfOcrDecorate(pageNum, wrapperEl);   // «Розпізнаю текст сторінки…» (js/pdf-ocr.js)
+        if (pdfPageTextHooks.decorate) pdfPageTextHooks.decorate(pageNum, wrapperEl);   // «Розпізнаю текст сторінки…» (js/pdf-ocr.js)
         try { if (typeof attachPdfQrLayer === 'function') attachPdfQrLayer(pageNum, wrapperEl, c); } catch (e) { /* QR codes optional (js/pdf-qr.js) */ }
         if (typeof restorePdfSelection === 'function') {
             restorePdfSelection(pageNum, wrapperEl);
