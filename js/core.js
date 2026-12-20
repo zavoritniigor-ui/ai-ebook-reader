@@ -34,7 +34,9 @@ function writeStored(key, value) {
     catch (err) {
         if (!storageWarningShown) {
             storageWarningShown = true;
-            alert('Браузер не зміг зберегти налаштування або позначки. Після закриття сторінки останні зміни можуть бути втрачені. Перевірте вільне місце та дозвіл на збереження даних.');
+            // in the menu language (js/core-i18n.js storageWarn); English if the texts are not loaded yet
+            alert(typeof t === 'function' && typeof I18N === 'object' && I18N.storageWarn ? t('storageWarn')
+                : 'The browser could not save your settings or marks. Recent changes may be lost when the page closes. Check free space and permission to store data.');
         }
         return false;
     }

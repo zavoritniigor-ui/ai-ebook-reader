@@ -59,6 +59,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `pwa-lifecycle.js` | background activity switch-off, overlay/back-button stack, update banner, toasts, install button |
 | `i18n-es.js` | Spanish UI strings |
 | `i18n-fill.js` | menu texts a module left without some menu language (Chinese, Korean, Hindi, Irish, …) |
+| `boot-lang.js` | first script in `<head>`: menu language and `<html lang>` before anything else; hides untranslated labels until `core-i18n.js` / `main.js` translate them |
 | `welcome.js`, `onboarding.js`, `developer.js`, `demo-textbook.js` | welcome video, first-use hints, «from the developer» dialog, guided demo tour |
 | `ants.js` | easter egg: a few ants run over the page after the app was away ≥ 1 min, one bites a few letters or pictures, one steals a letter and carries it off while some of the others fight it for the letter (the damage stays until the page is redrawn); each visit plays one scene of `ants-acts.js` (bridge, football, word, comma, queen, panic, sleeper, march, seesaw, repair) or this classic one, never the same twice in a row; «🐜 Мурашки» switch, `window.__ants` test hook |
 | `ladybug.js` | easter egg apart from the ants, own «🐞 Сонечко» switch (uses `window.ReaderAnts.kit`): after a break a seven-spot ladybug lands on the page, crawls, cleans its antennae, airs its wings, hops, nibbles a letter or a picture, flies off; tap = vibrate + run, flick = flies and lands again, hold = plays dead, a touch near it startles it, many taps = gone; `window.__ladybug` test hook |
@@ -132,7 +133,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `library.js` | free library: Gutenberg (local `library-catalog.json`), Wikisource→EPUB, Internet Archive, Library of Congress, newspapers & magazines, BNR, Standard Ebooks; author/years search |
 | `library-queue.js` | one download at a time, retries |
 | `book-shelf.js` | «My books»: opened books kept in IndexedDB, start-screen drum |
-| `saved-links.js` | «Мої книги → Посилання»: saved QR codes and exercise pages, open / back to the book page; BAnQ's three services for every reader |
+| `saved-links.js` | «Мої книги → Посилання»: saved QR codes and exercise pages, open / back to the book page (through the reading proxy when the site lets it in, else directly); BAnQ and BAnQ numérique for every reader |
 | `ocr-client.js` | same-origin OCR jobs: serial original uploads, bounded PDF/JSON download, cancellation and job cleanup |
 | `scanner.js` | document scanner: editable full-photo frame, filters and layouts; on-device OCR (PP-OCRv6, kept on the device; Tesseract as fallback; no Ukrainian) or opt-in server PDF with light previews |
 | `scan-ocr-worker.mjs` | module Worker started by scanner.js: PP-OCRv6 tiny in ONNX Runtime Web (det → DB boxes → line crops → CTC with word boxes), no OpenCV; versioned by tools/version_app_shell.py |
@@ -151,8 +152,9 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `pronounce.js` | «Вимова»: the recording → Azure pronunciation assessment (`AZURE_SPEECH_KEY`), word timings; owner only (also live `partial=1` checks); everyone else gets 403 `owner_only` (the trial was removed 2026-12-08) |
 | `ocr/[[path]].js` | fixed-route proxy to the owner's GPU OCR server (`OCR_TUNNEL_URL`, `OCR_TOKEN` in Cloudflare secrets) |
 | `sync.js` | device sync storage (KV; the server sees only the encrypted blob) |
+| `proxy-check.js` + `../_proxy_check.js` | does a site let the reading proxy in? one honest GET, verdict only (ok / refused / bot check), kept per site six hours; detection only, nothing tried to get past a site's protection |
 | `../share-target.js` | «Share → AI Reader» before the service worker controls the page |
-| `../p/[[path]].js` + `proxy-assets/translate.js` | reading proxy `/p/<host>/…` for listed sites (RFI exercises and their H5P), with the selection-translation panel injected; BAnQ (`*.banq.qc.ca`, its sign-in resources and since 2026-12-20 its public site) is never proxied (its bot checks ban the proxy), it opens directly; only on `web.ai-ebook-reader.uk` and branch previews, never on the app's origins |
+| `../p/[[path]].js` + `proxy-assets/translate.js` | reading proxy `/p/<host>/…` for listed sites (RFI exercises and their H5P), and any public site for the owner's browser (sites cookie from `voice-pass.js`), with the selection-translation panel injected; a page the site refuses (bot check, 403, 429) goes to the site directly; BAnQ (`*.banq.qc.ca`, its sign-in resources and since 2026-12-20 its public site) is never proxied (its bot checks ban the proxy), it opens directly; only on `web.ai-ebook-reader.uk` and branch previews, never on the app's origins |
 | `../../extensions/mauril/` (built by `tools/build_mauril_extension.py`) | browser extension (Chrome, Firefox) that puts the same `translate.js` panel on app.mauril.ca and BAnQ (any other site by its button), with tappable video subtitles; translations and the dictionary go through its background |
 
 ## Security model
