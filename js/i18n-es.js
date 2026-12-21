@@ -225,6 +225,7 @@ const I18N_ES = {
     mPdfFit: "Ajuste de página PDF",
     mPdfFitDesc: "Cómo se ajusta la página a la pantalla",
     mFitWidth: "Ajustar al ancho",
+    mFitAuto: "Automático",
     mFitPage: "Página completa",
     mFitFree: "Zoom libre",
     mTheme: "Tema",

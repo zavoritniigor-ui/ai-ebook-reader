@@ -8,13 +8,18 @@ if (readStored('reader_defaults_v2') === null) {
     try { localStorage.removeItem('reader_translate_mode'); } catch (e) {}
     writeStored('reader_defaults_v2', '1');
 }
+// 'auto': the tablet upright → the page's width; lying → the whole page (js/pdf-continuous.js pdfFitNow).
+const PDF_FIT_CHOICES = ['auto', 'width', 'page'];
+function pdfFitChoice() { const v = readStored('reader_pdf_fit_choice'); return PDF_FIT_CHOICES.includes(v) ? v : 'auto'; }
 const state = {
     format: null, currentIndex: 0, totalPages: 0,
     // Масштаб PDF, розмір шрифту й режим "Вивчення" переживають перезапуск застосунку —
     // раніше кожен холодний старт (у т.ч. після повернення з фону, коли Android
     // вивантажив сторінку) скидав їх до типових значень.
     pdfScale: readStoredNumber('reader_pdf_scale', 1, 0.25, 4),
-    pdfFit: ['width', 'page', 'free'].includes(readStored('reader_pdf_fit')) ? readStored('reader_pdf_fit') : 'width',
+    // How a PDF page fits the screen at every opening (owner, 2026-12-20: «будь-яке відкриття … мусить відкриватися до розміру
+    // екрану», «Автоматично»): the choice in «Масштаб сторінки PDF», 'auto' by default. A pinch zoom ('free') lasts for that book only.
+    pdfFit: pdfFitChoice(),
     fontSize: clampReaderFontSize(parseFloat(readStored('reader_font_size'))),
     epubZip: null, spine: [], txtLines: [],
     // Study mode is on unless switched off (owner, 2026-12-03).

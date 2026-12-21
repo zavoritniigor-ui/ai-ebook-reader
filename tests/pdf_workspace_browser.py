@@ -24,7 +24,9 @@ c.wait("document.readyState==='complete' && !document.body.inert")
 c.js("persistCriticalState = () => {}; localStorage.clear(); showUpdateBanner = () => {}; document.getElementById('sw-update-banner')?.remove()")
 c.call('Page.reload')
 c.wait("document.readyState==='complete' && !document.body.inert && typeof navigateToPdfPage==='function'")
-c.js("localStorage.clear(); if (typeof setPdfScale === 'function') setPdfScale(1); state.pdfScale = 1; state.pdfFit = 'width'")
+# «По ширині» picked in the menu: every opening now starts at the chosen fit («Автоматично» by default would show the whole
+# page on this wide window), and these checks are about the page's width.
+c.js("localStorage.clear(); writeStored('reader_pdf_fit_choice', 'width'); if (typeof setPdfScale === 'function') setPdfScale(1); state.pdfScale = 1; state.pdfFit = 'width'")
 
 def settle(ms=150):
     time.sleep(ms / 1000.0)

@@ -52,15 +52,20 @@ function pdfContainerAvailWidth() {
 
 // Scale for one page: same "fit width / fit page / free zoom" semantics as continuous PDF,
 // adapting dynamically to the central workspace width.
+// The fit in force: 'auto' is the page's width on an upright screen and the whole page on a wide one (owner, 2026-12-20).
+function pdfFitNow() {
+    if (state.pdfFit !== 'auto') return state.pdfFit;
+    return els.container.clientWidth > els.container.clientHeight ? 'page' : 'width';
+}
 function pdfScaleForPage(natural) {
     if (!natural || !natural.width || !natural.height) return 1;
     const avail = pdfContainerAvailWidth();
     const fitScale = avail > 0 && natural.width > 0 ? avail / natural.width : 1;
-    if (state.pdfFit === 'page') {
+    if (pdfFitNow() === 'page') {
         const pad = parseFloat(getComputedStyle(els.container).paddingTop) || 0;
         return Math.min(1, (els.container.clientHeight - 2 * pad) / (natural.height * fitScale)) * fitScale;
     }
-    return fitScale * (state.pdfFit === 'width' ? 1 : state.pdfScale);
+    return fitScale * (pdfFitNow() === 'width' ? 1 : state.pdfScale);
 }
 
 function pdfWrapperEstimate(doc) {
@@ -110,7 +115,7 @@ async function setupContinuousPdf(doc, startPage, bookmark) {
         state.pdfLabelToPhysical = new Map();
         state.pdfLabelsFullyScanned = false;
     }
-    if (state.pdfFit === 'width') state.pdfScale = 1;
+    if (state.pdfFit !== 'free') state.pdfScale = 1;
     state.currentIndex = startPage; pdfActivePage = startPage;
     updatePdfWorkspaceLayout({ immediate: true, force: true });
 
