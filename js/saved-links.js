@@ -234,7 +234,7 @@ Object.assign(I18N, {
 // Grouped by what they are for, each with who makes it (owner, 2026-12-20: «погрупувати за змістом … коротенький опис … якщо
 // це сайт популярного університету, це буде тільки підтверджувати його якість»): `org` is a proper name (never translated),
 // `kind` one of LINK_KINDS. The sites added that day were checked with /api/proxy-check and carry no ad network on their
-// home page (sites with ads stay off this list: the owner opens them as their own links, where the proxy drops the ads);
+// home page (sites with ads stay off this list: a site's ads are its living, and the proxy never removes them);
 // the podcasts and audio (owner: «супер чітка вимова … субтитри … скачати … PDF») are in the -audio groups.
 // `direct: true` (owner, 2026-12-21: «Радіо подкаст франц» — a black screen): a site whose player does not work through the
 // proxy opens from the site itself by default; its card keeps «🌐 З перекладом» for reading its text through the proxy.

@@ -428,14 +428,14 @@ check('26d another address in that cookie is never used', "__opened[0].startsWit
 check('26e «↗» above «🔗+»: the site directly, without translation (owner, 2026-12-21: videos do not play through the proxy)',
       f"(g => !!g && g.tagName === 'BUTTON' && /напряму|directly|directement|напрямую/.test(g.getAttribute('aria-label')) && parseInt(getComputedStyle(g).bottom) > parseInt(getComputedStyle({ADD}).bottom))(document.querySelector('.pp-direct'))")
 
-# ---------------------------------------------------------------- the owner's page: no ads, other sites through the proxy
+# ---------------------------------------------------------------- the owner's page: ads untouched (2026-12-21), other sites through the proxy
 c.call('Page.navigate', url=BASE + '/tests/fixtures/proxy/owner.html')
 c.wait("document.readyState === 'complete' && !!document.querySelector('button.pp-add-link')", timeout=20)
 c.js("""__asked.length = 0; fetch('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'); fetch('https://www.bbc.co.uk/x.json');
   window.__ad = document.createElement('script'); __ad.src = 'https://securepubads.g.doubleclick.net/tag/js/gpt.js';
   window.__adf = document.createElement('iframe'); __adf.setAttribute('src', 'https://cdn.taboola.com/w.html'); 1""")
-check('27 the owner: an ad the page loads later gets an empty answer; the site\'s own requests are untouched', """JSON.stringify(__asked.slice(0, 2)) === JSON.stringify(['data:,', '/p/www.bbc.co.uk/x.json'])
-   && __ad.getAttribute('src') === 'data:,' && __adf.getAttribute('src') === 'data:,'""")
+check('27 the owner: an ad the page loads later is left alone, as the site made it (owner, 2026-12-21: «це їхній заробіток»)', """JSON.stringify(__asked.slice(0, 2)) === JSON.stringify(['https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js', '/p/www.bbc.co.uk/x.json'])
+   && __ad.getAttribute('src') === 'https://securepubads.g.doubleclick.net/tag/js/gpt.js' && __adf.getAttribute('src') === 'https://cdn.taboola.com/w.html'""")
 c.js("addEventListener('click', e => e.preventDefault()); ['other', 'local', 'app'].forEach(id => document.getElementById(id).click()); 1")
 check('28 the owner: a link to another site is followed through the proxy; the same site and the app\'s own address are left alone', """document.getElementById('other').getAttribute('href') === '/p/www.wordreference.com/definition/word'
    && document.getElementById('local').getAttribute('href') === '/p/www.bbc.co.uk/learningenglish/' && document.getElementById('app').getAttribute('href') === 'https://ai-ebook-reader.uk/'""")

@@ -182,7 +182,7 @@ ok('the app opens through the proxy exactly the sites the proxy serves', appHost
     { const w = new InlineScriptRewriter(hs); let out = ''; w.element({ hasAttribute: () => false }); w.text({ text: 'var u="https:\\/\\/www.wordreference.com\\/x.js"', lastInTextNode: true, replace(x) { out = x; }, remove() {} });
       ok('inline script addresses of that site point at the proxy', out === 'var u="\\/p\\/www.wordreference.com\\/x.js"', out); }
 }
-// ---- the owner's browser: no ads, and every site's links through the proxy (owner, 2026-12-20)
+// ---- the owner's browser: every site's links through the proxy (owner, 2026-12-20); ads untouched (2026-12-21)
 {
     const m = await loadFn('p/[[path]].js');
     const { OWNER_KEY } = await import('./functions_loader.mjs');
@@ -192,11 +192,10 @@ ok('the app opens through the proxy exactly the sites the proxy serves', appHost
     ok('surfUrl: an https link to any public site -> its /p/ address; never http, a port, the app\'s domains or BAnQ', m.surfUrl('https://www.wordreference.com/x?a=1#b') === '/p/www.wordreference.com/x?a=1#b'
         && m.surfUrl('//cnn.com/z') === '/p/cnn.com/z' && m.surfUrl('http://a.com/') === '' && m.surfUrl('https://a.com:8443/') === '' && m.surfUrl('https://ai-ebook-reader.uk/') === ''
         && m.surfUrl('https://web.ai-ebook-reader.uk/p/x') === '' && m.surfUrl('https://www.banq.qc.ca/') === '' && m.surfUrl('/relative') === '' && m.surfUrl('mailto:a@b.c') === '');
-    ok('adHost: the ad networks and their subdomains, not Google itself or the site', m.adHost('pagead2.googlesyndication.com') && m.adHost('securepubads.g.doubleclick.net') && m.adHost('cdn.taboola.com')
-        && m.adHost('go.ezojs.com') && !m.adHost('google.com') && !m.adHost('www.googletagmanager.com') && !m.adHost('notdoubleclick.net') && !m.adHost('www.bbc.co.uk'));
     { let html = ''; new HeadInjector('www.bbc.co.uk', PROXY_HOSTS, true).element({ prepend(x) { html = x; } });
       let plain = ''; new HeadInjector('www.bbc.co.uk', PROXY_HOSTS).element({ prepend(x) { plain = x; } });
-      ok('the owner\'s panel is told to surf and which ad hosts to blank; a visitor\'s is not', /data-surf="1"/.test(html) && /data-adhosts="[^"]*doubleclick\.net/.test(html) && !/data-surf|data-adhosts/.test(plain), html); }
+      ok('the owner\'s panel is told to surf; no ad hosts for anyone (owner, 2026-12-21: ads are the sites\' living)', /data-surf="1"/.test(html) && !/data-adhosts/.test(html) && !/data-surf|data-adhosts/.test(plain), html);
+      ok('no ad blocking left in the proxy', m.adHost === undefined && m.AD_HOSTS === undefined); }
     const callAs = (path, headers = {}) => { const request = new Request(P + path, { headers }); return onRequest({ request, params: { path: new URL(request.url).pathname.replace(/^\/p\//, '').split('/').map(decodeURIComponent) }, env }); };
     reply = () => new Response(null, { status: 302, headers: { location: 'https://www.wordreference.com/definition/x' } });
     let r = await callAs('/p/www.bbc.co.uk/learningenglish/', { cookie: SITES, 'sec-fetch-dest': 'script' });
