@@ -32,9 +32,8 @@
     const SESSION = me?.dataset.session || '';
     const proxied = h => HOSTS.has(h) || (!!SESSION && (h === SESSION || h.endsWith('.' + SESSION)));
     const ORIGIN = location.origin;
-    // The owner's browser only (functions/p/[[path]].js): ads blanked, and any site's link followed through the proxy.
-    const AD_HOSTS = String(me?.dataset.adhosts || '').split(' ').filter(Boolean);
-    const adHost = h => AD_HOSTS.some(a => h === a || h.endsWith('.' + a));
+    // The owner's browser only (functions/p/[[path]].js): any site's link followed through the proxy. No ads are blanked
+    // for anyone (owner, 2026-12-21: a site's ads are its living).
     const SURF = me?.dataset.surf === '1';
     // The browser extension (never a page shown through the proxy), or the bookmark for Chrome on Android
     // (proxy-assets/bookmarklet.js, owner 2026-12-07: Mauril on the tablet, where Chrome has no extensions): there the
@@ -52,7 +51,6 @@
         if (/^https?:\/\//i.test(v)) {
             try {
                 const u = new URL(v);
-                if (AD_HOSTS.length && adHost(u.hostname)) return 'data:,';   // an ad the page's scripts load later: an empty answer
                 if (proxied(u.host)) return `/p/${u.host}${u.pathname}${u.search}${u.hash}`;
                 if (u.origin === ORIGIN && !u.pathname.startsWith('/p/') && !u.pathname.startsWith('/proxy-assets/')) return `/p/${HOST}${u.pathname}${u.search}${u.hash}`;
             } catch (e) {}

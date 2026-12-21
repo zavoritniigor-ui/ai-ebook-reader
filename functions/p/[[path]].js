@@ -58,26 +58,13 @@ export function hostsFor(host) {
     const twin = host.startsWith('www.') ? host.slice(4) : 'www.' + host;
     return new Set([...PROXY_HOSTS, host, ...(ownerSiteHost(twin) ? [twin] : [])]);
 }
-// The owner's browser reads with no ads and keeps the proxy while following links (owner, 2026-12-20: «для мене … блокування
-// реклами» and «в режимі серфінгу перевіряти, де буде працювати переклад»). Visitors are not touched: a site's ads are its
-// living, and only the listed sites (no ads on them) open through the proxy for them.
-// - Ads: scripts, frames and preloads from the ad networks below are dropped from the page, their empty slots hidden, and
-//   proxy-assets/translate.js blanks the ones the page's own scripts add later (data-adhosts). Analytics and the site's own
-//   scripts stay: dropping them breaks pages.
-// - Surfing: a link or a redirect to ANY public site points at /p/<that site>/… too. No question is asked first: the proxy's
-//   own request is the check, and a site that refuses it (a bot check, 403, 429) is sent on directly as below, so the page
-//   either comes with translation or opens as usual.
-export const AD_HOSTS = ['googlesyndication.com', 'doubleclick.net', 'googleadservices.com', 'adservice.google.com', 'amazon-adsystem.com', 'taboola.com',
-    'outbrain.com', 'criteo.com', 'criteo.net', 'pubmatic.com', 'ezoic.net', 'ezojs.com', 'ezodn.com', 'ezoic.com', 'mediavine.com', 'adthrive.com', 'prebid.org',
-    'rubiconproject.com', 'openx.net', 'adnxs.com', 'smartadserver.com', 'teads.tv', 'moatads.com', '33across.com', 'sharethrough.com', 'casalemedia.com',
-    'media.net', 'freestar.com', 'snigel.com', 'nitropay.com', 'yieldmo.com', 'adsafeprotected.com', 'raptive.com', 'carbonads.com', 'buysellads.com'];
-export const adHost = host => { const h = String(host || '').toLowerCase(); return AD_HOSTS.some(a => h === a || h.endsWith('.' + a)); };
-const adUrl = raw => { try { return adHost(new URL(String(raw || '').trim(), 'https://x.invalid/').hostname); } catch (e) { return false; } };
-const AD_SLOTS_CSS = 'ins.adsbygoogle,.adsbygoogle,[id^="google_ads_"],[id^="div-gpt-ad"],[data-ad-slot],[data-google-query-id],.ezoic-ad,[id^="ezoic-pub-ad"],'
-    + '[id*="taboola"],[class*="taboola"],.OUTBRAIN,[data-widget-id^="outbrain"],amp-ad,amp-embed,.adthrive-ad,.mv-ad-box{display:none!important}';
-class AdRemover { element(el) { const v = el.getAttribute('src') ?? el.getAttribute('href'); if (v !== null && adUrl(v)) el.remove(); } }
-class AdSlotRemover { element(el) { el.remove(); } }
-class AdStyleInjector { element(el) { el.append(`<style data-pp-ads>${AD_SLOTS_CSS}</style>`, { html: true }); } }
+// The owner's browser keeps the proxy while following links (owner, 2026-12-20: «в режимі серфінгу перевіряти, де буде
+// працювати переклад»): a link or a redirect to ANY public site points at /p/<that site>/… too. No question is asked first:
+// the proxy's own request is the check, and a site that refuses it (a bot check, 403, 429) is sent on directly as below,
+// so the page either comes with translation or opens as usual.
+// No ad blocking, for anyone (owner, 2026-12-21: «Потрібно виключити блокування реклами оскільки це їхній заробіток»):
+// a site's ads are its living, and the proxy shows its pages as the site made them. The owner's ad removal (2026-12-20)
+// was taken out the next day; it may also have been what left Radio-Canada OHdio a black screen.
 // An absolute https address of any public site → its /p/ address (the owner's surfing); '' when it is not one.
 export function surfUrl(raw) {
     const v = String(raw || '').trim();
@@ -99,7 +86,7 @@ export const proxyServedHere = hostname => hostname === PROXY_SERVING_HOST || /^
 export const PROXY_UA = 'AI-Ebook-Reader/1.0 (reading proxy; +https://ai-ebook-reader.pages.dev)';
 // The first 12 hex of the SHA-256 of proxy-assets/translate.js + proxy-assets/dict-worker.js, in their addresses: the domain's browser cache keeps static files
 // for hours, so without it a phone kept an old script (tests/reading_proxy_test.mjs checks it matches the file).
-export const TRANSLATE_JS_VERSION = '1e9f0facdc81';
+export const TRANSLATE_JS_VERSION = '21889ba31422';
 const DROP_HEADERS = ['content-security-policy', 'content-security-policy-report-only', 'x-frame-options', 'set-cookie', 'clear-site-data',
     'cross-origin-embedder-policy', 'cross-origin-opener-policy', 'cross-origin-resource-policy', 'content-length', 'content-encoding',
     'strict-transport-security', 'report-to', 'nel', 'permissions-policy', 'alt-svc'];
@@ -153,7 +140,7 @@ export class HeadInjector {
         // First in <head>, not deferred: it must wrap fetch / XMLHttpRequest before the site's own scripts run.
         // charset="utf-8": without it a script is read in the PAGE's encoding, and a windows-1252 site (francaisfacile.com)
         // turned the panel's Ukrainian labels and emoji into «Ð£ÐºÑ€Ð°Ñ—Ð½ÑÑŒÐºÐ°», «ðŸ"Š».
-        const own = this.owner ? ` data-surf="1" data-adhosts="${AD_HOSTS.join(' ')}"` : '';
+        const own = this.owner ? ` data-surf="1"` : '';
         el.prepend(`<script src="/proxy-assets/translate.js?v=${TRANSLATE_JS_VERSION}" charset="utf-8" data-host="${this.host}" data-hosts="${[...this.hosts].join(' ')}"${own}></script>`, { html: true });
     }
 }
@@ -231,10 +218,6 @@ export async function onRequest({ request, params, env }) {
     }
     if (/text\/html/i.test(type) && request.method !== 'HEAD') {
         let rw = new HTMLRewriter();
-        if (owner) {   // before the address rewriting: an ad's own address decides
-            rw = rw.on('script[src]', new AdRemover()).on('iframe[src]', new AdRemover()).on('link[href]', new AdRemover()).on('img[src]', new AdRemover())
-                .on('ins.adsbygoogle', new AdSlotRemover()).on('amp-ad', new AdSlotRemover()).on('head', new AdStyleInjector());
-        }
         rw = rw.on('head', new HeadInjector(host, hosts, owner)).on('script', new InlineScriptRewriter(hosts));
         for (const [sel, attr] of [['a', 'href'], ['link', 'href'], ['script', 'src'], ['img', 'src'], ['img', 'srcset'], ['source', 'src'], ['source', 'srcset'],
             ['audio', 'src'], ['video', 'src'], ['video', 'poster'], ['iframe', 'src'], ['form', 'action'], ['track', 'src']]) rw = rw.on(`${sel}[${attr}]`, new AttrRewriter(host, attr, hosts));
