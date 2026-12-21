@@ -145,6 +145,6 @@ check('8 no page errors', "__errors.length === 0 || JSON.stringify(__errors)")
 c.call('Page.navigate', url=BASE + '/tests/fixtures/mauril/proxied.html')
 c.wait("document.readyState === 'complete' && !!document.querySelector('button[data-pp]')", timeout=20)
 pause(1)
-check('9 on a page of the reading proxy the extension stands aside: one panel, one «⇄», no bridge',
-      "document.querySelectorAll('button[data-pp]').length === 1 && !document.documentElement.dataset.ppMsgs")
+check('9 on a page of the reading proxy the extension stands aside: one panel, one «⇄» (and the page\'s own «🔗+»), no bridge',
+      "[...document.querySelectorAll('button[data-pp]')].filter(b => b.textContent === '⇄').length === 1 && document.querySelectorAll('button.pp-add-link').length <= 1 && document.querySelectorAll('button[data-pp]:not(.pp-add-link)').length === 1 && !document.documentElement.dataset.ppMsgs")
 print('ALL PASS')

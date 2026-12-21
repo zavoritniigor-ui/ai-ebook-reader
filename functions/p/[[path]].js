@@ -33,9 +33,19 @@ import { proxyVerdict, publicHost, readStart } from '../_proxy_check.js';
 // The learning sites every reader has among the links (owner, 2026-12-20: «можеш додати їх усі»), each checked that day with
 // /api/proxy-check from the proxy's own server: French (Bonjour de France … Radio-Canada OHdio) and English (Breaking News
 // English … ESL Lab). js/saved-links.js DEFAULT_LINKS lists them.
+// More of them on 2026-12-20 (owner: «шукай ще навчальні сайти … подкасти або аудіо»): only sites whose home page carries no
+// ad network, each checked with /api/proxy-check that day.
 export const PROXY_HOSTS = new Set(['francaisfacile.rfi.fr', 's.francaisfacile.rfi.fr', 'fle-rfi.h5p.com', 'c.h5p.io', 'eu-west-1.cdn.h5p.com', 'www.francaisfacile.com',
     'www.bonjourdefrance.com', 'www.podcastfrancaisfacile.com', 'www.lepointdufle.net', 'ccdmd.qc.ca', 'vitrinelinguistique.oqlf.gouv.qc.ca', 'lingua.com', 'ici.radio-canada.ca',
-    'breakingnewsenglish.com', 'www.newsinlevels.com', 'www.bbc.co.uk', 'learnenglish.britishcouncil.org', 'learningenglish.voanews.com', 'www.elllo.org', 'www.esl-lab.com']);
+    'breakingnewsenglish.com', 'www.newsinlevels.com', 'www.bbc.co.uk', 'learnenglish.britishcouncil.org', 'learningenglish.voanews.com', 'www.elllo.org', 'www.esl-lab.com',
+    'francais.lingolia.com', 'www.lalanguefrancaise.com', 'www.laits.utexas.edu', 'www.leplaisirdapprendre.com', 'www.thefrenchexperiment.com', 'www.languageguide.org',
+    'www.frenchtoday.com', 'www.learnfrenchwithalexa.com', 'www.talkinfrench.com', 'savoirs.rfi.fr', 'www.innerfrench.com', 'www.coffeebreaklanguages.com',
+    'onethinginafrenchday.com', 'www.easyfrench.fm', 'www.ina.fr', 'www.litteratureaudio.com', 'www.audiocite.net', 'librivox.org', 'www.gutenberg.org', 'fr.wikipedia.org',
+    'la-conjugaison.nouvelobs.com', 'www.le-dictionnaire.com', 'www.larousse.fr', 'www.bescherelle.com', 'www.cnrtl.fr',
+    'learnenglishteens.britishcouncil.org', 'learnenglishkids.britishcouncil.org', 'www.ego4u.com', 'www.englishgrammar.org', 'www.grammar-monster.com', 'www.englisch-hilfen.de',
+    'www.grammarly.com', 'www.ef.com', 'americanenglish.state.gov', 'www.rachelsenglish.com', 'www.speakenglishwithvanessa.com', 'www.eslpod.com', 'teacherluke.co.uk',
+    'www.allearsenglish.com', 'culips.com', 'www.spotlightenglish.com', 'www.englishlikeanative.co.uk', 'www.leonardoenglish.com', 'etc.usf.edu', 'esl-bits.net',
+    'www.storynory.com', 'www.manythings.org', 'simple.wikipedia.org', 'www.vocabulary.com']);
 // A host whose addresses are pointed at /p/<host>/.
 export const proxiedHost = host => PROXY_HOSTS.has(host);
 // Every BAnQ host (its public site, collections, the sign-in gateway *.res.banq.qc.ca): never proxied, a /p/ address is sent there.
@@ -48,12 +58,48 @@ export function hostsFor(host) {
     const twin = host.startsWith('www.') ? host.slice(4) : 'www.' + host;
     return new Set([...PROXY_HOSTS, host, ...(ownerSiteHost(twin) ? [twin] : [])]);
 }
+// The owner's browser reads with no ads and keeps the proxy while following links (owner, 2026-12-20: «для мене … блокування
+// реклами» and «в режимі серфінгу перевіряти, де буде працювати переклад»). Visitors are not touched: a site's ads are its
+// living, and only the listed sites (no ads on them) open through the proxy for them.
+// - Ads: scripts, frames and preloads from the ad networks below are dropped from the page, their empty slots hidden, and
+//   proxy-assets/translate.js blanks the ones the page's own scripts add later (data-adhosts). Analytics and the site's own
+//   scripts stay: dropping them breaks pages.
+// - Surfing: a link or a redirect to ANY public site points at /p/<that site>/… too. No question is asked first: the proxy's
+//   own request is the check, and a site that refuses it (a bot check, 403, 429) is sent on directly as below, so the page
+//   either comes with translation or opens as usual.
+export const AD_HOSTS = ['googlesyndication.com', 'doubleclick.net', 'googleadservices.com', 'adservice.google.com', 'amazon-adsystem.com', 'taboola.com',
+    'outbrain.com', 'criteo.com', 'criteo.net', 'pubmatic.com', 'ezoic.net', 'ezojs.com', 'ezodn.com', 'ezoic.com', 'mediavine.com', 'adthrive.com', 'prebid.org',
+    'rubiconproject.com', 'openx.net', 'adnxs.com', 'smartadserver.com', 'teads.tv', 'moatads.com', '33across.com', 'sharethrough.com', 'casalemedia.com',
+    'media.net', 'freestar.com', 'snigel.com', 'nitropay.com', 'yieldmo.com', 'adsafeprotected.com', 'raptive.com', 'carbonads.com', 'buysellads.com'];
+export const adHost = host => { const h = String(host || '').toLowerCase(); return AD_HOSTS.some(a => h === a || h.endsWith('.' + a)); };
+const adUrl = raw => { try { return adHost(new URL(String(raw || '').trim(), 'https://x.invalid/').hostname); } catch (e) { return false; } };
+const AD_SLOTS_CSS = 'ins.adsbygoogle,.adsbygoogle,[id^="google_ads_"],[id^="div-gpt-ad"],[data-ad-slot],[data-google-query-id],.ezoic-ad,[id^="ezoic-pub-ad"],'
+    + '[id*="taboola"],[class*="taboola"],.OUTBRAIN,[data-widget-id^="outbrain"],amp-ad,amp-embed,.adthrive-ad,.mv-ad-box{display:none!important}';
+class AdRemover { element(el) { const v = el.getAttribute('src') ?? el.getAttribute('href'); if (v !== null && adUrl(v)) el.remove(); } }
+class AdSlotRemover { element(el) { el.remove(); } }
+class AdStyleInjector { element(el) { el.append(`<style data-pp-ads>${AD_SLOTS_CSS}</style>`, { html: true }); } }
+// An absolute https address of any public site → its /p/ address (the owner's surfing); '' when it is not one.
+export function surfUrl(raw) {
+    const v = String(raw || '').trim();
+    if (!/^(https:)?\/\//i.test(v)) return '';
+    let u; try { u = new URL(v.startsWith('//') ? 'https:' + v : v); } catch (e) { return ''; }
+    if (u.protocol !== 'https:' || u.port || !ownerSiteHost(u.hostname) || u.hostname !== u.host) return '';
+    return `/p/${u.host}${u.pathname}${u.search}${u.hash}`;
+}
+class SurfLinkRewriter {
+    element(el) {
+        const v = el.getAttribute('href');
+        const out = v === null ? '' : surfUrl(v);
+        if (out) el.setAttribute('href', out);
+    }
+}
+
 export const PROXY_SERVING_HOST = 'web.ai-ebook-reader.uk';
 export const proxyServedHere = hostname => hostname === PROXY_SERVING_HOST || /^[a-z0-9-]+\.ai-ebook-reader\.pages\.dev$/.test(hostname);
 export const PROXY_UA = 'AI-Ebook-Reader/1.0 (reading proxy; +https://ai-ebook-reader.pages.dev)';
 // The first 12 hex of the SHA-256 of proxy-assets/translate.js + proxy-assets/dict-worker.js, in their addresses: the domain's browser cache keeps static files
 // for hours, so without it a phone kept an old script (tests/reading_proxy_test.mjs checks it matches the file).
-export const TRANSLATE_JS_VERSION = 'c16d846736c5';
+export const TRANSLATE_JS_VERSION = 'ccb70753902b';
 const DROP_HEADERS = ['content-security-policy', 'content-security-policy-report-only', 'x-frame-options', 'set-cookie', 'clear-site-data',
     'cross-origin-embedder-policy', 'cross-origin-opener-policy', 'cross-origin-resource-policy', 'content-length', 'content-encoding',
     'strict-transport-security', 'report-to', 'nel', 'permissions-policy', 'alt-svc'];
@@ -99,12 +145,13 @@ export class InlineScriptRewriter {
     }
 }
 export class HeadInjector {
-    constructor(host, hosts = PROXY_HOSTS) { this.host = host; this.hosts = hosts; }
+    constructor(host, hosts = PROXY_HOSTS, owner = false) { this.host = host; this.hosts = hosts; this.owner = owner; }
     element(el) {
         // First in <head>, not deferred: it must wrap fetch / XMLHttpRequest before the site's own scripts run.
         // charset="utf-8": without it a script is read in the PAGE's encoding, and a windows-1252 site (francaisfacile.com)
         // turned the panel's Ukrainian labels and emoji into «Ð£ÐºÑ€Ð°Ñ—Ð½ÑÑŒÐºÐ°», «ðŸ"Š».
-        el.prepend(`<script src="/proxy-assets/translate.js?v=${TRANSLATE_JS_VERSION}" charset="utf-8" data-host="${this.host}" data-hosts="${[...this.hosts].join(' ')}"></script>`, { html: true });
+        const own = this.owner ? ` data-surf="1" data-adhosts="${AD_HOSTS.join(' ')}"` : '';
+        el.prepend(`<script src="/proxy-assets/translate.js?v=${TRANSLATE_JS_VERSION}" charset="utf-8" data-host="${this.host}" data-hosts="${[...this.hosts].join(' ')}"${own}></script>`, { html: true });
     }
 }
 
@@ -114,7 +161,8 @@ export async function onRequest({ request, params, env }) {
     if (!['GET', 'HEAD', 'POST'].includes(request.method)) return new Response('Method not allowed', { status: 405 });
     const parts = Array.isArray(params.path) ? params.path : String(params.path || '').split('/');
     const host = String(parts[0] || '').toLowerCase();
-    const allowed = proxiedHost(host) || (ownerSiteHost(host) && await isSitesOwner(request, env));
+    const owner = await isSitesOwner(request, env);
+    const allowed = proxiedHost(host) || (ownerSiteHost(host) && owner);
     if (!allowed) {
         // A BAnQ address (an old link, a saved /p/ address, a link on a proxied page): straight to the library itself.
         // A redirect, not 401/403: an app service worker installed on this domain before sw.js left /p/ alone swapped any
@@ -170,7 +218,7 @@ export async function onRequest({ request, params, env }) {
     const link = res.headers.get('link');
     if (link) out.set('link', link.replace(/<([^>]+)>/g, (m, u) => `<${proxiedUrl(u, host, hosts)}>`));
     const loc = res.headers.get('location');
-    if (loc) out.set('location', proxiedUrl(new URL(loc, upstream).href, host, hosts));
+    if (loc) { const to = new URL(loc, upstream).href, mapped = proxiedUrl(to, host, hosts); out.set('location', owner && mapped === to ? surfUrl(to) || to : mapped); }   // the owner follows a redirect to another site through the proxy
     const type = res.headers.get('content-type') || '';
     if (/text\/html/i.test(type)) {
         // Never kept by the browser: the page carries our script's address, which changes with every new version of the
@@ -179,9 +227,15 @@ export async function onRequest({ request, params, env }) {
         out.set('cache-control', 'no-store');
     }
     if (/text\/html/i.test(type) && request.method !== 'HEAD') {
-        let rw = new HTMLRewriter().on('head', new HeadInjector(host, hosts)).on('script', new InlineScriptRewriter(hosts));
+        let rw = new HTMLRewriter();
+        if (owner) {   // before the address rewriting: an ad's own address decides
+            rw = rw.on('script[src]', new AdRemover()).on('iframe[src]', new AdRemover()).on('link[href]', new AdRemover()).on('img[src]', new AdRemover())
+                .on('ins.adsbygoogle', new AdSlotRemover()).on('amp-ad', new AdSlotRemover()).on('head', new AdStyleInjector());
+        }
+        rw = rw.on('head', new HeadInjector(host, hosts, owner)).on('script', new InlineScriptRewriter(hosts));
         for (const [sel, attr] of [['a', 'href'], ['link', 'href'], ['script', 'src'], ['img', 'src'], ['img', 'srcset'], ['source', 'src'], ['source', 'srcset'],
             ['audio', 'src'], ['video', 'src'], ['video', 'poster'], ['iframe', 'src'], ['form', 'action'], ['track', 'src']]) rw = rw.on(`${sel}[${attr}]`, new AttrRewriter(host, attr, hosts));
+        if (owner) rw = rw.on('a[href]', new SurfLinkRewriter()).on('area[href]', new SurfLinkRewriter());   // after: a listed site's link is /p/ already
         return rw.transform(new Response(res.body, { status: res.status, statusText: res.statusText, headers: out }));
     }
     if (/text\/css/i.test(type) && request.method !== 'HEAD') {

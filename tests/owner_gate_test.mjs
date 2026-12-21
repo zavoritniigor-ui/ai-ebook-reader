@@ -78,7 +78,17 @@ ok('the owner, from the app: 302 to the proxy\'s host with a pass and the page',
 r = await open(W, loc.search.slice(1));
 ok('the proxy\'s host turns the pass into the voice cookie and opens the page', r.status === 302 && r.headers.get('location') === PAGE && r.headers.get('set-cookie').startsWith(VOICE + ';'));
 r = await open(O, 'to=' + encodeURIComponent(PAGE));
-ok('a visitor: straight to the page on the proxy\'s host, no pass', r.status === 302 && r.headers.get('location') === W + PAGE && !r.headers.has('set-cookie'));
+loc = new URL(r.headers.get('location'));
+ok('a visitor: to the proxy\'s host with the app it came from (for «🔗+»), no pass, no cookie here', r.status === 302 && loc.origin === W && loc.pathname === '/api/voice-pass'
+    && !loc.searchParams.has('p') && loc.searchParams.get('app') === O && loc.searchParams.get('to') === PAGE && !r.headers.has('set-cookie'), r.headers.get('location'));
+r = await open(W, loc.search.slice(1));
+ok('there: the reader_app cookie (readable by the panel, whole host) and the page', r.status === 302 && r.headers.get('location') === PAGE
+    && /^reader_app=https%3A%2F%2F/.test(r.headers.get('set-cookie')) && /Path=\/;/.test(r.headers.get('set-cookie')) && !/HttpOnly/.test(r.headers.get('set-cookie')), r.headers.get('set-cookie'));
+r = await open(W, 'app=' + encodeURIComponent('https://evil.example') + '&to=' + encodeURIComponent(PAGE));
+ok('another «app» is never kept: the page opens without a cookie', r.status === 302 && r.headers.get('location') === PAGE && !r.headers.has('set-cookie'));
+r = await open(W, 'app=' + encodeURIComponent(O) + '&to=' + encodeURIComponent('/p/www.wordreference.com/x'));
+ok('the app cookie opens no site off the list for a visitor (404)', r.status === 404);
+ok('appOrigin knows only the app\'s two addresses', vp.appOrigin('https://ai-ebook-reader.uk') && vp.appOrigin('https://ai-ebook-reader.pages.dev') && !vp.appOrigin('https://x.ai-ebook-reader.pages.dev') && !vp.appOrigin('http://ai-ebook-reader.uk'));
 r = await open(W, 'p=1&to=' + encodeURIComponent(PAGE));
 ok('a wrong pass: the page opens, no cookie', r.status === 302 && r.headers.get('location') === PAGE && !r.headers.has('set-cookie'));
 r = await open(O, loc.search.slice(1));
@@ -87,7 +97,7 @@ for (const bad of ['https://evil.example/p/francaisfacile.rfi.fr/', '//evil.exam
     ok('not a page of the proxy -> 404, no redirect: ' + JSON.stringify(bad), (await open(O, 'to=' + encodeURIComponent(bad), { cookie: OWNER })).status === 404);
 // The owner's own sites (owner, 2026-12-20): a /p/ page of a site not on the proxy's list, on the owner's way only.
 {
-    const SITE = '/p/www.frenchtoday.com/p/conjugaison.htm';
+    const SITE = '/p/www.wordreference.com/conj/frverbs.aspx';
     const SITES = `${gate.SITES_COOKIE}=${await gate.sitesToken(env)}`;
     r = await open(O, 'to=' + encodeURIComponent(SITE), { cookie: OWNER });
     let l2 = new URL(r.headers.get('location'));
