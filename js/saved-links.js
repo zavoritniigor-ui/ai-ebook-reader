@@ -236,6 +236,10 @@ Object.assign(I18N, {
 // `kind` one of LINK_KINDS. The sites added that day were checked with /api/proxy-check and carry no ad network on their
 // home page (sites with ads stay off this list: the owner opens them as their own links, where the proxy drops the ads);
 // the podcasts and audio (owner: «супер чітка вимова … субтитри … скачати … PDF») are in the -audio groups.
+// `direct: true` (owner, 2026-12-21: «Радіо подкаст франц» — a black screen): a site whose player does not work through the
+// proxy opens from the site itself by default; its card keeps «🌐 З перекладом» for reading its text through the proxy.
+// Radio-Canada OHdio: through the proxy its live radio buttons stayed disabled and its covers did not load (checked as a
+// visitor that day). BBC 6 Minute English: its audio did not play through the proxy (owner, 2026-12-20).
 const LINK_GROUPS = ['fr-learn', 'fr-audio', 'fr-read', 'fr-dict', 'en-learn', 'en-audio', 'en-read', 'en-dict', 'library'];
 const LINK_KINDS = ['univ', 'broadcaster', 'gov', 'publisher', 'library', 'teacher', 'school', 'project', 'wiki', 'research', 'culture'];
 const DEFAULT_LINKS = [
@@ -259,7 +263,7 @@ const DEFAULT_LINKS = [
     { url: 'https://francaisfacile.rfi.fr/fr/podcasts/journal-en-fran%C3%A7ais-facile/', title: 'Journal en français facile', group: 'fr-audio', org: 'RFI', kind: 'broadcaster' },
     { url: 'https://www.podcastfrancaisfacile.com/', title: 'Podcast français facile', group: 'fr-audio', org: 'Podcast français facile', kind: 'project' },
     { url: 'https://savoirs.rfi.fr/', title: 'RFI Savoirs', group: 'fr-audio', org: 'RFI', kind: 'broadcaster' },
-    { url: 'https://ici.radio-canada.ca/ohdio', title: 'Radio-Canada OHdio', group: 'fr-audio', org: 'Radio-Canada', kind: 'broadcaster' },
+    { url: 'https://ici.radio-canada.ca/ohdio', title: 'Radio-Canada OHdio', group: 'fr-audio', org: 'Radio-Canada', kind: 'broadcaster', direct: true },
     { url: 'https://www.innerfrench.com/', title: 'innerFrench', group: 'fr-audio', org: 'Hugo Cotton', kind: 'teacher' },
     { url: 'https://onethinginafrenchday.com/', title: 'One Thing in a French Day', group: 'fr-audio', org: 'Laetitia Perraut', kind: 'teacher' },
     { url: 'https://www.coffeebreaklanguages.com/coffeebreakfrench/', title: 'Coffee Break French', group: 'fr-audio', org: 'Radio Lingua', kind: 'school' },
@@ -294,7 +298,7 @@ const DEFAULT_LINKS = [
     { url: 'https://www.speakenglishwithvanessa.com/', title: 'Speak English with Vanessa', group: 'en-learn', org: 'Vanessa Rasmussen', kind: 'teacher' },
     // English: podcasts and audio
     { url: 'https://www.bbc.co.uk/learningenglish/', title: 'BBC Learning English', group: 'en-audio', org: 'BBC', kind: 'broadcaster' },
-    { url: 'https://www.bbc.co.uk/learningenglish/english/features/6-minute-english', title: 'BBC 6 Minute English', group: 'en-audio', org: 'BBC', kind: 'broadcaster' },
+    { url: 'https://www.bbc.co.uk/learningenglish/english/features/6-minute-english', title: 'BBC 6 Minute English', group: 'en-audio', org: 'BBC', kind: 'broadcaster', direct: true },
     { url: 'https://learningenglish.voanews.com/', title: 'VOA Learning English', group: 'en-audio', org: 'Voice of America', kind: 'broadcaster' },
     { url: 'https://www.elllo.org/', title: 'ELLLO', group: 'en-audio', org: 'Todd Beuckens', kind: 'teacher' },
     { url: 'https://www.esl-lab.com/', title: 'ESL Lab', group: 'en-audio', org: 'Randall Davis', kind: 'teacher' },
@@ -556,9 +560,9 @@ function savedLinkCard(link, preview = false, builtIn = false) {
     if (!preview) {
         // A tab of its own: opened in the app's own window (installed app on the tablet) a library page closed at once
         // with «недійсний …» (owner, 2026-12-09).
-        main.href = readingProxyUrl(link.url) || link.url; main.target = '_blank'; main.rel = 'noopener noreferrer';
+        main.href = (!link.direct && readingProxyUrl(link.url)) || link.url; main.target = '_blank'; main.rel = 'noopener noreferrer';
         main.addEventListener('click', (e) => {
-            openReadingProxyLink(e, link.url);
+            if (!link.direct) openReadingProxyLink(e, link.url);
             if (typeof rememberReadingSpot === 'function') rememberReadingSpot();
             if (!builtIn) checkLinkProxy(link.url);
             if (setLinkMark(link.url, { seen: Date.now() })) { card.classList.add('saved-link-seen'); seen.hidden = false; }   // no redraw: the tab is leaving
@@ -573,7 +577,8 @@ function savedLinkCard(link, preview = false, builtIn = false) {
     // «відкривається напряму»: a site the proxy could have opened, but which refused it (a bot check, «access denied»).
     let refused = false;
     try { const u = new URL(link.url), v = proxyVerdictFor(u.hostname); refused = !!v && v.ok === false && (v.served === true || READING_PROXY_HOSTS.includes(u.host)); } catch (e) {}
-    sub.textContent = host + (readingProxyUrl(link.url) ? ` · 🌐 ${t('linksTranslated')}` : refused ? ` · ↗ ${t('linksDirect')}` : '') + (link.page ? ` · 📖 ${t('page')} ${link.page}` : '');
+    const translated = !link.direct && !!readingProxyUrl(link.url);
+    sub.textContent = host + (translated ? ` · 🌐 ${t('linksTranslated')}` : refused || link.direct ? ` · ↗ ${t('linksDirect')}` : '') + (link.page ? ` · 📖 ${t('page')} ${link.page}` : '');
     const seen = document.createElement('span'); seen.className = 'saved-link-seen-mark'; seen.textContent = '✓ ' + t('linksVisited'); seen.hidden = !seenNow;
     text.append(name, sub);
     const about = linkAbout(link);
@@ -591,7 +596,7 @@ function savedLinkCard(link, preview = false, builtIn = false) {
         fav.addEventListener('click', () => { if (setLinkMark(link.url, { fav: isLinkFav(link.url) ? 0 : 1 })) refreshLinkViews(); });
         card.append(fav);
     }
-    if (!preview && !readingProxyUrl(link.url)) {
+    if (!preview && !translated) {
         const how = document.createElement('button'); how.type = 'button'; how.className = 'saved-link-icon-btn saved-link-howto'; how.textContent = '🌐';
         how.title = t('linksHowTo'); how.setAttribute('aria-label', t('linksHowTo'));
         how.addEventListener('click', () => translateHowDialog(link));
@@ -599,7 +604,14 @@ function savedLinkCard(link, preview = false, builtIn = false) {
     }
     // «Без перекладу»: the site itself, not through the proxy (owner, 2026-12-20: BBC audio did not play through it and its
     // pages loaded slowly) — a tab of its own, outside the app, so ✕ comes back here.
-    if (!preview && readingProxyUrl(link.url)) {
+    // A `direct` site the other way round: the site itself first, «🌐 З перекладом» through the proxy beside it.
+    if (!preview && link.direct && readingProxyUrl(link.url)) {
+        const via = document.createElement('a'); via.className = 'saved-link-plain saved-link-via'; via.textContent = '🌐 ' + t('sharedPageGo');
+        via.href = readingProxyUrl(link.url); via.target = '_blank'; via.rel = 'noopener noreferrer'; via.title = t('sharedPageAsk');
+        via.addEventListener('click', (e) => { openReadingProxyLink(e, link.url); if (typeof rememberReadingSpot === 'function') rememberReadingSpot(); setLinkMark(link.url, { seen: Date.now() }); });
+        card.append(via);
+    }
+    if (!preview && translated) {
         const plain = document.createElement('a'); plain.className = 'saved-link-plain'; plain.textContent = t('linksPlain');
         plain.href = link.url; plain.target = '_blank'; plain.rel = 'noopener noreferrer'; plain.title = t('linksPlainTitle');
         plain.addEventListener('click', () => { if (typeof rememberReadingSpot === 'function') rememberReadingSpot(); setLinkMark(link.url, { seen: Date.now() }); });
