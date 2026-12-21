@@ -9,7 +9,9 @@ export async function onRequestPost({ request }) {
     try {
         const form = await request.formData();
         const field = (name) => String(form.get(name) || '').trim();
-        const text = (field('text') || field('title')).slice(0, 2000);
+        // a page shared from a browser: its address may come in url, apart from text (js/pwa-lifecycle.js opens it translated)
+        const link = field('url'), said = field('text') || field('title');
+        const text = (link && !said.includes(link) ? (said + ' ' + link).trim() : said).slice(0, 2000);
         const hasFile = [...form.getAll('book'), ...form.getAll('photos')].some(f => f && typeof f === 'object' && f.size > 0);
         if (hasFile) base.searchParams.set('shared', 'nofile');
         else if (text) { base.searchParams.set('shared', 'text'); base.searchParams.set('text', text); }

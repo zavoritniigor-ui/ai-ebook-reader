@@ -66,6 +66,18 @@ go(BASE + '?shared=text&text=' + 'Bonjour%20tout%20le%20monde.')
 check('9 without the worker (fallback function): text from the address opens in the popup', "els.ttOriginal.textContent === 'Bonjour tout le monde.' && location.search === ''", timeout=10)
 go(BASE + '?shared=nofile')
 check('10 a file the fallback could not pass on: the reader is asked to share it again', "(document.getElementById('reader-toast') || {}).textContent === t('shareNoFile')", timeout=5)
+# A site opened directly (videos play there), shared from the browser: one tap opens the same page with translation
+# (owner, 2026-12-21: «коли я нажму переклад, то він перезапуститься вже через проксі»).
+go(URL)
+check('10b a page shared from the browser (title + url fields) reaches the app', """(async () => { const fd = new FormData(); fd.append('title', 'BBC Learning English');
+  fd.append('url', 'https://www.bbc.co.uk/learningenglish/english/features/6-minute-english'); const r = await fetch('share-target', {method: 'POST', body: fd}); return r.url.endsWith('?shared=1') || r.url; })()""")
+go(BASE + '?shared=1')
+check('10c it asks «Відкрити цю сторінку з перекладом?» with the site\'s name, not a translation of the address',
+      "(d => !!d && d.open && d.querySelector('.sp-host').textContent === 'bbc.co.uk' && els.tooltip.style.display !== 'flex')(document.getElementById('shared-page-dialog'))", timeout=10)
+c.js("window.__opened = []; window.open = (u, n) => { __opened.push(u); return null; }; document.querySelector('#shared-page-dialog .sp-go').click(); 1")
+check('10d «🌐 З перекладом» opens the same page through the proxy', "__opened[0] === 'https://web.ai-ebook-reader.uk/p/www.bbc.co.uk/learningenglish/english/features/6-minute-english' || JSON.stringify(__opened)", timeout=5)
+go(BASE + '?shared=text&text=' + 'Le%20chat%20dort%20sur%20le%20tapis%2C%20dit%20https%3A%2F%2Fexample.org%2Fa%20' + '%20encore' * 30)
+check('10e a long text that only holds a link is still text to translate', "els.tooltip.style.display === 'flex' && !(document.getElementById('shared-page-dialog') || {}).open", timeout=10)
 check('11 the manifest also takes photos (images go to the scanner)',
       """fetch('manifest.webmanifest').then(r => r.json()).then(m => { const p = m.share_target.params.files.find(f => f.name === 'photos');
          return !!p && p.accept.includes('image/*') || JSON.stringify(m.share_target.params.files); })""")

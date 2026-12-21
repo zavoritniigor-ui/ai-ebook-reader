@@ -601,6 +601,16 @@
         .saved-link-seen-mark { font-size: 11.5px; font-weight: 600; color: #7c3aed; }
         .saved-link-seen-mark[hidden] { display: none; }
         [data-theme="dark"] .saved-link-seen-mark { color: #c4b5fd; }
+        /* «Поділитися → AI Reader» with a site's address (js/saved-links.js offerSharedPageTranslated): one colourful button. */
+        #shared-page-dialog { position: fixed; inset: 0; margin: auto; width: min(420px, calc(100vw - 24px)); height: fit-content; padding: 20px; border: 0; border-radius: 16px;
+            background: var(--panel-bg); color: var(--text-color); box-shadow: 0 18px 50px rgba(0,0,0,.35); text-align: center; }
+        #shared-page-dialog::backdrop { background: rgba(0,0,0,.55); }
+        #shared-page-dialog .sp-title { margin: 0 0 6px; font-size: 1.15rem; }
+        #shared-page-dialog .sp-host { margin: 0 0 16px; opacity: .75; overflow-wrap: anywhere; }
+        #shared-page-dialog .sp-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        #shared-page-dialog button { min-height: 46px; padding: 0 18px; border-radius: 12px; font: inherit; font-weight: 650; cursor: pointer; }
+        #shared-page-dialog .sp-go { border: 0; background: #1a56db; color: #fff; }
+        #shared-page-dialog .sp-no { border: 1px solid var(--border-color); background: transparent; color: inherit; }
         /* «Як перекласти на цьому сайті» (js/saved-links.js translateHowDialog): the «Переклад» bookmark for a site that opens directly. */
         #translate-how-dialog { position: fixed; inset: 0; margin: auto; width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto;
             padding: 0; border: 0; border-radius: 16px; background: var(--panel-bg); color: var(--text-color); box-shadow: 0 18px 50px rgba(0,0,0,.35); }
@@ -3607,7 +3617,7 @@
     <script src="js/library-queue.js?v=d954903443fe"></script>
     <script src="js/library.js?v=eb7bebcc5c2c"></script>
     <script src="js/book-shelf.js?v=8bd9bba091e2"></script>
-    <script src="js/saved-links.js?v=1948179a43fc"></script>
+    <script src="js/saved-links.js?v=17df0f90423e"></script>
     <script src="js/ocr-client.js?v=b8cdc8d5c22d"></script>
     <script src="js/scanner.js?v=8ea96b1f4189"></script>
     <script src="js/sync.js?v=27a35030d271"></script>
@@ -3630,9 +3640,9 @@
     <script src="js/storage-usage.js?v=44c3eae230b5"></script>
     <script src="js/main.js?v=f845848cbf86"></script>
     <script src="js/demo-textbook.js?v=dbd4a2f90af7"></script>
-    <script src="js/pwa-lifecycle.js?v=3c2e0447b748"></script>
+    <script src="js/pwa-lifecycle.js?v=ee7f68229407"></script>
     <script src="js/i18n-fill.js?v=928ac742aa3b"></script>
-    <script src="js/i18n-ar.js?v=bd74c80c81e7"></script>
+    <script src="js/i18n-ar.js?v=7a3e7cb64bb7"></script>
     <script src="js/i18n-es.js?v=c7d4967402f1"></script>
 </body>
 </html>

@@ -137,6 +137,7 @@
         autoOff: ['Автоматичне озвучення: вимкнено', 'Read aloud automatically: off', 'Lecture automatique : désactivée', 'Автоматическое озвучивание: выключено', '自动朗读：关', '자동 읽기: 꺼짐', 'अपने आप पढ़कर सुनाएँ: बंद', 'Léamh os ard go huathoibríoch: múchta', 'Lectura automática: desactivada', 'القراءة التلقائية: معطّلة'],
         unavailable: ['Переклад зараз недоступний.', 'Translation is not available right now.', 'La traduction n’est pas disponible pour le moment.', 'Перевод сейчас недоступен.', '暂时无法翻译。', '지금은 번역할 수 없습니다.', 'अभी अनुवाद उपलब्ध नहीं है।', 'Níl aistriúchán ar fáil faoi láthair.', 'La traducción no está disponible ahora.', 'الترجمة غير متاحة الآن.'],
         tapOn: ['Переклад дотиком: увімкнено', 'Tap to translate: on', 'Traduction au toucher : activée', 'Перевод касанием: включён', '点按翻译：开', '탭하여 번역: 켜짐', 'टैप करके अनुवाद: चालू', 'Aistriú le tadhall: ar siúl', 'Traducir al tocar: activado', 'الترجمة باللمس: مفعّلة'],
+        direct: ['Відкрити сайт напряму, без перекладу (відео працюють); назад до перекладу — кнопка «Назад»', 'Open the site directly, without translation (videos work); Back returns to the translation', 'Ouvrir le site directement, sans traduction (les vidéos marchent) ; Retour revient à la traduction', 'Открыть сайт напрямую, без перевода (видео работают); «Назад» вернёт перевод', '直接打开网站，不翻译（视频可播放）；返回即回到翻译', '번역 없이 사이트 직접 열기(동영상 재생됨); 뒤로 가면 번역으로', 'साइट सीधे खोलें, बिना अनुवाद (वीडियो चलते हैं); वापस जाने पर अनुवाद', 'Oscail an suíomh go díreach, gan aistriú (oibríonn físeáin); Siar ar ais chuig an aistriúchán', 'Abrir el sitio directamente, sin traducción (los vídeos funcionan); Atrás vuelve a la traducción', 'افتح الموقع مباشرة دون ترجمة (تعمل الفيديوهات)؛ «رجوع» يعيد الترجمة'],
         addLink: ['До моїх посилань', 'Add to my links', 'Ajouter à mes liens', 'В мои ссылки', '添加到我的链接', '내 링크에 추가', 'मेरे लिंक में जोड़ें', 'Cuir le mo naisc', 'Añadir a mis enlaces', 'أضف إلى روابطي'],
         tapOff: ['Переклад дотиком: вимкнено', 'Tap to translate: off', 'Traduction au toucher : désactivée', 'Перевод касанием: выключен', '点按翻译：关', '탭하여 번역: 꺼짐', 'टैप करके अनुवाद: बंद', 'Aistriú le tadhall: múchta', 'Traducir al tocar: desactivado', 'الترجمة باللمس: معطّلة']
     };
@@ -1040,6 +1041,20 @@
                 document.documentElement.appendChild(add);
             };
             if (document.body) addLinkChip(); else document.addEventListener('DOMContentLoaded', addLinkChip);
+            // «↗» above them (owner, 2026-12-21: «відео не відкриваються» through the proxy; «переключатися … чи він відкривається
+            // напряму»): the same page from the site itself, in this tab, so «Назад» brings the translated one back. The other way,
+            // from a site opened directly: «Поділитися → AI Reader» (js/pwa-lifecycle.js), as no page can put a button there.
+            const addDirectChip = () => {
+                const go = document.createElement('button');
+                go.type = 'button'; go.setAttribute('data-pp', ''); go.className = 'pp-direct'; go.textContent = '↗';
+                go.title = say('direct'); go.setAttribute('aria-label', go.title);
+                Object.assign(go.style, { position: 'fixed', right: '12px', bottom: 'calc(200px + env(safe-area-inset-bottom))', zIndex: '2147483646', width: '46px', height: '46px',
+                    borderRadius: '50%', border: '0', background: '#f59e0b', color: '#fff', font: '700 22px/46px system-ui, sans-serif',
+                    boxShadow: '0 4px 14px rgba(0,0,0,.25)', cursor: 'pointer', padding: '0' });
+                go.addEventListener('click', e => { e.stopPropagation(); location.href = pageUrl(); });   // the address as it is now
+                document.documentElement.appendChild(go);
+            };
+            if (document.body) addDirectChip(); else document.addEventListener('DOMContentLoaded', addDirectChip);
         }
     }
     // The owner's surfing: a link the page's scripts drew (the server rewrote those in the HTML) to another public site goes
