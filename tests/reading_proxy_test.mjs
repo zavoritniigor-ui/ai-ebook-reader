@@ -42,7 +42,7 @@ const sent = asked[0];
 ok('the path goes on exactly as sent (é stays %C3%A9, not %25C3%25A9), with the query',
     sent && sent.url === 'https://francaisfacile.rfi.fr/fr/actualit%C3%A9/20261106-france-le-prix-goncourt-2026?x=1', sent && sent.url);
 const h = new Headers(sent.init.headers);
-ok('no cookie is sent; the User-Agent says who asks; the language is passed on', !h.has('cookie') && /AI-Ebook-Reader/.test(h.get('user-agent')) && h.get('accept-language') === 'fr');
+ok('no cookie is sent; the User-Agent says who asks; the reader\'s language is not (a site wrote it into <html lang>: Gutenberg «uk-UA» on an English page)', !h.has('cookie') && /AI-Ebook-Reader/.test(h.get('user-agent')) && !h.has('accept-language'));
 ok('the referring page is given as the site\'s own address (H5P checks where it is shown)', h.get('referer') === 'https://francaisfacile.rfi.fr/fr/exercices/a1/');
 ok('redirects are not followed blindly (manual)', sent.init.redirect === 'manual');
 

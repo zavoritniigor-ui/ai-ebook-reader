@@ -99,11 +99,14 @@ export const proxyServedHere = hostname => hostname === PROXY_SERVING_HOST || /^
 export const PROXY_UA = 'AI-Ebook-Reader/1.0 (reading proxy; +https://ai-ebook-reader.pages.dev)';
 // The first 12 hex of the SHA-256 of proxy-assets/translate.js + proxy-assets/dict-worker.js, in their addresses: the domain's browser cache keeps static files
 // for hours, so without it a phone kept an old script (tests/reading_proxy_test.mjs checks it matches the file).
-export const TRANSLATE_JS_VERSION = 'ccb70753902b';
+export const TRANSLATE_JS_VERSION = '2e62e151228e';
 const DROP_HEADERS = ['content-security-policy', 'content-security-policy-report-only', 'x-frame-options', 'set-cookie', 'clear-site-data',
     'cross-origin-embedder-policy', 'cross-origin-opener-policy', 'cross-origin-resource-policy', 'content-length', 'content-encoding',
     'strict-transport-security', 'report-to', 'nel', 'permissions-policy', 'alt-svc'];
-const PASS_REQUEST_HEADERS = ['accept', 'accept-language', 'content-type', 'range', 'if-none-match', 'if-modified-since'];
+// No Accept-Language: the reader's own language made a site write it into <html lang> (Project Gutenberg answered
+// lang="uk-UA" on an English book page), and the panel then read English aloud with the Ukrainian voice — a lone «О» (owner,
+// 2026-12-20). A learning site is read in its own language; it gets the site's default, as a visitor without a preference would.
+const PASS_REQUEST_HEADERS = ['accept', 'content-type', 'range', 'if-none-match', 'if-modified-since'];
 
 // An URL as the page wrote it → where the browser must ask for it on our host (unchanged when it is not ours to proxy).
 export function proxiedUrl(raw, currentHost, hosts = PROXY_HOSTS) {
