@@ -1282,6 +1282,10 @@
            блок такого розміру на Android лишає застарілі фрагменти попередньої сторінки —
            саме тому текст двоївся й накладався. */
         #reader-pages.anim { will-change: transform; }
+        /* The start screen (no book open) scrolls by itself (owner, 2026-12-20: «не можу проскролити донизу посилання … на
+           планшеті»): #reader-container never scrolls (a book turns its pages by transform), so a start screen taller than the
+           window (72 links) was cut off with no way down. */
+        #reader-pages:has(> #home-screen) { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
         #reader-pages.no-anim { transition: none; }
 
         ::selection { background: rgba(16, 163, 127, 0.38); }

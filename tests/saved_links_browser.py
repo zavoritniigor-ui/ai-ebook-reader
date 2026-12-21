@@ -256,6 +256,23 @@ c.wait("document.readyState==='complete' && !document.body.inert && typeof saveL
 c.js("shelfView = 'link'; renderRecentBooks(); 1")
 check('9 the start screen shows the same tab with the saved links', "!!document.querySelector('#recent-books .shelf-tab[data-kind=\"link\"][aria-pressed=\"true\"]') && document.querySelectorAll('#recent-books .saved-link:not(.saved-link-default)').length === 1 && document.querySelectorAll('#recent-books .saved-link-default').length === DEFAULT_LINKS.length && !!document.querySelector('#recent-books .links-add-btn')", timeout=5)
 
+# The start screen scrolls by finger (owner, 2026-12-20: «не можу проскролити донизу посилання … на планшеті»): #reader-container
+# never scrolls (a book turns pages by transform), so the 72 links were cut off. Real touch events, a tablet's size.
+c.call('Emulation.setDeviceMetricsOverride', width=800, height=1280, deviceScaleFactor=1, mobile=True)
+c.call('Emulation.setTouchEmulationEnabled', enabled=True, maxTouchPoints=5)
+time.sleep(.4)
+def swipe(x, y0, y1, steps=12):
+    c.call('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': x, 'y': y0}])
+    for i in range(1, steps + 1):
+        c.call('Input.dispatchTouchEvent', type='touchMove', touchPoints=[{'x': x, 'y': y0 + (y1 - y0) * i / steps}]); time.sleep(.016)
+    c.call('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
+    time.sleep(.5)
+for _ in range(14): swipe(400, 1100, 200)
+check('9b on a tablet a finger scrolls the start screen down to the last link', """(p => p.scrollTop > 0 && Math.abs(p.scrollTop - (p.scrollHeight - p.clientHeight)) < 4
+   && (r => r.bottom <= innerHeight + 1 && r.top >= 0)([...document.querySelectorAll('#recent-books .saved-link')].at(-1).getBoundingClientRect()) || JSON.stringify([p.scrollTop, p.scrollHeight, p.clientHeight]))(document.getElementById('reader-pages'))""", timeout=3)
+c.call('Emulation.setTouchEmulationEnabled', enabled=False)
+c.call('Emulation.setDeviceMetricsOverride', width=1280, height=900, deviceScaleFactor=1, mobile=False)
+c.js("document.getElementById('reader-pages').scrollTop = 0; 1")
 check('10 the new labels are localized in every menu language', """(() => { const bad = [];
    for (const k of ['shelfLinks','linksEmpty','linksNewTitle','linksUrlLabel','linksNameLabel','linksPaste','linksSave','linksCancel','linksAdd','linksBadUrl','linksOpen','linksToBook','linksRemove','linksSaved','linksUnsaved','linksSaveQr','linksTranslated','linksDirect','linksHowTo','linksHowIntro','linksBmName','linksHowCopy','linksHowCopied','linksHowOnce','linksHowOnceSteps','linksHowEach','linksHowEachSteps'])
      for (const l of ['uk','en','fr','ru','zh','ko','hi','ga','es']) { const v = I18N[k] && I18N[k][l]; if (!v || v === k) bad.push(k + ':' + l); }
