@@ -84,6 +84,16 @@ ok('a visitor: to the proxy\'s host with the app it came from (for «🔗+»), n
 r = await open(W, loc.search.slice(1));
 ok('there: the reader_app cookie (readable by the panel, whole host) and the page', r.status === 302 && r.headers.get('location') === PAGE
     && /^reader_app=https%3A%2F%2F/.test(r.headers.get('set-cookie')) && /Path=\/;/.test(r.headers.get('set-cookie')) && !/HttpOnly/.test(r.headers.get('set-cookie')), r.headers.get('set-cookie'));
+// json=1 (owner, 2026-12-20: ✕ over a site closed the installed app): the same address as JSON, for the app to open outside itself.
+r = await open(O, 'json=1&to=' + encodeURIComponent(PAGE), { cookie: OWNER });
+let j = await r.json(); loc = new URL(j.to);
+ok('json=1, the owner: the address with a valid pass as JSON (no redirect)', r.status === 200 && !r.headers.has('location') && loc.origin === W
+    && await gate.voicePassValid(env, loc.searchParams.get('p')) && loc.searchParams.get('to') === PAGE && r.headers.get('cache-control') === 'no-store', JSON.stringify(j));
+r = await open(O, 'json=1&to=' + encodeURIComponent(PAGE));
+j = await r.json(); loc = new URL(j.to);
+ok('json=1, a visitor: the proxy\'s address, no pass', r.status === 200 && loc.origin === W && !loc.searchParams.has('p') && loc.searchParams.get('to') === PAGE, JSON.stringify(j));
+r = await open(O, 'json=1&to=' + encodeURIComponent('/p/www.wordreference.com/x'));
+ok('json=1, a visitor, a site off the list: still 404', r.status === 404);
 r = await open(W, 'app=' + encodeURIComponent('https://evil.example') + '&to=' + encodeURIComponent(PAGE));
 ok('another «app» is never kept: the page opens without a cookie', r.status === 302 && r.headers.get('location') === PAGE && !r.headers.has('set-cookie'));
 r = await open(W, 'app=' + encodeURIComponent(O) + '&to=' + encodeURIComponent('/p/www.wordreference.com/x'));

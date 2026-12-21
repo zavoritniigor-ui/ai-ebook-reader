@@ -164,6 +164,23 @@ function readingProxyOpenUrl(url, origin = location.origin) {
     if (!onAppHost(origin)) return proxied;
     return `${origin}/api/voice-pass?to=${encodeURIComponent(proxied.slice(READING_PROXY_ORIGIN.length))}`;
 }
+// A tap on a proxied link (owner, 2026-12-20: «нажимаю хрестик зверху зліва … і воно мене викидає взагалі з застосунку»). The
+// link's own href is the proxy's address, outside the installed app, so Android opens it in a tab over the app and its ✕
+// comes back to the app. /api/voice-pass is the app's own address: opened from the installed app it replaced the app in its
+// own window, and ✕ closed everything. So the pass is fetched here (json=1) and the tab opens straight on the proxy's host;
+// within the tap's user activation (≤ 2.5 s), else the plain proxy address. Elsewhere (a local copy) the link opens as it is.
+function openReadingProxyLink(e, url) {
+    const pass = readingProxyOpenUrl(url), direct = readingProxyUrl(url);
+    if (!pass || !direct || pass === direct || e.defaultPrevented) return;
+    e.preventDefault();
+    const open = to => { const w = window.open(to, '_blank'); if (w) { try { w.opener = null; } catch (err) {} } };
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 2500);
+    fetch(pass + '&json=1', { cache: 'no-store', signal: ctl.signal })
+        .then(r => (r.ok ? r.json() : null))
+        .then(j => open(j && typeof j.to === 'string' && j.to.startsWith(READING_PROXY_ORIGIN + '/') ? j.to : direct))
+        .catch(() => open(direct))
+        .finally(() => clearTimeout(timer));
+}
 
 // Links every reader has, after their own, with no 🗑: they are part of the app, not of the reader's list. BAnQ and BAnQ
 // numérique (owner, 2026-12-20: «по замовчуванню … щоб вони було видно для всіх») open directly. No collections.banq.qc.ca:
@@ -489,8 +506,9 @@ function savedLinkCard(link, preview = false, builtIn = false) {
     if (!preview) {
         // A tab of its own: opened in the app's own window (installed app on the tablet) a library page closed at once
         // with «недійсний …» (owner, 2026-12-09).
-        main.href = readingProxyOpenUrl(link.url) || link.url; main.target = '_blank'; main.rel = 'noopener noreferrer';
-        main.addEventListener('click', () => {
+        main.href = readingProxyUrl(link.url) || link.url; main.target = '_blank'; main.rel = 'noopener noreferrer';
+        main.addEventListener('click', (e) => {
+            openReadingProxyLink(e, link.url);
             if (typeof rememberReadingSpot === 'function') rememberReadingSpot();
             if (!builtIn) checkLinkProxy(link.url);
             if (setLinkMark(link.url, { seen: Date.now() })) { card.classList.add('saved-link-seen'); seen.hidden = false; }   // no redraw: the tab is leaving

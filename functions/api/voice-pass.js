@@ -54,10 +54,17 @@ export async function onRequestGet({ request, env }) {
     if (pass !== null) return listed ? go(path) : new Response('not found', { status: 404 });
     const from = appOrigin(url.origin);
     const back = from ? `&app=${encodeURIComponent(from)}` : '';
+    // json=1: the address itself, for the app to open (js/saved-links.js openReadingProxyLink). A link to this page from the
+    // installed app opened INSIDE the app (it is the app's own address), and the ✕ over the site then closed the whole app
+    // (owner, 2026-12-20). The app now fetches the address here and opens the proxy's host, outside the app, in a tab of its own.
+    // A same-origin answer: another site's page can send the request but never read it.
+    const reply = to => url.searchParams.get('json') === '1'
+        ? new Response(JSON.stringify({ to }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
+        : go(to);
     if (await isOwner(request, env)) {
         const p = await voicePass(env);
-        if (p) return go(`${PROXY_ORIGIN}/api/voice-pass?p=${p}${back}&to=${encodeURIComponent(path)}`);
+        if (p) return reply(`${PROXY_ORIGIN}/api/voice-pass?p=${p}${back}&to=${encodeURIComponent(path)}`);
     }
     if (!listed) return new Response('not found', { status: 404 });
-    return go(from ? `${PROXY_ORIGIN}/api/voice-pass?${back.slice(1)}&to=${encodeURIComponent(path)}` : PROXY_ORIGIN + path);
+    return reply(from ? `${PROXY_ORIGIN}/api/voice-pass?${back.slice(1)}&to=${encodeURIComponent(path)}` : PROXY_ORIGIN + path);
 }

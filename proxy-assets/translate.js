@@ -452,7 +452,18 @@
             return url;
         } catch (e) { localDownUntil = Date.now() + LOCAL_REST_MS; return null; }
     }
+    // A page that calls itself Ukrainian or Russian (<html lang> from the reader's own language, as Project Gutenberg did)
+    // while the words are Latin letters: never read them with a Cyrillic voice (owner, 2026-12-20: English read as «О»).
+    // The language the translation found for them, else English.
+    const CYRILLIC_LANG = /^(uk|ru|be|bg)$/;
+    function speakLangFor(text, lang) {
+        const code = String(lang || '').slice(0, 2).toLowerCase();
+        if (!CYRILLIC_LANG.test(code) || /[\u0400-\u04ff]/.test(text) || !/[a-z]/i.test(text)) return lang;
+        const found = String((view && view.lang) || '').slice(0, 2).toLowerCase();
+        return found && !CYRILLIC_LANG.test(found) ? found : 'en';
+    }
     function speak(text, lang = SRC) {
+        lang = speakLangFor(text, lang);
         const my = ++speakSeq, chunks = ttsChunks(text), clean = String(text).replace(/\s+/g, ' ').trim();
         try { speechSynthesis.cancel(); } catch (e) {}
         if (player) { try { player.pause(); } catch (e) {} player = null; }

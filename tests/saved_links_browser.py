@@ -314,4 +314,56 @@ check('17 the new labels are localized in every menu language', """(() => { cons
    for (const k of keys) if (!I18N_AR[k]) bad.push(k + ':ar');
    return bad.length === 0 || JSON.stringify(bad); })()""")
 check('11 no page errors', "__errors.length === 0 || JSON.stringify(__errors)")
+
+# ---- 18. ✕ over a site came back to the app (owner, 2026-12-20: «нажимаю хрестик … викидає взагалі з застосунку»): a card's
+# href is the proxy's address (outside the installed app), and a tap on the app's own host fetches the voice pass (json=1)
+# and opens the proxy's host in a tab of its own — never /api/voice-pass, the app's own address, which the installed app opened
+# in its own window.
+check('18 a proxied card links straight to the proxy\'s host, not to /api/voice-pass', """(() => {
+   const a = [...document.querySelectorAll('a.saved-link-main')].find(x => x.href.includes('/p/'));
+   return !!a && a.href.startsWith(READING_PROXY_ORIGIN + '/p/') && !a.href.includes('voice-pass') || (a && a.href); })()""")
+check('18b on the app\'s host a tap fetches the pass and opens the proxy\'s address outside the app', """(async () => {
+   const keepOpen = window.open, keepFetch = window.fetch, keepPass = readingProxyOpenUrl;
+   const opened = [], asked = [];
+   const url = 'https://francaisfacile.rfi.fr/fr/exercices/a1/';
+   window.open = (to) => { opened.push(to); return null; };
+   window.fetch = async (u) => { asked.push(String(u)); return new Response(JSON.stringify({ to: READING_PROXY_ORIGIN + '/api/voice-pass?p=abc&to=%2Fp%2Ffrancaisfacile.rfi.fr%2Ffr%2Fexercices%2Fa1%2F' })); };
+   readingProxyOpenUrl = (u) => 'https://ai-ebook-reader.uk/api/voice-pass?to=' + encodeURIComponent(readingProxyUrl(u).slice(READING_PROXY_ORIGIN.length));
+   const e = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+   try { openReadingProxyLink(e, url); await new Promise(r => setTimeout(r, 300)); }
+   finally { window.open = keepOpen; window.fetch = keepFetch; readingProxyOpenUrl = keepPass; }
+   return e.defaultPrevented && asked.length === 1 && asked[0].endsWith('&json=1') && opened.length === 1 && opened[0].startsWith(READING_PROXY_ORIGIN + '/api/voice-pass?p=abc') || JSON.stringify({ asked, opened }); })()""")
+check('18c ... and when the pass does not come, the plain proxy address opens (still outside the app)', """(async () => {
+   const keepOpen = window.open, keepFetch = window.fetch, keepPass = readingProxyOpenUrl;
+   const opened = [];
+   window.open = (to) => { opened.push(to); return null; };
+   window.fetch = async () => { throw new Error('offline'); };
+   readingProxyOpenUrl = (u) => 'https://ai-ebook-reader.uk/api/voice-pass?to=x';
+   const e = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+   try { openReadingProxyLink(e, 'https://francaisfacile.rfi.fr/fr/'); await new Promise(r => setTimeout(r, 300)); }
+   finally { window.open = keepOpen; window.fetch = keepFetch; readingProxyOpenUrl = keepPass; }
+   return opened.length === 1 && opened[0] === READING_PROXY_ORIGIN + '/p/francaisfacile.rfi.fr/fr/' || JSON.stringify(opened); })()""")
+
+# ---- 19. the start screen scrolls (owner, 2026-12-20: «Посилання» with ~70 sites «скролення працює раз через раз … зависає»):
+# #reader-container clipped it at a book page's height, and a swipe there was taken for a page turn.
+c.call('Emulation.setDeviceMetricsOverride', width=800, height=1100, deviceScaleFactor=1, mobile=True)
+c.call('Emulation.setTouchEmulationEnabled', enabled=True, maxTouchPoints=5)
+c.call('Page.navigate', url=URL)
+c.wait("document.readyState === 'complete' && !!document.getElementById('home-screen') && typeof renderRecentBooks === 'function'", timeout=30)
+c.js("shelfView = 'link'; renderRecentBooks(); 1"); time.sleep(1.5)
+check('19 the links on the start screen are taller than the screen and the start screen can scroll',
+      "(() => { const box = els.container; return document.querySelectorAll('.saved-link').length > 30 && box.scrollHeight > box.clientHeight + 1000 && getComputedStyle(box).overflowY === 'auto' || [box.scrollHeight, box.clientHeight, getComputedStyle(box).overflowY].join(); })()")
+def swipe(y0, y1):
+    c.call('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': 400, 'y': y0}]); time.sleep(0.03)
+    for k in range(1, 9):
+        c.call('Input.dispatchTouchEvent', type='touchMove', touchPoints=[{'x': 400, 'y': y0 + (y1 - y0) * k / 8}]); time.sleep(0.03)
+    c.call('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[]); time.sleep(0.6)
+tops = []
+for _ in range(3):
+    swipe(800, 350); tops.append(c.js("els.container.scrollTop"))
+assert tops[0] > 200 and tops[1] > tops[0] and tops[2] > tops[1], ('19b every swipe scrolls the start screen further', tops)
+print('PASS 19b every swipe scrolls the start screen further:', tops, flush=True)
+c.call('Input.dispatchMouseEvent', type='mouseWheel', x=400, y=600, deltaX=0, deltaY=500); time.sleep(0.6)
+check('19c the wheel scrolls it too; the start screen is never moved aside as a book page',
+      f"els.container.scrollTop > {tops[-1]} && getComputedStyle(els.pages).transform === 'none' && !!document.elementFromPoint(400, 500).closest('.saved-link, #recent-books, #home-screen') || [els.container.scrollTop, getComputedStyle(els.pages).transform].join()")
 print('ALL PASS')
