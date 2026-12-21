@@ -63,6 +63,7 @@ function loadLearningStatsForBook() {
     const value = key ? readLearningJson(key, null) : null;
     learningStatsBook = value && value.version === LEARNING_STATS_VERSION && value.scopes && typeof value.scopes === 'object'
         ? value : { version: LEARNING_STATS_VERSION, scopes: {} };
+    trimLearningStatsToBudget();   // once a book opens: cheap enough here, not on every tap
     closeReadingStats();
     refreshReadingStats();
 }
@@ -78,8 +79,41 @@ function saveLearningStatsForBook() {
         oldest.sort((a, b) => a.at - b.at);
         for (const item of oldest.slice(0, total - 2500)) delete learningStatsBook.scopes[item.scope][item.id];
     }
+    learningStatsBook.savedAt = Date.now();
     writeStored(key, JSON.stringify(learningStatsBook));
 }
+// The words tapped in every book together take at most LEARNING_STATS_BUDGET characters of localStorage (owner's tablet,
+// 2026-12-20: up to 2 500 taps a book, about half a megabyte each, filled the site's ~5 MB and nothing else could be saved
+// any more — settings, the reading place, links). Over it, the books opened longest ago lose their word statistics first;
+// the open book never does. Also the freer for a full localStorage (js/core.js onStorageFull).
+const LEARNING_STATS_BUDGET = 1500000;
+function learningStatsOthers() {
+    const out = [], own = learningStatsStorageKey();
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!k || !k.startsWith(LEARNING_STATS_PREFIX) || k === own) continue;
+            const raw = localStorage.getItem(k) || '';
+            let at = 0;
+            try { const v = JSON.parse(raw); at = Number(v.savedAt) || 0;
+                if (!at) for (const taps of Object.values(v.scopes || {})) for (const tap of Object.values(taps || {})) at = Math.max(at, Number(tap && tap.at) || 0); } catch (e) {}
+            out.push({ k, at, size: k.length + raw.length });
+        }
+    } catch (e) {}
+    return out.sort((a, b) => a.at - b.at);
+}
+function trimLearningStatsToBudget() {
+    const others = learningStatsOthers();
+    let total = others.reduce((n, o) => n + o.size, 0);
+    try { const own = learningStatsStorageKey(); if (own) total += (localStorage.getItem(own) || '').length; } catch (e) {}
+    for (const o of others) { if (total <= LEARNING_STATS_BUDGET) break; try { localStorage.removeItem(o.k); total -= o.size; } catch (e) {} }
+}
+onStorageFull(() => {
+    const oldest = learningStatsOthers()[0];
+    if (oldest) { try { localStorage.removeItem(oldest.k); return true; } catch (e) { return false; } }
+    try { if (localStorage.getItem(CEFR_CACHE_KEY) !== null) { localStorage.removeItem(CEFR_CACHE_KEY); cefrCache = {}; return true; } } catch (e) {}
+    return false;
+});
 
 function learningSourceScope() {
     if (!state.bookKey || !state.format) return null;

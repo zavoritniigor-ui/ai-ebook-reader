@@ -62,6 +62,10 @@ Object.assign(I18N, {
     linksKindCulture: { uk: 'культурна організація', en: 'cultural institution', fr: 'institution culturelle', ru: 'культурная организация', zh: '文化机构', ko: '문화 기관', hi: 'सांस्कृतिक संस्था', ga: 'institiúid chultúrtha', es: 'institución cultural' },
     linksFav: { uk: 'Додати до улюблених', en: 'Add to favourites', fr: 'Ajouter aux favoris', ru: 'Добавить в избранное', zh: '加入收藏', ko: '즐겨찾기에 추가', hi: 'पसंदीदा में जोड़ें', ga: 'Cuir leis na ceanáin', es: 'Añadir a favoritos' },
     linksUnfav: { uk: 'Прибрати з улюблених', en: 'Remove from favourites', fr: 'Retirer des favoris', ru: 'Убрать из избранного', zh: '从收藏中移除', ko: '즐겨찾기에서 삭제', hi: 'पसंदीदा से हटाएँ', ga: 'Bain de na ceanáin', es: 'Quitar de favoritos' },
+    linksHide: { uk: 'Прибрати зі списку', en: 'Remove from the list', fr: 'Retirer de la liste', ru: 'Убрать из списка', zh: '从列表中移除', ko: '목록에서 빼기', hi: 'सूची से हटाएँ', ga: 'Bain den liosta', es: 'Quitar de la lista' },
+    linksRestore: { uk: 'Повернути прибрані сайти ({n})', en: 'Bring back removed sites ({n})', fr: 'Remettre les sites retirés ({n})', ru: 'Вернуть убранные сайты ({n})', zh: '恢复已移除的网站（{n}）', ko: '뺀 사이트 되돌리기 ({n})', hi: 'हटाई गई साइटें वापस लाएँ ({n})', ga: 'Cuir na suímh a baineadh ar ais ({n})', es: 'Recuperar los sitios quitados ({n})' },
+    linksPlain: { uk: 'Без перекладу', en: 'No translation', fr: 'Sans traduction', ru: 'Без перевода', zh: '不翻译', ko: '번역 없이', hi: 'बिना अनुवाद', ga: 'Gan aistriúchán', es: 'Sin traducción' },
+    linksPlainTitle: { uk: 'Відкрити сайт напряму, без перекладу дотиком: швидше, аудіо й відео грають як на самому сайті', en: 'Open the site directly, without tap translation: faster, audio and video play as on the site itself', fr: 'Ouvrir le site directement, sans traduction au toucher : plus rapide, l’audio et la vidéo fonctionnent comme sur le site', ru: 'Открыть сайт напрямую, без перевода касанием: быстрее, аудио и видео работают как на самом сайте', zh: '直接打开网站，不使用点按翻译：更快，音频和视频与原网站一样播放', ko: '탭 번역 없이 사이트를 바로 열기: 더 빠르고 오디오와 영상이 원래 사이트처럼 재생됩니다', hi: 'साइट सीधे खोलें, छूकर अनुवाद के बिना: तेज़, ऑडियो और वीडियो साइट की तरह चलते हैं', ga: 'Oscail an suíomh go díreach, gan aistriúchán tadhaill: níos tapúla, seinntear fuaim agus físeán mar ar an suíomh féin', es: 'Abrir el sitio directamente, sin traducción al tocar: más rápido, el audio y el vídeo funcionan como en el propio sitio' },
     linksVisited: { uk: 'відвідано', en: 'visited', fr: 'visité', ru: 'посещено', zh: '已访问', ko: '방문함', hi: 'देखा गया', ga: 'tugadh cuairt', es: 'visitado' },
     linksFromSite: { uk: 'Перевірте назву й натисніть «Зберегти»', en: 'Check the name and tap «Save»', fr: 'Vérifiez le nom et touchez « Enregistrer »', ru: 'Проверьте название и нажмите «Сохранить»', zh: '检查名称后点按「保存」', ko: '이름을 확인하고 «저장»을 누르세요', hi: 'नाम जाँचें और «सहेजें» दबाएँ', ga: 'Seiceáil an t-ainm agus brúigh «Sábháil»', es: 'Revisa el nombre y toca «Guardar»' },
 });
@@ -278,7 +282,10 @@ const DEFAULT_LINKS = [
     { url: 'https://numerique.banq.qc.ca/', title: 'BAnQ numérique', group: 'library', org: 'Bibliothèque et Archives nationales du Québec', kind: 'library' },
 ];
 // The defaults the reader has not saved themselves (a saved one shows once, as theirs).
-const defaultLinksShown = (own = listSavedLinks()) => DEFAULT_LINKS.filter(d => !own.some(l => l.url === d.url));
+// A default the reader removed with 🗑 (owner, 2026-12-20: «видалити ті посилання, які не є навчальними … які несуть
+// цінності») is hidden by a «hide» mark (synced with the other marks); «Повернути прибрані сайти» clears those marks.
+const defaultLinksShown = (own = listSavedLinks()) => DEFAULT_LINKS.filter(d => !own.some(l => l.url === d.url) && !linkMark(d.url).hide);
+const hiddenDefaultLinks = () => DEFAULT_LINKS.filter(d => linkMark(d.url).hide);
 const defaultLinkFor = url => DEFAULT_LINKS.find(d => d.url === url) || null;
 
 // ❤ and «visited» (owner, 2026-12-20: «сердечко … виділяти ті, які сподобались найбільше … ті, які були вже відвідувані,
@@ -295,7 +302,7 @@ function setLinkMark(url, change) {
     delete all[url];
     if (Object.keys(m).length) all[url] = m;
     const keys = Object.keys(all);
-    for (const k of keys.slice(0, Math.max(0, keys.length - LINK_MARKS_MAX))) if (!all[k].fav) delete all[k];   // the oldest visits go first, never a ❤
+    for (const k of keys.slice(0, Math.max(0, keys.length - LINK_MARKS_MAX))) if (!all[k].fav && !all[k].hide) delete all[k];   // the oldest visits go first, never a ❤ or a removed site
     try { writeStored(LINK_MARKS_KEY, JSON.stringify(all)); } catch (e) { return false; }
     return true;
 }
@@ -325,8 +332,11 @@ function refreshLinkViews() {
     if (typeof renderRecentBooks === 'function' && shelfView === 'link') renderRecentBooks();
     if (typeof libraryState !== 'undefined' && libraryState.source === 'shelf' && shelfView === 'link' && typeof runShelfList === 'function') runShelfList();
 }
+// The site checks are rebuilt by asking again: the first thing given up when localStorage is full (js/core.js).
+onStorageFull(() => { try { if (localStorage.getItem(PROXY_CHECK_KEY) === null) return false; localStorage.removeItem(PROXY_CHECK_KEY); return true; } catch (e) { return false; } });
 function writeSavedLinks(list) {
-    try { writeStored(SAVED_LINKS_KEY, JSON.stringify(list.slice(0, SAVED_LINKS_MAX))); } catch (e) { showToast(t('publicationStorageFull')); return false; }
+    // writeStored answers false instead of throwing: a link that was not kept must not be reported as saved (owner, 2026-12-20).
+    if (!writeStored(SAVED_LINKS_KEY, JSON.stringify(list.slice(0, SAVED_LINKS_MAX)))) { showToast(t('storageWarn')); return false; }
     refreshLinkViews();
     return true;
 }
@@ -547,6 +557,20 @@ function savedLinkCard(link, preview = false, builtIn = false) {
         how.addEventListener('click', () => translateHowDialog(link));
         card.append(how);
     }
+    // «Без перекладу»: the site itself, not through the proxy (owner, 2026-12-20: BBC audio did not play through it and its
+    // pages loaded slowly) — a tab of its own, outside the app, so ✕ comes back here.
+    if (!preview && readingProxyUrl(link.url)) {
+        const plain = document.createElement('a'); plain.className = 'saved-link-plain'; plain.textContent = t('linksPlain');
+        plain.href = link.url; plain.target = '_blank'; plain.rel = 'noopener noreferrer'; plain.title = t('linksPlainTitle');
+        plain.addEventListener('click', () => { if (typeof rememberReadingSpot === 'function') rememberReadingSpot(); setLinkMark(link.url, { seen: Date.now() }); });
+        card.append(plain);
+    }
+    if (builtIn && !preview) {
+        const hide = document.createElement('button'); hide.type = 'button'; hide.className = 'saved-link-icon-btn saved-link-remove'; hide.textContent = '🗑';
+        hide.title = t('linksHide'); hide.setAttribute('aria-label', hide.title);
+        hide.addEventListener('click', () => { if (setLinkMark(link.url, { hide: 1, fav: 0 })) refreshLinkViews(); });
+        card.append(hide);
+    }
     if (preview || builtIn) return card;
     if (link.bookKey) {
         const page = document.createElement('button'); page.type = 'button'; page.className = 'saved-link-icon-btn saved-link-page'; page.textContent = '📖';
@@ -577,6 +601,13 @@ function renderSavedLinks(list, note) {
     group(t('linksGroupFav'), [...own.filter((c, i) => ownFav[i]), ...builtIn.filter((c, i) => defFav[i])], 'fav');
     group(t('linksGroupOwn'), own.filter((c, i) => !ownFav[i]), 'own');
     for (const g of LINK_GROUPS) group(linkGroupLabel(g), builtIn.filter((c, i) => !defFav[i] && defaults[i].group === g), g);
+    const hidden = hiddenDefaultLinks();
+    if (hidden.length) {
+        const back = document.createElement('button'); back.type = 'button'; back.className = 'btn-ghost saved-links-restore';
+        back.textContent = t('linksRestore').replace('{n}', hidden.length);
+        back.addEventListener('click', () => { for (const d of hidden) setLinkMark(d.url, { hide: 0 }); refreshLinkViews(); });
+        out.push(back);
+    }
     list.replaceChildren(...out);
     for (const link of [...links.slice(0, 30), ...defaults]) checkLinkProxy(link.url);   // only those not asked about for a day go to the server (BAnQ never)
 }

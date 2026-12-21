@@ -29,9 +29,39 @@ function haptic(ms = 10) {
 function readStored(key) {
     try { return localStorage.getItem(key); } catch (err) { return null; }
 }
+// When this site's localStorage is full (owner's tablet, 2026-12-20: «Браузер не зміг зберегти налаштування або позначки»
+// while reading, and a link from «🔗+» was not saved), the parts that can be rebuilt or are old free room first, and the
+// write is tried again; the warning is shown only when that did not help. Each part registers its own freer (no module
+// knows another's keys): fn() frees something and returns true, or false when it has nothing more to give.
+const STORAGE_FREERS = [];
+function onStorageFull(freer) { STORAGE_FREERS.push(freer); }
+onStorageFull(() => { try { if (localStorage.getItem('reader_ui_trace') === null) return false; localStorage.removeItem('reader_ui_trace'); return true; } catch (e) { return false; } });
+function freeStorageAndRetry(key, value) {
+    for (const freer of STORAGE_FREERS) {
+        for (let round = 0; round < 40; round++) {
+            let freed = false; try { freed = !!freer(key); } catch (e) {}
+            if (!freed) break;
+            try { localStorage.setItem(key, value); return true; } catch (e) { /* still full: free more */ }
+        }
+    }
+    return false;
+}
+// Characters this site keeps in localStorage, and the biggest keys (by their name up to the first ':' — one book's keys
+// together): for «Пам'ять на пристрої» and the 📋 report.
+function localStorageSizes() {
+    const groups = {}; let total = 0;
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i), n = k.length + (localStorage.getItem(k) || '').length;
+            total += n; const g = k.split(':')[0].replace(/_reader_bookmark.*$|^reader_bookmark_.*$/, 'reader_bookmark_*'); groups[g] = (groups[g] || 0) + n;
+        }
+    } catch (e) {}
+    return { total, top: Object.entries(groups).sort((a, b) => b[1] - a[1]).slice(0, 8) };
+}
 function writeStored(key, value) {
     try { localStorage.setItem(key, value); return true; }
     catch (err) {
+        if (freeStorageAndRetry(key, value)) return true;
         if (!storageWarningShown) {
             storageWarningShown = true;
             // in the menu language (js/core-i18n.js storageWarn); English if the texts are not loaded yet

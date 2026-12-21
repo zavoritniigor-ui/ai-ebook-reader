@@ -585,6 +585,12 @@
             display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
         .saved-link-host { font-size: 12.5px; color: var(--accent-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .saved-link-go { flex: none; font-size: 18px; color: var(--accent-color); }
+        /* «Без перекладу» (js/saved-links.js): the site itself, not through the proxy — a small pill next to the icons */
+        .saved-link-plain { flex: none; padding: 6px 10px; border-radius: 999px; background: #e8f0fe; color: #1a56db; font-size: 12.5px; font-weight: 650;
+            text-decoration: none; white-space: nowrap; line-height: 1.2; }
+        .saved-link-plain:hover, .saved-link-plain:focus-visible { background: #d2e3fc; }
+        [data-theme="dark"] .saved-link-plain { background: #1e3a5f; color: #cfe1ff; }
+        .saved-links-restore { align-self: center; margin-top: 10px; }
         .saved-link-icon-btn { flex: none; width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; font-size: 18px; cursor: pointer; }
         .saved-link-icon-btn:hover, .saved-link-icon-btn:focus-visible { background: var(--hover-color); }
         /* Groups, «who makes it», ❤ and «visited» (owner, 2026-12-20): a visited site's card is tinted violet, like a visited link. */
@@ -3529,7 +3535,7 @@
         </div>
     </div>
 
-    <script src="js/core.js?v=98146d7c16c9"></script>
+    <script src="js/core.js?v=7731cc0570de"></script>
     <script src="js/core-text-layout.js?v=2adccaf900db"></script>
     <script src="js/core-languages.js?v=f4c579f88f0e"></script>
     <script src="js/core-state.js?v=09e8bebf53ba"></script>
@@ -3546,7 +3552,7 @@
     <script src="js/selection-highlight.js?v=501dca9d01e0"></script>
     <script src="js/selection-drag.js?v=14fe1e0e1f55"></script>
     <script src="js/cefr-lexicon-data.js?v=17c09dfb6210"></script>
-    <script src="js/learning-stats.js?v=69441a3dfcc4"></script>
+    <script src="js/learning-stats.js?v=615c7c9a14eb"></script>
     <script src="js/reading-ribbon.js?v=8761784beb06"></script>
     <script src="js/book-marks.js?v=f208cc027c88"></script>
     <script src="js/navigation.js?v=02f1cabba72c"></script>
@@ -3574,7 +3580,7 @@
     <script src="js/page-translate.js?v=9a48c2d1834d"></script>
     <script src="js/practice-session.js?v=c95d9ce72869"></script>
     <script src="js/practice-worksheet.js?v=b8d04b13afd6"></script>
-    <script src="js/dictation.js?v=3cf0990f1c3b"></script>
+    <script src="js/dictation.js?v=473b4b3d09f7"></script>
     <script src="js/offline-catalog.js?v=54e6010ccbac"></script>
     <script src="js/offline-dict-catalog.js?v=16288e0c6804"></script>
     <script src="js/offline-translate.js?v=bcf3446a6272"></script>
@@ -3601,7 +3607,7 @@
     <script src="js/library-queue.js?v=d954903443fe"></script>
     <script src="js/library.js?v=eb7bebcc5c2c"></script>
     <script src="js/book-shelf.js?v=8bd9bba091e2"></script>
-    <script src="js/saved-links.js?v=9089dda80600"></script>
+    <script src="js/saved-links.js?v=1948179a43fc"></script>
     <script src="js/ocr-client.js?v=b8cdc8d5c22d"></script>
     <script src="js/scanner.js?v=8ea96b1f4189"></script>
     <script src="js/sync.js?v=27a35030d271"></script>
@@ -3621,12 +3627,12 @@
     <script src="js/game-listen.js?v=9db9c832ee1e"></script>
     <script src="js/game-verbs.js?v=1e4800c2c85a"></script>
     <script src="js/my-words.js?v=49d9549e28e3"></script>
-    <script src="js/storage-usage.js?v=a6ef09b1e214"></script>
+    <script src="js/storage-usage.js?v=44c3eae230b5"></script>
     <script src="js/main.js?v=f845848cbf86"></script>
     <script src="js/demo-textbook.js?v=dbd4a2f90af7"></script>
     <script src="js/pwa-lifecycle.js?v=3c2e0447b748"></script>
     <script src="js/i18n-fill.js?v=928ac742aa3b"></script>
-    <script src="js/i18n-ar.js?v=b68f8faabc04"></script>
+    <script src="js/i18n-ar.js?v=bd74c80c81e7"></script>
     <script src="js/i18n-es.js?v=c7d4967402f1"></script>
 </body>
 </html>
