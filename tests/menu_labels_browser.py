@@ -91,7 +91,7 @@ for sel in ('target-lang', 'ui-lang'):
              return hit === s && Math.abs(sr.width - r.width) < 2 && Math.abs(sr.height - r.height) < 2 && s.selectedIndex >= 0 || JSON.stringify({{hit: hit && (hit.id || hit.className)}}); }})()""")
 check('9 the PDF page-fit row only exists for PDFs, with localized choices',
       """(() => { const row = document.getElementById('pdf-fit').closest('.menu-row'); const text = row.offsetParent === null; document.body.classList.add('pdf-mode'); const pdf = row.offsetParent !== null;
-         document.body.classList.remove('pdf-mode'); return text && pdf && [...document.getElementById('pdf-fit').options].map(o => o.textContent).join('|') === [t('mFitWidth'), t('mFitPage'), t('mFitFree')].join('|'); })()""")
+         document.body.classList.remove('pdf-mode'); return text && pdf && [...document.getElementById('pdf-fit').options].map(o => o.textContent).join('|') === [t('mFitAuto'), t('mFitWidth'), t('mFitPage'), t('mFitFree')].join('|'); })()""")
 check('10 phone: the menu covers the whole width, scrolls inside itself when taller (the settings page is), and the book does not move',
       "(() => { const h = document.getElementById('app-header').getBoundingClientRect(); return h.left === 0 && Math.abs(h.width - innerWidth) < 1 && h.height <= innerHeight + 1 && document.getElementById('app-header').scrollHeight > h.height && document.querySelector('.workspace').getBoundingClientRect().top === 0 || JSON.stringify(h); })()")
 c.js("showMenuView('main'); 1")
