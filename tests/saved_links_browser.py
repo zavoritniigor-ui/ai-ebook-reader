@@ -190,7 +190,7 @@ check('6f5e a logo already shown on this page is shown at once when the card is 
    linkLogosShown.add('logo.example'); const a = savedLinkLogo('https://logo.example/x', 'Logo').classList.contains('has-img');
    linkLogosShown.delete('logo.example'); const b = savedLinkLogo('https://logo.example/x', 'Logo').classList.contains('has-img');
    return a && !b; })()""")
-check('6f6 every reader has the learning sites and BAnQ and BAnQ numérique after their own links, no 🗑, not in the saved list: the learning sites through the proxy («з перекладом»), TV5MONDE, the Portail linguistique du Canada and BAnQ directly', """(cards => {
+check('6f6 every reader has the learning sites and BAnQ and BAnQ numérique after their own links, 🗑 only hides them, not in the saved list: the learning sites through the proxy («з перекладом»), TV5MONDE, the Portail linguistique du Canada and BAnQ directly', """(cards => {
    const own = [...document.querySelectorAll('#library-list .saved-link')].findIndex(c => c.classList.contains('saved-link-default'));
    const href = c => c.querySelector('a.saved-link-main').href, sub = c => c.querySelector('.saved-link-host').textContent;
    const direct = ['https://apprendre.tv5monde.com/fr', 'https://nos-langues.canada.ca/fr/index', 'https://www.banq.qc.ca/', 'https://numerique.banq.qc.ca/'];
@@ -199,7 +199,7 @@ check('6f6 every reader has the learning sites and BAnQ and BAnQ numérique afte
      && cards.slice(-2).map(c => c.querySelector('.saved-link-title').textContent).join('|') === 'BAnQ|BAnQ numérique' && !DEFAULT_LINKS.some(d => d.url.includes('collections.banq'))
      && cards.filter(c => direct.includes(href(c))).length === 4
      && DEFAULT_LINKS.every(d => !d.url.startsWith('https://') || READING_PROXY_HOSTS.includes(new URL(d.url).host) || direct.includes(d.url))
-     && cards.every(c => c.querySelector('a.saved-link-main').target === '_blank' && !c.querySelector('.saved-link-remove'))
+     && cards.every(c => c.querySelector('a.saved-link-main').target === '_blank' && c.querySelector('.saved-link-remove')?.title === t('linksHide'))   // 🗑 hides a built-in site (owner, 2026-12-20)
      && own === listSavedLinks().length && !listSavedLinks().some(l => /banq/.test(l.url)) || JSON.stringify(bad.map(href)); })([...document.querySelectorAll('#library-list .saved-link-default')])""")
 c.js("saveLink({ url: 'https://www.banq.qc.ca/', title: 'Моя BAnQ' }); 1")
 check('6f7 a BAnQ address the reader saved shows once, as theirs (with 🗑)', """[...document.querySelectorAll('#library-list a.saved-link-main')].filter(a => a.href === 'https://www.banq.qc.ca/').length === 1
@@ -366,4 +366,42 @@ print('PASS 19b every swipe scrolls the start screen further:', tops, flush=True
 c.call('Input.dispatchMouseEvent', type='mouseWheel', x=400, y=600, deltaX=0, deltaY=500); time.sleep(0.6)
 check('19c the wheel scrolls it too; the start screen is never moved aside as a book page',
       f"els.container.scrollTop > {tops[-1]} && getComputedStyle(els.pages).transform === 'none' && !!document.elementFromPoint(400, 500).closest('.saved-link, #recent-books, #home-screen') || [els.container.scrollTop, getComputedStyle(els.pages).transform].join()")
+
+# ---- 20. a built-in site can be removed and brought back; «Без перекладу» opens the site itself (owner, 2026-12-20).
+c.call('Emulation.setDeviceMetricsOverride', width=1280, height=900, deviceScaleFactor=1, mobile=False)
+c.call('Emulation.setTouchEmulationEnabled', enabled=False)
+c.call('Page.navigate', url=URL)
+c.wait("document.readyState === 'complete' && typeof renderRecentBooks === 'function'", timeout=30)
+c.js("localStorage.removeItem('reader_link_marks'); shelfView = 'link'; renderRecentBooks(); 1"); time.sleep(1)
+FIRST = "DEFAULT_LINKS[0]"
+check('20 a built-in site has 🗑 «Прибрати зі списку» and a «Без перекладу» link to the site itself (not the proxy)', f"""(() => {{
+   const card = [...document.querySelectorAll('.saved-link-default')].find(c => c.querySelector('.saved-link-title').textContent === {FIRST}.title);
+   const plain = card && card.querySelector('.saved-link-plain'), del = card && card.querySelector('.saved-link-remove');
+   return !!del && del.title === t('linksHide') && !!plain && plain.href === {FIRST}.url && plain.target === '_blank' && plain.textContent === t('linksPlain') || (card && card.innerHTML.slice(0, 300)); }})()""")
+c.js(f"""[...document.querySelectorAll('.saved-link-default')].find(c => c.querySelector('.saved-link-title').textContent === {FIRST}.title).querySelector('.saved-link-remove').click(); 1""")
+check('20b 🗑 removes it from the list; «Повернути прибрані сайти (1)» appears', f"""![...document.querySelectorAll('.saved-link-title')].some(b => b.textContent === {FIRST}.title)
+   && document.querySelector('.saved-links-restore')?.textContent === t('linksRestore').replace('{{n}}', 1)""", timeout=3)
+c.js("document.querySelector('.saved-links-restore').click(); 1")
+check('20c ... which brings it back', f"[...document.querySelectorAll('.saved-link-title')].some(b => b.textContent === {FIRST}.title) && !document.querySelector('.saved-links-restore')", timeout=3)
+
+# ---- 21. a full localStorage (owner's tablet, 2026-12-20: «Браузер не зміг зберегти налаштування або позначки», and a
+# link from «🔗+» was not saved): old books' word statistics make room, the link is kept, no warning.
+filled = c.js("""(() => { window.__alerts = []; window.alert = m => __alerts.push(m);
+  const chunk = 'x'.repeat(400000); let n = 0;
+  try { for (; n < 60; n++) localStorage.setItem('reader_learning_stats_v1:old-book-' + n, JSON.stringify({ version: 1, savedAt: 1000 + n, scopes: {}, pad: chunk })); } catch (e) {}
+  // to the last byte: smaller and smaller pieces of filler that no freer knows
+  for (const size of [40000, 4000, 400, 40, 4]) for (let i = 0; i < 200; i++) { try { localStorage.setItem('test_filler_' + size + '_' + i, 'y'.repeat(size)); } catch (e) { break; } }
+  return n; })()""")
+assert filled >= 3, ('the test could not fill localStorage', filled)
+check('21 with localStorage full, a new link is saved: room is made, no warning', """(() => {
+   const ok = saveLink({ url: 'https://example.org/full-storage', title: 'Full' });
+   return ok && listSavedLinks().some(l => l.url === 'https://example.org/full-storage') && __alerts.length === 0 || JSON.stringify({ ok, alerts: __alerts }); })()""")
+check('21a a bigger write (a book\'s place, settings) that the small caches cannot make room for: the oldest book\'s word statistics go, no warning', """(() => {
+   const ok = writeStored('reader_test_big_write', 'z'.repeat(300000));
+   return ok && __alerts.length === 0 && localStorage.getItem('reader_learning_stats_v1:old-book-0') === null || JSON.stringify({ ok, alerts: __alerts }); })()""")
+check('21b the newest statistics are kept as long as there is room, and «Пам\'ять на пристрої» counts localStorage', f"""(() => {{
+   const kept = localStorage.getItem('reader_learning_stats_v1:old-book-{filled - 1}') !== null; const ls = localStorageSizes();
+   return kept && ls.total > 1000000 && ls.top[0][0] === 'reader_learning_stats_v1' || JSON.stringify({{ kept, ls }}); }})()""")
+c.js("for (const k of Object.keys(localStorage)) if (k.startsWith('reader_learning_stats_v1:old-book-') || k.startsWith('test_filler_') || k === 'reader_test_big_write') localStorage.removeItem(k); 1")
+check('21c the new labels exist in every menu language', """['linksHide','linksRestore','linksPlain','linksPlainTitle'].every(k => ['uk','en','fr','ru','zh','ko','hi','ga','es'].every(l => I18N[k] && I18N[k][l]) && I18N_AR[k]) && ['uk','en','fr','ru','zh','ko','hi','ga','es','ar'].every(l => I18N.stLocal[l])""")
 print('ALL PASS')

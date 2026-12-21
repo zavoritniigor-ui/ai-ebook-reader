@@ -35,6 +35,9 @@
         stBooks: L('Книжки й скани', 'Books and scans', 'Livres et scans', 'Книги и сканы', '书籍和扫描件', '책과 스캔', 'किताबें और स्कैन', 'Leabhair agus scananna', 'Libros y escaneos', 'الكتب والمسح الضوئي'),
         stAudio: L('Аудіо до книжок і озвучення', 'Book audio and narration', 'Audio des livres et narration', 'Аудио к книгам и озвучка', '书籍音频和朗读', '책 오디오와 낭독',
             'किताबों का ऑडियो और वाचन', 'Fuaim leabhar agus scéalaíocht', 'Audio de libros y narración', 'صوت الكتب والقراءة الصوتية'),
+        stLocal: L('Налаштування, позначки й статистика слів: {used} із ~5 МБ', 'Settings, places and word statistics: {used} of ~5 MB', 'Réglages, repères et statistiques de mots : {used} sur ~5 Mo',
+            'Настройки, отметки и статистика слов: {used} из ~5 МБ', '设置、阅读位置和词汇统计：{used} / 约 5 MB', '설정, 읽은 위치, 단어 통계: {used} / 약 5MB', 'सेटिंग्स, स्थान और शब्द आँकड़े: {used} / ~5 MB',
+            'Socruithe, áiteanna agus staitisticí focal: {used} as ~5 MB', 'Ajustes, posiciones y estadísticas de palabras: {used} de ~5 MB', 'الإعدادات والمواضع وإحصاءات الكلمات: {used} من ~5 م.ب'),
         stNotes: L('Ваші переклади й нотатки', 'Your translations and notes', 'Vos traductions et notes', 'Ваши переводы и заметки', '你的翻译和笔记', '내 번역과 메모',
             'आपके अनुवाद और नोट्स', 'D’aistriúcháin agus nótaí', 'Tus traducciones y notas', 'ترجماتك وملاحظاتك'),
         stDeviceAi: L('AI на пристрої (модель)', 'On-device AI (model)', 'IA sur l’appareil (modèle)', 'AI на устройстве (модель)', '设备端 AI（模型）', '기기 내 AI (모델)',
@@ -316,6 +319,11 @@ function storageRender(m, done = '') {
     d.querySelector('.gm-title').textContent = t('mStorage');
     d.querySelector('.gm-close').setAttribute('aria-label', t('tClose'));
     d.querySelector('.st-total').textContent = m ? (m.usage != null ? t('stTotal').replace('{used}', storageSize(m.usage)) : t('stNoEstimate')) : t('stMeasuring');
+    // localStorage has its own small limit, apart from the rest (owner's tablet, 2026-12-20: full while plenty of space was left)
+    let local = d.querySelector('.st-local');
+    if (!local) { local = document.createElement('p'); local.className = 'st-local'; d.querySelector('.st-total').after(local); }
+    const ls = typeof localStorageSizes === 'function' ? localStorageSizes() : null;
+    local.textContent = ls ? t('stLocal').replace('{used}', storageSize(ls.total * 2)) : '';
     d.querySelector('.st-clear').textContent = t('stClearCache');
     d.querySelector('.st-hint').textContent = t('stClearHint');
     d.querySelector('.st-done').textContent = done;
