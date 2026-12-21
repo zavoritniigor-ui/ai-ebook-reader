@@ -356,6 +356,7 @@ const I18N_AR = {
     "mPdfFit": "ملاءمة صفحة PDF",
     "mPdfFitDesc": "كيف تلائم الصفحة الشاشة",
     "mFitWidth": "ملاءمة العرض",
+    "mFitAuto": "تلقائي",
     "mFitPage": "الصفحة كاملة",
     "mFitFree": "تكبير حر",
     "mPdfContrast": "تباين الصفحة",

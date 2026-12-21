@@ -28,7 +28,7 @@ startRulePractice=(...args)=>{
 window.__demoSettings={target:state.targetLang,translate:state.translateMode};
 // The reader's own PDFs are zoomed in (a stored «free» ×3): the tour must still show its textbook fitted to the width
 // (zoomed in, the words it taps lie off screen), and leave the reader's zoom as it was (found 2026-11-14).
-state.pdfFit='free'; state.pdfScale=3; localStorage.setItem('reader_pdf_fit','free'); localStorage.setItem('reader_pdf_scale','3');
+state.pdfFit='free'; state.pdfScale=3; localStorage.setItem('reader_pdf_fit','free'); localStorage.setItem('reader_pdf_scale','3'); localStorage.removeItem('reader_pdf_fit_choice');
 document.getElementById('btn-demo-textbook').click(); true
 """)
 c.wait('!demoTour.busy&&state.pdfDoc&&state.demoMode&&!demoTour.root.hidden', timeout=35)
@@ -127,7 +127,7 @@ for step in range(1, 15):
         c.js("""(async()=>{const b=await (await fetch('tests/fixtures/pdf/flow-layout.pdf')).blob();closeScanner(true);
             await openBookFile(markShelfScan(new File([b],'Скан 06.12.2026.pdf',{type:'application/pdf'})));})();true""")
         c.wait("!state.bookOpening&&state.format==='pdf'&&!state.demoMode", timeout=30)
-        check('the scan opens inside the tour', "!demoTour.root.hidden&&demoTour.detour&&state.bookKey.includes('Скан')&&demoTour.copy.textContent===t('demoScanOpened')&&state.pdfFit==='free'")
+        check('the scan opens inside the tour', "!demoTour.root.hidden&&demoTour.detour&&state.bookKey.includes('Скан')&&demoTour.copy.textContent===t('demoScanOpened')&&state.pdfFit==='auto'")   # every opening fits the screen (owner, 2026-12-20), not the last pinch
         c.js('__demoShelved=0;true')   # the scan is the reader's own book and was shelved; the counts below are about the demo
     elif step == 12:
         check('«Next» brings the textbook back after the scan', "state.demoMode&&!demoTour.detour&&state.bookKey.includes('Démo')&&state.pdfFit==='width'")
@@ -154,7 +154,9 @@ check('tour completes', 'demoTour.next.hidden')
 c.js('demoTour.exit.click();true')
 check('exit restores settings and closes demo tools', "demoTour.root.hidden&&!state.demoMode&&!state.inkMode&&state.targetLang===__demoSettings.target&&state.translateMode===__demoSettings.translate&&!els.grammarPanel.classList.contains('expanded')&&!els.askPanel.classList.contains('expanded')&&document.getElementById('practice-panel').hidden&&document.getElementById('audio-player').hidden")
 c.js("persistCriticalState();true")   # what the app stores when it is hidden or closed
-check("exit gives the reader's zoom back, and the tour never stored its own", "state.pdfFit==='free'&&state.pdfScale===3&&localStorage.getItem('reader_pdf_fit')==='free'&&localStorage.getItem('reader_pdf_scale')==='3'")
+# Every opening fits the screen (owner, 2026-12-20): the reader's book after the tour is at their chosen fit («Автоматично»),
+# not at the old pinch; the tour's «width» is never stored as the reader's choice.
+check("exit: the reader's book at their own fit, and the tour never stored its own", "state.pdfFit==='auto'&&localStorage.getItem('reader_pdf_fit_choice')===null")
 
 # Exit while step 1 is running
 c.js('openDemoTextbook();true')

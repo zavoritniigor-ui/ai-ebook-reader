@@ -460,7 +460,7 @@ const containerResizeObserver = new ResizeObserver((entries) => {
     // У вертикальному PDF-режимі (fit: width або free zoom) розкладка сторінок залежить
     // ТІЛЬКИ від ширини контейнера. Зміна лише висоти (поява/зникнення горизонтального скролбара
     // при zoom) не повинна скидати масштаб чи фокус читання.
-    if (state.format === 'pdf' && state.pdfFit !== 'page' && !widthChanged) {
+    if (state.format === 'pdf' && pdfFitNow() !== 'page' && !widthChanged) {
         lastContainerResizeSize = { w, h };
         return;
     }

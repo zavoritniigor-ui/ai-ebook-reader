@@ -1068,6 +1068,7 @@ Object.assign(I18N, {
     mPdfFit: { uk: "Масштаб сторінки PDF", en: "PDF page fit", fr: "Ajustement de la page PDF", ru: "Масштаб страницы PDF", zh: "PDF 页面缩放", ko: "PDF 페이지 맞춤", hi: "PDF पृष्ठ का माप", ga: "Oiriúnú leathanach PDF" },
     mPdfFitDesc: { uk: "Як сторінка вписується в екран", en: "How the page fits the screen", fr: "Comment la page s’adapte à l’écran", ru: "Как страница помещается на экран", zh: "页面如何适应屏幕", ko: "페이지를 화면에 맞추는 방식", hi: "पृष्ठ स्क्रीन में कैसे समाए", ga: "Conas a oireann an leathanach don scáileán" },
     mFitWidth: { uk: "По ширині", en: "Fit width", fr: "Pleine largeur", ru: "По ширине", zh: "适合宽度", ko: "너비에 맞춤", hi: "चौड़ाई में फ़िट", ga: "Leithead iomlán" },
+    mFitAuto: { uk: "Автоматично", en: "Automatic", fr: "Automatique", ru: "Автоматически", zh: "自动", ko: "자동", hi: "स्वचालित", ga: "Uathoibríoch" },
     mFitPage: { uk: "Сторінка цілком", en: "Whole page", fr: "Page entière", ru: "Страница целиком", zh: "整页", ko: "페이지 전체", hi: "पूरा पृष्ठ", ga: "Leathanach iomlán" },
     mFitFree: { uk: "Вільний", en: "Free zoom", fr: "Zoom libre", ru: "Свободный", zh: "自由缩放", ko: "자유 확대", hi: "मुक्त ज़ूम", ga: "Súmáil shaor" },
     mPdfContrast: { uk: "Контраст сторінки", en: "Page contrast", fr: "Contraste de la page", ru: "Контраст страницы", zh: "页面对比度", ko: "페이지 대비", hi: "पृष्ठ का कंट्रास्ट", ga: "Codarsnacht an leathanaigh" },

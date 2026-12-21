@@ -232,6 +232,8 @@ async function openBookFile(file) {
     dragSel = null; state.dragRange = null; state.touchSelecting = false;
     isPanning = false; inkDrawing = false; inkCurrent = null; regionStart = null;
     cancelPdfInteraction(); closeCropPreview(); pdfTasks.text?.cancel(); pdfTasks.text = null; state.pdfZoom = 1;
+    // Every opening fits the screen (owner, 2026-12-20): the chosen fit, never the last book's pinch zoom.
+    if (!file.__readerDemo) { state.pdfFit = pdfFitChoice(); state.pdfScale = 1; const fitSel = document.getElementById('pdf-fit'); if (fitSel) fitSel.value = state.pdfFit; }
     cancelAsyncTasks(); invalidateSelection();
     stopGlobalTTS(); stopTooltipSpeech();
     cancelPdfRender();
