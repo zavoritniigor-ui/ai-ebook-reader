@@ -63,11 +63,14 @@ VISIBLE = """(()=>{
  const box=els.container.getBoundingClientRect();
  if(box.width<=0||box.height<=0)return false;
  if(state.format==='pdf'){
-  const canvas=els.pages.querySelector('.pdf-canvas');
-  if(!canvas||!canvas.width||!canvas.height)return false;
-  const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
-  let dark=0;for(let i=0;i<pixels.length;i+=16)if(pixels[i+3]>0&&Math.min(pixels[i],pixels[i+1],pixels[i+2])<220)dark++;
-  const r=canvas.getBoundingClientRect();return dark>20&&r.right>box.left&&r.left<box.right&&r.bottom>box.top&&r.top<box.bottom;
+  // Any drawn page that is on the screen: not only the first one (reopened on page 2 with the whole page fitting the screen,
+  // «Автоматично» on a wide window, page 1 lies wholly above the view).
+  return [...els.pages.querySelectorAll('.pdf-canvas')].some(canvas=>{
+   if(!canvas.width||!canvas.height)return false;
+   const r=canvas.getBoundingClientRect();if(!(r.right>box.left&&r.left<box.right&&r.bottom>box.top&&r.top<box.bottom))return false;
+   const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+   let dark=0;for(let i=0;i<pixels.length;i+=16)if(pixels[i+3]>0&&Math.min(pixels[i],pixels[i+1],pixels[i+2])<220)dark++;
+   return dark>20;});
  }
  return currentPageVocabulary().words.length>0&&state.pageInChapter<state.totalPagesInChapter;
 })()"""
