@@ -47,7 +47,7 @@ if (sessionStorage.getItem('pp_test_on_device') === '1') window.Translator = {
 const realFetch = window.fetch;
 // Every request leaves through here (after translate.js's own wrapper): record it; answer Google Translate with a stub.
 window.__local = []; window.__localVoice = 'off';
-window.__trMap = {}; window.__atMap = {};
+window.__trMap = {}; window.__atMap = {}; window.__altMap = {};
 window.fetch = (input, init) => { const u = typeof input === 'string' ? input : input.url; __asked.push(u);
   // The owner's speech server (/api/speech): 'on' answers with sound, 'off' as when the computer is off.
   if (u === '/api/speech/speak') { __local.push(JSON.parse(init.body));
@@ -56,6 +56,7 @@ window.fetch = (input, init) => { const u = typeof input === 'string' ? input : 
   if (/translate\.googleapis\.com/.test(u)) { const q = new URL(u), text = q.searchParams.get('q'); __tr.push({ tl: q.searchParams.get('tl'), sl: q.searchParams.get('sl'), q: text, at: q.searchParams.getAll('dt').includes('at') });
     const data = [[[__trMap[text] || '[' + q.searchParams.get('tl') + '] ' + text, text]], null, 'fr'];
     if (q.searchParams.getAll('dt').includes('at') && __atMap[text]) data[5] = __atMap[text];
+    if (q.searchParams.getAll('dt').includes('bd') && __altMap[text]) data[1] = [['noun', __altMap[text]]];
     return Promise.resolve(new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } })); }
   return Promise.resolve(new Response('{}', { status: 404 })); };
 const realOpen = XMLHttpRequest.prototype.open;
@@ -388,11 +389,30 @@ check('24b a translation word outside Google\'s phrases: the source words\' own 
 tap_in('src', 'Je')
 check('24c a text word with no own match: its phrase pair is lit', f"{lit('src')} === 'Je' && {lit('tr')} === 'Я йду'", timeout=3)
 tap_in('src', 'avec')
-check('24d nothing to go by: only the tapped word is lit', f"{lit('src')} === 'avec' && {lit('tr')} === ''", timeout=3)
+check('24d a word with no own match between two found ones: its place between them (aujourd\'hui → сьогодні, frère → братом, so avec → з)',
+      f"{lit('src')} === 'avec' && {lit('tr')} === 'з'", timeout=3)
+check('24e a long piece (the sentence): the panel shows only its translation, the text is on the page',
+      f"getComputedStyle({PANEL}.shadowRoot.querySelector('.src')).display === 'none' && {PANEL}.shadowRoot.querySelector('.tr').offsetHeight > 0")
 c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); getSelection().removeAllRanges(); 1")
 drag('#q', 'Hier', 'pleuvait', 'mouse')
 check('25 a dragged selection gets word links too', f"{SHOWN} && {PANEL}.shadowRoot.querySelectorAll('.src .w').length === 3 && {PANEL}.shadowRoot.querySelectorAll('.tr .w').length > 0", timeout=3)
+check('25a ... and three words keep their line in the panel', f"getComputedStyle({PANEL}.shadowRoot.querySelector('.src')).display !== 'none'")
 c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); getSelection().removeAllRanges(); 1")
+# The owner's screenshot (2026-12-21): Google gave the whole sentence as one phrase, and a tap on «складних» lit all of it.
+E = 'We have advanced tips for writers'
+ET = 'У нас є складні поради для авторів'
+fresh(f"""__trMap[{json.dumps(E)}] = {json.dumps(ET)}; __trMap['tips'] = 'поради'; __trMap['writers'] = 'письменники'; __altMap['writers'] = ['автор', 'письменник'];
+  __atMap[{json.dumps(E)}] = [[{json.dumps(E)}, 0, [[{json.dumps(ET)}, 1000, true, false]], [[0, {len(E)}]], {json.dumps(E)}, 0, 0]];
+  (() => {{ const p = document.createElement('p'); p.id = 'en'; p.textContent = {json.dumps(E)}; p.style.fontSize = '20px'; document.body.prepend(p); scrollTo(0, 0); }})();""")
+drag('#en', 'We', 'writers', 'mouse')
+check('25b a long selection: only the translation in the panel', f"{SHOWN} && {TR} === {json.dumps(ET)} && getComputedStyle({PANEL}.shadowRoot.querySelector('.src')).display === 'none'", timeout=3)
+tap_in('tr', 'складні')
+check('25c a whole-sentence «phrase» is not lit; the word\'s place next to a found one is (поради → tips, so складні → advanced), on the page',
+      f"{lit('tr')} === 'складні' && CSS.highlights.has('pp-word') && [...CSS.highlights.get('pp-word')][0].toString() === 'advanced' || JSON.stringify([{lit('src')}, CSS.highlights.has('pp-word') && [...CSS.highlights.get('pp-word')][0].toString()])", timeout=3)
+tap_in('tr', 'авторів')
+check('25d a word found by its dictionary meanings (writers: «письменники», also «автор» → авторів)',
+      f"[...CSS.highlights.get('pp-word')][0].toString() === 'writers' || JSON.stringify([{lit('src')}])", timeout=3)
+c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); getSelection().removeAllRanges(); document.getElementById('en').remove(); 1")
 check('8 no page errors', "__errors.length === 0 || JSON.stringify(__errors)")
 
 # ---------------------------------------------------------------- «🔗+»: this page into the app's «Посилання» (owner, 2026-12-20)

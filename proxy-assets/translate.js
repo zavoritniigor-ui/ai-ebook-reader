@@ -235,18 +235,29 @@
         }
         const job = (async () => {
             // A sentence also asks for Google's phrase split (dt=at), in the same request: it lights the tapped word's phrase.
-            const url = `${TR_HOST}/translate_a/single?client=gtx&sl=${sl || 'auto'}&tl=${encodeURIComponent(googleTl(tl))}&dt=t${/\s/.test(text) ? '&dt=at' : ''}&q=${encodeURIComponent(text)}`;
+            // A single word also asks for Google's dictionary (dt=bd): its other meanings find it in a sentence's translation
+            // («writers» → «письменники», but the sentence says «авторів»).
+            const url = `${TR_HOST}/translate_a/single?client=gtx&sl=${sl || 'auto'}&tl=${encodeURIComponent(googleTl(tl))}&dt=t${/\s/.test(text) ? '&dt=at' : '&dt=bd'}&q=${encodeURIComponent(text)}`;
             const res = EXT ? await EXT.fetch(url) : await fetch(url);   // not wrapped: another site
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
             const out = { text: (data[0] || []).map(p => p[0]).join(''), from: sl || data[2] || '' };
             const segs = phrasesOf(data, text);
             if (segs) out.segs = segs;
+            const alts = altsOf(data);
+            if (alts.length) out.alts = alts;
             c.set(key, out); saveCache();
             return out;
         })();
         pending.set(key, job);
         try { return await job; } finally { pending.delete(key); }
+    }
+    // Google's dictionary (dt=bd): data[1] = [[part of speech, [meanings…], …], …]; the first dozen meanings, or none.
+    function altsOf(data) {
+        const out = [];
+        for (const e of Array.isArray(data) && Array.isArray(data[1]) ? data[1] : [])
+            if (Array.isArray(e) && Array.isArray(e[1])) for (const m of e[1]) if (typeof m === 'string' && out.length < 12 && !out.includes(m)) out.push(m);
+        return out;
     }
     // Google's phrase split (dt=at, not documented, so read with care): data[5] lists the source phrases, each with its
     // translations (the first is the one in the answer) and its place in the text. Any entry that does not look like that is
@@ -323,34 +334,68 @@
     }
     // The pair whose side `side` ('s' or 't') holds offset at.
     const pairAt = (pairs, side, at) => pairs.find(p => at >= p[side].start && at < p[side].end) || null;
-    // A source word (by its offset) → its place in the translation.
-    async function targetOf(link, at) {
-        const sw = link.srcWords.find(x => at >= x.start && at < x.end);
-        if (!sw) return null;
-        const pair = pairAt(link.pairs, 's', at);
-        const want = Math.round(sw.start / Math.max(1, link.text.length) * link.tr.length);
-        let wt = '';
-        try { wt = (await translate(sw.w, link.tl)).text; } catch (e) {}
-        for (const scope of pair ? [pair.t, null] : [null]) {
-            const hit = nearest(link.trWords.filter(x => inside(x, scope) && renders(x.w, wt)), want);
-            if (hit) return hit;
+    // A phrase pair longer than this is too vague to light: Google often gives a whole sentence as one «phrase» (owner's
+    // screenshot, 2026-12-21: «складних» lit a whole sentence of the text).
+    const PAIR_MAX = 4;
+    const spanOf = list => list.length ? { start: list[0].start, end: list[list.length - 1].end } : null;
+    // A word's Google translation with its dictionary meanings, as one string for renders().
+    const wordTr = (w, tl, sl = '') => translate(w, tl, sl).then(r => [r.text, ...(r.alts || [])].join(' '), () => '');
+    // The counterpart of a word (by its offset) tapped on side `side` ('s': the text, 't': its translation), in this order:
+    //  1. a word of the other side that renders it (the source word's translation or dictionary meanings; for a tapped
+    //     translation word, also its own translation back);
+    //  2. Google's phrase pair holding it, when that pair is short;
+    //  3. its neighbours: the nearest words on each side that are found by 1 or by a one-word pair are anchors, and the word
+    //     takes its place between them («від складних порад» ↔ «from advanced tips»: від → from, порад → tips, so
+    //     складних → advanced, which no dictionary links);
+    // else nothing, rather than something wrong.
+    async function counterpart(link, side, at) {
+        const S = link.srcWords, T = link.trWords;
+        const own = side === 's' ? S : T, other = side === 's' ? T : S, os = side === 's' ? 't' : 's';
+        const i = own.findIndex(x => at >= x.start && at < x.end);
+        if (i < 0) return null;
+        const expect = (k, from, to) => Math.round(k / Math.max(1, from.length) * to.length);
+        const fwd = new Map();   // source index → its translation (asked when needed, kept for this tap)
+        const fwdOf = k => { if (!fwd.has(k)) fwd.set(k, S[k] ? wordTr(S[k].w, link.tl) : Promise.resolve('')); return fwd.get(k); };
+        // Source words looked at for a translation word: at most 15, around where it stands.
+        const centre = side === 's' ? i : expect(i, T, S);
+        const win = []; for (let k = Math.max(0, centre - 7); k <= Math.min(S.length - 1, centre + 7); k++) win.push(k);
+        const rev = side === 't' ? await wordTr(T[i].w, link.from, link.tl) : '';
+        if (side === 't') await Promise.all(win.map(fwdOf));
+        const matches = async (si, tj) => renders(T[tj].w, await fwdOf(si)) || (side === 't' && tj === i && renders(S[si].w, rev));
+        const pairOf = k => pairAt(link.pairs, side, own[k].start);
+        const pairWords = p => p ? other.filter(x => inside(x, p[os])) : [];
+        // The other side's index of own word k, by its own translation or a one-word pair; -1 when none.
+        const partner = async k => {
+            const pw = pairWords(pairOf(k));
+            if (pw.length === 1) return other.indexOf(pw[0]);
+            const want = expect(k, own, other);
+            const cands = side === 's' ? T.map((x, j) => j) : win;
+            let best = -1;
+            for (const j of cands) if ((side === 's' ? await matches(k, j) : await matches(j, k)) && (best < 0 || Math.abs(j - want) < Math.abs(best - want))) best = j;
+            return best;
+        };
+        // 1. its own match, inside its phrase pair first
+        const direct = await partner(i);
+        if (direct >= 0) return other[direct];
+        // 2. a short phrase pair
+        const pw = pairWords(pairOf(i));
+        if (pw.length && pw.length <= PAIR_MAX) return spanOf(pw);
+        // 3. anchors: the nearest found word on each side, at most 4 words away
+        let L = null, R = null;
+        for (let k = i - 1; k >= Math.max(0, i - 4) && !L; k--) { const p = await partner(k); if (p >= 0) L = { k, p }; }
+        for (let k = i + 1; k <= Math.min(own.length - 1, i + 4) && !R; k++) { const p = await partner(k); if (p >= 0) R = { k, p }; }
+        if (L && R && L.p < R.p) {
+            const gap = other.slice(L.p + 1, R.p), n = R.k - L.k - 1;
+            if (gap.length === n) return gap[i - L.k - 1];   // as many words on both sides: word for word
+            if (gap.length && gap.length <= 3) return spanOf(gap);
+            return null;
         }
-        return pair ? pair.t : null;
+        if (L && !R && i === L.k + 1 && other[L.p + 1]) return other[L.p + 1];
+        if (R && !L && i === R.k - 1 && R.p > 0) return other[R.p - 1];
+        return null;
     }
-    // A translation word (by its offset) → its source word, or the source phrase it belongs to.
-    async function sourceOf(link, at) {
-        const tw = link.trWords.find(x => at >= x.start && at < x.end);
-        if (!tw) return null;
-        const pair = pairAt(link.pairs, 't', at);
-        const want = Math.round(tw.start / Math.max(1, link.tr.length) * link.text.length);
-        let cands = link.srcWords.filter(x => inside(x, pair && pair.s));
-        if (pair && cands.length === 1) return cands[0];
-        // at most 12 words asked, the nearest to where the word stands
-        cands = cands.slice().sort((a, b) => Math.abs(a.start - want) - Math.abs(b.start - want)).slice(0, 12);
-        const trs = await Promise.all(cands.map(c => translate(c.w, link.tl).then(r => r.text, () => '')));
-        const hit = nearest(cands.filter((c, i) => renders(tw.w, trs[i])), want);
-        return hit || (pair ? pair.s : null);
-    }
+    const targetOf = (link, at) => counterpart(link, 's', at);
+    const sourceOf = (link, at) => counterpart(link, 't', at);
     // text into el as tappable words; the words that overlap lit get the «on» mark.
     function renderWords(el, text, lit, tappable) {
         el.replaceChildren();
@@ -824,6 +869,10 @@
             .w.on { background: rgba(26,86,219,.2); box-shadow: 0 0 0 2px rgba(26,86,219,.2); }
             .dict { margin-top: 6px; font-size: 14.5px; line-height: 1.4; color: #374151; max-height: 6em; overflow: auto; }
             .dict[hidden] { display: none; }
+            .long .src { display: none; }
+            .long .top { float: right; margin: 0 0 6px 10px; }
+            .long .tr { margin-top: 0; max-height: 12em; }
+            .long .dict, .long .row { clear: both; }
             .dict .d + .d { margin-top: 2px; }
             .dict i { color: #6b7280; font-size: 13px; }
             button, select { font: inherit; min-height: 40px; border: 1px solid #d7dbe3; border-radius: 10px; background: #fff; color: inherit; padding: 0 10px; }
@@ -842,7 +891,7 @@
             <div class="dict" hidden></div>
             <div class="row"><button class="sent" type="button">${escAttr(say('sentence'))}</button><button class="auto" type="button" aria-pressed="true">${escAttr(say('auto'))}</button><select class="tl" aria-label="${escAttr(say('tl'))}">${LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select><span class="brand">AI E-book Reader</span></div>
         </div>`;
-        view = { src: root.querySelector('.src'), tr: root.querySelector('.tr'), tl: root.querySelector('.tl'), speak: root.querySelector('.speak'), search: root.querySelector('.search'),
+        view = { box: root.querySelector('.box'), src: root.querySelector('.src'), tr: root.querySelector('.tr'), tl: root.querySelector('.tl'), speak: root.querySelector('.speak'), search: root.querySelector('.search'),
             close: root.querySelector('.close'), sent: root.querySelector('.sent'), dict: root.querySelector('.dict'), auto: root.querySelector('.auto'), lang: 'fr' };
         const syncAuto = () => { const on = autoSpeak(); view.auto.setAttribute('aria-pressed', String(on)); view.auto.title = say(on ? 'autoOn' : 'autoOff'); };
         syncAuto();
@@ -875,6 +924,10 @@
     async function translateInto(text, fx = null) {
         const my = ++token;
         link = null;
+        // A long piece (more than 3 words) is on the page already: the panel shows only its translation, and a word tapped
+        // there lights its counterpart on the page (owner, 2026-12-21: «не потрібно його дублювати»). A word or a short
+        // phrase keeps its line; so does text from an exercise frame, which this page cannot light.
+        view.box.classList.toggle('long', !!base && wordsOf(text).length > 3);
         renderWords(view.src, text, fx ? { start: fx.at, end: fx.at + fx.word.length } : null, false);
         view.tr.textContent = '…'; view.tr.classList.remove('err');
         view.dict.hidden = true;
@@ -886,7 +939,7 @@
             // More than one word: both lines become tappable words, linked through Google's phrases and words.
             const words = wordsOf(text);
             if (words.length > 1) {
-                link = { text, tr: r.text, tl: view.tl.value, srcWords: words, trWords: wordsOf(r.text), pairs: phrasePairs(text, r.text, r.segs) };
+                link = { text, tr: r.text, tl: view.tl.value, from: view.lang, srcWords: words, trWords: wordsOf(r.text), pairs: phrasePairs(text, r.text, r.segs) };
                 renderWords(view.src, text, null, true);
                 renderWords(view.tr, r.text, null, true);
                 if (fx) await litFrom('s', fx.at);
