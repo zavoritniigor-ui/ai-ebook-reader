@@ -53,7 +53,7 @@ window.fetch = (input, init) => { const u = typeof input === 'string' ? input : 
   if (u === '/api/speech/speak') { __local.push(JSON.parse(init.body));
     return Promise.resolve(__localVoice === 'on' ? new Response(new Blob([new Uint8Array(64)], { type: 'audio/wav' }), { status: 200 }) : new Response('offline', { status: 502 })); }
   // __trMap: a fixed answer for a text; __atMap: Google's phrase split (data[5], dt=at) for a text, sent only when dt=at was asked.
-  if (/translate\.googleapis\.com/.test(u)) { const q = new URL(u), text = q.searchParams.get('q'); __tr.push({ tl: q.searchParams.get('tl'), q: text, at: q.searchParams.getAll('dt').includes('at') });
+  if (/translate\.googleapis\.com/.test(u)) { const q = new URL(u), text = q.searchParams.get('q'); __tr.push({ tl: q.searchParams.get('tl'), sl: q.searchParams.get('sl'), q: text, at: q.searchParams.getAll('dt').includes('at') });
     const data = [[[__trMap[text] || '[' + q.searchParams.get('tl') + '] ' + text, text]], null, 'fr'];
     if (q.searchParams.getAll('dt').includes('at') && __atMap[text]) data[5] = __atMap[text];
     return Promise.resolve(new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } })); }
@@ -232,6 +232,25 @@ c.js(f"{PANEL}.shadowRoot.querySelector('.auto').click(); {PANEL}.shadowRoot.que
 tap_word('#q', 'vais')
 check("17e Google's voice refused (no network, or the browser blocks it): the device's own French voice reads it", "__sys.some(x => x === 'vais|fr-FR')", timeout=3)
 c.js("__audioFails = false; 1")
+# French and English side by side on a French page (owner, 2026-12-20: «там де французький і англійський текст чергується,
+# іде хибне розпізнавання»): every tap was read, and translated, as the page's language. Each piece now its own.
+c.js(f"""(d => {{ if (d) d.shadowRoot.querySelector('.close').click(); }})({PANEL}); (() => {{ const p = document.createElement('p'); p.id = 'bi';
+  p.textContent = "Je vais à l'école avec mon frère. I am going to school with my brother. Le chat dort sur le lit. The cat is sleeping on the bed.";
+  document.body.prepend(p); scrollTo(0, 0); }})(); __plays.length = 0; __tr.length = 0; 1""")
+tap_word('#bi', 'school')
+check('17f on a French page, a word of an English sentence is read with the English voice and translated from English',
+      f"{PLAYED}[0] === 'school|en' && __tr.some(x => x.q === 'school' && x.sl === 'en') || JSON.stringify([{PLAYED}, __tr])", timeout=3)
+c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); __plays.length = 0; 1")
+tap_word('#bi', 'frère')
+check('17g ... a word of the French sentence next to it stays French', f"{PLAYED}[0] === 'frère|fr' || JSON.stringify({PLAYED})", timeout=3)
+c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); __plays.length = 0; 1")
+tap_word('#bi', 'sleeping')
+c.js(f"__plays.length = 0; {PANEL}.shadowRoot.querySelector('.sent').click(); 1")
+check('17h «Речення ⤢» reads the English sentence in English', f"{PLAYED}[0] === 'The cat is sleeping on the bed.|en' || JSON.stringify({PLAYED})", timeout=3)
+c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); __plays.length = 0; 1")
+tap_word('#q', 'chat')
+check('17i a word on a French paragraph with no English is French as before (no guess without a clear lead)', f"{PLAYED}[0] === 'chat|fr' || JSON.stringify({PLAYED})", timeout=3)
+c.js("document.getElementById('bi').remove(); 1")
 
 # ---------------------------------------------------------------- words that a tap could not reach before
 c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); 1")
