@@ -194,10 +194,14 @@ check('6f6 every reader has the learning sites and BAnQ and BAnQ numérique afte
    const own = [...document.querySelectorAll('#library-list .saved-link')].findIndex(c => c.classList.contains('saved-link-default'));
    const href = c => c.querySelector('a.saved-link-main').href, sub = c => c.querySelector('.saved-link-host').textContent;
    const direct = ['https://apprendre.tv5monde.com/fr', 'https://nos-langues.canada.ca/fr/index', 'https://www.banq.qc.ca/', 'https://numerique.banq.qc.ca/'];
-   const bad = cards.filter(c => direct.includes(href(c)) ? sub(c).includes('🌐') : !(href(c).startsWith('https://web.ai-ebook-reader.uk/p/') && sub(c).includes('🌐 ' + t('linksTranslated'))));
+   // `direct: true` (owner, 2026-12-21): a proxied site whose player fails through the proxy opens itself, «🌐 З перекладом» beside it.
+   const flagged = DEFAULT_LINKS.filter(d => d.direct).map(d => d.url);
+   const bad = cards.filter(c => direct.includes(href(c)) ? sub(c).includes('🌐')
+     : flagged.includes(href(c)) ? !(sub(c).includes('↗ ' + t('linksDirect')) && c.querySelector('.saved-link-via')?.href.startsWith('https://web.ai-ebook-reader.uk/p/'))
+     : !(href(c).startsWith('https://web.ai-ebook-reader.uk/p/') && sub(c).includes('🌐 ' + t('linksTranslated'))));
    return cards.length === DEFAULT_LINKS.length && DEFAULT_LINKS.length === 72 && bad.length === 0
      && cards.slice(-2).map(c => c.querySelector('.saved-link-title').textContent).join('|') === 'BAnQ|BAnQ numérique' && !DEFAULT_LINKS.some(d => d.url.includes('collections.banq'))
-     && cards.filter(c => direct.includes(href(c))).length === 4
+     && cards.filter(c => direct.includes(href(c))).length === 4 && flagged.length === 2
      && DEFAULT_LINKS.every(d => !d.url.startsWith('https://') || READING_PROXY_HOSTS.includes(new URL(d.url).host) || direct.includes(d.url))
      && cards.every(c => c.querySelector('a.saved-link-main').target === '_blank' && c.querySelector('.saved-link-remove')?.title === t('linksHide'))   // 🗑 hides a built-in site (owner, 2026-12-20)
      && own === listSavedLinks().length && !listSavedLinks().some(l => /banq/.test(l.url)) || JSON.stringify(bad.map(href)); })([...document.querySelectorAll('#library-list .saved-link-default')])""")
@@ -383,6 +387,21 @@ check('20b 🗑 removes it from the list; «Повернути прибрані 
    && document.querySelector('.saved-links-restore')?.textContent === t('linksRestore').replace('{{n}}', 1)""", timeout=3)
 c.js("document.querySelector('.saved-links-restore').click(); 1")
 check('20c ... which brings it back', f"[...document.querySelectorAll('.saved-link-title')].some(b => b.textContent === {FIRST}.title) && !document.querySelector('.saved-links-restore')", timeout=3)
+
+# ---- 20d. a `direct` site (owner, 2026-12-21: Radio-Canada OHdio was a black screen through the proxy): the card opens the
+# site itself, says «відкривається напряму», and keeps «🌐 З перекладом» through the proxy beside it.
+check('20d a direct built-in site opens itself; «🌐 З перекладом» goes through the proxy', """(() => {
+   const link = DEFAULT_LINKS.find(l => l.url === 'https://ici.radio-canada.ca/ohdio');
+   if (!link || link.direct !== true) return 'no direct flag';
+   const card = [...document.querySelectorAll('.saved-link-default')].find(c => c.querySelector('.saved-link-title').textContent === link.title);
+   if (!card) return 'no card';
+   const main = card.querySelector('.saved-link-main'), via = card.querySelector('.saved-link-via'), sub = card.querySelector('.saved-link-host').textContent;
+   return main.href === link.url && !!via && via.href === readingProxyUrl(link.url) && via.href.includes('/p/ici.radio-canada.ca/')
+      && via.textContent === '🌐 ' + t('sharedPageGo') && sub.includes(t('linksDirect')) && !sub.includes(t('linksTranslated'))
+      && !card.querySelector('.saved-link-plain:not(.saved-link-via)') && !!card.querySelector('.saved-link-howto') || card.innerHTML.slice(0, 400); })()""")
+check('20e an ordinary built-in site still opens through the proxy', f"""(() => {{
+   const card = [...document.querySelectorAll('.saved-link-default')].find(c => c.querySelector('.saved-link-title').textContent === {FIRST}.title);
+   return !!card && card.querySelector('.saved-link-main').href === readingProxyUrl({FIRST}.url) && !card.querySelector('.saved-link-via') || (card && card.innerHTML.slice(0, 300)); }})()""")
 
 # ---- 21. a full localStorage (owner's tablet, 2026-12-20: «Браузер не зміг зберегти налаштування або позначки», and a
 # link from «🔗+» was not saved): old books' word statistics make room, the link is kept, no warning.
