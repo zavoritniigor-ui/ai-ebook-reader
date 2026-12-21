@@ -425,6 +425,8 @@ c.js(f"document.cookie = 'reader_app=' + encodeURIComponent('https://ai-ebook-re
 check('26c ... and the app the reader came from (the reader_app cookie)', "__opened[0].startsWith('https://ai-ebook-reader.pages.dev/?addlink=')")
 c.js(f"document.cookie = 'reader_app=' + encodeURIComponent('https://evil.example') + '; path=/'; __opened.length = 0; {ADD}.click(); document.cookie = 'reader_app=; max-age=0; path=/'; 1")
 check('26d another address in that cookie is never used', "__opened[0].startsWith('https://ai-ebook-reader.uk/?addlink=')")
+check('26e «↗» above «🔗+»: the site directly, without translation (owner, 2026-12-21: videos do not play through the proxy)',
+      f"(g => !!g && g.tagName === 'BUTTON' && /напряму|directly|directement|напрямую/.test(g.getAttribute('aria-label')) && parseInt(getComputedStyle(g).bottom) > parseInt(getComputedStyle({ADD}).bottom))(document.querySelector('.pp-direct'))")
 
 # ---------------------------------------------------------------- the owner's page: no ads, other sites through the proxy
 c.call('Page.navigate', url=BASE + '/tests/fixtures/proxy/owner.html')

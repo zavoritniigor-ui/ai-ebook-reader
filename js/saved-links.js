@@ -177,6 +177,9 @@ function openReadingProxyLink(e, url) {
     const pass = readingProxyOpenUrl(url), direct = readingProxyUrl(url);
     if (!pass || !direct || pass === direct || e.defaultPrevented) return;
     e.preventDefault();
+    openProxyTab(pass, direct);
+}
+function openProxyTab(pass, direct) {
     const open = to => { const w = window.open(to, '_blank'); if (w) { try { w.opener = null; } catch (err) {} } };
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 2500);
     fetch(pass + '&json=1', { cache: 'no-store', signal: ctl.signal })
@@ -185,6 +188,43 @@ function openReadingProxyLink(e, url) {
         .catch(() => open(direct))
         .finally(() => clearTimeout(timer));
 }
+
+// «Поділитися → AI Reader» from a site opened directly (owner, 2026-12-21: «знаходячись на сайті … переключатися … коли я
+// нажму переклад, то він перезапуститься вже через проксі»). No page can put a button on another site, so the browser's own
+// «Поділитися» brings its address here (js/pwa-lifecycle.js), and one tap opens the same page through the proxy. The tap is
+// needed: a tab may only be opened by one. The page's «↗» (proxy-assets/translate.js) goes the other way.
+function sharedPageUrl(text) {
+    const m = /https:\/\/[^\s<>"'«»]+/.exec(String(text || ''));
+    if (!m) return '';
+    if (String(text).replace(m[0], '').trim().length > 160) return '';   // a quote that holds a link is text to translate
+    let u; try { u = new URL(m[0].replace(/[.,;:!?)\]]+$/, '')); } catch (e) { return ''; }
+    if (u.port || /(^|\.)(ai-ebook-reader\.uk|ai-ebook-reader\.pages\.dev)$/.test(u.hostname)) return '';
+    return u.href;
+}
+function offerSharedPageTranslated(url) {
+    let u; try { u = new URL(url); } catch (e) { return false; }
+    const proxied = `${READING_PROXY_ORIGIN}/p/${u.host}${u.pathname}${u.search}${u.hash}`;
+    const pass = onAppHost() ? `${location.origin}/api/voice-pass?to=${encodeURIComponent(proxied.slice(READING_PROXY_ORIGIN.length))}` : proxied;
+    let d = document.getElementById('shared-page-dialog');
+    if (!d) {
+        d = document.createElement('dialog'); d.id = 'shared-page-dialog'; d.setAttribute('aria-labelledby', 'sp-title');
+        d.innerHTML = '<h3 id="sp-title" class="sp-title"></h3><p class="sp-host"></p><div class="sp-row"><button type="button" class="sp-go"></button><button type="button" class="sp-no"></button></div>';
+        document.body.appendChild(d);
+        d.querySelector('.sp-no').addEventListener('click', () => d.close());
+    }
+    d.querySelector('.sp-title').textContent = t('sharedPageAsk');
+    d.querySelector('.sp-host').textContent = u.hostname.replace(/^www\./, '');
+    d.querySelector('.sp-go').textContent = '🌐 ' + t('sharedPageGo');
+    d.querySelector('.sp-no').textContent = t('cancel');
+    d.querySelector('.sp-go').onclick = () => { d.close(); if (pass === proxied) { const w = window.open(proxied, '_blank'); if (w) { try { w.opener = null; } catch (e) {} } } else openProxyTab(pass, proxied); };
+    try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
+    return true;
+}
+Object.assign(I18N, {
+    sharedPageAsk: { uk: 'Відкрити цю сторінку з перекладом?', en: 'Open this page with translation?', fr: 'Ouvrir cette page avec la traduction ?', ru: 'Открыть эту страницу с переводом?',
+        zh: '以翻译模式打开此页面？', ko: '이 페이지를 번역과 함께 열까요?', hi: 'यह पृष्ठ अनुवाद के साथ खोलें?', ga: 'An leathanach seo a oscailt le haistriúchán?', es: '¿Abrir esta página con traducción?' },
+    sharedPageGo: { uk: 'З перекладом', en: 'With translation', fr: 'Avec traduction', ru: 'С переводом', zh: '带翻译', ko: '번역과 함께', hi: 'अनुवाद के साथ', ga: 'Le haistriúchán', es: 'Con traducción' }
+});
 
 // Links every reader has, after their own, with no 🗑: they are part of the app, not of the reader's list. BAnQ and BAnQ
 // numérique (owner, 2026-12-20: «по замовчуванню … щоб вони було видно для всіх») open directly. No collections.banq.qc.ca:

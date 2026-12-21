@@ -411,6 +411,9 @@ async function receiveSharedContent() {
         return;
     }
     if (file) return;
+    // a site's address shared from the browser: the same page with translation, one tap away (js/saved-links.js)
+    const page = typeof sharedPageUrl === 'function' ? sharedPageUrl(text) : '';
+    if (page && offerSharedPageTranslated(page)) return;
     if (text) {
         state.ctxSentence = text.length <= 400 ? text : '';
         handleWordOrSelection(text, Math.round(innerWidth / 2), Math.round(innerHeight / 3));
