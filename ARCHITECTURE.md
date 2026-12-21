@@ -136,6 +136,7 @@ A new module: add its `<script>` in `index.html`, its path to `sw.js` `APP_SHELL
 | `library-queue.js` | one download at a time, retries |
 | `book-shelf.js` | «My books»: opened books kept in IndexedDB, start-screen drum |
 | `saved-links.js` | «Мої книги → Посилання»: saved QR codes and exercise pages, open / back to the book page (through the reading proxy when the site lets it in, else directly); ~70 learning sites for every reader in groups (French/English: lessons, podcasts and audio, reading, dictionaries; libraries) with who makes each; ❤ favourites and «visited» marks (synced); `?addlink=` from the proxy's «🔗+» opens the form filled in |
+| `ios-install.js` | «Встановіть застосунок на iPhone»: on an iPhone's browser (not already from the Home Screen) a card with Share → «На початковий екран» → «Додати»; an app's built-in browser is told to open Safari first; «Зрозуміло» hides it on that device |
 | `ocr-client.js` | same-origin OCR jobs: serial original uploads, bounded PDF/JSON download, cancellation and job cleanup |
 | `scanner.js` | document scanner: editable full-photo frame, filters and layouts; on-device OCR (PP-OCRv6, kept on the device; Tesseract as fallback; no Ukrainian) or opt-in server PDF with light previews |
 | `scan-ocr-worker.mjs` | module Worker started by scanner.js: PP-OCRv6 tiny in ONNX Runtime Web (det → DB boxes → line crops → CTC with word boxes), no OpenCV; versioned by tools/version_app_shell.py |
