@@ -132,4 +132,23 @@ ok('the owner on the proxy\'s host, computer off: Microsoft\'s voice (Denise for
 asked = [];
 r = await sayOnProxy({});
 ok('a visitor there, computer off: no Microsoft voice (the page then reads with Google)', r.status === 530 && asked.length === 1 && asked[0].startsWith('https://tunnel.example/') && !toPc.has('x-speech-owner'), JSON.stringify(asked));
+// Polish and the owner's other reading languages (owner, 2026-12-20): the computer has no voice for them, so the owner gets
+// Microsoft's voice at once, the computer is not asked; a visitor's Polish goes to the computer as before (it refuses → the device voice).
+const sayLang = (lang, headers) => speech.onRequest({ request: new Request(O + '/api/speech/speak', { method: 'POST', headers: { origin: O, 'content-type': 'application/json', ...headers }, body: JSON.stringify({ text: 'Dzień dobry', lang }) }),
+    env: { SPEECH_TUNNEL_URL: 'https://tunnel.example', SPEECH_TOKEN: 't', OWNER_KEY, AZURE_SPEECH_KEY: 'k', AZURE_SPEECH_REGION: 'westeurope' }, params: { path: ['speak'] } });
+asked = []; pcUp = true;
+r = await sayLang('pl', { cookie: OWNER });
+ok('the owner, Polish: Microsoft\'s Polish voice first, the computer not asked', r.status === 200 && r.headers.get('x-speech-voice') === 'pl-PL-AgnieszkaNeural'
+    && asked.length === 1 && asked[0].includes('tts.speech.microsoft.com'), JSON.stringify(asked));
+for (const [lang, voice] of [['de', 'de-DE-KatjaNeural'], ['es', 'es-ES-ElviraNeural'], ['it', 'it-IT-ElsaNeural'], ['pt', 'pt-PT-RaquelNeural'], ['ru', 'ru-RU-SvetlanaNeural']]) {
+    asked = []; r = await sayLang(lang, { cookie: OWNER });
+    ok('the owner, ' + lang + ': ' + voice, r.headers.get('x-speech-voice') === voice && asked.length === 1, JSON.stringify(asked));
+}
+asked = []; r = await sayLang('fr', { cookie: OWNER });
+ok('the owner, French: still the computer first (Kokoro)', asked.length === 1 && asked[0].startsWith('https://tunnel.example/'), JSON.stringify(asked));
+asked = []; r = await sayLang('pl', {});
+ok('a visitor, Polish: no Microsoft voice', asked.length === 1 && asked[0].startsWith('https://tunnel.example/'), JSON.stringify(asked));
+r = await speech.onRequest({ request: new Request(O + '/api/speech/health', { headers: { origin: O, cookie: OWNER } }),
+    env: { SPEECH_TUNNEL_URL: 'https://tunnel.example', SPEECH_TOKEN: 't', OWNER_KEY, AZURE_SPEECH_KEY: 'k', AZURE_SPEECH_REGION: 'westeurope' }, params: { path: ['health'] } });
+ok('the owner\'s /health lists Polish (the app then sends Polish to the server)', 'pl' in (await r.json()).languages);
 console.log('ALL OWNER GATE CHECKS PASSED');

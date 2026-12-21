@@ -381,6 +381,10 @@ function buildLanguageSegments(text, priorLang2) {
     if (isOtherLatinLang(priorLang2) && !sentenceBeatsBookLang(text, latin, priorLang2)) return [{ lang: priorLang2, text }];
     // Англійська/французька книга: речення іншою мовою — лише коли та мова явно переважає (у французькій теж є «a», «se», «ne»).
     if (latin && isOtherLatinLang(latin) && (!LATIN_STOPWORDS[priorLang2] || sentenceBeatsBookLang(text, latin, priorLang2))) return [{ lang: latin, text }];
+    // A short Polish phrase in an English/French book, or in a book whose language is not known yet («Dzień dobry!»,
+    // «Dziękuję bardzo.»): too few words for the classifier above, so it went to the English voice, while a tap on the same
+    // words already said Polish (detectLang → shortLatinCue). Polish only (owner, 2026-12-20: «якщо до польської … так»).
+    if (!isOtherLatinLang(priorLang2) && !latin && shortLatinCue(text) === 'pl') return [{ lang: 'pl', text }];
     const parts = splitTopLevelParens(text);
     if (parts.length === 1 && !parts[0].paren) return buildFlatSegments(text, priorLang2);
     const out = [];
