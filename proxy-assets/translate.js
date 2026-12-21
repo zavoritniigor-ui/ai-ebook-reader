@@ -173,6 +173,35 @@
     // when it has the language pair, it translates here, at once, with nothing sent anywhere. A pair still to download
     // is fetched in the background (a tap is the user activation it asks for); Google answers meanwhile.
     const SRC = /^[a-z]{2}/.test(document.documentElement.lang || '') ? document.documentElement.lang.slice(0, 2) : 'fr';
+    // The language of the text itself, French or English (owner, 2026-12-20: «там де французький і англійський текст
+    // чергується, іде хибне розпізнавання»): a page says one language in <html lang>, but a French sentence and its English
+    // translation stand side by side, and every tap was read and translated as the page's language. Counted: the common words
+    // of each language (none that the other one also uses: «on», «me», «as», «or», «an» are left out), French accents and
+    // elisions (l', qu'), English 's / n't. Only a clear lead counts; otherwise null and the page's language stays.
+    const FR_COMMON = new Set('le la les des du de et est un une en dans que qui pour pas sur au aux avec il elle ils elles nous vous je tu ne ce cette ces sa ses mais par plus sont était tout comme leur très bien aussi même où ça être avoir fait'.split(' '));
+    const EN_COMMON = new Set('the and of to is are was were it that this these those with for at be have has had not you your he she they we his her their what which who will would can could from by but if there do does did my i'.split(' '));
+    function textLang(text) {
+        const words = String(text || '').toLowerCase().match(/[a-zà-ÿœæ]+(?:['’][a-zà-ÿœæ]+)*/g) || [];
+        let fr = 0, en = 0;
+        for (const w of words) {
+            if (/^(l|d|j|qu|n|s|c|m|t|jusqu|lorsqu|puisqu)['’]/.test(w)) { fr += 2; continue; }
+            if (/['’](s|t|re|ve|ll|d|m)$/.test(w)) { en += 2; continue; }
+            if (FR_COMMON.has(w)) fr++;
+            if (EN_COMMON.has(w)) en++;
+            if (/[àâçéèêëîïôûùüÿœæ]/.test(w)) fr++;
+        }
+        if (fr >= 1 && fr >= en * 2 && fr > en) return 'fr';
+        if (en >= 1 && en >= fr * 2 && en > fr) return 'en';
+        return null;
+    }
+    // A word speaks the language of the sentence it stands in; a longer piece its own (then the sentence's). Only on a page
+    // that is French or English (or calls itself by the reader's own language): elsewhere the page's language stays.
+    const GUESS_ON = SRC === 'fr' || SRC === 'en' || /^(uk|ru|be|bg)$/.test(SRC);
+    function pieceLang(text, context = '') {
+        if (!GUESS_ON) return null;
+        const short = (String(text).match(/\S+/g) || []).length <= 3;
+        return short ? (textLang(context) || textLang(text)) : (textLang(text) || textLang(context));
+    }
     const onDevice = new Map(), onDeviceReady = new Map();
     function startOnDevice(tl) {
         if (!('Translator' in self) || onDevice.has(tl) || tl === SRC) return;
@@ -187,14 +216,15 @@
     }
     // A pair already on the device needs no tap to start: set it up as the page opens (a download waits for a tap).
     try { if ('Translator' in self) startOnDevice(readTl()); } catch (e) {}
-    async function translate(text, tl) {
-        const key = tl + '|' + text, c = loadCache();
+    async function translate(text, tl, sl = '') {
+        if (sl === SRC) sl = '';   // the page's own language: as before (the device's translator, Google's own detection)
+        const key = tl + '|' + (sl ? sl + '>' : '') + text, c = loadCache();
         if (c.has(key)) { const hit = c.get(key); c.delete(key); c.set(key, hit); return hit; }
         if (pending.has(key)) return pending.get(key);
-        startOnDevice(tl);
+        if (!sl) startOnDevice(tl);
         // Still being set up (the page has just opened): a short wait beats a trip to Google.
-        if (!onDeviceReady.has(tl) && onDevice.has(tl)) await Promise.race([onDevice.get(tl), new Promise(r => setTimeout(r, 400))]);
-        const local = onDeviceReady.get(tl);
+        if (!sl && !onDeviceReady.has(tl) && onDevice.has(tl)) await Promise.race([onDevice.get(tl), new Promise(r => setTimeout(r, 400))]);
+        const local = sl ? null : onDeviceReady.get(tl);   // the device's translator is set up for the page's language only
         if (local) {
             // A translator whose model is still downloading answers only when the download ends (seen on a computer whose
             // Chrome had the API but no model): never wait for it longer than this, Google answers instead.
@@ -205,11 +235,11 @@
         }
         const job = (async () => {
             // A sentence also asks for Google's phrase split (dt=at), in the same request: it lights the tapped word's phrase.
-            const url = `${TR_HOST}/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(googleTl(tl))}&dt=t${/\s/.test(text) ? '&dt=at' : ''}&q=${encodeURIComponent(text)}`;
+            const url = `${TR_HOST}/translate_a/single?client=gtx&sl=${sl || 'auto'}&tl=${encodeURIComponent(googleTl(tl))}&dt=t${/\s/.test(text) ? '&dt=at' : ''}&q=${encodeURIComponent(text)}`;
             const res = EXT ? await EXT.fetch(url) : await fetch(url);   // not wrapped: another site
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
-            const out = { text: (data[0] || []).map(p => p[0]).join(''), from: data[2] || '' };
+            const out = { text: (data[0] || []).map(p => p[0]).join(''), from: sl || data[2] || '' };
             const segs = phrasesOf(data, text);
             if (segs) out.segs = segs;
             c.set(key, out); saveCache();
@@ -462,8 +492,8 @@
         const found = String((view && view.lang) || '').slice(0, 2).toLowerCase();
         return found && !CYRILLIC_LANG.test(found) ? found : 'en';
     }
-    function speak(text, lang = SRC) {
-        lang = speakLangFor(text, lang);
+    function speak(text, lang = null, context = '') {
+        lang = speakLangFor(text, lang || pieceLang(text, context) || SRC);
         const my = ++speakSeq, chunks = ttsChunks(text), clean = String(text).replace(/\s+/g, ' ').trim();
         try { speechSynthesis.cancel(); } catch (e) {}
         if (player) { try { player.pause(); } catch (e) {} player = null; }
@@ -641,7 +671,7 @@
     }
     function translateHit(hit) {
         marked = hit; mark(hit.wordRange, 'pp-word');
-        if (autoSpeak()) speak(hit.word);   // here, in the frame that was touched: the tap allows the sound
+        if (autoSpeak()) speak(hit.word, null, hit.sentence);   // here, in the frame that was touched: the tap allows the sound
         if (inFrame) window.top.postMessage({ pp: 'translate', text: hit.word, sentence: hit.sentence, wordAt: hit.wordAt, frame: true }, ORIGIN);
         else show(hit.word, hit.sentence, false, hit.wordAt);
     }
@@ -819,7 +849,7 @@
         view.auto.addEventListener('click', () => { try { localStorage.setItem(SPEAK_KEY, autoSpeak() ? '0' : '1'); } catch (e) {} syncAuto(); });
         view.tl.value = readTl();
         view.close.addEventListener('click', hide);
-        view.speak.addEventListener('click', () => speak(view.src.textContent, view.lang || SRC));
+        view.speak.addEventListener('click', () => { const text = view.src.textContent; speak(text, pieceLang(text, current.sentence) || view.lang || SRC); });
         view.search.addEventListener('click', () => searchWeb(view.src.textContent, view.lang || SRC));
         view.tl.addEventListener('change', () => { try { localStorage.setItem(TL_KEY, view.tl.value); } catch (e) {} translateInto(view.src.textContent, focus); });
         // A word tapped in the text or in its translation: it and its counterpart lit (the panel's two lines and the page).
@@ -850,7 +880,7 @@
         view.dict.hidden = true;
         if (view.tl.value === 'uk' && !/\s/.test(text)) lookupDict(text).then(entries => { if (my === token) renderDict(entries); });
         try {
-            const r = await translate(text, view.tl.value);
+            const r = await translate(text, view.tl.value, pieceLang(text, current.sentence) || '');
             if (my !== token) return;
             view.lang = r.from || 'fr';
             // More than one word: both lines become tappable words, linked through Google's phrases and words.
@@ -889,7 +919,7 @@
         panel.style.display = 'block';
         if (chip) chip.style.display = 'none';
         translateInto(text, fx);
-        if (sentence) translate(sentence, view.tl.value).catch(() => {});   // ready before «Речення ⤢» is pressed
+        if (sentence) translate(sentence, view.tl.value, pieceLang(sentence) || '').catch(() => {});   // ready before «Речення ⤢» is pressed
     }
     function hide() {
         if (panel) panel.style.display = 'none'; token++;
