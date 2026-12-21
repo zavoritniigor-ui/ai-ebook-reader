@@ -195,7 +195,7 @@ check('6f6 every reader has the learning sites and BAnQ and BAnQ numérique afte
    const href = c => c.querySelector('a.saved-link-main').href, sub = c => c.querySelector('.saved-link-host').textContent;
    const direct = ['https://apprendre.tv5monde.com/fr', 'https://nos-langues.canada.ca/fr/index', 'https://www.banq.qc.ca/', 'https://numerique.banq.qc.ca/'];
    const bad = cards.filter(c => direct.includes(href(c)) ? sub(c).includes('🌐') : !(href(c).startsWith('https://web.ai-ebook-reader.uk/p/') && sub(c).includes('🌐 ' + t('linksTranslated'))));
-   return cards.length === DEFAULT_LINKS.length && DEFAULT_LINKS.length === 18 && bad.length === 0
+   return cards.length === DEFAULT_LINKS.length && DEFAULT_LINKS.length === 72 && bad.length === 0
      && cards.slice(-2).map(c => c.querySelector('.saved-link-title').textContent).join('|') === 'BAnQ|BAnQ numérique' && !DEFAULT_LINKS.some(d => d.url.includes('collections.banq'))
      && cards.filter(c => direct.includes(href(c))).length === 4
      && DEFAULT_LINKS.every(d => !d.url.startsWith('https://') || READING_PROXY_HOSTS.includes(new URL(d.url).host) || direct.includes(d.url))
@@ -259,6 +259,59 @@ check('9 the start screen shows the same tab with the saved links', "!!document.
 check('10 the new labels are localized in every menu language', """(() => { const bad = [];
    for (const k of ['shelfLinks','linksEmpty','linksNewTitle','linksUrlLabel','linksNameLabel','linksPaste','linksSave','linksCancel','linksAdd','linksBadUrl','linksOpen','linksToBook','linksRemove','linksSaved','linksUnsaved','linksSaveQr','linksTranslated','linksDirect','linksHowTo','linksHowIntro','linksBmName','linksHowCopy','linksHowCopied','linksHowOnce','linksHowOnceSteps','linksHowEach','linksHowEachSteps'])
      for (const l of ['uk','en','fr','ru','zh','ko','hi','ga','es']) { const v = I18N[k] && I18N[k][l]; if (!v || v === k) bad.push(k + ':' + l); }
+   return bad.length === 0 || JSON.stringify(bad); })()""")
+# ---------------------------------------------------------------- groups, «who makes it», ❤ and «visited» (owner, 2026-12-20)
+check('12 the links come in groups: my links, then French and English by what they are for, libraries last; each default says who makes it', """(() => {
+   const hs = [...document.querySelectorAll('#recent-books .saved-links-group')].map(h => h.dataset.group);
+   const want = ['own', 'fr-learn', 'fr-audio', 'fr-read', 'fr-dict', 'en-learn', 'en-audio', 'en-read', 'en-dict', 'library'];
+   const tex = [...document.querySelectorAll('#recent-books .saved-link-default')].find(c => c.querySelector('a.saved-link-main').href.includes('laits.utexas.edu%2Ftex') || c.querySelector('a.saved-link-main').href.includes('laits.utexas.edu/tex'));
+   const own = document.querySelector('#recent-books .saved-link:not(.saved-link-default)');
+   const groupOk = DEFAULT_LINKS.every(d => LINK_GROUPS.includes(d.group) && LINK_KINDS.includes(d.kind) && d.org);
+   return JSON.stringify(hs) === JSON.stringify(want) && groupOk && !!tex && tex.querySelector('.saved-link-about').textContent === 'University of Texas at Austin · ' + t('linksKindUniv')
+     && !own.querySelector('.saved-link-about') || JSON.stringify({hs, groupOk, tex: tex && tex.textContent}); })()""", timeout=5)
+check('12b every default site opens through the proxy except the four that refuse it', "DEFAULT_LINKS.filter(d => !READING_PROXY_HOSTS.includes(new URL(d.url).host)).map(d => new URL(d.url).host).sort().join(' ') === 'apprendre.tv5monde.com nos-langues.canada.ca numerique.banq.qc.ca www.banq.qc.ca'")
+c.js("""(() => { const card = [...document.querySelectorAll('#recent-books .saved-link-default')].find(c => c.querySelector('.saved-link-title').textContent === 'BBC 6 Minute English');
+   card.querySelector('.saved-link-fav').click(); return 1; })()""")
+check('13 ❤ moves a site into «❤ Улюблені» at the top, its heart full; the mark is kept (and synced)', """(() => {
+   const first = document.querySelector('#recent-books .saved-links-group');
+   const fav = first && first.dataset.group === 'fav' ? first.nextElementSibling : null;
+   return !!fav && fav.querySelector('.saved-link-title').textContent === 'BBC 6 Minute English' && fav.querySelector('.saved-link-fav').getAttribute('aria-pressed') === 'true'
+     && fav.querySelector('.saved-link-fav').textContent === '❤️' && first.textContent === t('linksGroupFav') && isLinkFav('https://www.bbc.co.uk/learningenglish/english/features/6-minute-english')
+     && SYNC_SETTINGS.includes('reader_link_marks')
+     && [...document.querySelectorAll('#recent-books .saved-link-title')].filter(b => b.textContent === 'BBC 6 Minute English').length === 1; })()""", timeout=5)
+c.js("""(() => { const card = [...document.querySelectorAll('#recent-books .saved-link-default')].find(c => c.querySelector('.saved-link-title').textContent === 'ELLLO');
+   card.querySelector('a.saved-link-main').click(); return 1; })()""")
+check('14 a visited site is tinted and says «✓ відвідано», without a ❤; another is not', """(() => {
+   const card = t => [...document.querySelectorAll('#recent-books .saved-link')].find(c => c.querySelector('.saved-link-title').textContent === t);
+   const e = card('ELLLO'), l = card('ESL Lab');
+   return e.classList.contains('saved-link-seen') && !e.querySelector('.saved-link-seen-mark').hidden && e.querySelector('.saved-link-seen-mark').textContent === '✓ ' + t('linksVisited')
+     && !isLinkFav('https://www.elllo.org/') && isLinkSeen('https://www.elllo.org/') && !l.classList.contains('saved-link-seen') && l.querySelector('.saved-link-seen-mark').hidden; })()""", timeout=5)
+c.js("renderRecentBooks(); 1")
+check('14b after a redraw the visited marks stay (ELLLO and the link opened in 6), and only those', "[...document.querySelectorAll('#recent-books .saved-link.saved-link-seen')].map(c => c.querySelector('.saved-link-title').textContent).sort().join('|') === 'ELLLO|Example — Qr test'", timeout=5)
+c.js("""(() => { const card = document.querySelector('#recent-books .saved-links-group[data-group="fav"]').nextElementSibling; card.querySelector('.saved-link-fav').click(); return 1; })()""")
+check('14c ❤ again takes it back to its own group', "!document.querySelector('#recent-books .saved-links-group[data-group=\"fav\"]') && !isLinkFav('https://www.bbc.co.uk/learningenglish/english/features/6-minute-english')", timeout=5)
+
+# ---------------------------------------------------------------- «🔗+» on a proxied page: ?addlink= opens the form filled in
+check('15 ?addlink= is taken once and only as an http(s) address; the address bar is cleaned', """(() => {
+   const a = takeLinkAddRequest('?addlink=' + encodeURIComponent('https://www.wordreference.com/enfr/word') + '&title=' + encodeURIComponent('  WordReference   word '));
+   const b = takeLinkAddRequest('?addlink=' + encodeURIComponent('javascript:alert(1)'));
+   const c = takeLinkAddRequest('?x=1');
+   return a && a.url === 'https://www.wordreference.com/enfr/word' && a.title === 'WordReference word' && b === null && c === null && !location.search.includes('addlink'); })()""")
+c.js("window.__toasts = []; const st2 = showToast; showToast = m => { __toasts.push(m); st2(m); }; 1")
+c.js("history.replaceState(null, '', location.pathname + '?addlink=' + encodeURIComponent('https://www.wordreference.com/enfr/word') + '&title=WR'); openLinkAddRequest(); 1")
+check('16 the app opens «Посилання» with the form filled in; nothing is saved until «Зберегти»', """(() => {
+   const f = document.querySelector('#library-status .links-form');
+   return !!f && !f.hidden && f.querySelector('.links-url').value === 'https://www.wordreference.com/enfr/word' && f.querySelector('.links-name').value === 'WR'
+     && !listSavedLinks().some(l => l.url.includes('wordreference')) && __toasts.includes(t('linksFromSite')); })()""", timeout=8)
+c.js("document.querySelector('#library-status .links-save').click(); 1")
+check('16b «Зберегти» keeps it', "listSavedLinks().some(l => l.url === 'https://www.wordreference.com/enfr/word' && l.title === 'WR')", timeout=5)
+c.js("closeLibrary(); 1")
+
+check('17 the new labels are localized in every menu language', """(() => { const bad = [];
+   const keys = ['linksFav','linksUnfav','linksVisited','linksFromSite','linksGroupFav','linksGroupOwn','linksGroupLibrary', ...LINK_GROUPS.filter(g => g !== 'library').map(g => 'linksGroup' + g.split('-').map(p => p[0].toUpperCase() + p.slice(1)).join('')),
+     ...LINK_KINDS.map(k => 'linksKind' + k[0].toUpperCase() + k.slice(1))];
+   for (const k of keys) for (const l of ['uk','en','fr','ru','zh','ko','hi','ga','es']) { const v = I18N[k] && I18N[k][l]; if (!v || v === k) bad.push(k + ':' + l); }
+   for (const k of keys) if (!I18N_AR[k]) bad.push(k + ':ar');
    return bad.length === 0 || JSON.stringify(bad); })()""")
 check('11 no page errors', "__errors.length === 0 || JSON.stringify(__errors)")
 print('ALL PASS')

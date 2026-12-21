@@ -599,6 +599,14 @@
         #ios-install-hint .ios-install-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px;
             background: color-mix(in srgb, var(--accent-color) 14%, var(--panel-bg)); color: var(--accent-color); font-weight: 700; font-size: 15px; }
         #ios-install-hint .ios-install-ok { width: 100%; min-height: 46px; border-radius: 12px; font-size: 15.5px; color: var(--accent-contrast); }
+        /* Groups, «who makes it», ❤ and «visited» (owner, 2026-12-20): a visited site's card is tinted violet, like a visited link. */
+        .saved-links-group { margin: 12px 4px 2px; font-size: 13.5px; font-weight: 700; color: var(--text-color); opacity: .8; }
+        .saved-links-group:first-child { margin-top: 0; }
+        .saved-link-about { font-size: 12px; color: var(--text-color); opacity: .72; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .saved-link-seen { background: color-mix(in srgb, var(--panel-bg) 86%, #8b5cf6); border-color: color-mix(in srgb, var(--border-color) 55%, #8b5cf6); }
+        .saved-link-seen-mark { font-size: 11.5px; font-weight: 600; color: #7c3aed; }
+        .saved-link-seen-mark[hidden] { display: none; }
+        [data-theme="dark"] .saved-link-seen-mark { color: #c4b5fd; }
         /* «Як перекласти на цьому сайті» (js/saved-links.js translateHowDialog): the «Переклад» bookmark for a site that opens directly. */
         #translate-how-dialog { position: fixed; inset: 0; margin: auto; width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto;
             padding: 0; border: 0; border-radius: 16px; background: var(--panel-bg); color: var(--text-color); box-shadow: 0 18px 50px rgba(0,0,0,.35); }
@@ -3601,10 +3609,10 @@
     <script src="js/library-queue.js?v=d954903443fe"></script>
     <script src="js/library.js?v=eb7bebcc5c2c"></script>
     <script src="js/book-shelf.js?v=8bd9bba091e2"></script>
-    <script src="js/saved-links.js?v=c9b3e829c4fd"></script>
+    <script src="js/saved-links.js?v=702015d007a9"></script>
     <script src="js/ocr-client.js?v=b8cdc8d5c22d"></script>
     <script src="js/scanner.js?v=8ea96b1f4189"></script>
-    <script src="js/sync.js?v=01fd5d86deb6"></script>
+    <script src="js/sync.js?v=27a35030d271"></script>
     <script src="js/quick-wheel.js?v=ae3ff34b7289"></script>
     <script src="js/developer.js?v=fc68304aeb87"></script>
     <script src="js/owner-translation.js?v=ce54f0f5c62b"></script>
@@ -3627,7 +3635,7 @@
     <script src="js/pwa-lifecycle.js?v=3c2e0447b748"></script>
     <script src="js/ios-install.js?v=b01ecd7debfc"></script>
     <script src="js/i18n-fill.js?v=928ac742aa3b"></script>
-    <script src="js/i18n-ar.js?v=4d6f7cc6e3ce"></script>
+    <script src="js/i18n-ar.js?v=69e059cf37dc"></script>
     <script src="js/i18n-es.js?v=9991c509df69"></script>
 </body>
 </html>

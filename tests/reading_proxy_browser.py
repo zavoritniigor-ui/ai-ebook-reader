@@ -375,4 +375,34 @@ drag('#q', 'Hier', 'pleuvait', 'mouse')
 check('25 a dragged selection gets word links too', f"{SHOWN} && {PANEL}.shadowRoot.querySelectorAll('.src .w').length === 3 && {PANEL}.shadowRoot.querySelectorAll('.tr .w').length > 0", timeout=3)
 c.js(f"{PANEL}.shadowRoot.querySelector('.close').click(); getSelection().removeAllRanges(); 1")
 check('8 no page errors', "__errors.length === 0 || JSON.stringify(__errors)")
+
+# ---------------------------------------------------------------- «🔗+»: this page into the app's «Посилання» (owner, 2026-12-20)
+ADD = "document.querySelector('button.pp-add-link')"
+check('26 «🔗+» sits above «⇄», in the menu language', f"(b => !!b && ['До моїх посилань', 'Add to my links', 'Ajouter à mes liens', 'В мои ссылки'].includes(b.getAttribute('aria-label')) && parseInt(getComputedStyle(b).bottom) > parseInt(getComputedStyle([...document.querySelectorAll('button[data-pp]')].find(x => x.textContent === '⇄')).bottom))({ADD})")
+c.js(f"__opened.length = 0; {ADD}.click(); 1")
+check('26b it opens the app with this page\'s own address and title, the main address when no app is known', """__opened.length === 1 && __opened[0].startsWith('https://ai-ebook-reader.uk/?addlink=')
+   && new URL(__opened[0].split('|')[0]).searchParams.get('addlink').startsWith('https://francaisfacile.rfi.fr/') && __opened[0].endsWith('|_blank,noopener')""")
+c.js(f"document.cookie = 'reader_app=' + encodeURIComponent('https://ai-ebook-reader.pages.dev') + '; path=/'; __opened.length = 0; {ADD}.click(); 1")
+check('26c ... and the app the reader came from (the reader_app cookie)', "__opened[0].startsWith('https://ai-ebook-reader.pages.dev/?addlink=')")
+c.js(f"document.cookie = 'reader_app=' + encodeURIComponent('https://evil.example') + '; path=/'; __opened.length = 0; {ADD}.click(); document.cookie = 'reader_app=; max-age=0; path=/'; 1")
+check('26d another address in that cookie is never used', "__opened[0].startsWith('https://ai-ebook-reader.uk/?addlink=')")
+
+# ---------------------------------------------------------------- the owner's page: no ads, other sites through the proxy
+c.call('Page.navigate', url=BASE + '/tests/fixtures/proxy/owner.html')
+c.wait("document.readyState === 'complete' && !!document.querySelector('button.pp-add-link')", timeout=20)
+c.js("""__asked.length = 0; fetch('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'); fetch('https://www.bbc.co.uk/x.json');
+  window.__ad = document.createElement('script'); __ad.src = 'https://securepubads.g.doubleclick.net/tag/js/gpt.js';
+  window.__adf = document.createElement('iframe'); __adf.setAttribute('src', 'https://cdn.taboola.com/w.html'); 1""")
+check('27 the owner: an ad the page loads later gets an empty answer; the site\'s own requests are untouched', """JSON.stringify(__asked.slice(0, 2)) === JSON.stringify(['data:,', '/p/www.bbc.co.uk/x.json'])
+   && __ad.getAttribute('src') === 'data:,' && __adf.getAttribute('src') === 'data:,'""")
+c.js("addEventListener('click', e => e.preventDefault()); ['other', 'local', 'app'].forEach(id => document.getElementById(id).click()); 1")
+check('28 the owner: a link to another site is followed through the proxy; the same site and the app\'s own address are left alone', """document.getElementById('other').getAttribute('href') === '/p/www.wordreference.com/definition/word'
+   && document.getElementById('local').getAttribute('href') === '/p/www.bbc.co.uk/learningenglish/' && document.getElementById('app').getAttribute('href') === 'https://ai-ebook-reader.uk/'""")
+c.js(f"__opened.length = 0; {ADD}.click(); 1")
+check('28b «🔗+» names the page\'s real address and its title, spaces tidied', """(u => u.searchParams.get('addlink') === 'https://www.bbc.co.uk/tests/fixtures/proxy/owner.html' && u.searchParams.get('title') === 'Six Minute English')(new URL(__opened[0].split('|')[0]))""")
+c.call('Page.navigate', url=BASE + '/tests/fixtures/proxy/page.html')
+c.wait("document.readyState === 'complete'", timeout=20)
+c.js("""__asked.length = 0; fetch('https://pagead2.googlesyndication.com/x.js'); 1""")
+check('29 a visitor\'s page keeps the site\'s ads (no data-adhosts)', "__asked[0] === 'https://pagead2.googlesyndication.com/x.js'")
+check('29b no page errors', "__errors.length === 0 || JSON.stringify(__errors)")
 print('ALL PASS')

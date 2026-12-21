@@ -32,6 +32,10 @@
     const SESSION = me?.dataset.session || '';
     const proxied = h => HOSTS.has(h) || (!!SESSION && (h === SESSION || h.endsWith('.' + SESSION)));
     const ORIGIN = location.origin;
+    // The owner's browser only (functions/p/[[path]].js): ads blanked, and any site's link followed through the proxy.
+    const AD_HOSTS = String(me?.dataset.adhosts || '').split(' ').filter(Boolean);
+    const adHost = h => AD_HOSTS.some(a => h === a || h.endsWith('.' + a));
+    const SURF = me?.dataset.surf === '1';
     // The browser extension (never a page shown through the proxy), or the bookmark for Chrome on Android
     // (proxy-assets/bookmarklet.js, owner 2026-12-07: Mauril on the tablet, where Chrome has no extensions): there the
     // page's own fetch asks Google, and there is no offline dictionary (its worker cannot start from another site).
@@ -48,6 +52,7 @@
         if (/^https?:\/\//i.test(v)) {
             try {
                 const u = new URL(v);
+                if (AD_HOSTS.length && adHost(u.hostname)) return 'data:,';   // an ad the page's scripts load later: an empty answer
                 if (proxied(u.host)) return `/p/${u.host}${u.pathname}${u.search}${u.hash}`;
                 if (u.origin === ORIGIN && !u.pathname.startsWith('/p/') && !u.pathname.startsWith('/proxy-assets/')) return `/p/${HOST}${u.pathname}${u.search}${u.hash}`;
             } catch (e) {}
@@ -132,6 +137,7 @@
         autoOff: ['Автоматичне озвучення: вимкнено', 'Read aloud automatically: off', 'Lecture automatique : désactivée', 'Автоматическое озвучивание: выключено', '自动朗读：关', '자동 읽기: 꺼짐', 'अपने आप पढ़कर सुनाएँ: बंद', 'Léamh os ard go huathoibríoch: múchta', 'Lectura automática: desactivada', 'القراءة التلقائية: معطّلة'],
         unavailable: ['Переклад зараз недоступний.', 'Translation is not available right now.', 'La traduction n’est pas disponible pour le moment.', 'Перевод сейчас недоступен.', '暂时无法翻译。', '지금은 번역할 수 없습니다.', 'अभी अनुवाद उपलब्ध नहीं है।', 'Níl aistriúchán ar fáil faoi láthair.', 'La traducción no está disponible ahora.', 'الترجمة غير متاحة الآن.'],
         tapOn: ['Переклад дотиком: увімкнено', 'Tap to translate: on', 'Traduction au toucher : activée', 'Перевод касанием: включён', '点按翻译：开', '탭하여 번역: 켜짐', 'टैप करके अनुवाद: चालू', 'Aistriú le tadhall: ar siúl', 'Traducir al tocar: activado', 'الترجمة باللمس: مفعّلة'],
+        addLink: ['До моїх посилань', 'Add to my links', 'Ajouter à mes liens', 'В мои ссылки', '添加到我的链接', '내 링크에 추가', 'मेरे लिंक में जोड़ें', 'Cuir le mo naisc', 'Añadir a mis enlaces', 'أضف إلى روابطي'],
         tapOff: ['Переклад дотиком: вимкнено', 'Tap to translate: off', 'Traduction au toucher : désactivée', 'Перевод касанием: выключен', '点按翻译：关', '탭하여 번역: 꺼짐', 'टैप करके अनुवाद: बंद', 'Aistriú le tadhall: múchta', 'Traducir al tocar: desactivado', 'الترجمة باللمس: معطّلة']
     };
     const say = key => PP_TEXT[key][PP_MENU.indexOf(UI_LANG)] || PP_TEXT[key][1];
@@ -918,5 +924,39 @@
             document.documentElement.appendChild(chip);
         };
         if (document.body) addChip(); else document.addEventListener('DOMContentLoaded', addChip);
+        // «🔗+» above it (owner, 2026-12-20: «добавити адресу посилання тоді, коли я … був переадресований на інший навчальний
+        // сайт»): this page's own address goes to the app's «Мої книги → Посилання», where the form waits filled in. The app
+        // is the one this tab came from (the reader_app cookie functions/api/voice-pass.js leaves), else the main address.
+        if (HOST && !EXT) {
+            const appOrigin = () => { const m = /(?:^|;\s*)reader_app=([^;]+)/.exec(document.cookie || ''); let o = ''; try { o = decodeURIComponent(m ? m[1] : ''); } catch (e) {}
+                return /^https:\/\/(?:ai-ebook-reader\.uk|ai-ebook-reader\.pages\.dev)$/.test(o) ? o : 'https://ai-ebook-reader.uk'; };
+            const pageUrl = () => { const pre = `/p/${HOST}`, path = location.pathname.startsWith(pre + '/') || location.pathname === pre ? location.pathname.slice(pre.length) || '/' : location.pathname;
+                return `https://${HOST}${path}${location.search}${location.hash}`; };
+            const addLinkChip = () => {
+                const add = document.createElement('button');
+                add.type = 'button'; add.setAttribute('data-pp', ''); add.className = 'pp-add-link'; add.textContent = '🔗+';
+                add.title = say('addLink'); add.setAttribute('aria-label', add.title);
+                Object.assign(add.style, { position: 'fixed', right: '12px', bottom: 'calc(144px + env(safe-area-inset-bottom))', zIndex: '2147483646', width: '46px', height: '46px',
+                    borderRadius: '50%', border: '0', background: '#0e9f6e', color: '#fff', font: '700 15px/46px system-ui, sans-serif', boxShadow: '0 4px 14px rgba(0,0,0,.25)', cursor: 'pointer', padding: '0' });
+                add.addEventListener('click', e => {
+                    e.stopPropagation();
+                    const title = String(document.title || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+                    window.open(`${appOrigin()}/?addlink=${encodeURIComponent(pageUrl())}${title ? '&title=' + encodeURIComponent(title) : ''}`, '_blank', 'noopener');
+                });
+                document.documentElement.appendChild(add);
+            };
+            if (document.body) addLinkChip(); else document.addEventListener('DOMContentLoaded', addLinkChip);
+        }
+    }
+    // The owner's surfing: a link the page's scripts drew (the server rewrote those in the HTML) to another public site goes
+    // through the proxy too; the proxy sends a site that refuses it on directly.
+    if (SURF && HOST) {
+        document.addEventListener('click', e => {
+            const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+            if (!a || e.defaultPrevented) return;
+            let u; try { u = new URL(a.getAttribute('href'), location.href); } catch (err) { return; }
+            if (u.protocol !== 'https:' || u.port || u.origin === ORIGIN || /(?:^|\.)(?:ai-ebook-reader\.uk|ai-ebook-reader\.pages\.dev|banq\.qc\.ca)$/.test(u.hostname)) return;
+            a.setAttribute('href', `/p/${u.host}${u.pathname}${u.search}${u.hash}`);
+        }, true);
     }
 })();
