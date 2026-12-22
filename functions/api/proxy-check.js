@@ -5,7 +5,8 @@
 // проксі … якщо ні, відкриває напряму».) The app (js/saved-links.js) asks when a link is added and again a day later.
 //   -> { host, ok, served, reason?, checked }
 //      ok:     the site answered the proxy's own request with a page, not a refusal or a bot check (functions/_proxy_check.js)
-//      served: this browser may open that site through the proxy: a listed exercise site, or any public site for the owner
+//      served: this browser may open that site through the proxy (true: nobody but the owner gets an answer)
+// The owner only (2026-12-22): anyone else gets 403 and no site is asked.
 // One ordinary GET from the proxy's own server, as the proxy itself asks (its honest User-Agent, no cookies, at most three
 // redirects, each checked). Nothing more is tried when a site says no. The answer is per site and kept for six hours, so
 // asking again never sends a site more than one request in that time; only the verdict comes back, never the page.
@@ -40,14 +41,13 @@ export async function checkSite(url) {
 }
 
 export async function onRequestGet({ request, env }) {
+    if (!(await isOwner(request, env))) return json({ error: 'owner only' }, 403);
     const asked = new URL(request.url).searchParams.get('url') || '';
     let url;
     try { url = new URL(asked); } catch (e) { return json({ error: 'bad url' }, 400); }
     const host = url.hostname.toLowerCase();
     if (url.protocol !== 'https:' || url.port || url.username || url.password) return json({ host, ok: false, served: false, reason: 'not-https' });
-    const listed = proxiedHost(host);
-    if (!listed && !ownerSiteHost(host)) return json({ host, ok: false, served: false, reason: 'never' });   // BAnQ, the app's own domains, no public name
-    const served = listed || await isOwner(request, env);
+    if (!proxiedHost(host) && !ownerSiteHost(host)) return json({ host, ok: false, served: false, reason: 'never' });   // BAnQ, the app's own domains, no public name
 
     const cache = typeof caches !== 'undefined' ? caches.default : null;
     let kept = null;
@@ -58,5 +58,5 @@ export async function onRequestGet({ request, env }) {
         verdict = { ...(await checkSite(url)), checked: new Date().toISOString() };
         try { if (cache) await cache.put(cacheKey(host), new Response(JSON.stringify(verdict), { headers: { 'content-type': 'application/json', 'cache-control': `max-age=${KEEP_SECONDS}` } })); } catch (e) {}
     }
-    return json({ host, served, ...verdict });
+    return json({ host, served: true, ...verdict });
 }

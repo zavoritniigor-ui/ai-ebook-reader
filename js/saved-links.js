@@ -94,9 +94,32 @@ const READING_PROXY_HOSTS = ['francaisfacile.rfi.fr', 's.francaisfacile.rfi.fr',
 // додається в будь-якому разі, а застосунок перевіряє, чи пускає сайт проксі. Якщо пускає, відкриває через проксі … якщо ні,
 // відкриває напряму»). The answer is kept on this device (not synced: «served» depends on this browser being the owner's):
 //   ok      the site gave the proxy's own request a page, not a refusal or a bot check;
-//   served  the proxy opens it for this browser: a listed exercise site, or any public site for the owner.
+//   served  the proxy opens it for this browser: only for the owner.
 // A listed site that refuses the proxy opens directly too. The check is asked when a link is added and again a day later;
 // a page refused while reading is sent to the site by the proxy itself (functions/p/[[path]].js).
+// The proxy and the ready list of sites are the owner's only (owner, 2026-12-22: «прибрати проксі зі списку посилань для усіх
+// людей крім мене. Список сайтів залишити лише для мене»). Everyone else has the links they add themselves, opened directly,
+// each with 🌐 «how to translate on this site». The server decides (/api/owner; the proxy itself refuses others,
+// functions/p/[[path]].js); this mark only keeps the owner's list from flickering at start and offline. Unknown → not the owner.
+const LINKS_OWNER_KEY = 'reader_links_owner';
+let linksOwner = readStored(LINKS_OWNER_KEY) === '1';
+function setLinksOwner(on) {
+    if (on === linksOwner) return;
+    linksOwner = on;
+    if (on) writeStored(LINKS_OWNER_KEY, '1'); else { try { localStorage.removeItem(LINKS_OWNER_KEY); } catch (e) {} }
+    refreshLinkViews();
+}
+async function askLinksOwner() {
+    if (!linkProxyServerHere()) return;
+    try {
+        const res = await fetch('/api/owner', { cache: 'no-store' });
+        if (res.ok) setLinksOwner((await res.json()).owner === true);
+    } catch (e) {}   // offline: as last time
+}
+window.addEventListener('load', askLinksOwner, { once: true });
+// Signed in or out in the «Від розробника» window: asked again when it closes («close» does not bubble).
+document.addEventListener('close', e => { if (e.target.id === 'developer-dialog') askLinksOwner(); }, true);
+
 const PROXY_CHECK_KEY = 'reader_proxy_check', PROXY_CHECK_AGE = 24 * 3600 * 1000, PROXY_CHECK_MAX = 300;
 function proxyVerdicts() {
     try { const v = JSON.parse(readStored(PROXY_CHECK_KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; }
@@ -105,9 +128,10 @@ function proxyVerdicts() {
 // every answer redrew the list, and the logos blinked between the site's icon and its letter without end (owner,
 // 2026-12-20: «кілька іконок блимають … безкінечно»).
 const proxyVerdictsThisSession = {};
-const proxyVerdictFor = host => { const v = proxyVerdictsThisSession[host] || proxyVerdicts()[host]; return v && typeof v === 'object' ? v : null; };
-// 'listed' (the proxy's own list), 'own' (any site, this browser is the owner's and the site lets the proxy in) or '' (directly).
+const proxyVerdictFor = host => { if (!linksOwner) return null; const v = proxyVerdictsThisSession[host] || proxyVerdicts()[host]; return v && typeof v === 'object' ? v : null; };
+// 'listed' (the proxy's own list), 'own' (any other site that lets the proxy in) or '' (directly: always for anyone but the owner).
 function readingProxyRoute(url) {
+    if (!linksOwner) return '';
     let u; try { u = new URL(url); } catch (e) { return ''; }
     if (u.protocol !== 'https:' || u.port) return '';
     const v = proxyVerdictFor(u.hostname);
@@ -136,7 +160,7 @@ function refreshLinkViewsSoon() {
 async function checkLinkProxy(url, force = false) {
     let u; try { u = new URL(url); } catch (e) { return null; }
     const host = u.hostname;
-    if (!linkProxyServerHere() || u.protocol !== 'https:' || u.port || /(^|\.)banq\.qc\.ca$/.test(host) || proxyChecksRunning.has(host)) return null;
+    if (!linksOwner || !linkProxyServerHere() || u.protocol !== 'https:' || u.port || /(^|\.)banq\.qc\.ca$/.test(host) || proxyChecksRunning.has(host)) return null;
     const old = proxyVerdictFor(host);
     if (!force && old && Date.now() - (Number(old.at) || 0) < PROXY_CHECK_AGE) return old;
     if (!force && proxyChecksAsked.has(host)) return old;
@@ -202,6 +226,7 @@ function sharedPageUrl(text) {
     return u.href;
 }
 function offerSharedPageTranslated(url) {
+    if (!linksOwner) return false;
     let u; try { u = new URL(url); } catch (e) { return false; }
     const proxied = `${READING_PROXY_ORIGIN}/p/${u.host}${u.pathname}${u.search}${u.hash}`;
     const pass = onAppHost() ? `${location.origin}/api/voice-pass?to=${encodeURIComponent(proxied.slice(READING_PROXY_ORIGIN.length))}` : proxied;
@@ -226,7 +251,7 @@ Object.assign(I18N, {
     sharedPageGo: { uk: 'З перекладом', en: 'With translation', fr: 'Avec traduction', ru: 'С переводом', zh: '带翻译', ko: '번역과 함께', hi: 'अनुवाद के साथ', ga: 'Le haistriúchán', es: 'Con traducción' }
 });
 
-// Links every reader has, after their own, with no 🗑: they are part of the app, not of the reader's list. BAnQ and BAnQ
+// The owner's ready list, after their own links (every reader had it until 2026-12-22): part of the app, not of the saved list. BAnQ and BAnQ
 // numérique (owner, 2026-12-20: «по замовчуванню … щоб вони було видно для всіх») open directly. No collections.banq.qc.ca:
 // its home page answers 401 (it only serves the documents BAnQ numérique opens), owner 2026-12-20: «Прибери collections».
 // The learning sites (owner, 2026-12-20: «можеш додати їх усі, навіть ті, які не пропустили») open through the proxy, with
@@ -328,8 +353,8 @@ const DEFAULT_LINKS = [
 // The defaults the reader has not saved themselves (a saved one shows once, as theirs).
 // A default the reader removed with 🗑 (owner, 2026-12-20: «видалити ті посилання, які не є навчальними … які несуть
 // цінності») is hidden by a «hide» mark (synced with the other marks); «Повернути прибрані сайти» clears those marks.
-const defaultLinksShown = (own = listSavedLinks()) => DEFAULT_LINKS.filter(d => !own.some(l => l.url === d.url) && !linkMark(d.url).hide);
-const hiddenDefaultLinks = () => DEFAULT_LINKS.filter(d => linkMark(d.url).hide);
+const defaultLinksShown = (own = listSavedLinks()) => !linksOwner ? [] : DEFAULT_LINKS.filter(d => !own.some(l => l.url === d.url) && !linkMark(d.url).hide);
+const hiddenDefaultLinks = () => !linksOwner ? [] : DEFAULT_LINKS.filter(d => linkMark(d.url).hide);
 const defaultLinkFor = url => DEFAULT_LINKS.find(d => d.url === url) || null;
 
 // ❤ and «visited» (owner, 2026-12-20: «сердечко … виділяти ті, які сподобались найбільше … ті, які були вже відвідувані,
@@ -354,7 +379,7 @@ const isLinkFav = url => !!linkMark(url).fav;
 const isLinkSeen = url => !!linkMark(url).seen;
 // «Університет Техасу · університет»: who makes a default site and what kind of place it is.
 function linkAbout(link) {
-    const d = defaultLinkFor(link.url);
+    const d = linksOwner && defaultLinkFor(link.url);
     if (!d || !d.org) return '';
     return LINK_KINDS.includes(d.kind) ? `${d.org} · ${t('linksKind' + d.kind[0].toUpperCase() + d.kind.slice(1))}` : d.org;
 }

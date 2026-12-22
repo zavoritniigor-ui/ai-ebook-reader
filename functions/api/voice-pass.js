@@ -5,7 +5,8 @@
 //   On the app's host:   GET ?to=/p/<host>/<path> -> 302 to the proxy's host; the owner's way carries a two-minute pass.
 //   On the proxy's host: GET ?p=<pass>&to=/p/… -> the voice cookie (Path=/api/speech) and 302 to /p/….
 // A link in the app (js/saved-links.js readingProxyOpenUrl) opens this as a top-level page in a tab of its own, so the
-// app's own cookie comes along. `to` is only ever a /p/ page of a host the proxy serves: never an open redirect.
+// app's own cookie comes along. Anyone else goes on without a pass, and /p/ sends them to the listed site itself (the proxy
+// is the owner's only, 2026-12-22). `to` is only ever a /p/ page of a host the proxy serves: never an open redirect.
 // The owner's own sites (owner, 2026-12-20: any link the proxy is let into, functions/_proxy_check.js): the same pass also
 // gives the sites cookie (functions/_owner.js SITES_COOKIE). A /p/ page of a site not on the proxy's list is opened only on
 // the owner's way; for anyone else, or a stale pass, it is 404 here, never a redirect to the site (no open redirect).

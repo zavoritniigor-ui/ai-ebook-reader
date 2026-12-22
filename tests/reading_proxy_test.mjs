@@ -8,17 +8,22 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // the whole functions/ folder (functions_loader.mjs)
-const { loadFunction: loadFn } = await import('./functions_loader.mjs');
+const { loadFunction: loadFn, OWNER_KEY: KEY } = await import('./functions_loader.mjs');
 const { onRequest, proxiedUrl, InlineScriptRewriter, HeadInjector, PROXY_HOSTS, proxyServedHere, TRANSLATE_JS_VERSION } = await loadFn('p/[[path]].js');
 function ok(name, cond, extra = '') { if (!cond) { console.error('FAIL', name, extra); process.exit(1); } console.log('PASS', name); }
 
 let asked = [], reply = () => new Response('ok', { headers: { 'content-type': 'text/plain' } });
 globalThis.fetch = async (url, init = {}) => { asked.push({ url: String(url), init }); return reply(url, init); };
 const P = 'https://web.ai-ebook-reader.uk';
+// The proxy is the owner's only (2026-12-22): these calls carry the owner's sites cookie, visitorCall does not.
+const gate0 = await loadFn('_owner.js'), env0 = { OWNER_KEY: KEY };
+const SITES0 = `${gate0.SITES_COOKIE}=${await gate0.sitesToken(env0)}`;
+const visitorCall = (path, init = {}) => onRequest({ request: new Request(P + path, init), params: { path: path.replace(/^\/p\//, '').split(/[?#]/)[0].split('/').map(decodeURIComponent) }, env: env0 });
 const call = (path, init = {}) => {
-    const request = new Request(P + path, init);
+    const h = new Headers(init.headers); h.set('cookie', [h.get('cookie'), SITES0].filter(Boolean).join('; '));
+    const request = new Request(P + path, { ...init, headers: h });
     const rest = new URL(request.url).pathname.replace(/^\/p\//, '');
-    return onRequest({ request, params: { path: rest.split('/').map(decodeURIComponent) } });
+    return onRequest({ request, params: { path: rest.split('/').map(decodeURIComponent) }, env: env0 });
 };
 
 // ---- where it answers
@@ -29,8 +34,13 @@ for (const host of ['ai-ebook-reader.pages.dev', 'ai-ebook-reader.uk', 'www.ai-e
 }
 ok('served on its own subdomain and on branch previews only', proxyServedHere('web.ai-ebook-reader.uk') && proxyServedHere('ccr-4ef0a697-6v6q0m.ai-ebook-reader.pages.dev')
     && !proxyServedHere('ai-ebook-reader.pages.dev') && !proxyServedHere('a.b.ai-ebook-reader.pages.dev'));
-asked = []; let r = await call('/p/evil.example/x');
-ok('a site not on the list -> 403, nothing fetched', r.status === 403 && asked.length === 0);
+asked = []; let r = await visitorCall('/p/evil.example/x');
+ok('a visitor, a site not on the list -> 403, nothing fetched', r.status === 403 && asked.length === 0);
+asked = []; r = await visitorCall('/p/francaisfacile.rfi.fr/fr/actualit%C3%A9/?x=1');
+ok('a visitor, a listed site -> 302 to the site itself, nothing fetched (the proxy is the owner\'s only)', r.status === 302
+    && r.headers.get('location') === 'https://francaisfacile.rfi.fr/fr/actualit%C3%A9/?x=1' && r.headers.get('cache-control') === 'no-store' && asked.length === 0, r.status + ' ' + r.headers.get('location'));
+asked = []; r = await visitorCall('/p/francaisfacile.rfi.fr/fr/', { method: 'POST', body: 'x=1' });
+ok('a visitor\'s form to a listed site -> 403, nothing fetched', r.status === 403 && asked.length === 0);
 asked = []; r = await call('/p/francaisfacile.rfi.fr/fr/', { method: 'PUT' });
 ok('only GET, HEAD and POST', r.status === 405 && asked.length === 0);
 ok('the list is the exercise and learning sites only (BAnQ taken off 2026-12-20, learning sites added 2026-12-20, more without ads the same day)', [...PROXY_HOSTS].sort().join(' ') === 'americanenglish.state.gov breakingnewsenglish.com c.h5p.io ccdmd.qc.ca culips.com esl-bits.net etc.usf.edu eu-west-1.cdn.h5p.com fle-rfi.h5p.com fr.wikipedia.org francais.lingolia.com francaisfacile.rfi.fr ici.radio-canada.ca la-conjugaison.nouvelobs.com learnenglish.britishcouncil.org learnenglishkids.britishcouncil.org learnenglishteens.britishcouncil.org learningenglish.voanews.com librivox.org lingua.com onethinginafrenchday.com s.francaisfacile.rfi.fr savoirs.rfi.fr simple.wikipedia.org teacherluke.co.uk vitrinelinguistique.oqlf.gouv.qc.ca www.allearsenglish.com www.audiocite.net www.bbc.co.uk www.bescherelle.com www.bonjourdefrance.com www.cnrtl.fr www.coffeebreaklanguages.com www.easyfrench.fm www.ef.com www.ego4u.com www.elllo.org www.englisch-hilfen.de www.englishgrammar.org www.englishlikeanative.co.uk www.esl-lab.com www.eslpod.com www.francaisfacile.com www.frenchtoday.com www.grammar-monster.com www.grammarly.com www.gutenberg.org www.ina.fr www.innerfrench.com www.laits.utexas.edu www.lalanguefrancaise.com www.languageguide.org www.larousse.fr www.le-dictionnaire.com www.learnfrenchwithalexa.com www.leonardoenglish.com www.leplaisirdapprendre.com www.lepointdufle.net www.litteratureaudio.com www.manythings.org www.newsinlevels.com www.podcastfrancaisfacile.com www.rachelsenglish.com www.speakenglishwithvanessa.com www.spotlightenglish.com www.storynory.com www.talkinfrench.com www.thefrenchexperiment.com www.vocabulary.com', [...PROXY_HOSTS].sort().join(' '));
@@ -201,14 +211,12 @@ ok('the app opens through the proxy exactly the sites the proxy serves', appHost
     reply = () => new Response(null, { status: 302, headers: { location: 'https://www.wordreference.com/definition/x' } });
     let r = await callAs('/p/www.bbc.co.uk/learningenglish/', { cookie: SITES, 'sec-fetch-dest': 'script' });
     ok('the owner: a redirect to another site stays in the proxy', r.status === 302 && r.headers.get('location') === '/p/www.wordreference.com/definition/x', r.headers.get('location'));
-    r = await callAs('/p/www.bbc.co.uk/learningenglish/', { 'sec-fetch-dest': 'script' });
-    ok('a visitor: that redirect leaves the proxy as before', r.status === 302 && r.headers.get('location') === 'https://www.wordreference.com/definition/x', r.headers.get('location'));
     reply = () => new Response('ok', { headers: { 'content-type': 'text/plain' } });
 }
 // ---- a page refused while reading goes to the site itself (owner, 2026-12-20)
 {
     const doc = { 'sec-fetch-dest': 'document' };
-    const pageCall = (path, headers) => onRequest({ request: new Request(P + path, { headers }), params: { path: path.replace(/^\/p\//, '').split('/').map(decodeURIComponent) } });
+    const pageCall = (path, headers) => call(path, { headers });
     reply = () => new Response('<html><title>Just a moment...</title></html>', { status: 403, headers: { 'content-type': 'text/html', 'cf-mitigated': 'challenge' } });
     let r = await pageCall('/p/francaisfacile.rfi.fr/fr/exercices/?a=1', doc);
     ok('a bot check on a page -> 302 to the site itself (no second try)', r.status === 302 && r.headers.get('location') === 'https://francaisfacile.rfi.fr/fr/exercices/?a=1' && r.headers.get('x-proxy-refused') === 'challenge', r.status + ' ' + r.headers.get('location'));
@@ -237,14 +245,14 @@ ok('the app opens through the proxy exactly the sites the proxy serves', appHost
     const ask = (url, headers = {}) => check.onRequestGet({ request: new Request('https://ai-ebook-reader.pages.dev/api/proxy-check?url=' + encodeURIComponent(url), { headers }), env }).then(r => r.json());
     reply = () => new Response('<html>ok</html>', { headers: { 'content-type': 'text/html' } });
     asked = []; let j = await ask('https://francaisfacile.rfi.fr/fr/');
-    ok('a listed site that answers: ok, served to anyone', j.ok === true && j.served === true && asked.length === 1 && /AI-Ebook-Reader/.test(new Headers(asked[0].init.headers).get('user-agent')) && !new Headers(asked[0].init.headers).has('cookie'));
-    asked = []; j = await ask('https://francaisfacile.rfi.fr/fr/other');
+    ok('a visitor: owner only, no site is asked', j.error === 'owner only' && !j.served && asked.length === 0);
+    j = await ask('https://francaisfacile.rfi.fr/fr/', { cookie: OWNER });
+    ok('a listed site that answers: ok, served to the owner', j.ok === true && j.served === true && asked.length === 1 && /AI-Ebook-Reader/.test(new Headers(asked[0].init.headers).get('user-agent')) && !new Headers(asked[0].init.headers).has('cookie'));
+    asked = []; j = await ask('https://francaisfacile.rfi.fr/fr/other', { cookie: OWNER });
     ok('the same site again within six hours: the kept answer, the site not asked', j.ok === true && asked.length === 0);
     reply = (url) => String(url) === 'https://www.wordreference.com/' ? new Response(null, { status: 301, headers: { location: '/accueil.htm' } }) : new Response('<html>accueil</html>', { headers: { 'content-type': 'text/html' } });
     asked = []; j = await ask('https://www.wordreference.com/', { cookie: OWNER });
     ok('another site, the owner: redirects followed and checked; served', j.ok === true && j.served === true && asked.map(a => a.url).join(' ') === 'https://www.wordreference.com/ https://www.wordreference.com/accueil.htm', JSON.stringify(asked.map(a => a.url)));
-    store.clear(); asked = []; j = await ask('https://www.wordreference.com/');
-    ok('the same site for a visitor: the verdict, but not served (the proxy opens it for the owner only)', j.ok === true && j.served === false);
     reply = () => new Response('<html><title>Just a moment...</title></html>', { status: 403, headers: { 'content-type': 'text/html', 'cf-mitigated': 'challenge' } });
     asked = []; j = await ask('https://www.example-blocked.com/', { cookie: OWNER });
     ok('a site behind a bot check: not ok, asked once, nothing tried after', j.ok === false && j.reason === 'challenge' && asked.length === 1);

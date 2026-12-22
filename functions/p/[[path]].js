@@ -28,9 +28,11 @@
 // проксі»): any other public site too, but only for the owner's browser (the sites cookie, functions/_owner.js), so this is
 // still no open proxy for anyone else. A page the site refuses (a bot check, 403, 429: functions/_proxy_check.js) is not
 // shown here: the reader is sent to the site itself, where the «Переклад» bookmark or Mauril translates. Detection only.
+// Since 2026-12-22 the whole proxy is the owner's (owner: «прибрати проксі … для усіх людей крім мене»): the listed sites too
+// need the sites cookie. Anyone else's old /p/ address of a listed site is sent to the site itself, nothing fetched.
 import { isSitesOwner } from '../_owner.js';
 import { proxyVerdict, publicHost, readStart } from '../_proxy_check.js';
-// The learning sites every reader has among the links (owner, 2026-12-20: «можеш додати їх усі»), each checked that day with
+// The learning sites among the owner's links (owner, 2026-12-20: «можеш додати їх усі»), each checked that day with
 // /api/proxy-check from the proxy's own server: French (Bonjour de France … Radio-Canada OHdio) and English (Breaking News
 // English … ESL Lab). js/saved-links.js DEFAULT_LINKS lists them.
 // More of them on 2026-12-20 (owner: «шукай ще навчальні сайти … подкасти або аудіо»): only sites whose home page carries no
@@ -59,8 +61,8 @@ export function hostsFor(host) {
     return new Set([...PROXY_HOSTS, host, ...(ownerSiteHost(twin) ? [twin] : [])]);
 }
 // The owner's browser reads with no ads and keeps the proxy while following links (owner, 2026-12-20: «для мене … блокування
-// реклами» and «в режимі серфінгу перевіряти, де буде працювати переклад»). Visitors are not touched: a site's ads are its
-// living, and only the listed sites (no ads on them) open through the proxy for them.
+// реклами» and «в режимі серфінгу перевіряти, де буде працювати переклад»). Visitors do not use the proxy at all
+// (2026-12-22, above).
 // - Ads: scripts, frames and preloads from the ad networks below are dropped from the page, their empty slots hidden, and
 //   proxy-assets/translate.js blanks the ones the page's own scripts add later (data-adhosts). Analytics and the site's own
 //   scripts stay: dropping them breaks pages.
@@ -165,14 +167,14 @@ export async function onRequest({ request, params, env }) {
     const parts = Array.isArray(params.path) ? params.path : String(params.path || '').split('/');
     const host = String(parts[0] || '').toLowerCase();
     const owner = await isSitesOwner(request, env);
-    const allowed = proxiedHost(host) || (ownerSiteHost(host) && owner);
-    if (!allowed) {
-        // A BAnQ address (an old link, a saved /p/ address, a link on a proxied page): straight to the library itself.
+    if (!owner || !(proxiedHost(host) || ownerSiteHost(host))) {
+        // A listed site for anyone but the owner, or a BAnQ address (an old link, a saved /p/ address, a link on a proxied
+        // page): straight to the site itself. Only these known names, so this is no open redirect.
         // A redirect, not 401/403: an app service worker installed on this domain before sw.js left /p/ alone swapped any
         // non-ok page for the app's start screen.
-        if (LIBRARY_SIGN_IN.test(host) && request.method === 'GET') {
+        if ((LIBRARY_SIGN_IN.test(host) || proxiedHost(host)) && request.method === 'GET') {
             const direct = `https://${host}${here.pathname.slice(`/p/${host}`.length) || '/'}${here.search}`;
-            return new Response(null, { status: 302, headers: { location: direct, 'cache-control': 'no-store' } });
+            return new Response(null, { status: 302, headers: { location: direct, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
         }
         return new Response('This site is not on the list', { status: 403 });
     }
@@ -221,7 +223,7 @@ export async function onRequest({ request, params, env }) {
     const link = res.headers.get('link');
     if (link) out.set('link', link.replace(/<([^>]+)>/g, (m, u) => `<${proxiedUrl(u, host, hosts)}>`));
     const loc = res.headers.get('location');
-    if (loc) { const to = new URL(loc, upstream).href, mapped = proxiedUrl(to, host, hosts); out.set('location', owner && mapped === to ? surfUrl(to) || to : mapped); }   // the owner follows a redirect to another site through the proxy
+    if (loc) { const to = new URL(loc, upstream).href, mapped = proxiedUrl(to, host, hosts); out.set('location', mapped === to ? surfUrl(to) || to : mapped); }   // the owner follows a redirect to another site through the proxy
     const type = res.headers.get('content-type') || '';
     if (/text\/html/i.test(type)) {
         // Never kept by the browser: the page carries our script's address, which changes with every new version of the
@@ -230,15 +232,13 @@ export async function onRequest({ request, params, env }) {
         out.set('cache-control', 'no-store');
     }
     if (/text\/html/i.test(type) && request.method !== 'HEAD') {
-        let rw = new HTMLRewriter();
-        if (owner) {   // before the address rewriting: an ad's own address decides
-            rw = rw.on('script[src]', new AdRemover()).on('iframe[src]', new AdRemover()).on('link[href]', new AdRemover()).on('img[src]', new AdRemover())
-                .on('ins.adsbygoogle', new AdSlotRemover()).on('amp-ad', new AdSlotRemover()).on('head', new AdStyleInjector());
-        }
-        rw = rw.on('head', new HeadInjector(host, hosts, owner)).on('script', new InlineScriptRewriter(hosts));
+        // The ads first, before the address rewriting: an ad's own address decides.
+        let rw = new HTMLRewriter().on('script[src]', new AdRemover()).on('iframe[src]', new AdRemover()).on('link[href]', new AdRemover()).on('img[src]', new AdRemover())
+            .on('ins.adsbygoogle', new AdSlotRemover()).on('amp-ad', new AdSlotRemover()).on('head', new AdStyleInjector());
+        rw = rw.on('head', new HeadInjector(host, hosts, true)).on('script', new InlineScriptRewriter(hosts));
         for (const [sel, attr] of [['a', 'href'], ['link', 'href'], ['script', 'src'], ['img', 'src'], ['img', 'srcset'], ['source', 'src'], ['source', 'srcset'],
             ['audio', 'src'], ['video', 'src'], ['video', 'poster'], ['iframe', 'src'], ['form', 'action'], ['track', 'src']]) rw = rw.on(`${sel}[${attr}]`, new AttrRewriter(host, attr, hosts));
-        if (owner) rw = rw.on('a[href]', new SurfLinkRewriter()).on('area[href]', new SurfLinkRewriter());   // after: a listed site's link is /p/ already
+        rw = rw.on('a[href]', new SurfLinkRewriter()).on('area[href]', new SurfLinkRewriter());   // after: a listed site's link is /p/ already
         return rw.transform(new Response(res.body, { status: res.status, statusText: res.statusText, headers: out }));
     }
     if (/text\/css/i.test(type) && request.method !== 'HEAD') {
