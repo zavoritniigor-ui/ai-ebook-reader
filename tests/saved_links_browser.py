@@ -20,6 +20,7 @@ c.call('Page.enable'); c.call('Runtime.enable'); c.call('Network.enable')
 c.call('Network.setCacheDisabled', cacheDisabled=True); c.call('Network.setBypassServiceWorker', bypass=True)
 c.call('Emulation.setDeviceMetricsOverride', width=1280, height=900, deviceScaleFactor=1, mobile=False)
 c.call('Page.addScriptToEvaluateOnNewDocument', source=r'''
+try { localStorage.setItem('reader_links_owner', '1'); } catch (e) {}   // the owner's browser (the proxy and the ready list are theirs only)
 window.__errors = []; addEventListener('error', e => __errors.push(e.message));
 addEventListener('unhandledrejection', e => __errors.push(String(e.reason)));
 window.__clicked = [];
@@ -423,4 +424,43 @@ check('21b the newest statistics are kept as long as there is room, and «Пам
    return kept && ls.total > 1000000 && ls.top[0][0] === 'reader_learning_stats_v1' || JSON.stringify({{ kept, ls }}); }})()""")
 c.js("for (const k of Object.keys(localStorage)) if (k.startsWith('reader_learning_stats_v1:old-book-') || k.startsWith('test_filler_') || k === 'reader_test_big_write') localStorage.removeItem(k); 1")
 check('21c the new labels exist in every menu language', """['linksHide','linksRestore','linksPlain','linksPlainTitle'].every(k => ['uk','en','fr','ru','zh','ko','hi','ga','es'].every(l => I18N[k] && I18N[k][l]) && I18N_AR[k]) && ['uk','en','fr','ru','zh','ko','hi','ga','es','ar'].every(l => I18N.stLocal[l])""")
+
+# ---- 22. everyone but the owner (owner, 2026-12-22: «прибрати проксі … для усіх людей крім мене. Список сайтів залишити лише
+# для мене … залишити підказку»): only the links they add by hand, opened directly, each with 🌐 «how to translate here».
+c.js("localStorage.clear(); 1")
+c.call('Page.navigate', url=URL)
+c.wait("document.readyState === 'complete' && !document.body.inert && typeof setLinksOwner === 'function'", timeout=30)
+c.js("setLinksOwner(false); openLibrary('shelf'); 1")
+c.wait("!!document.querySelector('#library-status .shelf-tab[data-kind=\"link\"]')", timeout=10)
+click_at('#library-status .shelf-tab[data-kind="link"]')
+check('22 a visitor: no ready sites, no «bring back», the «+ Add» button and the empty note', """document.querySelectorAll('#library-list .saved-link, #library-list .saved-links-restore').length === 0
+   && !!document.querySelector('#library-status .links-add-btn') && document.querySelector('#library-status .shelf-note').textContent === t('linksEmpty')""", timeout=5)
+click_at('#library-status .links-add-btn')
+type_url('francaisfacile.rfi.fr/fr/')
+check('22b an address without https:// cannot be saved', "document.querySelector('#library-status .links-save').disabled")
+type_url('https://francaisfacile.rfi.fr/fr/exercices/a1/')
+click_at('#library-status .links-save')
+check('22c a site of the proxy list, added by hand, opens directly: no proxy, no «with translation», 🌐 how-to beside it', """(() => { const cards = [...document.querySelectorAll('#library-list .saved-link')];
+   const card = cards[0]; return cards.length === 1 && card.querySelector('a.saved-link-main').href === 'https://francaisfacile.rfi.fr/fr/exercices/a1/'
+     && card.querySelector('.saved-link-host').textContent === 'francaisfacile.rfi.fr' && !card.querySelector('.saved-link-plain, .saved-link-via')
+     && !card.innerHTML.includes('/p/') && !!card.querySelector('.saved-link-howto') || cards.map(x => x.outerHTML).join().slice(0, 600); })()""", timeout=5)
+click_at('#library-list .saved-link-howto')
+check('22d 🌐 opens the steps with the bookmark to copy', "(d => !!d && d.open && d.querySelector('.th-code').value.startsWith('javascript:') && d.querySelectorAll('.th-once-steps li').length === 3)(document.getElementById('translate-how-dialog'))", timeout=3)
+c.js("document.getElementById('translate-how-dialog').close(); 1")
+check('22e a visitor\'s app never asks for a site check, and a shared address is not offered through the proxy', """(async () => {
+   const keep = window.fetch, asked = []; linkProxyServerHere = () => true; window.fetch = async u => { asked.push(String(u)); return new Response('{}'); };
+   try { await checkLinkProxy('https://francaisfacile.rfi.fr/', true); } finally { window.fetch = keep; linkProxyServerHere = () => onAppHost(); }
+   return asked.length === 0 && offerSharedPageTranslated('https://www.bbc.co.uk/') === false; })()""")
+check('22f the server\'s answer decides: owner → the ready list and the proxy at once; no answer → as it was; signed out → gone', """(async () => {
+   const keep = window.fetch; let answer = { owner: true }; linkProxyServerHere = () => true;
+   window.fetch = async u => { if (String(u) !== '/api/owner') return new Response('{}', { status: 500 }); if (!answer) throw new Error('offline'); return new Response(JSON.stringify(answer)); };
+   const n = () => document.querySelectorAll('#library-list .saved-link-default').length, out = [], drawn = () => new Promise(r => setTimeout(r, 500));   // the list is redrawn after the answer
+   try {
+     await askLinksOwner(); await drawn(); out.push(n() === DEFAULT_LINKS.length, readingProxyUrl('https://francaisfacile.rfi.fr/').includes('/p/'), localStorage.getItem('reader_links_owner') === '1');
+     answer = null; await askLinksOwner(); await drawn(); out.push(n() === DEFAULT_LINKS.length);
+     answer = { owner: false }; openDeveloperDialog(); document.getElementById('developer-dialog').close(); await drawn();
+     out.push(n() === 0, readingProxyUrl('https://francaisfacile.rfi.fr/') === '', localStorage.getItem('reader_links_owner') === null);
+   } finally { window.fetch = keep; linkProxyServerHere = () => onAppHost(); }
+   return out.every(Boolean) || JSON.stringify(out); })()""")
+c.js("closeLibrary(); localStorage.clear(); 1")
 print('ALL PASS')
