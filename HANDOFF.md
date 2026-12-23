@@ -9,7 +9,6 @@ Read before your first edit; add your row; remove it after your merge ([how](doc
 
 | Agent | Branch | Files / area | State | Since |
 | --- | --- | --- | --- | --- |
-| Claude Code, cloud session «Дотик по порожньому місцю PDF» | `fix/pdf-tap-blank-space` | `js/selection-highlight.js` (`selectWordAtPoint`), `js/selection-drag.js` (`handleReadingClick`), `js/book-speech.js` (`bsBusy`), new `tests/pdf_blank_tap_browser.py` | in progress | 2026-12-23 |
 | Claude Code, cloud session «Проксі й список сайтів лише власнику» | `claude/links-owner-only` | `js/saved-links.js`, `functions/p/[[path]].js`, `functions/api/proxy-check.js`, tests `saved_links_browser.py`, `reading_proxy_test.mjs`, `share_target_browser.py` | PR open, merge on the owner's go | 2026-12-22 |
 | Claude Code, cloud session «План комерційного запуску» (usage meter) | `claude/usage-meter` | new `functions/_meter.js`, new `functions/api/meter.js`, `functions/api/ai.js` (metering for visitors), `js/ai-client.js` (task header, limit message, balance line), `js/page-translate.js` (page header), new `tests/usage_meter_test.mjs` + `tests/d1_fake.mjs` (run from `tests/shared_ai_proxy_test.mjs`) | PR open, merge on the owner's go | 2026-12-18 |
 | Claude Code, cloud session «Мої слова» (butterfly size) | `claude/butterfly-plus-20` | `js/butterfly.js` (size), `tests/butterfly_browser.py` C8 | PR open, merge on the owner's go | 2026-12-12 |
