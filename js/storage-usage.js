@@ -7,6 +7,7 @@
 //   audio       IndexedDB reader-book-audio (imported tracks and narrations, js/book-audio.js, js/book-speech.js)
 //   pages       IndexedDB reader-page-translations (translated PDF pages kept on the device, js/page-translate.js), per book
 //   ocr         IndexedDB reader-pdf-ocr (the text recognised on scanned PDF pages without a text layer, js/pdf-ocr.js)
+//               and reader-pdf-save (a «Зберегти PDF з текстом» job: the original while it runs, the copy until removed, js/pdf-ocr-save.js)
 //   notes       IndexedDB reader-translations, reader-words, reader-ink, reader-text-ink, reader-books-folder (the reader's own work)
 //   deviceAi    Cache Storage reader-device-llm (the on-device AI model, js/device-llm.js)
 //   offlineTr   Cache Storage reader-offline-translation (offline translation packages, js/offline-translate.js)
@@ -87,7 +88,7 @@
     });
 })();
 
-const STORAGE_KNOWN_IDB = { 'reader-books': 'books', 'reader-page-translations': 'pages', 'reader-pdf-ocr': 'ocr', 'reader-book-audio': 'audio', 'reader-translations': 'notes', 'reader-words': 'notes', 'reader-ink': 'notes',
+const STORAGE_KNOWN_IDB = { 'reader-books': 'books', 'reader-page-translations': 'pages', 'reader-pdf-ocr': 'ocr', 'reader-pdf-save': 'ocr', 'reader-book-audio': 'audio', 'reader-translations': 'notes', 'reader-words': 'notes', 'reader-ink': 'notes',
     'reader-text-ink': 'notes', 'reader-books-folder': 'notes' };
 const STORAGE_KEPT_CACHES = { 'reader-device-llm': 'deviceAi', 'reader-offline-translation': 'offlineTr', 'reader-listen-review': 'listen' };
 const STORAGE_GROUPS = ['books', 'audio', 'pages', 'ocr', 'notes', 'deviceAi', 'offlineTr', 'listen', 'app', 'cache', 'other'];

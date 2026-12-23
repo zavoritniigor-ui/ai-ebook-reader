@@ -10,6 +10,10 @@ Owner (2026-12-20): «Так, готуй» and «Чи не зменшиться 
 - the pages it recognised are kept: a second save starts no recognition engine;
 - «Скасувати» stops a long run: no file, the pages already done are kept on the device;
 - a password-protected PDF is refused with its own message, not a broken file.
+Owner (2026-12-20, 22:06), the save is a background job of the app:
+- another book opened while it runs does not stop it; the chip at the bottom counts the pages and then says it is ready;
+- the app going to the background and coming back is in the job's log, with the page, as are the start and the end;
+- the app restarted in the middle: the job carries on by itself from the next page, logs the restart, and ends with a file.
 """
 import base64, os, time
 from pathlib import Path
@@ -33,7 +37,7 @@ def check(name, expression, timeout=0):
 
 c.call('Page.navigate', url=URL); c.wait(READY, timeout=40)
 c.js("""localStorage.clear(); localStorage.setItem('reader_onboarding_done','1');
-  new Promise(r => { const q = indexedDB.deleteDatabase('reader-pdf-ocr'); q.onsuccess = q.onerror = q.onblocked = () => r(1); })""")
+  Promise.all(['reader-pdf-ocr', 'reader-pdf-save'].map(name => new Promise(r => { const q = indexedDB.deleteDatabase(name); q.onsuccess = q.onerror = q.onblocked = () => r(1); })))""")
 c.call('Page.reload'); c.wait(READY, timeout=40)
 
 c.js(r"""
@@ -103,8 +107,11 @@ c.js("document.querySelector('#pdf-save-dialog .ps-save').click(); 1")
 check('«Зберегти файл» saves that file', "__saved.length === 1 && __saved[0] === __pdfOcrSave.state.file", timeout=10)
 c.js("document.getElementById('pdf-save-dialog').close(); 1")
 
+check('closing the window leaves the finished copy waiting: the chip says it is ready',
+      "!document.getElementById('pdf-save-chip').hidden && document.getElementById('pdf-save-chip').textContent === t('pdfSaveChipDone')")
+
 # ---- again: the pages are kept, no engine
-c.js("scanOcrStop(); window.__workers = 0; pdfSaveWithText(); 1")
+c.js("__pdfOcrSave.clear().then(() => { scanOcrStop(); window.__workers = 0; return pdfSaveWithText(); }); 1")
 check('a second save reuses the kept pages: no recognition engine', "__done() && !!__pdfOcrSave.state.file && __workers === 0", timeout=120)
 c.js("document.getElementById('pdf-save-dialog').close(); 1")
 
@@ -123,5 +130,51 @@ c.js("document.getElementById('pdf-save-dialog').close(); 1")
 enc = base64.b64encode((Path(__file__).parent / 'fixtures/pdf/encrypted.pdf').read_bytes()).decode()
 check('a password-protected PDF is refused with its own reason',
       "__pdfOcrSave.build(Uint8Array.from(atob('%s'), ch => ch.charCodeAt(0)), [[['x', 10, 0, 0, 10, 10, 10, 10]]]).then(() => 'built', e => e.code === 'encrypted' || String(e))" % enc, timeout=30)
+
+# ---- in the background: another book opened while the save runs; the app hidden and back
+c.js("__pdfOcrSave.clear().then(() => { __WORDS = ['golf', 'hotel', 'india', 'juliet', 'kilo', 'lima']; return __scanPdf(6); }).then(b => __open(b, 'scan-six-more.pdf'))")
+c.wait('__opened', timeout=60)
+c.js("__pdfOcr.state.stopped = true; pdfSaveWithText(); 1")
+check('a new save starts', "__pdfOcrSave.state.job?.state === 'running' && !!__pdfOcrSave.state.running", timeout=30)
+c.js("document.getElementById('pdf-save-dialog').close(); __open(__textPdf, 'text.pdf')")
+c.wait('__opened', timeout=60)
+check('another book is open and the save goes on: the chip counts the pages of the first one',
+      "state.bookFileName === 'text.pdf' && __pdfOcrSave.state.job?.state === 'running' && !document.getElementById('pdf-save-chip').hidden"
+      " && /6$/.test(document.getElementById('pdf-save-chip').textContent) || document.getElementById('pdf-save-chip').textContent", timeout=10)
+c.js("""Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); 1""")
+time.sleep(1.5)
+c.js("delete document.hidden; delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); 1")
+check('the save ends with a file while the other book is open', "__pdfOcrSave.state.job?.state === 'done' && !!__pdfOcrSave.state.file", timeout=240)
+check('the copy has the text of the first book', "__textOf(__pdfOcrSave.state.file).then(p => p.length === 6 && /golf/.test(p[0]) && /lima/.test(p[5]) || JSON.stringify(p))", timeout=60)
+check('the log has the start, the app hidden and back with the page, and the end, in that order',
+      "(() => { const e = __pdfOcrSave.state.job.log.map(r => r.e), h = __pdfOcrSave.state.job.log.find(r => r.e === 'hidden');"
+      " return e[0] === 'start' && e.indexOf('hidden') > 0 && e.indexOf('visible') > e.indexOf('hidden') && e.at(-1) === 'done' && h.n >= 1 || JSON.stringify(e); })()")
+c.js("document.getElementById('pdf-save-chip').click(); 1")
+check('the chip opens the window with the log, newest first, in the menu language',
+      "document.getElementById('pdf-save-dialog').open && (() => { const li = [...document.querySelectorAll('#pdf-save-dialog .ps-log li')];"
+      " return li.length >= 4 && li[0].dataset.e === 'done' && li.some(x => x.dataset.e === 'hidden' && x.textContent.includes(t('pdfSaveLogHidden').split('{n}')[0])) || li.map(x => x.textContent).join(' | '); })()")
 check('no page errors', "__errors.length===0 || JSON.stringify(__errors)")
+
+# ---- the app restarts in the middle: the save carries on by itself
+c.js("__pdfOcrSave.clear().then(() => { __WORDS = ['mike', 'november', 'oscar', 'papa', 'quebec', 'romeo']; return __scanPdf(5); }).then(b => __open(b, 'scan-five.pdf'))")
+c.wait('__opened', timeout=60)
+c.js("__pdfOcr.state.stopped = true; pdfSaveWithText(); 1")
+check('the save gets past two pages', "(__pdfOcrSave.state.job?.next || 0) >= 3", timeout=240)
+time.sleep(0.5)
+c.call('Page.reload'); c.wait(READY, timeout=40)
+c.js("window.__errors = []; addEventListener('error', e => __errors.push(e.message)); 1")
+check('after the restart the save carries on by itself and logs the restart with the page',
+      "(() => { const r = __pdfOcrSave.state.job?.log.find(x => x.e === 'restart'); return !!r && r.n >= 3 && __pdfOcrSave.state.job.state !== 'failed'; })()", timeout=30)
+check('it ends with a file without the book being opened', "__pdfOcrSave.state.job?.state === 'done' && !!__pdfOcrSave.state.file", timeout=240)
+check('the copy has the text of every page',
+      "(async () => { const task = pdfjsLib.getDocument({ data: new Uint8Array(await __pdfOcrSave.state.file.arrayBuffer()) }), doc = await task.promise, out = [];"
+      " for (let n = 1; n <= doc.numPages; n++) out.push((await (await doc.getPage(n)).getTextContent()).items.map(i => i.str).join(' '));"
+      " await task.destroy(); return out.length === 5 && /mike/.test(out[0]) && /papa/.test(out[3]) && /quebec/.test(out[4]) || JSON.stringify(out); })()", timeout=60)
+print('INFO resumed job log:', c.js("JSON.stringify(__pdfOcrSave.report())"), flush=True)
+check('the chip says the copy is ready', "document.getElementById('pdf-save-chip').textContent === t('pdfSaveChipDone')", timeout=10)
+c.js("__pdfOcrSave.clear(); 1")
+check('«Прибрати» removes the job: no chip', "document.getElementById('pdf-save-chip').hidden && !__pdfOcrSave.state.job", timeout=10)
+
+check('no page errors after the restart', "__errors.length===0 || JSON.stringify(__errors)")
 print('PASS pdf_save_text_browser', flush=True)

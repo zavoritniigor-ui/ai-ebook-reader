@@ -378,7 +378,7 @@ function buildDiagnosticsReport() {
         chromeAi: chromeBuiltinAi,   // Gemini Nano (Prompt API) and Chrome's Translator: 'absent' = this browser has no such API; else unavailable / downloadable / downloading / available
         deviceAi: typeof deviceLlmReport === 'function' ? deviceLlmReport() : null,   // js/device-llm.js: WebGPU, installed model, load time, speed, why it failed
         localStore: typeof localStorageSizes === 'function' ? localStorageSizes() : null,   // js/core.js: characters in localStorage (~5 MB limit) and the biggest keys
-        pdfOcr: typeof pdfOcrReport === 'function' ? pdfOcrReport() : null,   // js/pdf-ocr.js: scanned pages waiting for text, recognised, timings, failures
+        pdfOcr: typeof pdfOcrReport === 'function' ? pdfOcrReport() : null, pdfSave: typeof pdfSaveReport === 'function' ? pdfSaveReport() : null,   // js/pdf-ocr.js: scanned pages waiting for text, recognised, timings, failures
         pdfContrast: typeof pdfContrastReport === 'function' ? pdfContrastReport() : null,   // js/pdf-contrast.js: виміряні рівні сканованої сторінки й застосований фільтр
         scannerCamera: typeof scanCameraReport === 'function' ? scanCameraReport() : null,   // js/scanner.js: camera permission, site policy, whether «📷 Take photo» opened anything
         screen: { now: uiSnapshot(), history: uiTraceReport() },   // which menu buttons / panels were shown, and what hid one (see above)

@@ -45,7 +45,7 @@ const PDF_OCR_STYLE = { fontFamily: 'sans-serif', ascent: 0.8, descent: -0.2, ve
 const pdfOcr = {
     doc: null, book: '', mem: new Map(),            // сторінка → елементи текстового шару ([] — розпізнано, тексту немає)
     lacking: new Set(), fails: new Map(), busy: 0, running: null, failsInRow: 0, stopped: false, sinceRecycle: 0, exporting: false,
-    lang: '', langText: '', langPages: new Set(), touched: false, trace: [], dbBroken: false
+    lang: '', langText: '', langPages: new Set(), touched: false, trace: [], dbBroken: false, ready: Promise.resolve()
 };
 
 function pdfOcrTrace(step) {
@@ -59,7 +59,15 @@ function pdfOcrFor(doc) {
         lang: '', langText: '', langPages: new Set(), touched: false });
     try { pdfOcr.book = typeof ptcBookId === 'function' ? ptcBookId() : ''; } catch (e) { pdfOcr.book = ''; }
     if (!pdfOcr.book && state.bookKey) pdfOcr.book = 'key:' + state.bookKey;
+    // Відбиток PDF.js без /ID у файлі — це MD5 першого кілобайта, однаковий у різних сканів з тим самим числом і розміром
+    // сторінок; розмір файлу до нього розводить такі книжки (pdfOcrBookId). Хто читає чи пише pdfOcr.book, чекає pdfOcr.ready.
+    const base = pdfOcr.book;
+    pdfOcr.ready = pdfOcrBookId(doc, base).then(id => { if (pdfOcr.doc === doc) pdfOcr.book = id; });
     document.body.classList.remove('pdf-scan');   // «Зберегти PDF з текстом» — лише для скану (js/pdf-ocr-save.js)
+}
+async function pdfOcrBookId(doc, base) {
+    if (!base || !base.startsWith('pdf:')) return base;
+    try { const info = await doc.getDownloadInfo(); return info && info.length ? base + '|' + info.length : base; } catch (e) { return base; }
 }
 function pdfOcrCurrent(doc) { return !!doc && pdfOcr.doc === doc && state.pdfDoc === doc && state.format === 'pdf'; }
 
@@ -121,10 +129,10 @@ async function pdfOcrTouchBook(book) {
         await pdfOcrDone(tx);
     } catch (e) { /* not stored yet */ }
 }
-async function pdfOcrSave(book, page, words) {
+async function pdfOcrSave(book, page, words, bookTitle = state.bookFileName) {   // bookTitle: фонове збереження іншої книжки (js/pdf-ocr-save.js)
     if (!book) return;
     const z = await pdfOcrPack({ w: words }), bytes = pdfOcrBytes(z), k = pdfOcrKey(book, page);
-    const title = String(state.bookFileName || '').slice(0, 160);
+    const title = String(bookTitle || '').slice(0, 160);
     const db = await pdfOcrDb(), tx = db.transaction(['pages', 'books'], 'readwrite');
     const pages = tx.objectStore('pages'), books = tx.objectStore('books');
     const old = await pdfOcrReq(pages.get(k)), row = await pdfOcrReq(books.get(book)) || { id: book, title, bytes: 0, pages: 0 };
@@ -223,6 +231,8 @@ async function pdfOcrLayerContent(pageNum, textContent, isWanted = () => true) {
     document.body.classList.add('pdf-scan');
     if (!pdfOcr.mem.has(pageNum)) {
         let words = null;
+        await pdfOcr.ready;
+        if (!pdfOcrCurrent(doc)) return textContent;
         try { words = await pdfOcrLoad(pdfOcr.book, pageNum); } catch (e) { words = null; }
         if (!pdfOcrCurrent(doc)) return textContent;
         if (words) {
@@ -276,7 +286,8 @@ function pdfOcrKick() {
     pdfOcr.running = pdfOcrRun().catch(e => pdfOcrTrace('stopped: ' + (e && e.message || e))).finally(() => { pdfOcr.running = null; pdfOcr.busy = 0; pdfOcrDecorateAll(); });
 }
 const pdfOcrSleep = ms => new Promise(r => setTimeout(r, ms));
-// Не заважати: застосунок у фоні, відкритий сканер (він сам користується рушієм), пальці масштабують сторінку.
+// Не заважати: застосунок у фоні, фонове збереження читає свою сторінку (pdfOcr.exporting, js/pdf-ocr-save.js; воно ж
+// пропускає цю чергу вперед між своїми сторінками), відкритий сканер (він сам користується рушієм), пальці масштабують сторінку.
 function pdfOcrMustWait() {
     return document.hidden || pdfOcr.exporting || (typeof scanIsOpen === 'function' && scanIsOpen()) || (typeof pdfSuppressActiveTracking !== 'undefined' && pdfSuppressActiveTracking);
 }
@@ -334,10 +345,12 @@ async function pdfOcrPage(doc, n) {
     pdfOcrDecorateAll();
 }
 // Рушій читає одну сторінку: слова в точках PDF ([текст, a, b, c, d, e, f, ширина]). Помилка рушія — далі тому, хто кликав.
-async function pdfOcrRecognise(doc, n) {
+// intent 'print' — фонове збереження (js/pdf-ocr-save.js): PDF.js малює без requestAnimationFrame, тож і тоді, коли
+// застосунок у фоні, а браузер ще не заморозив сторінку.
+async function pdfOcrRecognise(doc, n, intent = 'display') {
     if (typeof scanOcrPage !== 'function') throw new Error('no engine in this build');
     if (pdfOcr.sinceRecycle >= (typeof SCAN_OCR_RECYCLE !== 'undefined' ? SCAN_OCR_RECYCLE : 8)) pdfOcrReleaseEngine();
-    const image = await pdfOcrImage(doc, n);
+    const image = await pdfOcrImage(doc, n, intent);
     const target = { out: image.blob, w: image.w, h: image.h };
     await scanOcrPage(target, pdfOcrScannerLang());
     pdfOcr.sinceRecycle++;
@@ -350,7 +363,7 @@ function pdfOcrKeep(doc, n, words) {
     pdfOcrSave(pdfOcr.book, n, words).catch(e => pdfOcrTrace('page ' + n + ' not stored: ' + (e && e.message || e)));
     pdfOcrRefreshPage(doc, n);
 }
-async function pdfOcrImage(doc, n) {
+async function pdfOcrImage(doc, n, intent = 'display') {
     const page = await doc.getPage(n);
     const natural = page.getViewport({ scale: 1 }), k = Math.min(4, PDF_OCR_SIDE / Math.max(natural.width, natural.height));
     const viewport = page.getViewport({ scale: k }), canvas = document.createElement('canvas');
@@ -358,13 +371,13 @@ async function pdfOcrImage(doc, n) {
     try {
         const ctx = canvas.getContext('2d');
         ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvasContext: ctx, viewport }).promise;
+        await page.render({ canvasContext: ctx, viewport, intent }).promise;
         const blob = await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('encode')), 'image/jpeg', 0.92));
         return { blob, w: canvas.width, h: canvas.height, viewport };
     } finally {
         canvas.width = canvas.height = 0;
         // сторінка, якої немає на екрані, віддає пам'ять (як js/pdf-render.js detectPdfBookLang)
-        if (typeof pdfLoadedPages === 'undefined' || !pdfLoadedPages.has(n)) { try { page.cleanup(); } catch (e) { /* busy */ } }
+        if (doc !== state.pdfDoc || typeof pdfLoadedPages === 'undefined' || !pdfLoadedPages.has(n)) { try { page.cleanup(); } catch (e) { /* busy */ } }
     }
 }
 // Сторінка на екрані малюється ще раз — тепер її текстовий шар бере розпізнані слова (pdfOcrLayerContent).
