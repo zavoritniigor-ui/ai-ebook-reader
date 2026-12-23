@@ -403,9 +403,76 @@ function pdfWrapWordPieces(pieces) {
     }
     return out;
 }
-function selectWordAtPoint(clientX, clientY) {
+// ---------- where a tap hits a PDF word ----------
+// The text-layer box of a word is taller than its letters: on a page of 10pt text set 12pt apart the boxes of two lines all but
+// touch while the paper between the lines is clearly blank. So a tap is measured against the printed height: from the top of
+// «d» to the bottom of «p», and further where this word has an accent or a cedilla (É, Ç). Distances are CSS pixels on screen.
+const PDF_TAP_NEAR = 3;     // above or below the letters, when nothing was open: small text stays easy to tap
+const PDF_TAP_STRICT = 1;   // the same, when the tap closes something
+const PDF_TAP_ASIDE = 0.5;  // beside a word, always: a word space is only 3-4px wide in small text, and it is blank
+let pdfInkCanvas = null;
+// The printed box of text inside a PDF item, in the text's own direction (a tilted item, a turned page).
+function pdfInkBox(span, range, text) {
+    const b = range.getBoundingClientRect();
+    const angle = ((parseFloat(span.style.getPropertyValue('--rotate')) || 0) + (Number(span.closest('.pdf-text-layer').dataset.mainRotation) || 0)) * Math.PI / 180;
+    let cos = Math.cos(angle), sin = Math.sin(angle), w = b.width, h = b.height;
+    const C = Math.abs(cos), S = Math.abs(sin), det = C * C - S * S;
+    // b is the upright box around the turned one: back to the turned one's own width and height
+    if (Math.abs(det) > 0.2) { w = (b.width * C - b.height * S) / det; h = (b.height * C - b.width * S) / det; } else { cos = 1; sin = 0; }
+    pdfInkCanvas = pdfInkCanvas || document.createElement('canvas').getContext('2d');
+    pdfInkCanvas.font = `100px ${getComputedStyle(span).fontFamily}`;   // large: at the real size the letters' height comes back rounded to a whole pixel
+    const m = pdfInkCanvas.measureText('dp' + text), k = h / (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent);
+    const base = m.fontBoundingBoxAscent * k - h / 2;
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2, cos, sin, h, half: w / 2, top: base - m.actualBoundingBoxAscent * k, bottom: base + m.actualBoundingBoxDescent * k };
+}
+// How far a point is from a printed box: aside (beside it) and off (above it < 0, below it > 0), 0 inside.
+function pdfInkMiss(box, x, y) {
+    const dx = x - box.x, dy = y - box.y, along = dx * box.cos + dy * box.sin, across = dy * box.cos - dx * box.sin;
+    return { aside: Math.max(0, Math.abs(along) - box.half), off: Math.min(0, across - box.top) + Math.max(0, across - box.bottom), across };
+}
+// The one rule for every PDF word: on its letters, or within the margin above or below them. The middle third of the gap to
+// the next line belongs to neither line, however small the gap is.
+function pdfTapHits(pieces, x, y, margin) {
+    return pieces.some(p => {
+        const span = p.node.parentElement.closest('.pdf-text-layer span:not(.word-visited):not(.sel-word)');
+        if (!span) return false;
+        const range = document.createRange(); range.setStart(p.node, p.start); range.setEnd(p.node, p.end);
+        const box = pdfInkBox(span, range, range.toString()), miss = pdfInkMiss(box, x, y), off = Math.abs(miss.off);
+        if (miss.aside > PDF_TAP_ASIDE || off > margin) return false;
+        if (!off) return true;
+        const step = 2 * miss.off, fx = x - step * box.sin, fy = y + step * box.cos;   // as far again, twice, away from the word
+        return !pdfTextSpans(span.closest('.pdf-text-layer')).some(other => {
+            const r = other.getBoundingClientRect();
+            if (other === span || fx < r.left - box.h || fx > r.right + box.h || fy < r.top - box.h || fy > r.bottom + box.h) return false;
+            const all = document.createRange(); all.selectNodeContents(other);
+            const line = pdfInkBox(other, all, other.textContent), far = pdfInkMiss(line, fx, fy);
+            // another line: its middle lies further out than the tap (not a neighbour on the word's own line)
+            return !far.off && far.aside <= box.h && pdfInkMiss(line, x, y).across * miss.off < 0;
+        });
+    });
+}
+function selectPdfWordAt(caret, clientX, clientY, strict) {
+    const item = caret.startContainer.parentElement.closest('.pdf-text-layer span:not(.word-visited):not(.sel-word)');
+    if (!item) return null;
+    const margin = strict ? PDF_TAP_STRICT : PDF_TAP_NEAR, all = document.createRange(); all.selectNodeContents(item);
+    const { cos, sin, h } = pdfInkBox(item, all, '');
+    // The box of the next line can lie over the letters of this one: when the text under the point is not hit, the lines a
+    // little above and below it are asked too — for the same point.
+    for (const step of [0, -h / 4, h / 4]) {
+        const at = step ? caretRangeAt(clientX - step * sin, clientY + step * cos) : caret, node = at && at.startContainer;
+        const found = node && node.nodeType === Node.TEXT_NODE && pdfWordPieces(node, at.startOffset);
+        if (!found || !pdfTapHits(found.pieces, clientX, clientY, margin)) continue;
+        const visited = node.parentElement.closest('.word-visited'), marked = pdfWrapWordPieces(found.pieces);
+        state.lastWordNode = visited || marked[0] || node.parentElement || null;   // the exact node of the word: the expand button starts from it
+        return found.word;
+    }
+    return null;
+}
+// strict (a PDF): the tap closes a window, a highlight or a voice, so only the word itself counts (js/selection-drag.js).
+function selectWordAtPoint(clientX, clientY, strict = false) {
     const range = caretRangeAt(clientX, clientY);
     if (!range || !range.startContainer || range.startContainer.nodeType !== Node.TEXT_NODE) return null;
+    if (state.format === 'pdf' && range.startContainer.parentElement?.closest('.pdf-text-layer')) return selectPdfWordAt(range, clientX, clientY, strict);
     if (state.format !== 'pdf' && els.pages.contains(range.startContainer)) {
         const bounds = reflowWordBounds(range.startContainer, range.startOffset);
         if (!bounds) return null;
@@ -437,12 +504,7 @@ function selectWordAtPoint(clientX, clientY) {
     // цю відмінність: підсвічене слово, як і будь-яке інше, вимагає реального
     // влучення (з тим самим допуском), а не просто "найближче знайшлось".
     const existingHighlight = range.startContainer.parentElement && range.startContainer.parentElement.closest('.word-visited');
-    // A PDF word cut into several text items is joined below (pdfWordPieces): a highlighted piece alone is not the word.
-    if (existingHighlight && state.format === 'pdf') {
-        if (!isPointInRects(clientX, clientY, existingHighlight.getClientRects(), 10)) return null;
-        const joined = pdfWordPieces(range.startContainer, range.startOffset);
-        if (joined) { state.lastWordNode = existingHighlight; pdfWrapWordPieces(joined.pieces); return joined.word; }
-    }
+    // (The words of a PDF page went to selectPdfWordAt above; with a PDF open this path serves the text of the side panels.)
     if (existingHighlight) {
         if (!isPointInRects(clientX, clientY, existingHighlight.getClientRects(), state.format === 'pdf' ? 10 : 2)) return null;
         state.lastWordNode = existingHighlight;
@@ -456,18 +518,6 @@ function selectWordAtPoint(clientX, clientY) {
     const text = textNode.nodeValue || '';
     const offset = range.startOffset;
     const isWordChar = (ch) => ch && /[\p{L}\p{N}'’-]/u.test(ch);
-    // PDF: the word may run on into the next text item («é» + «tudier», «ga» + «gner»: a textbook prints a verb's stem in another
-    // font, so the file cuts the word there). The whole word is the answer, and every piece of it is marked.
-    if (state.format === 'pdf') {
-        const joined = pdfWordPieces(textNode, offset);
-        if (joined && joined.pieces.length > 1) {
-            const rects = joined.pieces.flatMap(p => { const r = document.createRange(); r.setStart(p.node, p.start); r.setEnd(p.node, p.end); return Array.from(r.getClientRects()); });
-            if (!isPointInRects(clientX, clientY, rects, 10)) return null;
-            const marked = pdfWrapWordPieces(joined.pieces);
-            state.lastWordNode = marked[0] || textNode.parentElement || null;
-            return joined.word;
-        }
-    }
 
     let start = offset, end = offset;
     while (start > 0 && isWordChar(text[start - 1])) start--;

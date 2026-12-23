@@ -140,12 +140,12 @@ reset_opened()
 tap(*blank_near_left)
 check('B: same blank spot after selecting+closing opens nothing (the reported bug)', 'window.__opened.length===0')
 
-# ---- C: outside the existing 10px PDF touch tolerance -----------------------
+# ---- C: outside the PDF touch tolerance (3px at most, tests/pdf_blank_tap_browser.py) ---
 reset_opened()
 tap(left['left'] + 10, left['top'] - 12)
 check('C: 12px above LeftEdge glyphs opens nothing', 'window.__opened.length===0')
 
-# ---- D: outside the 10px glyph margin ---------------------------------------
+# ---- D: further out ----------------------------------------------------------
 for dist in (13, 20, 40, 300):
     reset_opened()
     tap(left['left'] + 10, left['top'] - dist)

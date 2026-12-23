@@ -578,8 +578,24 @@ function rangeBetweenWords(a, b) {
  * для одного й того самого елемента, коли реальна ціль кліку — його нащадок.
  */
 
+// Was something open or speaking when this tap began? Taken in the capture phase: the document's own pointerdown (js/ui-tooltip.js)
+// closes the window and stops the voice before the click comes. Such a tap on a PDF is «close this» unless it is on a word
+// itself. Every new touch takes it afresh and its click uses it up, so a swipe or a long press leaves nothing for the next tap.
+let pdfTapCloses = false;
+document.addEventListener('pointerdown', e => {
+    if (e.isPrimary === false) return;
+    pdfTapCloses = state.format === 'pdf' && (els.tooltip.style.display === 'flex' || state.selSpans.length > 0 || speechBusy());
+}, true);
+document.addEventListener('pointercancel', () => { pdfTapCloses = false; }, true);
+// A voice that is playing or still loading: the device's, the local server's, Google's, or the book's own narration.
+function speechBusy() {
+    return !!(state.speakingSide || ttsSynth?.speaking || ttsSynth?.pending || localSpeechInFlight || localSpeechAudio || googleVoiceAudio ||
+        (isSpeakingGlobal && !state.ttsPaused) || bsBusy());
+}
+
 els.mainArea.addEventListener('click', handleReadingClick);
 function handleReadingClick(e) {
+    const closes = pdfTapCloses; pdfTapCloses = false;
     if (e.target.closest('#pdf-scrubber')) return;
     if (state.inkMode) return;   // у режимі письма тап малює, а не перекладає
     if (onStartScreen(e.target)) return;   // стартовий екран: кнопки, назви, список книг — не текст для перекладу
@@ -599,7 +615,8 @@ function handleReadingClick(e) {
     }
 
     if (state.translateMode) {
-        let word = selectWordAtPoint(e.clientX, e.clientY);
+        if (closes) bsStop();   // the book's narration: stopTooltipSpeech() on pointerdown stops only the app's own voices
+        let word = selectWordAtPoint(e.clientX, e.clientY, closes);
         if (word) {
             // Resolve the exact occurrence before phrasal-verb expansion changes the
             // lookup text. Repeated taps remain the same source occurrence.
