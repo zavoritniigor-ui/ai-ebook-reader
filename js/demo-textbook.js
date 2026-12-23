@@ -205,11 +205,23 @@ function demoRealTap(target) {
 
 // The card goes to the corner (or, when every corner covers something it must not, the middle of the screen) that
 // covers the least of the elements it is told to keep clear. The middle is the last choice: it lies over the page.
+// A panel is told to slide in just before this runs, so it is still off screen: the card is placed again when it has arrived.
 function demoPlaceCard(avoidEl = null) {
+    demoPlaceCardNow(avoidEl);
+    const moving = [].concat(avoidEl).filter(Boolean).flatMap(el => el.getAnimations ? el.getAnimations() : [])
+        .filter(a => a.playState === 'running' && a.effect?.getComputedTiming().endTime < 3000);   // not the endless pulse of the target
+    if (!moving.length) return;
+    const generation = demoTour.generation, target = demoTour.target;
+    Promise.allSettled(moving.map(a => a.finished)).then(() => {
+        if (generation === demoTour.generation && target === demoTour.target) demoPlaceCardNow(avoidEl);
+    });
+}
+function demoPlaceCardNow(avoidEl) {
     demoTour.root.classList.remove('demo-pos-tl', 'demo-pos-tr', 'demo-pos-bl', 'demo-pos-br', 'demo-pos-c');
     const blockers = [...[].concat(avoidEl), document.getElementById('word-tooltip'), document.getElementById('audio-player')]
-        .filter(el => el && el.offsetParent !== null && !el.hidden && getComputedStyle(el).display !== 'none')
-        .map(el => el.getBoundingClientRect());
+        // not offsetParent: it is null for everything position: fixed -- the panels, the popup and the player are
+        .filter(el => el && !el.hidden && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden')
+        .map(el => el.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0);
     if (!blockers.length) { demoTour.root.classList.add('demo-pos-tr'); return; }
     const box = demoTour.root.querySelector('.demo-tour-box')?.getBoundingClientRect();
     const w = Math.min(440, innerWidth - 24), h = Math.min(box && box.height > 0 ? box.height : 260, innerHeight * 0.44);

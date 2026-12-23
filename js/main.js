@@ -126,7 +126,7 @@ els.uiLang.onchange = (e) => {
     writeStored('reader_ui_lang', state.uiLang);
     document.documentElement.lang = state.uiLang;
     applyI18n();
-    if (state.bookFileName) setBookTitle(state.bookFileName);
+    if (state.bookFileName) setBookTitle(state.bookOwnTitle || state.bookFileName);
 };
 
 // Тема оформлення й режим "Вивчення" — теж переживають перезапуск/повернення з
@@ -267,7 +267,7 @@ async function openBookFile(file) {
     els.pages.innerHTML = `<div style="text-align:center;">${t('loading')}</div>`;
     document.body.classList.add('immersive-mode');   // the menu (a drawer over the page) gives way to the book on every screen
     state.bookKey = bookKeyFor(file);
-    state.bookFileName = file.name || '';
+    state.bookFileName = file.name || ''; state.bookOwnTitle = '';
     setBookTitle(state.bookFileName);
     state.oldBookKey = oldBookKeyFor(file);
     if (typeof onBookAudioBookChanged === 'function') onBookAudioBookChanged();
@@ -292,6 +292,8 @@ async function openBookFile(file) {
         }
         else throw new Error(t('unsupportedFormat'));
         if (epoch === readerEpoch.book) { state.bookOpening = false; saveBookmark(); }
+        const ownTitle = await readBookOwnTitle(file, ext);
+        if (ownTitle && epoch === readerEpoch.book) { state.bookOwnTitle = ownTitle; setBookTitle(ownTitle); }
         if (epoch === readerEpoch.book) {
             setPageArrows(true);
             if (file.__bundleAudio && file.__bundleAudio.length && typeof importBookAudio === 'function') importBookAudio(file.__bundleAudio);   // аудіо з архіву

@@ -1130,18 +1130,6 @@ const practiceStyles = `
     }
 }
 
-/* Dark mode */
-@media (prefers-color-scheme: dark) {
-    .btn-secondary {
-        background: #333;
-        color: #ddd;
-        border-color: #555;
-    }
-
-    .btn-secondary:hover {
-        background: #444;
-    }
-}
 `;
 
 // Inject styles into document head

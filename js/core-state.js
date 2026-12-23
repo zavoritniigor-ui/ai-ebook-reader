@@ -45,7 +45,7 @@ const state = {
         return provider;
     })(),
     translationCache: {}, lastAskContext: "",
-    pageInChapter: 0, totalPagesInChapter: 1, bookKey: null, bookFileName: '', suppressNextClick: false,
+    pageInChapter: 0, totalPagesInChapter: 1, bookKey: null, bookFileName: '', bookOwnTitle: '', suppressNextClick: false,
     ttsQueue: [], ttsIndex: 0, ttsPaused: false, ttsGen: 0, pdfZoom: 1, lastTapPoint: null, expandLevel: 0, lastWordNode: null,
     targetLang: storedLanguage('reader_target_lang', systemTargetLanguage(), TARGET_LANGUAGE_CODES),
     uiLang: storedLanguage('reader_ui_lang', systemUiLanguage()),
