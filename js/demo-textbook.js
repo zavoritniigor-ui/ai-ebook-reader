@@ -254,8 +254,10 @@ function demoRestoreZoom() {
     const zoom = demoTour.previousZoom;
     demoTour.previousZoom = null;
     if (!zoom) return;
-    state.pdfFit = zoom.fit; state.pdfScale = zoom.scale;
-    const fit = document.getElementById('pdf-fit'); if (fit) fit.value = zoom.fit;
+    // Every opening fits the screen (owner, 2026-12-20): back from the tour the reader's PDF is at their chosen fit, never
+    // at an old pinch (the scan the tour opens and the book it returns to are new openings).
+    state.pdfFit = pdfFitChoice(); state.pdfScale = 1;
+    const fit = document.getElementById('pdf-fit'); if (fit) fit.value = state.pdfFit;
 }
 
 function demoRestoreSettings() {

@@ -32,6 +32,10 @@
     const SESSION = me?.dataset.session || '';
     const proxied = h => HOSTS.has(h) || (!!SESSION && (h === SESSION || h.endsWith('.' + SESSION)));
     const ORIGIN = location.origin;
+    // The owner's browser only (functions/p/[[path]].js): ads blanked, and any site's link followed through the proxy.
+    const AD_HOSTS = String(me?.dataset.adhosts || '').split(' ').filter(Boolean);
+    const adHost = h => AD_HOSTS.some(a => h === a || h.endsWith('.' + a));
+    const SURF = me?.dataset.surf === '1';
     // The browser extension (never a page shown through the proxy), or the bookmark for Chrome on Android
     // (proxy-assets/bookmarklet.js, owner 2026-12-07: Mauril on the tablet, where Chrome has no extensions): there the
     // page's own fetch asks Google, and there is no offline dictionary (its worker cannot start from another site).
@@ -48,6 +52,7 @@
         if (/^https?:\/\//i.test(v)) {
             try {
                 const u = new URL(v);
+                if (AD_HOSTS.length && adHost(u.hostname)) return 'data:,';   // an ad the page's scripts load later: an empty answer
                 if (proxied(u.host)) return `/p/${u.host}${u.pathname}${u.search}${u.hash}`;
                 if (u.origin === ORIGIN && !u.pathname.startsWith('/p/') && !u.pathname.startsWith('/proxy-assets/')) return `/p/${HOST}${u.pathname}${u.search}${u.hash}`;
             } catch (e) {}
@@ -132,6 +137,8 @@
         autoOff: ['Автоматичне озвучення: вимкнено', 'Read aloud automatically: off', 'Lecture automatique : désactivée', 'Автоматическое озвучивание: выключено', '自动朗读：关', '자동 읽기: 꺼짐', 'अपने आप पढ़कर सुनाएँ: बंद', 'Léamh os ard go huathoibríoch: múchta', 'Lectura automática: desactivada', 'القراءة التلقائية: معطّلة'],
         unavailable: ['Переклад зараз недоступний.', 'Translation is not available right now.', 'La traduction n’est pas disponible pour le moment.', 'Перевод сейчас недоступен.', '暂时无法翻译。', '지금은 번역할 수 없습니다.', 'अभी अनुवाद उपलब्ध नहीं है।', 'Níl aistriúchán ar fáil faoi láthair.', 'La traducción no está disponible ahora.', 'الترجمة غير متاحة الآن.'],
         tapOn: ['Переклад дотиком: увімкнено', 'Tap to translate: on', 'Traduction au toucher : activée', 'Перевод касанием: включён', '点按翻译：开', '탭하여 번역: 켜짐', 'टैप करके अनुवाद: चालू', 'Aistriú le tadhall: ar siúl', 'Traducir al tocar: activado', 'الترجمة باللمس: مفعّلة'],
+        direct: ['Відкрити сайт напряму, без перекладу (відео працюють); назад до перекладу — кнопка «Назад»', 'Open the site directly, without translation (videos work); Back returns to the translation', 'Ouvrir le site directement, sans traduction (les vidéos marchent) ; Retour revient à la traduction', 'Открыть сайт напрямую, без перевода (видео работают); «Назад» вернёт перевод', '直接打开网站，不翻译（视频可播放）；返回即回到翻译', '번역 없이 사이트 직접 열기(동영상 재생됨); 뒤로 가면 번역으로', 'साइट सीधे खोलें, बिना अनुवाद (वीडियो चलते हैं); वापस जाने पर अनुवाद', 'Oscail an suíomh go díreach, gan aistriú (oibríonn físeáin); Siar ar ais chuig an aistriúchán', 'Abrir el sitio directamente, sin traducción (los vídeos funcionan); Atrás vuelve a la traducción', 'افتح الموقع مباشرة دون ترجمة (تعمل الفيديوهات)؛ «رجوع» يعيد الترجمة'],
+        addLink: ['До моїх посилань', 'Add to my links', 'Ajouter à mes liens', 'В мои ссылки', '添加到我的链接', '내 링크에 추가', 'मेरे लिंक में जोड़ें', 'Cuir le mo naisc', 'Añadir a mis enlaces', 'أضف إلى روابطي'],
         tapOff: ['Переклад дотиком: вимкнено', 'Tap to translate: off', 'Traduction au toucher : désactivée', 'Перевод касанием: выключен', '点按翻译：关', '탭하여 번역: 꺼짐', 'टैप करके अनुवाद: बंद', 'Aistriú le tadhall: múchta', 'Traducir al tocar: desactivado', 'الترجمة باللمس: معطّلة']
     };
     const say = key => PP_TEXT[key][PP_MENU.indexOf(UI_LANG)] || PP_TEXT[key][1];
@@ -167,6 +174,35 @@
     // when it has the language pair, it translates here, at once, with nothing sent anywhere. A pair still to download
     // is fetched in the background (a tap is the user activation it asks for); Google answers meanwhile.
     const SRC = /^[a-z]{2}/.test(document.documentElement.lang || '') ? document.documentElement.lang.slice(0, 2) : 'fr';
+    // The language of the text itself, French or English (owner, 2026-12-20: «там де французький і англійський текст
+    // чергується, іде хибне розпізнавання»): a page says one language in <html lang>, but a French sentence and its English
+    // translation stand side by side, and every tap was read and translated as the page's language. Counted: the common words
+    // of each language (none that the other one also uses: «on», «me», «as», «or», «an» are left out), French accents and
+    // elisions (l', qu'), English 's / n't. Only a clear lead counts; otherwise null and the page's language stays.
+    const FR_COMMON = new Set('le la les des du de et est un une en dans que qui pour pas sur au aux avec il elle ils elles nous vous je tu ne ce cette ces sa ses mais par plus sont était tout comme leur très bien aussi même où ça être avoir fait'.split(' '));
+    const EN_COMMON = new Set('the and of to is are was were it that this these those with for at be have has had not you your he she they we his her their what which who will would can could from by but if there do does did my i'.split(' '));
+    function textLang(text) {
+        const words = String(text || '').toLowerCase().match(/[a-zà-ÿœæ]+(?:['’][a-zà-ÿœæ]+)*/g) || [];
+        let fr = 0, en = 0;
+        for (const w of words) {
+            if (/^(l|d|j|qu|n|s|c|m|t|jusqu|lorsqu|puisqu)['’]/.test(w)) { fr += 2; continue; }
+            if (/['’](s|t|re|ve|ll|d|m)$/.test(w)) { en += 2; continue; }
+            if (FR_COMMON.has(w)) fr++;
+            if (EN_COMMON.has(w)) en++;
+            if (/[àâçéèêëîïôûùüÿœæ]/.test(w)) fr++;
+        }
+        if (fr >= 1 && fr >= en * 2 && fr > en) return 'fr';
+        if (en >= 1 && en >= fr * 2 && en > fr) return 'en';
+        return null;
+    }
+    // A word speaks the language of the sentence it stands in; a longer piece its own (then the sentence's). Only on a page
+    // that is French or English (or calls itself by the reader's own language): elsewhere the page's language stays.
+    const GUESS_ON = SRC === 'fr' || SRC === 'en' || /^(uk|ru|be|bg)$/.test(SRC);
+    function pieceLang(text, context = '') {
+        if (!GUESS_ON) return null;
+        const short = (String(text).match(/\S+/g) || []).length <= 3;
+        return short ? (textLang(context) || textLang(text)) : (textLang(text) || textLang(context));
+    }
     const onDevice = new Map(), onDeviceReady = new Map();
     function startOnDevice(tl) {
         if (!('Translator' in self) || onDevice.has(tl) || tl === SRC) return;
@@ -181,14 +217,15 @@
     }
     // A pair already on the device needs no tap to start: set it up as the page opens (a download waits for a tap).
     try { if ('Translator' in self) startOnDevice(readTl()); } catch (e) {}
-    async function translate(text, tl) {
-        const key = tl + '|' + text, c = loadCache();
+    async function translate(text, tl, sl = '') {
+        if (sl === SRC) sl = '';   // the page's own language: as before (the device's translator, Google's own detection)
+        const key = tl + '|' + (sl ? sl + '>' : '') + text, c = loadCache();
         if (c.has(key)) { const hit = c.get(key); c.delete(key); c.set(key, hit); return hit; }
         if (pending.has(key)) return pending.get(key);
-        startOnDevice(tl);
+        if (!sl) startOnDevice(tl);
         // Still being set up (the page has just opened): a short wait beats a trip to Google.
-        if (!onDeviceReady.has(tl) && onDevice.has(tl)) await Promise.race([onDevice.get(tl), new Promise(r => setTimeout(r, 400))]);
-        const local = onDeviceReady.get(tl);
+        if (!sl && !onDeviceReady.has(tl) && onDevice.has(tl)) await Promise.race([onDevice.get(tl), new Promise(r => setTimeout(r, 400))]);
+        const local = sl ? null : onDeviceReady.get(tl);   // the device's translator is set up for the page's language only
         if (local) {
             // A translator whose model is still downloading answers only when the download ends (seen on a computer whose
             // Chrome had the API but no model): never wait for it longer than this, Google answers instead.
@@ -199,18 +236,29 @@
         }
         const job = (async () => {
             // A sentence also asks for Google's phrase split (dt=at), in the same request: it lights the tapped word's phrase.
-            const url = `${TR_HOST}/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(googleTl(tl))}&dt=t${/\s/.test(text) ? '&dt=at' : ''}&q=${encodeURIComponent(text)}`;
+            // A single word also asks for Google's dictionary (dt=bd): its other meanings find it in a sentence's translation
+            // («writers» → «письменники», but the sentence says «авторів»).
+            const url = `${TR_HOST}/translate_a/single?client=gtx&sl=${sl || 'auto'}&tl=${encodeURIComponent(googleTl(tl))}&dt=t${/\s/.test(text) ? '&dt=at' : '&dt=bd'}&q=${encodeURIComponent(text)}`;
             const res = EXT ? await EXT.fetch(url) : await fetch(url);   // not wrapped: another site
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
-            const out = { text: (data[0] || []).map(p => p[0]).join(''), from: data[2] || '' };
+            const out = { text: (data[0] || []).map(p => p[0]).join(''), from: sl || data[2] || '' };
             const segs = phrasesOf(data, text);
             if (segs) out.segs = segs;
+            const alts = altsOf(data);
+            if (alts.length) out.alts = alts;
             c.set(key, out); saveCache();
             return out;
         })();
         pending.set(key, job);
         try { return await job; } finally { pending.delete(key); }
+    }
+    // Google's dictionary (dt=bd): data[1] = [[part of speech, [meanings…], …], …]; the first dozen meanings, or none.
+    function altsOf(data) {
+        const out = [];
+        for (const e of Array.isArray(data) && Array.isArray(data[1]) ? data[1] : [])
+            if (Array.isArray(e) && Array.isArray(e[1])) for (const m of e[1]) if (typeof m === 'string' && out.length < 12 && !out.includes(m)) out.push(m);
+        return out;
     }
     // Google's phrase split (dt=at, not documented, so read with care): data[5] lists the source phrases, each with its
     // translations (the first is the one in the answer) and its place in the text. Any entry that does not look like that is
@@ -287,34 +335,68 @@
     }
     // The pair whose side `side` ('s' or 't') holds offset at.
     const pairAt = (pairs, side, at) => pairs.find(p => at >= p[side].start && at < p[side].end) || null;
-    // A source word (by its offset) → its place in the translation.
-    async function targetOf(link, at) {
-        const sw = link.srcWords.find(x => at >= x.start && at < x.end);
-        if (!sw) return null;
-        const pair = pairAt(link.pairs, 's', at);
-        const want = Math.round(sw.start / Math.max(1, link.text.length) * link.tr.length);
-        let wt = '';
-        try { wt = (await translate(sw.w, link.tl)).text; } catch (e) {}
-        for (const scope of pair ? [pair.t, null] : [null]) {
-            const hit = nearest(link.trWords.filter(x => inside(x, scope) && renders(x.w, wt)), want);
-            if (hit) return hit;
+    // A phrase pair longer than this is too vague to light: Google often gives a whole sentence as one «phrase» (owner's
+    // screenshot, 2026-12-21: «складних» lit a whole sentence of the text).
+    const PAIR_MAX = 4;
+    const spanOf = list => list.length ? { start: list[0].start, end: list[list.length - 1].end } : null;
+    // A word's Google translation with its dictionary meanings, as one string for renders().
+    const wordTr = (w, tl, sl = '') => translate(w, tl, sl).then(r => [r.text, ...(r.alts || [])].join(' '), () => '');
+    // The counterpart of a word (by its offset) tapped on side `side` ('s': the text, 't': its translation), in this order:
+    //  1. a word of the other side that renders it (the source word's translation or dictionary meanings; for a tapped
+    //     translation word, also its own translation back);
+    //  2. Google's phrase pair holding it, when that pair is short;
+    //  3. its neighbours: the nearest words on each side that are found by 1 or by a one-word pair are anchors, and the word
+    //     takes its place between them («від складних порад» ↔ «from advanced tips»: від → from, порад → tips, so
+    //     складних → advanced, which no dictionary links);
+    // else nothing, rather than something wrong.
+    async function counterpart(link, side, at) {
+        const S = link.srcWords, T = link.trWords;
+        const own = side === 's' ? S : T, other = side === 's' ? T : S, os = side === 's' ? 't' : 's';
+        const i = own.findIndex(x => at >= x.start && at < x.end);
+        if (i < 0) return null;
+        const expect = (k, from, to) => Math.round(k / Math.max(1, from.length) * to.length);
+        const fwd = new Map();   // source index → its translation (asked when needed, kept for this tap)
+        const fwdOf = k => { if (!fwd.has(k)) fwd.set(k, S[k] ? wordTr(S[k].w, link.tl) : Promise.resolve('')); return fwd.get(k); };
+        // Source words looked at for a translation word: at most 15, around where it stands.
+        const centre = side === 's' ? i : expect(i, T, S);
+        const win = []; for (let k = Math.max(0, centre - 7); k <= Math.min(S.length - 1, centre + 7); k++) win.push(k);
+        const rev = side === 't' ? await wordTr(T[i].w, link.from, link.tl) : '';
+        if (side === 't') await Promise.all(win.map(fwdOf));
+        const matches = async (si, tj) => renders(T[tj].w, await fwdOf(si)) || (side === 't' && tj === i && renders(S[si].w, rev));
+        const pairOf = k => pairAt(link.pairs, side, own[k].start);
+        const pairWords = p => p ? other.filter(x => inside(x, p[os])) : [];
+        // The other side's index of own word k, by its own translation or a one-word pair; -1 when none.
+        const partner = async k => {
+            const pw = pairWords(pairOf(k));
+            if (pw.length === 1) return other.indexOf(pw[0]);
+            const want = expect(k, own, other);
+            const cands = side === 's' ? T.map((x, j) => j) : win;
+            let best = -1;
+            for (const j of cands) if ((side === 's' ? await matches(k, j) : await matches(j, k)) && (best < 0 || Math.abs(j - want) < Math.abs(best - want))) best = j;
+            return best;
+        };
+        // 1. its own match, inside its phrase pair first
+        const direct = await partner(i);
+        if (direct >= 0) return other[direct];
+        // 2. a short phrase pair
+        const pw = pairWords(pairOf(i));
+        if (pw.length && pw.length <= PAIR_MAX) return spanOf(pw);
+        // 3. anchors: the nearest found word on each side, at most 4 words away
+        let L = null, R = null;
+        for (let k = i - 1; k >= Math.max(0, i - 4) && !L; k--) { const p = await partner(k); if (p >= 0) L = { k, p }; }
+        for (let k = i + 1; k <= Math.min(own.length - 1, i + 4) && !R; k++) { const p = await partner(k); if (p >= 0) R = { k, p }; }
+        if (L && R && L.p < R.p) {
+            const gap = other.slice(L.p + 1, R.p), n = R.k - L.k - 1;
+            if (gap.length === n) return gap[i - L.k - 1];   // as many words on both sides: word for word
+            if (gap.length && gap.length <= 3) return spanOf(gap);
+            return null;
         }
-        return pair ? pair.t : null;
+        if (L && !R && i === L.k + 1 && other[L.p + 1]) return other[L.p + 1];
+        if (R && !L && i === R.k - 1 && R.p > 0) return other[R.p - 1];
+        return null;
     }
-    // A translation word (by its offset) → its source word, or the source phrase it belongs to.
-    async function sourceOf(link, at) {
-        const tw = link.trWords.find(x => at >= x.start && at < x.end);
-        if (!tw) return null;
-        const pair = pairAt(link.pairs, 't', at);
-        const want = Math.round(tw.start / Math.max(1, link.tr.length) * link.text.length);
-        let cands = link.srcWords.filter(x => inside(x, pair && pair.s));
-        if (pair && cands.length === 1) return cands[0];
-        // at most 12 words asked, the nearest to where the word stands
-        cands = cands.slice().sort((a, b) => Math.abs(a.start - want) - Math.abs(b.start - want)).slice(0, 12);
-        const trs = await Promise.all(cands.map(c => translate(c.w, link.tl).then(r => r.text, () => '')));
-        const hit = nearest(cands.filter((c, i) => renders(tw.w, trs[i])), want);
-        return hit || (pair ? pair.s : null);
-    }
+    const targetOf = (link, at) => counterpart(link, 's', at);
+    const sourceOf = (link, at) => counterpart(link, 't', at);
     // text into el as tappable words; the words that overlap lit get the «on» mark.
     function renderWords(el, text, lit, tappable) {
         el.replaceChildren();
@@ -446,7 +528,18 @@
             return url;
         } catch (e) { localDownUntil = Date.now() + LOCAL_REST_MS; return null; }
     }
-    function speak(text, lang = SRC) {
+    // A page that calls itself Ukrainian or Russian (<html lang> from the reader's own language, as Project Gutenberg did)
+    // while the words are Latin letters: never read them with a Cyrillic voice (owner, 2026-12-20: English read as «О»).
+    // The language the translation found for them, else English.
+    const CYRILLIC_LANG = /^(uk|ru|be|bg)$/;
+    function speakLangFor(text, lang) {
+        const code = String(lang || '').slice(0, 2).toLowerCase();
+        if (!CYRILLIC_LANG.test(code) || /[\u0400-\u04ff]/.test(text) || !/[a-z]/i.test(text)) return lang;
+        const found = String((view && view.lang) || '').slice(0, 2).toLowerCase();
+        return found && !CYRILLIC_LANG.test(found) ? found : 'en';
+    }
+    function speak(text, lang = null, context = '') {
+        lang = speakLangFor(text, lang || pieceLang(text, context) || SRC);
         const my = ++speakSeq, chunks = ttsChunks(text), clean = String(text).replace(/\s+/g, ' ').trim();
         try { speechSynthesis.cancel(); } catch (e) {}
         if (player) { try { player.pause(); } catch (e) {} player = null; }
@@ -624,7 +717,7 @@
     }
     function translateHit(hit) {
         marked = hit; mark(hit.wordRange, 'pp-word');
-        if (autoSpeak()) speak(hit.word);   // here, in the frame that was touched: the tap allows the sound
+        if (autoSpeak()) speak(hit.word, null, hit.sentence);   // here, in the frame that was touched: the tap allows the sound
         if (inFrame) window.top.postMessage({ pp: 'translate', text: hit.word, sentence: hit.sentence, wordAt: hit.wordAt, frame: true }, ORIGIN);
         else show(hit.word, hit.sentence, false, hit.wordAt);
     }
@@ -777,6 +870,10 @@
             .w.on { background: rgba(26,86,219,.2); box-shadow: 0 0 0 2px rgba(26,86,219,.2); }
             .dict { margin-top: 6px; font-size: 14.5px; line-height: 1.4; color: #374151; max-height: 6em; overflow: auto; }
             .dict[hidden] { display: none; }
+            .long .src { display: none; }
+            .long .top { float: right; margin: 0 0 6px 10px; }
+            .long .tr { margin-top: 0; max-height: 12em; }
+            .long .dict, .long .row { clear: both; }
             .dict .d + .d { margin-top: 2px; }
             .dict i { color: #6b7280; font-size: 13px; }
             button, select { font: inherit; min-height: 40px; border: 1px solid #d7dbe3; border-radius: 10px; background: #fff; color: inherit; padding: 0 10px; }
@@ -795,14 +892,14 @@
             <div class="dict" hidden></div>
             <div class="row"><button class="sent" type="button">${escAttr(say('sentence'))}</button><button class="auto" type="button" aria-pressed="true">${escAttr(say('auto'))}</button><select class="tl" aria-label="${escAttr(say('tl'))}">${LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select><span class="brand">AI E-book Reader</span></div>
         </div>`;
-        view = { src: root.querySelector('.src'), tr: root.querySelector('.tr'), tl: root.querySelector('.tl'), speak: root.querySelector('.speak'), search: root.querySelector('.search'),
+        view = { box: root.querySelector('.box'), src: root.querySelector('.src'), tr: root.querySelector('.tr'), tl: root.querySelector('.tl'), speak: root.querySelector('.speak'), search: root.querySelector('.search'),
             close: root.querySelector('.close'), sent: root.querySelector('.sent'), dict: root.querySelector('.dict'), auto: root.querySelector('.auto'), lang: 'fr' };
         const syncAuto = () => { const on = autoSpeak(); view.auto.setAttribute('aria-pressed', String(on)); view.auto.title = say(on ? 'autoOn' : 'autoOff'); };
         syncAuto();
         view.auto.addEventListener('click', () => { try { localStorage.setItem(SPEAK_KEY, autoSpeak() ? '0' : '1'); } catch (e) {} syncAuto(); });
         view.tl.value = readTl();
         view.close.addEventListener('click', hide);
-        view.speak.addEventListener('click', () => speak(view.src.textContent, view.lang || SRC));
+        view.speak.addEventListener('click', () => { const text = view.src.textContent; speak(text, pieceLang(text, current.sentence) || view.lang || SRC); });
         view.search.addEventListener('click', () => searchWeb(view.src.textContent, view.lang || SRC));
         view.tl.addEventListener('change', () => { try { localStorage.setItem(TL_KEY, view.tl.value); } catch (e) {} translateInto(view.src.textContent, focus); });
         // A word tapped in the text or in its translation: it and its counterpart lit (the panel's two lines and the page).
@@ -828,18 +925,22 @@
     async function translateInto(text, fx = null) {
         const my = ++token;
         link = null;
+        // A long piece (more than 3 words) is on the page already: the panel shows only its translation, and a word tapped
+        // there lights its counterpart on the page (owner, 2026-12-21: «не потрібно його дублювати»). A word or a short
+        // phrase keeps its line; so does text from an exercise frame, which this page cannot light.
+        view.box.classList.toggle('long', !!base && wordsOf(text).length > 3);
         renderWords(view.src, text, fx ? { start: fx.at, end: fx.at + fx.word.length } : null, false);
         view.tr.textContent = '…'; view.tr.classList.remove('err');
         view.dict.hidden = true;
         if (view.tl.value === 'uk' && !/\s/.test(text)) lookupDict(text).then(entries => { if (my === token) renderDict(entries); });
         try {
-            const r = await translate(text, view.tl.value);
+            const r = await translate(text, view.tl.value, pieceLang(text, current.sentence) || '');
             if (my !== token) return;
             view.lang = r.from || 'fr';
             // More than one word: both lines become tappable words, linked through Google's phrases and words.
             const words = wordsOf(text);
             if (words.length > 1) {
-                link = { text, tr: r.text, tl: view.tl.value, srcWords: words, trWords: wordsOf(r.text), pairs: phrasePairs(text, r.text, r.segs) };
+                link = { text, tr: r.text, tl: view.tl.value, from: view.lang, srcWords: words, trWords: wordsOf(r.text), pairs: phrasePairs(text, r.text, r.segs) };
                 renderWords(view.src, text, null, true);
                 renderWords(view.tr, r.text, null, true);
                 if (fx) await litFrom('s', fx.at);
@@ -872,7 +973,7 @@
         panel.style.display = 'block';
         if (chip) chip.style.display = 'none';
         translateInto(text, fx);
-        if (sentence) translate(sentence, view.tl.value).catch(() => {});   // ready before «Речення ⤢» is pressed
+        if (sentence) translate(sentence, view.tl.value, pieceLang(sentence) || '').catch(() => {});   // ready before «Речення ⤢» is pressed
     }
     function hide() {
         if (panel) panel.style.display = 'none'; token++;
@@ -918,5 +1019,53 @@
             document.documentElement.appendChild(chip);
         };
         if (document.body) addChip(); else document.addEventListener('DOMContentLoaded', addChip);
+        // «🔗+» above it (owner, 2026-12-20: «добавити адресу посилання тоді, коли я … був переадресований на інший навчальний
+        // сайт»): this page's own address goes to the app's «Мої книги → Посилання», where the form waits filled in. The app
+        // is the one this tab came from (the reader_app cookie functions/api/voice-pass.js leaves), else the main address.
+        if (HOST && !EXT) {
+            const appOrigin = () => { const m = /(?:^|;\s*)reader_app=([^;]+)/.exec(document.cookie || ''); let o = ''; try { o = decodeURIComponent(m ? m[1] : ''); } catch (e) {}
+                return /^https:\/\/(?:ai-ebook-reader\.uk|ai-ebook-reader\.pages\.dev)$/.test(o) ? o : 'https://ai-ebook-reader.uk'; };
+            const pageUrl = () => { const pre = `/p/${HOST}`, path = location.pathname.startsWith(pre + '/') || location.pathname === pre ? location.pathname.slice(pre.length) || '/' : location.pathname;
+                return `https://${HOST}${path}${location.search}${location.hash}`; };
+            const addLinkChip = () => {
+                const add = document.createElement('button');
+                add.type = 'button'; add.setAttribute('data-pp', ''); add.className = 'pp-add-link'; add.textContent = '🔗+';
+                add.title = say('addLink'); add.setAttribute('aria-label', add.title);
+                Object.assign(add.style, { position: 'fixed', right: '12px', bottom: 'calc(144px + env(safe-area-inset-bottom))', zIndex: '2147483646', width: '46px', height: '46px',
+                    borderRadius: '50%', border: '0', background: '#0e9f6e', color: '#fff', font: '700 15px/46px system-ui, sans-serif', boxShadow: '0 4px 14px rgba(0,0,0,.25)', cursor: 'pointer', padding: '0' });
+                add.addEventListener('click', e => {
+                    e.stopPropagation();
+                    const title = String(document.title || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+                    window.open(`${appOrigin()}/?addlink=${encodeURIComponent(pageUrl())}${title ? '&title=' + encodeURIComponent(title) : ''}`, '_blank', 'noopener');
+                });
+                document.documentElement.appendChild(add);
+            };
+            if (document.body) addLinkChip(); else document.addEventListener('DOMContentLoaded', addLinkChip);
+            // «↗» above them (owner, 2026-12-21: «відео не відкриваються» through the proxy; «переключатися … чи він відкривається
+            // напряму»): the same page from the site itself, in this tab, so «Назад» brings the translated one back. The other way,
+            // from a site opened directly: «Поділитися → AI Reader» (js/pwa-lifecycle.js), as no page can put a button there.
+            const addDirectChip = () => {
+                const go = document.createElement('button');
+                go.type = 'button'; go.setAttribute('data-pp', ''); go.className = 'pp-direct'; go.textContent = '↗';
+                go.title = say('direct'); go.setAttribute('aria-label', go.title);
+                Object.assign(go.style, { position: 'fixed', right: '12px', bottom: 'calc(200px + env(safe-area-inset-bottom))', zIndex: '2147483646', width: '46px', height: '46px',
+                    borderRadius: '50%', border: '0', background: '#f59e0b', color: '#fff', font: '700 22px/46px system-ui, sans-serif',
+                    boxShadow: '0 4px 14px rgba(0,0,0,.25)', cursor: 'pointer', padding: '0' });
+                go.addEventListener('click', e => { e.stopPropagation(); location.href = pageUrl(); });   // the address as it is now
+                document.documentElement.appendChild(go);
+            };
+            if (document.body) addDirectChip(); else document.addEventListener('DOMContentLoaded', addDirectChip);
+        }
+    }
+    // The owner's surfing: a link the page's scripts drew (the server rewrote those in the HTML) to another public site goes
+    // through the proxy too; the proxy sends a site that refuses it on directly.
+    if (SURF && HOST) {
+        document.addEventListener('click', e => {
+            const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+            if (!a || e.defaultPrevented) return;
+            let u; try { u = new URL(a.getAttribute('href'), location.href); } catch (err) { return; }
+            if (u.protocol !== 'https:' || u.port || u.origin === ORIGIN || /(?:^|\.)(?:ai-ebook-reader\.uk|ai-ebook-reader\.pages\.dev|banq\.qc\.ca)$/.test(u.hostname)) return;
+            a.setAttribute('href', `/p/${u.host}${u.pathname}${u.search}${u.hash}`);
+        }, true);
     }
 })();

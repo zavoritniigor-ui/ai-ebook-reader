@@ -35,7 +35,12 @@ function sameOrigin(request, url) {
 // endpoint: that one sits behind Microsoft's own DRM token, which an app must not get around. AZURE_SPEECH_VOICES
 // («fr=fr-CA-SylvieNeural,uk=uk-UA-OstapNeural») changes a voice without a deploy. Answers are cached (same text, same
 // voice → no second request against the free 500 000 characters a month).
-const AZURE_VOICES = { fr: 'fr-FR-DeniseNeural', en: 'en-US-AvaNeural', uk: 'uk-UA-PolinaNeural', de: 'de-DE-KatjaNeural', es: 'es-ES-ElviraNeural', ru: 'ru-RU-SvetlanaNeural' };
+// Polish, Italian and Portuguese for the owner's reading (owner, 2026-12-20: «польську, німецьку, слов'янські, італійську,
+// іспанську, португальську … максимум … з польської»): the computer has no voice for them, so they go to Azure directly.
+const AZURE_VOICES = { fr: 'fr-FR-DeniseNeural', en: 'en-US-AvaNeural', uk: 'uk-UA-PolinaNeural', de: 'de-DE-KatjaNeural', es: 'es-ES-ElviraNeural', ru: 'ru-RU-SvetlanaNeural',
+    pl: 'pl-PL-AgnieszkaNeural', it: 'it-IT-ElsaNeural', pt: 'pt-PT-RaquelNeural' };
+// What the owner's computer speaks (tts-server /health: Kokoro en/fr, Piper uk). Any other language goes to Azure first.
+const COMPUTER_LANGS = new Set(['en', 'fr', 'uk']);
 const AZURE_MAX_CHARS = 1000;
 const TUNNEL_WAIT_MS = 8000;
 const xmlEscape = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
@@ -107,7 +112,8 @@ export async function onRequest({ request, env, params }) {
     // Azure refusing (the month's characters used up, 429) falls through to the computer as usual.
     let parsed = null;
     try { parsed = body ? JSON.parse(new TextDecoder().decode(body)) : null; } catch (e) {}
-    if (path === 'speak' && azure && parsed && parsed.engine === 'azure') {
+    const askedLang = String((parsed && parsed.lang) || '').slice(0, 2).toLowerCase();
+    if (path === 'speak' && azure && parsed && (parsed.engine === 'azure' || (!COMPUTER_LANGS.has(askedLang) && azure.voices[askedLang]))) {
         const first = await azureSpeak(azure, parsed.text, parsed.lang, parsed.accent, parsed.slow === true);
         if (first) return finish(first, { 'x-speech-engine': 'azure', 'x-speech-voice': first.headers.get('x-speech-voice') || '' });
     }

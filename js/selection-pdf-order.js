@@ -391,6 +391,7 @@ function pdfSpansContinueWord(prev, next) {
     const gap = b.left - a.right;
     return gap <= h * PDF_SPAN_JOIN_GAP && gap >= -h * 0.6;       // continues the run (a little overlap is normal); not a big backwards jump
 }
+registerTtsPdfWordRule(pdfSpansContinueWord);   // read-aloud spaces PDF items by the same rule (js/tts.js buildSentenceRanges)
 // Плоский потік символів набору фрагментів PDF, з роздільником там, де його не
 // вистачає в тексті (див. pdfSpansContinueWord) — спільне для buildSentenceRangesFromSpans
 // (ділить далі на речення) і pdfSpansToText (просто зшиває — для виділення, що

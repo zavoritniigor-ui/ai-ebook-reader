@@ -383,48 +383,81 @@ function buildSentenceRanges(range) {
         const to = (node === range.endContainer) ? range.endOffset : node.nodeValue.length;
         if (to > from) parts.push({ node, from, to });
     }
-    const joined = parts.map(p => p.node.nodeValue.slice(p.from, p.to)).join('');
+    // The spoken string, char by char: each real character keeps its node/offset (the highlight Range); a PDF adds a space
+    // between text-layer items on different lines or far apart. Range text over a PDF text layer has NO separator between
+    // items at all, so read-aloud got «À laprochaine !», «français etallemand», «bientôt !Salut !» and the voice spoke
+    // each glued pair as one unknown word in every language (owner, 2026-12-20: Polish read «некоректно»). Same rule as the
+    // sentence a tap finds (pdfSpansContinueWord, js/selection-pdf-order.js). A word hyphenated at the end of a line
+    // («po-» / «czątkach») is spoken whole: its hyphen becomes a soft hyphen, which no voice reads and which is dropped below.
+    const chars = [];
+    let prevSpan = null;
+    for (const part of parts) {
+        const span = ttsPdfSpanOf(part.node);
+        if (span && prevSpan && span !== prevSpan && chars.length) {
+            const last = chars.at(-1);
+            if (!/\s/.test(last.ch) && !/^\s/.test(part.node.nodeValue[part.from]) && !ttsPdfContinuesWord(prevSpan, span)) {
+                const before = chars.at(-2);
+                if (last.ch === '-' && before && /\p{L}/u.test(before.ch) && /^\p{Ll}/u.test(part.node.nodeValue.slice(part.from))) last.ch = '­';
+                else chars.push({ node: last.node, i: last.i, ch: ' ', separator: true });
+            }
+        }
+        for (let i = part.from; i < part.to; i++) chars.push({ node: part.node, i, ch: part.node.nodeValue[i], part });
+        if (span) prevSpan = span;
+    }
+    const joined = chars.map(c => c.ch).join('');
     const cuts = sentenceCuts(joined);
     // The end of a block (heading, paragraph, list item, table cell) ends the sentence even without a full stop: a chapter
     // heading «II» was read together with the paragraph after it as one «sentence» («II I think that…», one highlight
     // over both — owner's screenshot, 2026-11-15).
-    let offset = 0, prevBlock = null;
-    for (const part of parts) {
-        const block = ttsBlockOf(part.node, root);
+    let prevBlock = null, prevNode = null;
+    for (let k = 0; k < chars.length; k++) {
+        if (chars[k].separator || chars[k].node === prevNode) continue;
+        prevNode = chars[k].node;
+        const block = ttsBlockOf(prevNode, root);
         if (prevBlock && block !== prevBlock) {
-            let k = offset - 1; while (k >= 0 && /\s/.test(joined[k])) k--;
-            if (k >= 0) cuts.add(k);
+            let j = k - 1; while (j >= 0 && /\s/.test(joined[j])) j--;
+            if (j >= 0) cuts.add(j);
         }
-        offset += part.to - part.from; prevBlock = block;
+        prevBlock = block;
     }
     const sentences = [];
-    let buffer = '', startNode = null, startOffset = 0, lastNode = null, lastOffset = 0, pos = 0;
-    for (const { node, from, to } of parts) {
-        const text = node.nodeValue;
-        for (let i = from; i < to; i++, pos++) {
-            if (buffer === '') { startNode = node; startOffset = i; }
-            buffer += text[i];
-            lastNode = node; lastOffset = i + 1;
-            const atSentenceEnd = cuts.has(pos);
-            const atRangeEnd = (i === to - 1) && (node === range.endContainer);
-            if (atSentenceEnd || atRangeEnd) {
-                const trimmed = buffer.trim();
-                if (trimmed) {
-                    const r = document.createRange();
-                    r.setStart(startNode, startOffset);
-                    r.setEnd(node, i + 1);
-                    sentences.push({ text: trimmed, range: r });
-                }
-                buffer = ''; startNode = null;
+    const spoken = (text) => text.replace(/­/g, '').trim();
+    let buffer = '', startNode = null, startOffset = 0, lastNode = null, lastOffset = 0;
+    for (let pos = 0; pos < chars.length; pos++) {
+        const { node, i, ch, separator } = chars[pos];
+        if (buffer === '' && separator) continue;
+        if (buffer === '') { startNode = node; startOffset = i; }
+        buffer += ch;
+        if (!separator) { lastNode = node; lastOffset = i + 1; }
+        const atSentenceEnd = cuts.has(pos);
+        const atRangeEnd = !separator && i === chars[pos].part.to - 1 && node === range.endContainer;
+        if (atSentenceEnd || atRangeEnd) {
+            const trimmed = spoken(buffer);
+            if (trimmed) {
+                const r = document.createRange();
+                r.setStart(startNode, startOffset);
+                r.setEnd(lastNode, lastOffset);
+                sentences.push({ text: trimmed, range: r });
             }
+            buffer = ''; startNode = null;
         }
     }
-    if (buffer.trim() && startNode && lastNode) {
+    if (spoken(buffer) && startNode && lastNode) {
         const tail = document.createRange();
         tail.setStart(startNode, startOffset); tail.setEnd(lastNode, lastOffset);
-        sentences.push({ text: buffer.trim(), range: tail });
+        sentences.push({ text: spoken(buffer), range: tail });
     }
     return sentences;
+}
+// Whether the next PDF item merely continues this one's word: js/selection-pdf-order.js gives its rule (pdfSpansContinueWord)
+// here at load, so read-aloud and a tapped sentence space PDF text alike without the two files calling each other.
+let ttsPdfContinuesWord = null;
+function registerTtsPdfWordRule(rule) { ttsPdfContinuesWord = rule; }
+// The PDF text-layer item a text node belongs to (null outside a PDF text layer: EPUB, Word, TXT keep their own spaces).
+function ttsPdfSpanOf(node) {
+    const el = node.parentElement;
+    if (!el || !ttsPdfContinuesWord || !el.closest('.pdf-text-layer')) return null;
+    return el.closest('.pdf-text-layer > span, .markedContent > span') || el.closest('span');
 }
 
 // Визначає, на яку "сторінку" (колонку) припадає цей Range, з урахуванням поточного

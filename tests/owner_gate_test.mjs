@@ -78,7 +78,27 @@ ok('the owner, from the app: 302 to the proxy\'s host with a pass and the page',
 r = await open(W, loc.search.slice(1));
 ok('the proxy\'s host turns the pass into the voice cookie and opens the page', r.status === 302 && r.headers.get('location') === PAGE && r.headers.get('set-cookie').startsWith(VOICE + ';'));
 r = await open(O, 'to=' + encodeURIComponent(PAGE));
-ok('a visitor: straight to the page on the proxy\'s host, no pass', r.status === 302 && r.headers.get('location') === W + PAGE && !r.headers.has('set-cookie'));
+loc = new URL(r.headers.get('location'));
+ok('a visitor: to the proxy\'s host with the app it came from (for «🔗+»), no pass, no cookie here', r.status === 302 && loc.origin === W && loc.pathname === '/api/voice-pass'
+    && !loc.searchParams.has('p') && loc.searchParams.get('app') === O && loc.searchParams.get('to') === PAGE && !r.headers.has('set-cookie'), r.headers.get('location'));
+r = await open(W, loc.search.slice(1));
+ok('there: the reader_app cookie (readable by the panel, whole host) and the page', r.status === 302 && r.headers.get('location') === PAGE
+    && /^reader_app=https%3A%2F%2F/.test(r.headers.get('set-cookie')) && /Path=\/;/.test(r.headers.get('set-cookie')) && !/HttpOnly/.test(r.headers.get('set-cookie')), r.headers.get('set-cookie'));
+// json=1 (owner, 2026-12-20: ✕ over a site closed the installed app): the same address as JSON, for the app to open outside itself.
+r = await open(O, 'json=1&to=' + encodeURIComponent(PAGE), { cookie: OWNER });
+let j = await r.json(); loc = new URL(j.to);
+ok('json=1, the owner: the address with a valid pass as JSON (no redirect)', r.status === 200 && !r.headers.has('location') && loc.origin === W
+    && await gate.voicePassValid(env, loc.searchParams.get('p')) && loc.searchParams.get('to') === PAGE && r.headers.get('cache-control') === 'no-store', JSON.stringify(j));
+r = await open(O, 'json=1&to=' + encodeURIComponent(PAGE));
+j = await r.json(); loc = new URL(j.to);
+ok('json=1, a visitor: the proxy\'s address, no pass', r.status === 200 && loc.origin === W && !loc.searchParams.has('p') && loc.searchParams.get('to') === PAGE, JSON.stringify(j));
+r = await open(O, 'json=1&to=' + encodeURIComponent('/p/www.wordreference.com/x'));
+ok('json=1, a visitor, a site off the list: still 404', r.status === 404);
+r = await open(W, 'app=' + encodeURIComponent('https://evil.example') + '&to=' + encodeURIComponent(PAGE));
+ok('another «app» is never kept: the page opens without a cookie', r.status === 302 && r.headers.get('location') === PAGE && !r.headers.has('set-cookie'));
+r = await open(W, 'app=' + encodeURIComponent(O) + '&to=' + encodeURIComponent('/p/www.wordreference.com/x'));
+ok('the app cookie opens no site off the list for a visitor (404)', r.status === 404);
+ok('appOrigin knows only the app\'s two addresses', vp.appOrigin('https://ai-ebook-reader.uk') && vp.appOrigin('https://ai-ebook-reader.pages.dev') && !vp.appOrigin('https://x.ai-ebook-reader.pages.dev') && !vp.appOrigin('http://ai-ebook-reader.uk'));
 r = await open(W, 'p=1&to=' + encodeURIComponent(PAGE));
 ok('a wrong pass: the page opens, no cookie', r.status === 302 && r.headers.get('location') === PAGE && !r.headers.has('set-cookie'));
 r = await open(O, loc.search.slice(1));
@@ -87,7 +107,7 @@ for (const bad of ['https://evil.example/p/francaisfacile.rfi.fr/', '//evil.exam
     ok('not a page of the proxy -> 404, no redirect: ' + JSON.stringify(bad), (await open(O, 'to=' + encodeURIComponent(bad), { cookie: OWNER })).status === 404);
 // The owner's own sites (owner, 2026-12-20): a /p/ page of a site not on the proxy's list, on the owner's way only.
 {
-    const SITE = '/p/www.frenchtoday.com/p/conjugaison.htm';
+    const SITE = '/p/www.wordreference.com/conj/frverbs.aspx';
     const SITES = `${gate.SITES_COOKIE}=${await gate.sitesToken(env)}`;
     r = await open(O, 'to=' + encodeURIComponent(SITE), { cookie: OWNER });
     let l2 = new URL(r.headers.get('location'));
@@ -122,4 +142,23 @@ ok('the owner on the proxy\'s host, computer off: Microsoft\'s voice (Denise for
 asked = [];
 r = await sayOnProxy({});
 ok('a visitor there, computer off: no Microsoft voice (the page then reads with Google)', r.status === 530 && asked.length === 1 && asked[0].startsWith('https://tunnel.example/') && !toPc.has('x-speech-owner'), JSON.stringify(asked));
+// Polish and the owner's other reading languages (owner, 2026-12-20): the computer has no voice for them, so the owner gets
+// Microsoft's voice at once, the computer is not asked; a visitor's Polish goes to the computer as before (it refuses → the device voice).
+const sayLang = (lang, headers) => speech.onRequest({ request: new Request(O + '/api/speech/speak', { method: 'POST', headers: { origin: O, 'content-type': 'application/json', ...headers }, body: JSON.stringify({ text: 'Dzień dobry', lang }) }),
+    env: { SPEECH_TUNNEL_URL: 'https://tunnel.example', SPEECH_TOKEN: 't', OWNER_KEY, AZURE_SPEECH_KEY: 'k', AZURE_SPEECH_REGION: 'westeurope' }, params: { path: ['speak'] } });
+asked = []; pcUp = true;
+r = await sayLang('pl', { cookie: OWNER });
+ok('the owner, Polish: Microsoft\'s Polish voice first, the computer not asked', r.status === 200 && r.headers.get('x-speech-voice') === 'pl-PL-AgnieszkaNeural'
+    && asked.length === 1 && asked[0].includes('tts.speech.microsoft.com'), JSON.stringify(asked));
+for (const [lang, voice] of [['de', 'de-DE-KatjaNeural'], ['es', 'es-ES-ElviraNeural'], ['it', 'it-IT-ElsaNeural'], ['pt', 'pt-PT-RaquelNeural'], ['ru', 'ru-RU-SvetlanaNeural']]) {
+    asked = []; r = await sayLang(lang, { cookie: OWNER });
+    ok('the owner, ' + lang + ': ' + voice, r.headers.get('x-speech-voice') === voice && asked.length === 1, JSON.stringify(asked));
+}
+asked = []; r = await sayLang('fr', { cookie: OWNER });
+ok('the owner, French: still the computer first (Kokoro)', asked.length === 1 && asked[0].startsWith('https://tunnel.example/'), JSON.stringify(asked));
+asked = []; r = await sayLang('pl', {});
+ok('a visitor, Polish: no Microsoft voice', asked.length === 1 && asked[0].startsWith('https://tunnel.example/'), JSON.stringify(asked));
+r = await speech.onRequest({ request: new Request(O + '/api/speech/health', { headers: { origin: O, cookie: OWNER } }),
+    env: { SPEECH_TUNNEL_URL: 'https://tunnel.example', SPEECH_TOKEN: 't', OWNER_KEY, AZURE_SPEECH_KEY: 'k', AZURE_SPEECH_REGION: 'westeurope' }, params: { path: ['health'] } });
+ok('the owner\'s /health lists Polish (the app then sends Polish to the server)', 'pl' in (await r.json()).languages);
 console.log('ALL OWNER GATE CHECKS PASSED');

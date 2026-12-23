@@ -227,7 +227,7 @@ function stretchStalePdfPageContent(w, width, height) {
 
 function relayoutContinuousPdfAtScale(explicitAnchor) {
     if (!pdfContinuousReady) return;
-    if (state.pdfFit === 'width') state.pdfScale = 1;
+    if (state.pdfFit !== 'free') state.pdfScale = 1;
     if (typeof invalidatePendingPdfResizeAnchor === 'function') invalidatePendingPdfResizeAnchor(true);
     const anchor = explicitAnchor && pdfPageWrappers[explicitAnchor.page] ? explicitAnchor : pdfAnchor();
     pdfSuppressActiveTracking = true;
@@ -415,5 +415,6 @@ document.getElementById('pdf-fit').onchange = e => {
     cancelPdfInteraction();
     state.pdfFit = e.target.value;
     if (state.pdfFit === 'free') return;
+    if (!state.demoMode) writeStored('reader_pdf_fit_choice', state.pdfFit);   // every next opening starts so
     state.pdfScale = 1; persistPdfZoom(); relayoutContinuousPdfAtScale();
 };

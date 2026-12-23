@@ -399,6 +399,9 @@ els.mainArea.addEventListener('touchend', (e) => {
         return;
     }
     if (dt > 700) return; // задовге торкання — не свайп
+    // The start screen (no book open) scrolls like a page; a swipe there is no page turn (owner, 2026-12-20: on the links
+    // screen «скролення працює раз через раз, … екран … зависає»): a turn moved the start screen aside as a book page.
+    if (!state.format) return;
 
     if (adx > 55 && adx > ady * 1.3) { state.suppressNextClick = true; dx < 0 ? goNext() : goPrev(); return; }
     if (state.format !== 'pdf' && ady > 70 && ady > adx * 1.3) { state.suppressNextClick = true; dy < 0 ? goNext() : goPrev(); return; }
@@ -408,7 +411,7 @@ els.mainArea.addEventListener('touchend', (e) => {
 els.mainArea.addEventListener('wheel', (e) => {
     // Над вікном перекладу колесо має прокручувати сам переклад, а не гортати книгу.
     if (e.target.closest('#word-tooltip') || e.target.closest('.side-panel')) return;
-    if (state.format === 'pdf' || Math.abs(e.deltaY) < 30) return;
+    if (!state.format || state.format === 'pdf' || Math.abs(e.deltaY) < 30) return;   // the start screen scrolls
     e.deltaY > 0 ? goNext() : goPrev();
 }, { passive: true });
 
@@ -457,7 +460,7 @@ const containerResizeObserver = new ResizeObserver((entries) => {
     // У вертикальному PDF-режимі (fit: width або free zoom) розкладка сторінок залежить
     // ТІЛЬКИ від ширини контейнера. Зміна лише висоти (поява/зникнення горизонтального скролбара
     // при zoom) не повинна скидати масштаб чи фокус читання.
-    if (state.format === 'pdf' && state.pdfFit !== 'page' && !widthChanged) {
+    if (state.format === 'pdf' && pdfFitNow() !== 'page' && !widthChanged) {
         lastContainerResizeSize = { w, h };
         return;
     }
