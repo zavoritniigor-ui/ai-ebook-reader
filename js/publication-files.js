@@ -4,6 +4,27 @@
  * supported; Response.blob is the browser-managed fallback, never a JS chunk list.
  * These files are temporary staging files; the shelf owns the durable copy. */
 const publicationMetadata = new WeakMap();
+// The title the book itself gives (EPUB: dc:title, FB2: book-title), '' when it has none; the file name is used then. Kept
+// with the file's other details, so the shelf card and the bar over the page show the same name. PDF titles are left out:
+// they are too often the name of the program or of a draft.
+async function readBookOwnTitle(file, ext) {
+    try {
+        let title = '';
+        if (ext === 'epub' && state.epubZip) {
+            const parse = async path => new DOMParser().parseFromString(await state.epubZip.file(path).async('text'), 'text/xml');
+            const opf = (await parse('META-INF/container.xml')).getElementsByTagNameNS('*', 'rootfile')[0].getAttribute('full-path');
+            title = (await parse(opf)).getElementsByTagNameNS('http://purl.org/dc/elements/1.1/', 'title')[0]?.textContent;
+        } else if (ext === 'fb2') {
+            const bytes = await file.slice(0, 256 * 1024).arrayBuffer();   // the description stands at the top of the file
+            const charset = (new TextDecoder('latin1').decode(bytes.slice(0, 200)).match(/encoding=["']([\w-]+)["']/i) || [])[1] || 'utf-8';
+            const found = new TextDecoder(charset).decode(bytes).match(/<book-title[^>]*>([^<]*)</i);
+            title = found && new DOMParser().parseFromString('<i>' + found[1] + '</i>', 'text/xml').documentElement.textContent;
+        }
+        title = String(title || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+        if (title) publicationMetadata.set(file, { ...publicationMetadata.get(file), title });
+        return title;
+    } catch (e) { return ''; }   // no name in the book: the file name stays
+}
 const publicationStagedFiles = new WeakMap();
 function publicationFile(blob, name, options) {
     const file = new File([blob], name, options);
