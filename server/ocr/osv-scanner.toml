@@ -1,0 +1,6 @@
+# Read by OSV-Scanner (.github/workflows, security-gate) for the requirements files in this folder only.
+# Remove as soon as Pillow publishes a fixed version; after ignoreUntil the gate fails on it again.
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+ignoreUntil = 2027-01-31
+reason = "CVE-2026-137940 (medium): no fixed Pillow yet (13.0.0 is the newest). Needs an ImageMath divide or modulo by -1; server/ocr does not use ImageMath. Accepted by the owner on 2026-12-23."
