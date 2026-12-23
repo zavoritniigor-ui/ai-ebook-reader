@@ -26,6 +26,7 @@ const bsSets = { key: null, list: [] };   // the speech sets of the open book: {
 const bsDecoded = new Map();              // «set#sentence» -> AudioBuffer, least recently used first
 const bsPageCache = new Map();            // «set#page» -> the narration's words on that page, in reading order
 let bsCtx = null, bsCurrent = null, bsLast = null;   // bsLast: what was played last ([{ i, from, to }]), for the tests
+let bsLoading = 0;   // the number of the tap whose sound is being decoded
 let bsSeq = 0;   // each tap or stop takes a number; a decode that ends after a newer one plays nothing
 // What the narration and the piste marks decided on this device (the 📋 report, js/dictation.js): taps that played or
 // fell to the system voice and why, imports, stored narrations. A tablet's problem can only be seen through this.
@@ -342,6 +343,8 @@ async function bsDecode(set, index) {
     if (bsDecoded.size > BS_DECODED_MAX) bsDecoded.delete(bsDecoded.keys().next().value);
     return buf;
 }
+// Playing, or a tap still decoding that will play.
+function bsBusy() { return !!bsCurrent || (bsLoading > 0 && bsLoading === bsSeq); }
 function bsStop() {
     bsSeq++;   // a tap still decoding must not start after the stop
     if (!bsCurrent) return;
@@ -472,7 +475,7 @@ async function bsTapWord(node, word) {
 let bsReplayable = null;
 // Plays a plan [{ i (sentence) | word (lexicon key), from, to (s) }]. A newer tap or a stop while it decodes wins.
 async function bsPlayPlan(set, plan, what) {
-    const seq = ++bsSeq;
+    const seq = bsLoading = ++bsSeq;
     bsReplayable = { set, plan };
     try {
         const pieces = [];
@@ -482,7 +485,7 @@ async function bsPlayPlan(set, plan, what) {
         bsPlay(pieces);
         bsLast = plan;
         return true;
-    } catch (e) { bsNote('play-failed', { text: String(what || '').slice(0, 40), error: String(e && (e.name + ': ' + e.message) || e) }); return false; }
+    } catch (e) { if (bsLoading === seq) bsLoading = 0; bsNote('play-failed', { text: String(what || '').slice(0, 40), error: String(e && (e.name + ': ' + e.message) || e) }); return false; }
 }
 // The replay for the lookup just shown, or null when the narration did not play it (taken once by translation.js).
 function bsTakeReplay() { const r = bsReplayable; bsReplayable = null; return r; }

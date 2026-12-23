@@ -14,6 +14,7 @@ tests/single_word_translation_browser.py
 tests/iphone_word_tap_browser.py
 tests/pdf_word_click_browser.py
 tests/pdf_split_word_browser.py
+tests/pdf_blank_tap_browser.py
 tests/pdf_tilted_sentence_browser.py
 tests/pdf_flow_browser.py
 tests/pdf_flow_real_books_browser.py
