@@ -143,9 +143,11 @@
         button.vs-step-big { font-size: 23px; }
         button.vs-step:disabled { opacity: .45; cursor: default; }
         select.vs-theme-select { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-        .vs-themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+        .vs-themes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
         button.vs-theme { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 70px; height: auto; padding: 8px; border-radius: 16px; cursor: pointer;
-            font: inherit; font-size: 12.5px; font-weight: 600; border: 1px solid #e3e3df; background: #ffffff; color: #1f2328; }
+            font: inherit; font-size: 12.5px; font-weight: 600; line-height: 1.15; white-space: normal; text-align: center; border: 1px solid #e3e3df; background: #ffffff; color: #1f2328; }
+        button.vs-theme[data-theme-pick="auto"] { background: linear-gradient(135deg, #ffffff 50%, #1e1f23 50%); border-color: #b9b9b4; }
+        button.vs-theme[data-theme-pick="auto"] > span { background: #ffffff; color: #1f2328; border-radius: 6px; padding: 0 4px; }
         button.vs-theme[data-theme-pick="sepia"] { background: #f4e9d2; border-color: #e0cea8; color: #4a3626; }
         button.vs-theme[data-theme-pick="dark"] { background: #1e1f23; border-color: #313236; color: #e7e7ea; }
         button.vs-theme.on { box-shadow: 0 0 0 2px var(--accent-color); border-color: transparent; }
@@ -1299,6 +1301,10 @@
            settings stopped at the container (2026-12-23). :where() weighs as little as «*» itself: a book's own fonts still win. */
         :where(body:not(.pdf-mode) #reader-pages) * { font-family: inherit; }
         :where(body:not(.pdf-mode) #reader-pages) :where(pre, code, kbd, samp) { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; }
+        /* The reset also takes away the space between paragraphs, so a book without a look of its own ran them together: a new paragraph
+           starts with an indent, as in print. No weight either: a book's own indent or centring wins. */
+        :where(body:not(.pdf-mode) #reader-pages) :where(p + p) { text-indent: 1.4em; }
+        :where(body:not(.pdf-mode) #reader-pages) :where(li p, td p, th p, [align="center"], [align="right"], [style*="center"], .txt-block p) { text-indent: 0; }
         :where(#home-screen, #home-screen *) { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }   /* the start screen lives in #reader-pages, but it is not a book */
         /* PDF — сторінка з фіксованою версткою, тож обмеження 900px і великі поля лише
            з'їдають екран. Для нього віддаємо всю ширину вікна. */
@@ -1870,6 +1876,8 @@
         /* Позначка, хто саме переклав (⚡ Groq, 🧠 OpenAI, ⌂ пристрій): тиха «пігулка» поруч із перекладом. */
         .tt-note { display: inline-block; vertical-align: .18em; margin-left: 4px; padding: 0 7px; font-weight: 600; font-size: 11px; line-height: 18px; border-radius: 999px; background: var(--tt-soft, rgba(128,128,128,.14)); color: var(--tt-muted, var(--text-muted)); }
         .tt-note.ask-cancelled { display: block; margin: 0 0 8px; padding: 0; border-radius: 0; background: none; font-size: 14px; line-height: 1.5; font-weight: 400; }
+        .tt-extra.tt-phrase { font-size: 14.5px; font-weight: 500; line-height: 1.35; }   /* the set expression the word belongs to */
+        .mw-phrase { margin: 2px 0 0; font-size: 14px; color: var(--text-muted); } .mw-phrase b { color: var(--text-color); font-weight: 600; }
         .tt-context { font-weight: normal; font-size: 13px; color: var(--tt-muted, #9aa1ab); }   /* single word: contextual meaning, secondary to the direct translation */
         .tt-translation-row { display: flex; align-items: flex-start; gap: 10px; margin-top: 0; min-height: 0; }
         .tt-translation-row .tt-translation { flex: 1; }
@@ -3274,7 +3282,7 @@
                     <!-- Theme here too (owner, 2026-12-12): the «Aa» sheet only opens with a book, so without a book there was no way to change it. -->
                     <div class="menu-row menu-row-select">
                         <span class="mi-chip" style="--chip:#7a5af8"><svg class="mi" aria-hidden="true"><use href="#i-theme"/></svg></span><span class="mr-text"><label class="mr-title" for="menu-theme" data-i18n="mTheme">Тема</label></span>
-                        <select id="menu-theme" class="mr-select"><option value="light" data-i18n="themeLight">Світла</option><option value="sepia" data-i18n="themeSepia">Сепія</option><option value="dark" data-i18n="themeDark">Темна</option></select>
+                        <select id="menu-theme" class="mr-select"><option value="auto" data-i18n="themeAuto">Як у системі</option><option value="light" data-i18n="themeLight">Світла</option><option value="sepia" data-i18n="themeSepia">Сепія</option><option value="dark" data-i18n="themeDark">Темна</option></select>
                     </div>
                     <button type="button" class="menu-row" id="btn-ants" role="switch" aria-checked="true" aria-labelledby="mr-ants-t" aria-describedby="mr-ants-d"><span class="mi-chip mi-chip-emoji" style="--chip:#f1e4cf" aria-hidden="true">🐜</span><span class="mr-text"><span class="mr-title" id="mr-ants-t" data-i18n="mAnts">Мурашки</span><span class="mr-desc" id="mr-ants-d" data-i18n="mAntsDesc">Після перерви по сторінці бігають мурашки; торкніться — завмре</span></span><span class="mr-switch" aria-hidden="true"></span></button>
                     <button type="button" class="menu-row" id="btn-ladybug" role="switch" aria-checked="true" aria-labelledby="mr-ladybug-t" aria-describedby="mr-ladybug-d"><span class="mi-chip mi-chip-emoji" style="--chip:#f8dcd6" aria-hidden="true">🐞</span><span class="mr-text"><span class="mr-title" id="mr-ladybug-t" data-i18n="mLadybug">Сонечко</span><span class="mr-desc" id="mr-ladybug-d" data-i18n="mLadybugDesc">Після перерви на сторінку сідає сонечко; торкніться — втече, змахніть — перелетить, потримайте — завмре</span></span><span class="mr-switch" aria-hidden="true"></span></button>
@@ -3299,11 +3307,13 @@
         <div class="vs-block">
             <label class="vs-label" for="theme-select" data-i18n="mTheme">Тема</label>
             <select id="theme-select" class="vs-theme-select">
+                <option value="auto" data-i18n="themeAuto">Як у системі</option>
                 <option value="light" data-i18n="themeLight">Світла</option>
                 <option value="sepia" data-i18n="themeSepia">Сепія</option>
                 <option value="dark" data-i18n="themeDark">Темна</option>
             </select>
             <div class="vs-themes" aria-hidden="true">
+                <button type="button" class="vs-theme" data-theme-pick="auto" tabindex="-1"><span class="vs-aa">Aa</span><span data-i18n="themeAuto">Як у системі</span></button>
                 <button type="button" class="vs-theme" data-theme-pick="light" tabindex="-1"><span class="vs-aa">Aa</span><span data-i18n="themeLight">Світла</span></button>
                 <button type="button" class="vs-theme" data-theme-pick="sepia" tabindex="-1"><span class="vs-aa">Aa</span><span data-i18n="themeSepia">Сепія</span></button>
                 <button type="button" class="vs-theme" data-theme-pick="dark" tabindex="-1"><span class="vs-aa">Aa</span><span data-i18n="themeDark">Темна</span></button>
@@ -3613,9 +3623,9 @@
     <script src="js/core.js?v=7731cc0570de"></script>
     <script src="js/core-text-layout.js?v=2adccaf900db"></script>
     <script src="js/core-languages.js?v=f4c579f88f0e"></script>
-    <script src="js/core-state.js?v=567b9502bcc9"></script>
+    <script src="js/core-state.js?v=a1d9b8a89f9c"></script>
     <script src="js/core-voices.js?v=858460eaa8fb"></script>
-    <script src="js/core-i18n.js?v=6131e759f0e9"></script>
+    <script src="js/core-i18n.js?v=6a9425e4695a"></script>
     <script src="js/core-text.js?v=17197c408d62"></script>
     <script src="js/reader-workspace.js?v=33bf4da760d5"></script>
     <script src="js/lang-detect.js?v=fbb175b34cf4"></script>
@@ -3633,8 +3643,8 @@
     <script src="js/navigation.js?v=1c6ee1963f41"></script>
     <script src="js/pdf-zoom-pan.js?v=383239abfffa"></script>
     <script src="js/ui-tooltip.js?v=cbf0ffdc98d1"></script>
-    <script src="js/translation.js?v=6010c1db068c"></script>
-    <script src="js/dictionaries.js?v=80ede6109a70"></script>
+    <script src="js/translation.js?v=8adbdd2b078c"></script>
+    <script src="js/dictionaries.js?v=49d9c31e9519"></script>
     <script src="js/sentence-structure.js?v=39d7f6a1449a"></script>
     <script src="js/grammar-svo.js?v=df7918025828"></script>
     <script src="js/grammar-analysis.js?v=17debf8438a7"></script>
@@ -3651,7 +3661,7 @@
     <script src="js/grammar-rules-local.js?v=e53811dddf5e"></script>
     <script src="js/grammar-rules.js?v=99473a8ba651"></script>
     <script src="js/ai-client.js?v=0826c3723423"></script>
-    <script src="js/translation-ai.js?v=5d857f58f916"></script>
+    <script src="js/translation-ai.js?v=f678ab9940f4"></script>
     <script src="js/page-translate.js?v=9a48c2d1834d"></script>
     <script src="js/practice-session.js?v=c95d9ce72869"></script>
     <script src="js/practice-worksheet.js?v=160a71a54143"></script>
@@ -3680,13 +3690,13 @@
     <script src="js/comics.js?v=16b6b9745a05"></script>
     <script src="js/onboarding.js?v=f891fd83c9f2"></script>
     <script src="js/library-queue.js?v=d954903443fe"></script>
-    <script src="js/library.js?v=eb7bebcc5c2c"></script>
+    <script src="js/library.js?v=d6e9737126ac"></script>
     <script src="js/book-shelf.js?v=6a833645f332"></script>
     <script src="js/saved-links.js?v=d8f6376640fc"></script>
     <script src="js/ocr-client.js?v=b8cdc8d5c22d"></script>
     <script src="js/scanner.js?v=8ea96b1f4189"></script>
-    <script src="js/sync.js?v=27a35030d271"></script>
-    <script src="js/quick-wheel.js?v=0feaff0862dc"></script>
+    <script src="js/sync.js?v=563af5a2a9f9"></script>
+    <script src="js/quick-wheel.js?v=8ecf59a39d5b"></script>
     <script src="js/developer.js?v=fc68304aeb87"></script>
     <script src="js/owner-translation.js?v=ce54f0f5c62b"></script>
     <script src="js/ants.js?v=def84d2bebcd"></script>
@@ -3701,11 +3711,11 @@
     <script src="js/game-spell.js?v=19e2d6d25ace"></script>
     <script src="js/game-listen.js?v=9db9c832ee1e"></script>
     <script src="js/game-verbs.js?v=1e4800c2c85a"></script>
-    <script src="js/my-words.js?v=49d9549e28e3"></script>
+    <script src="js/my-words.js?v=b5885663c8c2"></script>
     <script src="js/storage-usage.js?v=44c3eae230b5"></script>
-    <script src="js/main.js?v=2e62c1a4a5ee"></script>
+    <script src="js/main.js?v=ee7c544d1938"></script>
     <script src="js/demo-textbook.js?v=9f6ca6ddb5ff"></script>
-    <script src="js/pwa-lifecycle.js?v=ee7f68229407"></script>
+    <script src="js/pwa-lifecycle.js?v=2f889279c91d"></script>
     <script src="js/i18n-fill.js?v=928ac742aa3b"></script>
     <script src="js/i18n-ar.js?v=a6a9b786a1b2"></script>
     <script src="js/i18n-es.js?v=3bf3d3bc1cef"></script>

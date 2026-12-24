@@ -133,7 +133,8 @@ async function aiTranslateText(text, srcCode, signal, targetLang = state.targetL
 Переклади ${langName} САМЕ ЦЬОГО СЛОВА, а не словосполучення чи речення, де воно стоїть (run у "run the company" — «керувати»). Речення — лише щоб обрати значення (bank — банк чи берег) і форму: форму дієслова перекладай дієсловом, зберігай час, особу, рід, число.
 Обирай НАЙТОЧНІШИЙ відповідник і розрізняй близькі слова (sentier — «стежка», chemin — «дорога»).
 Якщо тут слово — частина звороту чи ідіоми і його значення інше, коротко поясни в "context" мовою перекладу (напр. «у "take care": піклуватися»), інакше null. Власні назви без усталеної форми не перекладай.
-Лише JSON: {"direct":"1–3 слова","context":null або "уточнення"}`
+Якщо слово стоїть у сталому словосполученні чи складеній назві з 2–5 слів, яку вчать цілою (salle de classe, take care, tout à coup), дай її в "phrase": [дослівно як у реченні, переклад]; звичайне вільне поєднання (petit café, open the door) — null.
+Лише JSON: {"direct":"1–3 слова","context":null або "уточнення","phrase":null або ["словосполучення","переклад"]}`
         : `Переклади ${langName} цей фрагмент: "${text}"${src}${ctx ? `
 Фрагмент — частина речення: "${contextSentence}". Речення подано лише для того, щоб обрати правильні значення й форми; перекладай ТІЛЬКИ фрагмент, без слів з решти речення.` : ''}
 Зроби природний, зв'язний переклад із правильним порядком слів, а не дослівний підрядник. Нічого не додавай і нічого не пропускай. У відповіді — лише переклад, без лапок і пояснень.`;
@@ -187,7 +188,7 @@ Example: "Le chat noir dort sur le lit." → "Чорний кіт спить н�
             if (!parsed) return null;
             const translation = normalizeTranslation(typeof parsed === 'string' ? parsed : parsed.translation, targetLang, true);
             if (!translation) return null;
-            return typeof parsed === 'string' ? translation : { ...parsed, translation };
+            return typeof parsed === 'string' ? translation : { ...parsed, translation, phrase: wordPhrase(parsed.phrase, text, contextSentence, targetLang) };
         }
         // Якщо модель або стаб усе ж обгорнули простий переклад у {"translation": "..."}, дістаємо рядок перед перевіркою.
         if (/^\s*(?:```|[\[{])/.test(String(out || ''))) {
@@ -262,5 +263,15 @@ function parseSingleWordTranslation(out) {
     // Redundant when it only repeats the direct translation (with or without a "in this context:" lead-in).
     const noteCore = note.includes(':') ? note.slice(note.lastIndexOf(':') + 1) : note;
     if (!note || /^null$/i.test(note) || norm(note) === norm(direct) || norm(noteCore) === norm(direct)) note = '';
-    return { translation: direct, contextNote: note || null };
+    return { translation: direct, contextNote: note || null, phrase: Array.isArray(data.phrase) ? data.phrase : null };
+}
+// The set expression the tapped word belongs to: { text, tr }, or null. Kept only when it really stands in the sentence, holds the
+// word and is 2–5 words long: a model's invention is not shown.
+function wordPhrase(pair, word, sentence, targetLang) {
+    if (!Array.isArray(pair) || typeof pair[0] !== 'string' || typeof pair[1] !== 'string') return null;
+    const plain = s => ' ' + String(s).toLowerCase().replace(/[’ʼ`]/g, "'").replace(/[^\p{L}\p{M}\p{N}'-]+/gu, ' ').trim() + ' ';
+    const text = pair[0].replace(/\s+/g, ' ').trim(), size = plain(text).trim().split(' ').length;
+    const tr = normalizeTranslation(pair[1], targetLang, true);
+    if (!tr || tr.length > 80 || size < 2 || size > 5 || !plain(sentence || '').includes(plain(text)) || !plain(text).replace(/'/g, "' ").includes(plain(word))) return null;
+    return { text, tr };
 }

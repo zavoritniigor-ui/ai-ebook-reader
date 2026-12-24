@@ -42,9 +42,12 @@ async function dictWiktionary(word, langs, signal) {
         const rows = [];
         for (const entry of entries.slice(0, DICT_MAX_POS)) {
             const senses = (entry.definitions || []).map(d => dictPlain(d.definition)).filter(Boolean).slice(0, DICT_MAX_SENSES);
-            if (senses.length) rows.push(`<div class="tt-sense"><span class="tt-pos">${escapeHtml(entry.partOfSpeech || '')}</span> ${escapeHtml(senses.join('; '))}</div>`);
+            if (senses.length) rows.push({ pos: entry.partOfSpeech || '—', text: senses.join('; ') });
         }
-        if (rows.length) return { html: rows.join(''), lang };
+        if (rows.length) {
+            const shown = await dictInReaderLang(rows, signal);
+            return { html: shown.map(r => `<div class="tt-sense"><span class="tt-pos">${escapeHtml(r.pos)}</span> ${escapeHtml(r.text)}</div>`).join(''), lang };
+        }
     }
     return null;
 }
@@ -60,11 +63,25 @@ async function dictWikipedia(word, lang, signal) {
 
 // The dictionaries' block for one word, or '' (cached per word and languages). langs: the word's language first, then the
 // book's (one short word is often detected wrongly: «suis» alone looks English).
+// English Wiktionary explains in English. For a reader with another menu language each line (part of speech, then its meanings) is
+// machine-translated; no answer in time, or one that lost its lines, leaves the English text.
+const DICT_TRANSLATE_MS = 3500;
+async function dictInReaderLang(rows, signal) {
+    const to = String(state.uiLang || 'en').slice(0, 2);
+    if (to === 'en' || typeof machineTranslate !== 'function') return rows;
+    try {
+        const text = rows.map(r => r.pos + '\n' + r.text).join('\n');
+        const got = await waitForResult(machineTranslate(text, 'en', true, signal, to), signal, DICT_TRANSLATE_MS);
+        const lines = String(got && got.plain || '').split('\n').map(s => s.trim()).filter(Boolean);
+        return lines.length === rows.length * 2 ? rows.map((r, i) => ({ pos: lines[2 * i], text: lines[2 * i + 1] })) : rows;
+    } catch (e) { return rows; }
+}
+
 async function dictBlock(word, langs, signal) {
     const w = String(word || '').trim();
     langs = [...new Set((Array.isArray(langs) ? langs : [langs]).map(l => String(l || '').slice(0, 2).toLowerCase()))].filter(l => /^[a-z]{2}$/.test(l));
     if (!w || !langs.length || !/^[\p{L}'’-]{2,40}$/u.test(w)) return '';
-    const key = langs.join(',') + '|' + w;
+    const key = langs.join(',') + '>' + state.uiLang + '|' + w;
     if (dictCache.has(key)) return dictCache.get(key);
     const name = /^\p{Lu}/u.test(w);
     let wikt = await dictWiktionary(w, langs, signal).catch(() => null);

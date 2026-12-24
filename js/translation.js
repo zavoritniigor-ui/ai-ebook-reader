@@ -564,7 +564,8 @@ async function handleWordOrSelection(text, clientX, clientY, anchorRect, helpCon
         const renderAi = (result, mark) => {
             const al = typeof result === 'object' ? { ...result, mark } : null;   // the mark travels with the cached alignment, which paints its own
             return { al, html: escapeHtml(al ? result.translation : result) +
-                (al?.contextNote ? ` <span class="tt-context">(${escapeHtml(al.contextNote)})</span>` : '') + ` <span class="tt-note">${mark}</span>` };
+                (al?.contextNote ? ` <span class="tt-context">(${escapeHtml(al.contextNote)})</span>` : '') + ` <span class="tt-note">${mark}</span>`
+                    + (al?.phrase ? `<div class="tt-extra tt-phrase"><b>${escapeHtml(al.phrase.text)}</b> — ${escapeHtml(al.phrase.tr)}</div>` : '') };
         };
         if (ai) {
             const main = renderAi(ai, aiMark);
@@ -648,7 +649,7 @@ async function handleWordOrSelection(text, clientX, clientY, anchorRect, helpCon
     if (!isMultiWord && translated && els.tooltip.style.display !== 'none') scheduleTooltipHide();
     // «Мої слова» (js/my-words.js): one word tapped on the book page joins the reader's word list, with the sentence it stands in.
     if (!isMultiWord && translated && lookupRoot === els.pages && state.bookKey && typeof myWordsCapture === 'function') {
-        try { Promise.resolve(myWordsCapture({ word: cleanText, src: srcCode, tgt: targetLang, translation: mainTranslationText(), sentence: tapContextSentence || contextSentence || '' })).catch(() => {}); } catch (e) {}
+        try { Promise.resolve(myWordsCapture({ word: cleanText, src: srcCode, tgt: targetLang, translation: mainTranslationText(), sentence: tapContextSentence || contextSentence || '', phrase: alignmentResult && alignmentResult.phrase })).catch(() => {}); } catch (e) {}
     }
 
 

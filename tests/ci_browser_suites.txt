@@ -233,3 +233,4 @@ tests/crusoe_route_browser.py
 tests/pdf_open_fit_browser.py
 tests/ui_review_fixes_browser.py
 tests/menu_reading_room_browser.py
+tests/reading_minuses_browser.py

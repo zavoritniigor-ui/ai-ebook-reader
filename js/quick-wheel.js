@@ -128,8 +128,7 @@ new MutationObserver(() => { if (isFullMenuOpen()) syncMenuCurrentBook(); })
 // (as in Kindle / Apple Books). Opened from the ✦ wheel («Вигляд»); Готово, Escape or a tap beside it close it.
 const viewSheet = document.getElementById('view-sheet');
 function syncViewSheetThemes() {
-    const theme = document.body.getAttribute('data-theme') || 'light';
-    viewSheet.querySelectorAll('[data-theme-pick]').forEach(b => b.classList.toggle('on', b.dataset.themePick === theme));
+    viewSheet.querySelectorAll('[data-theme-pick]').forEach(b => b.classList.toggle('on', b.dataset.themePick === themeChoice));
 }
 function openViewSheet() {
     closeFullMenu();
@@ -155,7 +154,7 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !viewSheet.hidden) { e.preventDefault(); closeViewSheet(); }
 }, true);
-new MutationObserver(syncViewSheetThemes).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+document.addEventListener('reader-theme', syncViewSheetThemes);
 const MENU_CLOSING_ACTIONS = ['toggle-toc-desktop', 'btn-book-audio', 'btn-rules', 'btn-ink', 'btn-region', 'btn-print-page', 'btn-tts'];
 document.getElementById('header-controls').addEventListener('click', e => {
     const row = e.target.closest('button');

@@ -132,10 +132,7 @@ els.uiLang.onchange = (e) => {
 // Тема оформлення й режим "Вивчення" — теж переживають перезапуск/повернення з
 // фону, а не скидаються щоразу до світлої теми й вимкненого режиму.
 (() => {
-    const savedTheme = readStored('reader_theme');
-    if (savedTheme) document.body.setAttribute('data-theme', savedTheme);
-    const themeSelect = document.getElementById('theme-select');
-    if (themeSelect) themeSelect.value = document.body.getAttribute('data-theme') || 'light';
+    applyThemeChoice(readStored('reader_theme'));
 })();
 if (state.translateMode) {
     setMenuSwitch(els.translateBtn, true);
@@ -349,22 +346,19 @@ zoomOutBtn.onclick = () => { if (state.format === 'pdf') setPdfScale(pdfBaseScal
 new MutationObserver(updateFontSizeControls).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 updateFontSizeControls();
 // The menu's own «Тема» row (Settings → Застосунок) drives the same #theme-select, so the theme is saved and synced one way;
-// it follows the body's theme however that changes (the «Aa» sheet, sync from another device).
+// applyThemeChoice (js/core-state.js) keeps both lists on the choice, however it was made (the «Aa» sheet, sync from another device).
 (() => {
     const menuTheme = document.getElementById('menu-theme');
     if (!menuTheme) return;
-    const follow = () => { menuTheme.value = document.body.getAttribute('data-theme') || 'light'; };
     menuTheme.addEventListener('change', () => {
         const select = document.getElementById('theme-select');
         select.value = menuTheme.value;
         select.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    new MutationObserver(follow).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
-    follow();
 })();
 document.getElementById('theme-select').onchange = (e) => {
-    document.body.setAttribute('data-theme', e.target.value);
-    writeStored('reader_theme', e.target.value);
+    applyThemeChoice(e.target.value);
+    writeStored('reader_theme', themeChoice);
 };
 
 // ВИГЛЯД ТЕКСТУ КНИГИ: шрифт, міжрядковий інтервал, поля, вирівнювання (списки) і переноси слів (перемикач). Значення —
