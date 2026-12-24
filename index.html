@@ -1165,7 +1165,7 @@
         .gv-prompt .gv-pron { color: var(--text-muted); }
         .gv-prompt .gv-inf { color: var(--gp-word); }
         .gv-opts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-        .gv-rule-opt { font-size: 17px; }
+        .gv-rule-opt { font-size: 17px; white-space: normal; line-height: 1.25; height: auto; }   /* a long rule wraps inside its button */
         .gv-answer { margin: 6px 0 0; font-size: 22px; font-weight: 700; color: var(--gp-ok); text-align: center; }
         .gv-note { margin: 8px 2px 0; font-size: 14px; color: var(--text-muted); text-align: center; }
         .gv-answer[hidden], .gv-note[hidden] { display: none; }
@@ -1258,6 +1258,10 @@
         body:not(.pdf-mode) #reader-pages {
             font-family: var(--reader-font, Georgia, 'Noto Serif', 'Times New Roman', 'Liberation Serif', serif);
         }
+        /* The reset «* { font-family }» at the top named the interface font on every paragraph, so the book's font chosen in the
+           settings stopped at the container (2026-12-23). :where() weighs as little as «*» itself: a book's own fonts still win. */
+        :where(body:not(.pdf-mode) #reader-pages) * { font-family: inherit; }
+        :where(body:not(.pdf-mode) #reader-pages) :where(pre, code, kbd, samp) { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; }
         /* PDF — сторінка з фіксованою версткою, тож обмеження 900px і великі поля лише
            з'їдають екран. Для нього віддаємо всю ширину вікна. */
         body.pdf-mode main { justify-content: flex-start; }
@@ -1492,6 +1496,9 @@
         body.immersive-mode:not(.footer-open):not(.ink-mode):not(.region-mode):has(#page-arrows:not([hidden])) #pdf-scrubber output {
             white-space: nowrap; font-size: 13px; padding: 0; letter-spacing: 0; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
         @media (max-width: 380px) { body.immersive-mode:not(.footer-open):not(.ink-mode):not(.region-mode):has(#page-arrows:not([hidden])) #pdf-scrubber output { font-size: 11.5px; } }
+        /* On the narrowest phones the counter has ~22px: «1» over «/ 12» instead of «1…» (the text already holds the line break). */
+        @media (max-width: 350px) { body.immersive-mode:not(.footer-open):not(.ink-mode):not(.region-mode):has(#page-arrows:not([hidden])) #pdf-scrubber.collapsed output {
+            white-space: pre-line; font-size: 10.5px; line-height: 1.15; text-align: center; overflow: visible; margin: 0 -8px; } }
         body.immersive-mode:not(.footer-open):not(.ink-mode):not(.region-mode):has(#page-arrows:not([hidden])) #pdf-page-range {
             writing-mode: horizontal-tb; flex: 1; width: auto; min-width: 0; height: 32px; margin: 0; }
         body.immersive-mode:not(.footer-open):not(.ink-mode):not(.region-mode):has(#page-arrows:not([hidden])) #footer-handle { display: none; }
@@ -3548,9 +3555,9 @@
     <script src="js/core.js?v=7731cc0570de"></script>
     <script src="js/core-text-layout.js?v=2adccaf900db"></script>
     <script src="js/core-languages.js?v=f4c579f88f0e"></script>
-    <script src="js/core-state.js?v=09e8bebf53ba"></script>
+    <script src="js/core-state.js?v=567b9502bcc9"></script>
     <script src="js/core-voices.js?v=858460eaa8fb"></script>
-    <script src="js/core-i18n.js?v=20a01d466af3"></script>
+    <script src="js/core-i18n.js?v=6131e759f0e9"></script>
     <script src="js/core-text.js?v=17197c408d62"></script>
     <script src="js/reader-workspace.js?v=33bf4da760d5"></script>
     <script src="js/lang-detect.js?v=fbb175b34cf4"></script>
@@ -3589,7 +3596,7 @@
     <script src="js/translation-ai.js?v=5d857f58f916"></script>
     <script src="js/page-translate.js?v=9a48c2d1834d"></script>
     <script src="js/practice-session.js?v=c95d9ce72869"></script>
-    <script src="js/practice-worksheet.js?v=b8d04b13afd6"></script>
+    <script src="js/practice-worksheet.js?v=160a71a54143"></script>
     <script src="js/dictation.js?v=473b4b3d09f7"></script>
     <script src="js/offline-catalog.js?v=54e6010ccbac"></script>
     <script src="js/offline-dict-catalog.js?v=16288e0c6804"></script>
@@ -3605,7 +3612,7 @@
     <script src="js/pdf-thumbnails.js?v=bb626c9338da"></script>
     <script src="js/pdf-continuous.js?v=a188b1b1f6e8"></script>
     <script src="js/pdf-contrast.js?v=5fa157a712be"></script>
-    <script src="js/publication-files.js?v=724b3c68f574"></script>
+    <script src="js/publication-files.js?v=64be561ffdcb"></script>
     <script src="js/pdf-render.js?v=071a77b54e23"></script>
     <script src="js/pdf-ocr.js?v=7de92fef769f"></script>
     <script src="js/pdf-ocr-save.js?v=1d0a8946b003"></script>
@@ -3616,7 +3623,7 @@
     <script src="js/onboarding.js?v=f891fd83c9f2"></script>
     <script src="js/library-queue.js?v=d954903443fe"></script>
     <script src="js/library.js?v=eb7bebcc5c2c"></script>
-    <script src="js/book-shelf.js?v=8bd9bba091e2"></script>
+    <script src="js/book-shelf.js?v=565e8e4faf70"></script>
     <script src="js/saved-links.js?v=d8f6376640fc"></script>
     <script src="js/ocr-client.js?v=b8cdc8d5c22d"></script>
     <script src="js/scanner.js?v=8ea96b1f4189"></script>
@@ -3638,11 +3645,11 @@
     <script src="js/game-verbs.js?v=1e4800c2c85a"></script>
     <script src="js/my-words.js?v=49d9549e28e3"></script>
     <script src="js/storage-usage.js?v=44c3eae230b5"></script>
-    <script src="js/main.js?v=f845848cbf86"></script>
-    <script src="js/demo-textbook.js?v=dbd4a2f90af7"></script>
+    <script src="js/main.js?v=2e62c1a4a5ee"></script>
+    <script src="js/demo-textbook.js?v=9f6ca6ddb5ff"></script>
     <script src="js/pwa-lifecycle.js?v=ee7f68229407"></script>
     <script src="js/i18n-fill.js?v=928ac742aa3b"></script>
-    <script src="js/i18n-ar.js?v=7a3e7cb64bb7"></script>
-    <script src="js/i18n-es.js?v=c7d4967402f1"></script>
+    <script src="js/i18n-ar.js?v=a6a9b786a1b2"></script>
+    <script src="js/i18n-es.js?v=3bf3d3bc1cef"></script>
 </body>
 </html>

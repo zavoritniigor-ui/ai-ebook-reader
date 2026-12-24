@@ -382,8 +382,9 @@ P1_JS = json.dumps(P1, ensure_ascii=False)
 
 def fresh_paragraph():
     """Rebuild the reader text (tapping wraps words in highlight spans, so each tap scenario starts clean)."""
+    # narrow: no word may lie under the open Grammar panel (from x=560), whatever the width of the book font
     c.js(r"""(()=>{
-        const p=document.createElement('p'); p.textContent=%s; p.style.cssText='margin:180px 20px;font-size:18px;line-height:1.6;max-width:640px';
+        const p=document.createElement('p'); p.textContent=%s; p.style.cssText='margin:180px 20px;font-size:18px;line-height:1.6;max-width:460px';
         els.pages.replaceChildren(p); window.__p=p; state.lastWordNode=null; state.lastSelectedRange=null; state.ctxSentence=''; return true;})()""" % P1_JS)
 
 
@@ -614,7 +615,7 @@ EX_ITEMS = {'plaindre': ('plaindre', EX[0]), 'finir': ('finir', EX[1]), 'aller':
 
 
 def fresh_text(text):
-    c.js(r"""(()=>{const p=document.createElement('p'); p.textContent=%s; p.style.cssText='margin:180px 20px;font-size:18px;line-height:1.6;max-width:640px';
+    c.js(r"""(()=>{const p=document.createElement('p'); p.textContent=%s; p.style.cssText='margin:180px 20px;font-size:18px;line-height:1.6;max-width:460px';
         els.pages.replaceChildren(p); window.__p=p; state.lastWordNode=null; state.lastSelectedRange=null; state.ctxSentence=''; return true;})()""" % json.dumps(text, ensure_ascii=False))
 
 

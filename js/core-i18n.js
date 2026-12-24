@@ -852,14 +852,14 @@ Object.assign(I18N, {
         "ga": "Níor sheol an AI aon téacs ar ais. Bain triail eile as."
     },
     "keyNote": {
-        "en": "Save your keys and choose the provider for all AI requests. Providers never switch automatically.",
-        "uk": "Збережіть ключі та виберіть провайдера для всіх запитів AI. Автоматичного перемикання немає.",
-        "fr": "Enregistrez vos clés et choisissez le fournisseur pour toutes les requêtes IA. Aucun changement automatique.",
-        "ru": "Сохраните ключи и выберите провайдера для всех запросов AI. Автоматического переключения нет.",
-        "zh": "保存密钥并为所有 AI 请求选择提供商。系统不会自动切换。",
-        "ko": "키를 저장하고 모든 AI 요청에 사용할 제공업체를 선택하세요. 자동 전환되지 않습니다.",
-        "hi": "कुंजियाँ सहेजें और सभी AI अनुरोधों के लिए प्रदाता चुनें। प्रदाता अपने आप नहीं बदलता।",
-        "ga": "Sábháil do chuid eochracha agus roghnaigh soláthraí do gach iarratas AI. Ní athraítear soláthraí go huathoibríoch."
+        "en": "Save your keys and choose the active AI: it takes every request when «Groq first» is off.",
+        "uk": "Збережіть ключі та виберіть активний AI: через нього йде все, коли «Спершу Groq» вимкнено.",
+        "fr": "Enregistrez vos clés et choisissez l’IA active : elle reçoit toutes les requêtes quand « Groq d’abord » est désactivé.",
+        "ru": "Сохраните ключи и выберите активный AI: через него идёт всё, когда «Сначала Groq» выключено.",
+        "zh": "保存密钥并选择当前 AI：关闭“先用 Groq”后，所有请求都由它处理。",
+        "ko": "키를 저장하고 활성 AI를 선택하세요. ‘먼저 Groq’를 끄면 모든 요청이 이 AI로 갑니다.",
+        "hi": "कुंजियाँ सहेजें और सक्रिय AI चुनें: «पहले Groq» बंद होने पर सभी अनुरोध इसी को जाते हैं।",
+        "ga": "Sábháil do chuid eochracha agus roghnaigh an AI gníomhach: téann gach iarratas chuige nuair atá «Groq ar dtús» múchta."
     },
     "aiUpdateKey": {
         "en": "Update AI key",

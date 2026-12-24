@@ -86,7 +86,8 @@ def tap(text):
     """A real mouse click on the link whose text is `text` (the capture handler must win over the reader's own tap)."""
     c.js("document.getElementById('tt-close-btn')?.click(); els.tooltip.style.display = 'none'; 1")
     p = c.js("""(t => { const a = [...els.pages.querySelectorAll('a')].find(a => a.textContent.trim() === t); if (!a) return null;
-      const r = a.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; })(%s)""" % json.dumps(text))
+      const r = a.getClientRects()[0];   // the first line: the middle of a link wrapped over two lines is not on the link
+      return {x: r.left + r.width / 2, y: r.top + r.height / 2}; })(%s)""" % json.dumps(text))
     assert p, ('link not on the page', text)
     for kind in ('mousePressed', 'mouseReleased'):
         c.call('Input.dispatchMouseEvent', type=kind, x=p['x'], y=p['y'], button='left', clickCount=1)

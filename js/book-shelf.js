@@ -134,7 +134,7 @@ async function shelveBook(file, key = state.bookKey) {
         await shelfTx('readwrite', store => {
             store.put({ key, kind, name: file.name, type: file.type || '', size: file.size, lastModified: file.lastModified || 0,
                 folder: old?.folder || '', series: old?.series || '', volume: old?.volume || '', issue: old?.issue || '', sourceId: old?.sourceId || '',
-                ...publicationMetadata.get(file), title: old && old.folder && old.title ? old.title : shelfTitle(file.name), openedAt: Date.now(), cover: cover || null, blob: old && old.blob && old.size === file.size ? old.blob : file });
+                ...publicationMetadata.get(file), title: old && old.folder && old.title ? old.title : publicationMetadata.get(file)?.title || shelfTitle(file.name), openedAt: Date.now(), cover: cover || null, blob: old && old.blob && old.size === file.size ? old.blob : file });
         });
         const books = (await listShelfBooks(kind)).filter(b => !b.folder);   // a folder's files are kept until the learner removes the folder
         let total = 0;

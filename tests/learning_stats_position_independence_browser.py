@@ -57,7 +57,7 @@ c.call('Page.enable'); c.call('Runtime.enable'); c.call('Network.setBypassServic
 # actual window size, and this Chrome instance is reused across test scripts
 # that set their own (different) sizes -- without pinning one here, the exact
 # word counts below would be flaky depending on run order.
-c.call('Emulation.setDeviceMetricsOverride', width=1100, height=900, deviceScaleFactor=1, mobile=False)
+c.call('Emulation.setDeviceMetricsOverride', width=1100, height=760, deviceScaleFactor=1, mobile=False)
 c.call('Page.navigate', url=os.environ.get('READER_TTS_URL', 'http://127.0.0.1:8765/index.html'))
 c.wait("document.readyState==='complete' && !document.body.inert")
 

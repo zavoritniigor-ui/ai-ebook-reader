@@ -41,7 +41,7 @@ const I18N_ES = {
     btnRegion: '✂️ Zona', regionHint: 'Selecciona una zona del PDF', regionPdfOnly: 'La captura de zona funciona en PDF.', regionFail: 'No se pudo capturar esa zona.',
     checking: 'Comprobando el ejercicio…', btnExplain: '📖 Explicar', btnWebSearch: '🔎 Buscar en la web', tWebSearch: 'Abrir una búsqueda de Google de este texto en el navegador', webSearchNothing: 'Selecciona un texto del libro para buscarlo', btnTranslatePanel: '🌐 Traducir', btnLangLevel: '📘 Análisis lingüístico',
     selectFirst: 'Primero toca una palabra o selecciona una frase en el texto.', keyFaster: '(más rápido)',
-    keyNote: 'Guarda tus claves y elige el proveedor para todas las peticiones de IA. El proveedor nunca cambia automáticamente.',
+    keyNote: 'Guarda tus claves y elige la IA activa: recibe todas las peticiones cuando «Primero Groq» está desactivado.',
     errKey400: 'comprueba que la clave está bien pegada.', errKey403: 'la clave no es válida o el acceso está denegado.', errKey404: 'modelo no encontrado.',
     errTooLarge: 'La zona es demasiado grande o se alcanzó el límite de peticiones. Selecciona una zona más pequeña e inténtalo de nuevo.',
     errKey429: 'se superó el límite de peticiones, inténtalo más tarde.',
