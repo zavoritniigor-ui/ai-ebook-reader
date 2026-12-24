@@ -62,8 +62,8 @@ c.js("closeFullMenu(); 1"); time.sleep(0.3)
 check('8 the ✦ wheel has «Вигляд» (the «Aa» sheet) in place of the theme item',
       "(() => { const labels = [...document.querySelectorAll('#quick-menu .qm-item .qm-label')].map(e => e.dataset.i18n); return labels.includes('mView') && !labels.includes('tTheme'); })()")
 c.js("openViewSheet(); 1"); time.sleep(0.3)
-check('9 the sheet shows text size and three themes, and no full-screen switch (owner, 2026-12-16); the page above it stays visible (no backdrop)',
-      "['zoom-in','zoom-out','view-sheet-done'].every(" + VISIBLE + ") && !document.getElementById('btn-fullscreen') && document.querySelectorAll('#view-sheet [data-theme-pick]').length === 3"
+check('9 the sheet shows text size, three themes and «like the device», and no full-screen switch (owner, 2026-12-16); the page above it stays visible (no backdrop)',
+      "['zoom-in','zoom-out','view-sheet-done'].every(" + VISIBLE + ") && !document.getElementById('btn-fullscreen') && document.querySelectorAll('#view-sheet [data-theme-pick]').length === 4"
       " && document.getElementById('view-sheet').getBoundingClientRect().top > innerHeight * 0.3 && document.getElementById('menu-backdrop').hidden")
 c.js("document.querySelector('#view-sheet [data-theme-pick=sepia]').click(); 1"); time.sleep(0.2)
 check('10 a theme card sets the theme, remembers it and marks itself', "document.body.dataset.theme === 'sepia' && localStorage.getItem('reader_theme') === 'sepia' && document.querySelector('#view-sheet .vs-theme.on').dataset.themePick === 'sepia'")
