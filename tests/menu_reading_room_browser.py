@@ -62,6 +62,7 @@ for theme in ('light', 'sepia', 'dark'):
     c.js('new Promise(r=>setTimeout(r,500))')
     check(f'text on the cards has a contrast of at least 4.5 over any part of the photo ({theme})', CONTRAST)
 check('every visible row lies on a card, the reading statistics too', "[...document.querySelectorAll('#menu-main .menu-section .menu-row')].filter(e=>e.checkVisibility()).every(e=>!/, 0\\)|transparent/.test(getComputedStyle(e).backgroundColor))")
+check('the menu scrolls without a scroll bar', "(()=>{const m=document.getElementById('app-header');return m.scrollHeight>m.clientHeight&&getComputedStyle(m).overflowY==='auto'&&getComputedStyle(m).scrollbarWidth==='none';})()")
 check('no blur under the cards', "[...document.querySelectorAll('#menu-main .menu-tile,#menu-main .menu-row')].every(e=>getComputedStyle(e).backdropFilter==='none')")
 check('«My words» across, the other games two in a row', """(()=>{const r=[...document.querySelectorAll('#menu-games .menu-row')].map(e=>e.getBoundingClientRect());
     return r.length>3&&r[0].width>300&&r[1].top===r[2].top&&r[1].right<r[2].left;})()""")
