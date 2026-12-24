@@ -84,6 +84,10 @@ check('a reply that lost its lines leaves the English text', "dictBlock('salle',
 c.js("machineTranslate=async()=>{throw new Error('x')};dictCache.clear();true")
 check('no translation: the English text stays', "dictBlock('salle',['fr'],null).then(h=>h.includes('hall; room')||h)")
 
+c.js("""dictFetchJson=async u=>/wiktionary/.test(u)?{fr:[{partOfSpeech:'Verb',definitions:[{definition:'inflection of travailler: first/third-person singular present indicative/subjunctive'}]}]}:null;
+machineTranslate=async(t)=>({plain:t.replace('Verb','Дієслово')});dictCache.clear();true""")
+check('a form of a word shows its base form, not machine-translated grammar terms', "dictBlock('travaille',['fr'],null).then(h=>h.includes('→ travailler')&&!/indicative|inflection/.test(h)||h)")
+
 # --- library
 c.js("openLibrary();true")
 c.wait("document.querySelectorAll('#library-list .library-card').length>0", timeout=20)

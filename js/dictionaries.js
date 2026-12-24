@@ -66,9 +66,13 @@ async function dictWikipedia(word, lang, signal) {
 // English Wiktionary explains in English. For a reader with another menu language each line (part of speech, then its meanings) is
 // machine-translated; no answer in time, or one that lost its lines, leaves the English text.
 const DICT_TRANSLATE_MS = 3500;
+// A form of a word («inflection of travailler: first/third-person singular present indicative…») is not sent there: the machine gets the
+// grammar terms wrong (checked live, 2026-12-23). Its base form alone is shown, «→ travailler»; the Grammar panel explains the form.
+const DICT_FORM_OF = /\b(?:inflection|singular|plural|participle|gerund|indicative|subjunctive|imperative|infinitive|form|feminine|masculine|comparative|superlative|past|tense)\b[^.;:]*?\bof ([\p{L}\p{M}'’-]+)/iu;
 async function dictInReaderLang(rows, signal) {
     const to = String(state.uiLang || 'en').slice(0, 2);
     if (to === 'en' || typeof machineTranslate !== 'function') return rows;
+    rows = rows.map(r => { const m = r.text.match(DICT_FORM_OF); return m ? { pos: r.pos, text: '→ ' + m[1] } : r; });
     try {
         const text = rows.map(r => r.pos + '\n' + r.text).join('\n');
         const got = await waitForResult(machineTranslate(text, 'en', true, signal, to), signal, DICT_TRANSLATE_MS);
