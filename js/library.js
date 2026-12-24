@@ -88,14 +88,7 @@ Object.assign(I18N, {
     libDownloading: { uk: 'Завантаження книги: {n} з {total} МБ…', en: 'Downloading the book: {n} of {total} MB…', fr: 'Téléchargement du livre : {n} sur {total} Mo…', ru: 'Загрузка книги: {n} из {total} МБ…' }
 });
 // Ключ теми = ключ у library-catalog.json (themes[]); бітова маска книги збігається з порядком там.
-// «Легші книжки»: chosen by hand from the catalogue, the easiest first -- tales, short stories and children's books. Not a CEFR level:
-// even these old books are harder than A1.
-Object.assign(I18N, { genEasy: { uk: '🌱 Легші книжки', en: '🌱 Easier books', fr: '🌱 Livres plus faciles', ru: '🌱 Книги полегче', zh: '🌱 较易读的书', ko: '🌱 쉬운 책', hi: '🌱 आसान किताबें', ga: '🌱 Leabhair níos éasca', es: '🌱 Libros más fáciles', ar: '🌱 كتب أسهل' } });
-const LIBRARY_EASY = {
-    fr: [29052, 15626, 30117, 31800, 29398, 17098, 11767, 14247, 18244, 18245, 12250, 15058, 15059, 15057, 12783, 12993, 11434, 13013, 4559, 11770, 27782, 16021],
-    en: [23322, 37529, 11860, 6936, 28, 21, 11027, 19068, 1597, 29021, 2781, 16865, 11, 1450, 113, 16, 45, 236, 46]
-};
-const LIBRARY_GENRES = [['', 'genAll'], ['easy', 'genEasy'], ['fiction', 'genFiction'], ['adventure', 'genAdventure'], ['detective', 'genDetective'], ['historical', 'genHistorical'],
+const LIBRARY_GENRES = [['', 'genAll'], ['fiction', 'genFiction'], ['adventure', 'genAdventure'], ['detective', 'genDetective'], ['historical', 'genHistorical'],
     ['love', 'genLove'], ['scifi', 'genScifi'], ['stories', 'genStories'], ['poetry', 'genPoetry'], ['drama', 'genDrama'], ['children', 'genChildren'],
     ['humor', 'genHumor'], ['biography', 'genBiography'], ['history', 'genHistory'], ['philosophy', 'genPhilosophy'], ['myth', 'genMyth'], ['travel', 'genTravel']];
 const LIBRARY_LANGS = [['fr', '🇫🇷 Français'], ['en', '🇬🇧 English'], ['de', '🇩🇪 Deutsch'], ['es', '🇪🇸 Español'], ['it', '🇮🇹 Italiano'], ['', null]];
@@ -316,7 +309,6 @@ function fillLibraryGenres() {
     for (const [topic, key] of LIBRARY_GENRES) {
         if (ws && topic && !ws[topic]) continue;
         if (cat && topic && !cat.genres.includes(topic)) continue;
-        if (topic === 'easy' && src !== 'gutenberg') continue;   // the list is of the built-in catalogue
         const o = document.createElement('option'); o.value = topic; o.dataset.i18n = key; o.textContent = t(key); genre.append(o);
     }
     genre.value = [...genre.options].some(o => o.value === libraryState.topic) ? libraryState.topic : '';
@@ -462,19 +454,13 @@ async function runLibrarySearch(page) {
     if (page === 1) {
         const words = libraryNorm(libraryEl('library-q').value).split(/\s+/).filter(Boolean);
         const lang = libraryEl('library-lang').value, topic = libraryEl('library-genre').value;
-        const easy = lang ? LIBRARY_EASY[lang] || [] : [...LIBRARY_EASY.fr, ...LIBRARY_EASY.en], easyAt = b => easy.indexOf(b[0]);
-        const bit = topic && topic !== 'easy' ? 1 << catalog.themes.indexOf(topic) : 0;
+        const bit = topic ? 1 << catalog.themes.indexOf(topic) : 0;
         // Розширений пошук: слова автора — лише в імені автора; роки — коли жив автор (рядок каталогу v2: …, народився, помер;
         // невідомий рік — 0, тоді книга з фільтром років не показується).
         const adv = libraryAdvanced(), authorWords = libraryNorm(adv.author).split(/\s+/).filter(Boolean);
         const lived = b => { const born = b[5] || (b[6] ? b[6] - 70 : 0), died = b[6] || (b[5] ? b[5] + 70 : 0); return (born || died) && (!adv.from || died >= adv.from) && (!adv.to || born <= adv.to); };
-        libraryState.matches = catalog.books.filter(b => (!lang || b[3] === lang) && (topic !== 'easy' || easyAt(b) >= 0) && (!bit || (b[4] & bit)) && words.every(w => b.hay.includes(w))
+        libraryState.matches = catalog.books.filter(b => (!lang || b[3] === lang) && (!bit || (b[4] & bit)) && words.every(w => b.hay.includes(w))
             && (!authorWords.length || authorWords.every(w => libraryNorm(b[2]).includes(w))) && (!(adv.from || adv.to) || lived(b)));
-        // The easier books in their own order; they also open the list nobody has narrowed yet (it began with Aristophanes).
-        if (topic === 'easy' || (!topic && !words.length && !authorWords.length && !adv.from && !adv.to)) {
-            const rank = b => { const i = easyAt(b); return i < 0 ? easy.length : i; };
-            libraryState.matches.sort((x, y) => rank(x) - rank(y));
-        }
         list.replaceChildren();
     }
     libraryState.page = page;

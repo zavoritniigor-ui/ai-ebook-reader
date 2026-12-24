@@ -328,11 +328,7 @@ function renderHomeStart(all) {
     const text = span('hc-text'), kicker = span('hc-kicker', t('homeContinue')), percent = shelfReadPercent(b);
     kicker.dataset.i18n = 'homeContinue';
     text.append(kicker, span('hc-title', b.title || b.name));
-    if (percent !== null) {
-        const row = span('hc-progress'), bar = span('hc-bar'), fill = document.createElement('span');
-        bar.setAttribute('aria-hidden', 'true'); fill.style.width = percent + '%'; bar.append(fill);
-        row.append(bar, span('hc-percent', percent + '%')); text.append(row);
-    }
+    if (percent !== null) text.append(span('hc-percent', percent + '%'));   // a number only: the owner wants no bar here (2026-12-23)
     card.replaceChildren(shelfCoverEl(b), text);
     card.onclick = () => openShelfBook(b.key);
 }

@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Zavoritnii Ihor. All rights reserved. Proprietary software, see LICENSE.
 # Copying, modification, distribution or commercial use without written permission is prohibited.
-"""Second part of the 2026-12-23 look-over: paragraphs start with an indent, the theme follows the device until chosen, Wiktionary's
-English is shown in the menu language, a tapped word brings the set expression it belongs to, the library starts with easier books."""
+"""Second part of the 2026-12-23 look-over: paragraphs start with an indent, the theme follows the device until chosen, a tapped
+word brings the set expression it belongs to, a PDF on a computer opens at a comfortable size and zooms in steps."""
 import json, os
 from browser_cdp import CDP
 
@@ -44,7 +44,7 @@ check("the reader's own choice stands", f"{THEME}==='sepia'&&localStorage.getIte
 c.js("document.querySelector('[data-theme-pick=auto]').click();true")
 check('«like the device» in the «Aa» sheet', f"{THEME}==='dark'&&document.querySelector('[data-theme-pick=auto]').classList.contains('on')&&localStorage.getItem('reader_theme')==='auto'")
 device('light')
-check('the new labels exist in every menu language', "SUPPORTED_LANGUAGE_CODES.every(l=>I18N.themeAuto[l]&&I18N.genEasy[l])")
+check('the new labels exist in every menu language', "SUPPORTED_LANGUAGE_CODES.every(l=>I18N.themeAuto[l])")
 
 # --- paragraphs
 HTML = '<html lang="fr"><body><h1>Un</h1><p id="a">Marie travaille ici.</p><p id="b">Elle est contente.</p><p id="d" style="text-align:center">***</p><ul><li><p>x</p><p id="e">y</p></li></ul></body></html>'
@@ -75,28 +75,25 @@ c.wait("!!document.querySelector('#games-dialog .mw-phrase')", timeout=10)
 check('…and shows it in the list', "document.querySelector('#games-dialog .mw-phrase').textContent==='salle de classe — класна кімната'")
 c.js("(async()=>{const id=[...mwWords.values()].find(r=>r.norm==='salle').id;document.querySelector(`.mw-row[data-id=\"${id}\"] .mw-del`)?.click();document.getElementById('games-dialog').close();})();true")
 
-# --- Wiktionary in the menu language
-c.js("""dictFetchJson=async u=>/wiktionary/.test(u)?{fr:[{partOfSpeech:'Noun',definitions:[{definition:'hall; room'}]}]}:null;
-machineTranslate=async(t,s,m,sig,to)=>({plain:t.replace('Noun','Іменник').replace('hall; room','зала; кімната'),to});true""")
-check('the meanings are in the menu language', "dictBlock('salle',['fr'],null).then(h=>h.includes('Іменник')&&h.includes('зала; кімната')&&!h.includes('hall')||h)")
-c.js("machineTranslate=async()=>({plain:'щось одне'});dictCache.clear();true")
-check('a reply that lost its lines leaves the English text', "dictBlock('salle',['fr'],null).then(h=>h.includes('hall; room')||h)")
-c.js("machineTranslate=async()=>{throw new Error('x')};dictCache.clear();true")
-check('no translation: the English text stays', "dictBlock('salle',['fr'],null).then(h=>h.includes('hall; room')||h)")
+# --- a PDF on a computer: a comfortable page, zoom in small steps from what is on the screen, a thin scroll bar
+c.call('Emulation.setDeviceMetricsOverride', width=1567, height=784, deviceScaleFactor=1, mobile=False)
+c.js("""pdfOnComputer=()=>true;(async()=>{const b=await (await fetch('tests/fixtures/pdf/flow-layout.pdf')).blob();localStorage.removeItem('reader_pdf_fit_choice');await openBookFile(new File([b],'desk.pdf',{type:'application/pdf'}));window.__pdf=1;})();true""")
+c.wait("window.__pdf===1&&state.format==='pdf'&&pdfPageWrappers[1]?.offsetWidth>0", timeout=30)
+c.js('new Promise(r=>setTimeout(r,900))')
+W = "pdfPageWrappers[pdfActivePage].getBoundingClientRect().width"
+check('the page opens at a comfortable width, not as a miniature', f"(w=>w>innerWidth*.65&&w<innerWidth*.75||w)({W})")
+check('the scroll bar is thin', "els.container.offsetWidth-els.container.clientWidth<=8")
+before = c.js(W)
+c.js("document.getElementById('zp-in').click();true"); c.js('new Promise(r=>setTimeout(r,900))')
+check('one step larger is a quarter, without a jump', f"(w=>Math.abs(w/{before}-1.25)<.02||w/{before})({W})")
+check('the pill shows the share of the width', f"Math.abs(parseInt(document.getElementById('zp-value').textContent)-{W}/pdfContainerAvailWidth()*100)<=1||document.getElementById('zp-value').textContent")
+c.js("document.getElementById('zp-out').click();document.getElementById('zp-out').click();true"); c.js('new Promise(r=>setTimeout(r,900))')
+check('and smaller again', f"(w=>w<{before}*.83&&w>{before}*.77||w/{before})({W})")
+c.js("document.getElementById('zp-value').click();true"); c.js('new Promise(r=>setTimeout(r,900))')
+check('the number returns to «Automatic»', f"state.pdfFit==='auto'&&Math.abs({W}-{before})<3")
+c.js("pdfOnComputer=()=>false;relayoutContinuousPdfAtScale();true"); c.js('new Promise(r=>setTimeout(r,500))')
+check('a tablet lying keeps the whole page', "pdfPageWrappers[pdfActivePage].offsetHeight<=els.container.clientHeight+1")
 
-c.js("""dictFetchJson=async u=>/wiktionary/.test(u)?{fr:[{partOfSpeech:'Verb',definitions:[{definition:'inflection of travailler: first/third-person singular present indicative/subjunctive'}]}]}:null;
-machineTranslate=async(t)=>({plain:t.replace('Verb','Дієслово')});dictCache.clear();true""")
-check('a form of a word shows its base form, not machine-translated grammar terms', "dictBlock('travaille',['fr'],null).then(h=>h.includes('→ travailler')&&!/indicative|inflection/.test(h)||h)")
-
-# --- library
-c.js("openLibrary();true")
-c.wait("document.querySelectorAll('#library-list .library-card').length>0", timeout=20)
-c.js("(()=>{const g=document.getElementById('library-genre'),l=document.getElementById('library-lang');l.value='fr';g.value='';g.dispatchEvent(new Event('change',{bubbles:true}));})();true")
-c.wait("document.querySelector('#library-list .library-name')?.textContent.includes('Pierre Lapin')", timeout=10)
-check('an unnarrowed list starts with the easier books and still holds the rest', "libraryState.matches.length>2000&&libraryState.matches.slice(0,LIBRARY_EASY.fr.length).every((b,i)=>b[0]===LIBRARY_EASY.fr[i])")
-c.js("(()=>{const g=document.getElementById('library-genre');g.value='easy';g.dispatchEvent(new Event('change',{bubbles:true}));})();true")
-c.wait("libraryState.matches.length===LIBRARY_EASY.fr.length", timeout=10)
-check('every chosen book is in the catalogue, in its language', "['fr','en'].every(l=>LIBRARY_EASY[l].every(id=>libraryState.catalog.books.some(b=>b[0]===id&&b[3]===l)))")
 c.js("window.addEventListener('pagehide',e=>e.stopImmediatePropagation(),true);localStorage.clear();themeChoice='light';true")
 c.call('Emulation.setEmulatedMedia', features=[])
 print('ALL READING MINUSES CHECKS PASSED', flush=True)

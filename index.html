@@ -1623,6 +1623,20 @@
            аі та граматики») — кінці капсули: «🤖 · ‹ · ☰ · ✦ · номер · › · ✨». Та сама дія й той самий колір стану, що в бічних язичків
            (червоний — запит іде, зелений — відповідь готова, js/main.js); язички на цей час ховаються й не лежать на тексті. */
         .row-tab { display: none; }
+        /* «− 70% +» beside the row, for a mouse only (a touch screen has the pinch): the page of a PDF, the letters of a text book.
+           The number returns to «Automatic». Same glass as the row, so it reads as a part of it. */
+        #zoom-pill { display: none; }
+        @media (hover: hover) and (pointer: fine) and (min-width: 1000px) {
+            body.immersive-mode:not(.ink-mode):not(.region-mode) #zoom-pill:not([hidden]) { display: flex; align-items: center; position: fixed; z-index: 94;
+                right: calc(100vw - var(--row-l) - var(--row-w) + 24px); bottom: 12px; height: 44px; padding: 0 4px; border-radius: 22px;
+                background: color-mix(in srgb, var(--panel-bg) 86%, transparent); backdrop-filter: blur(16px); border: 1px solid color-mix(in srgb, var(--text-color) 10%, transparent);
+                box-shadow: 0 12px 32px -14px rgba(0,0,0,.4); }
+        }
+        #zoom-pill button { height: 36px; min-width: 36px; padding: 0; border: 0; border-radius: 18px; background: transparent; color: var(--text-color); }
+        #zoom-pill button:hover { background: color-mix(in srgb, var(--text-color) 8%, transparent); }
+        #zoom-pill button:disabled { opacity: .35; cursor: default; }
+        #zoom-pill .mi { width: 18px; height: 18px; color: inherit; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+        #zp-value { min-width: 54px !important; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
         body.immersive-mode:not(.footer-open):not(.ink-mode):not(.region-mode) #page-arrows:not([hidden]) .row-tab {
             display: flex; position: fixed; z-index: 95; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px;
             padding: 0; border: 0; border-radius: 50%; align-items: center; justify-content: center; font-size: 20px; line-height: 1;
@@ -2145,14 +2159,14 @@
         .lvl-block[data-l="B2"] { border-left-color: #d1701c; } .lvl-block[data-l="B2"]::before { background: #d1701c; }
         .lvl-block[data-l="C1"] { border-left-color: #c0392b; } .lvl-block[data-l="C1"]::before { background: #c0392b; }
         .lvl-block[data-l="C2"] { border-left-color: #7d2b8b; } .lvl-block[data-l="C2"]::before { background: #7d2b8b; }
-        /* Помітний горизонтальний повзунок для збільшеного PDF */
-        body.pdf-mode #reader-container::-webkit-scrollbar { height: 14px; width: 14px; }
-        body.pdf-mode #reader-container::-webkit-scrollbar-thumb { background: rgba(110,110,110,0.75); border-radius: 7px; border: 2px solid transparent; background-clip: padding-box; }
-        body.pdf-mode #reader-container::-webkit-scrollbar-thumb:hover { background: rgba(80,80,80,0.9); background-clip: padding-box; }
-        body.pdf-mode #reader-container::-webkit-scrollbar-track { background: rgba(128,128,128,0.18); }
+        /* A quiet thin scroll bar instead of the thick grey one. */
+        body.pdf-mode #reader-container::-webkit-scrollbar { width: 8px; height: 8px; }
+        body.pdf-mode #reader-container::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text-color) 26%, transparent); border-radius: 8px; }
+        body.pdf-mode #reader-container::-webkit-scrollbar-track { background: transparent; }
         /* contain: paint у деяких браузерах ховає власні смуги прокрутки контейнера,
            тому в режимі PDF це обмеження знімаємо. */
-        body.pdf-mode #reader-container { scrollbar-width: auto; scrollbar-color: rgba(110,110,110,0.75) rgba(128,128,128,0.18); contain: none; }
+        body.pdf-mode #reader-container { contain: none; }
+        @supports not selector(::-webkit-scrollbar) { body.pdf-mode #reader-container { scrollbar-width: thin; } }
         /* Redesigned Grammar panel: Verbs/Adjectives mode toggle, language-specific
            tense/mood controls, and compact lemma cards — deliberately calm and
            learner-oriented rather than raw parser/debugger output (task section 16). */
@@ -2706,9 +2720,7 @@
         .hc-text { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
         .hc-kicker { font-size: 13px; font-weight: 650; color: var(--accent-color); }
         .hc-title { font-size: 16.5px; font-weight: 700; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-        .hc-progress { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-        .hc-bar { flex: 1; height: 6px; border-radius: 6px; background: var(--border-color); overflow: hidden; }
-        .hc-bar > span { display: block; height: 100%; border-radius: 6px; background: var(--accent-color); }
+        .hc-percent { font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
         #recent-books { width: 100%; margin-top: 26px; text-align: left; }
         .shelf-tabs { display: flex; gap: 8px; margin: 0 0 12px; }
         .shelf-tab { flex: 1; min-width: 0; min-height: 44px; padding: 8px; border: 1px solid var(--border-color); border-radius: 10px;
@@ -3541,6 +3553,11 @@
         </div>
     </footer>
     <button type="button" id="pt-button" hidden></button>
+    <div id="zoom-pill" role="group" data-i18n-aria="mPdfFit" hidden>
+        <button type="button" id="zp-out" data-i18n-title="tZoomOut" data-i18n-aria="tZoomOut"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+        <button type="button" id="zp-value" data-i18n-title="mFitAuto"></button>
+        <button type="button" id="zp-in" data-i18n-title="tZoomIn" data-i18n-aria="tZoomIn"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+    </div>
     <div id="page-arrows" hidden>
         <button type="button" id="row-ask" class="row-tab" data-i18n-aria="tAskPanel" data-i18n-title="tAskPanel" aria-label="AI Помічник" title="AI Помічник"><svg class="ci" aria-hidden="true"><use href="#i-ai-color"/></svg></button>
         <button type="button" id="row-grammar" class="row-tab" data-i18n-aria="tGrammarPanel" data-i18n-title="tGrammarPanel" aria-label="Граматика" title="Граматика"><svg class="ci" aria-hidden="true"><use href="#i-grammar-color"/></svg></button>
@@ -3641,10 +3658,10 @@
     <script src="js/reading-ribbon.js?v=8761784beb06"></script>
     <script src="js/book-marks.js?v=f208cc027c88"></script>
     <script src="js/navigation.js?v=1c6ee1963f41"></script>
-    <script src="js/pdf-zoom-pan.js?v=383239abfffa"></script>
+    <script src="js/pdf-zoom-pan.js?v=544d50faea28"></script>
     <script src="js/ui-tooltip.js?v=cbf0ffdc98d1"></script>
     <script src="js/translation.js?v=8adbdd2b078c"></script>
-    <script src="js/dictionaries.js?v=07eb1dd6388c"></script>
+    <script src="js/dictionaries.js?v=80ede6109a70"></script>
     <script src="js/sentence-structure.js?v=39d7f6a1449a"></script>
     <script src="js/grammar-svo.js?v=df7918025828"></script>
     <script src="js/grammar-analysis.js?v=17debf8438a7"></script>
@@ -3678,7 +3695,7 @@
     <script src="js/pdf-qr.js?v=1e6ddbcacdb1"></script>
     <script src="js/pdf-outline.js?v=99a5a8928b2d"></script>
     <script src="js/pdf-thumbnails.js?v=bb626c9338da"></script>
-    <script src="js/pdf-continuous.js?v=a188b1b1f6e8"></script>
+    <script src="js/pdf-continuous.js?v=c40a505c50e3"></script>
     <script src="js/pdf-contrast.js?v=5fa157a712be"></script>
     <script src="js/publication-files.js?v=64be561ffdcb"></script>
     <script src="js/pdf-render.js?v=071a77b54e23"></script>
@@ -3690,8 +3707,8 @@
     <script src="js/comics.js?v=16b6b9745a05"></script>
     <script src="js/onboarding.js?v=f891fd83c9f2"></script>
     <script src="js/library-queue.js?v=d954903443fe"></script>
-    <script src="js/library.js?v=d6e9737126ac"></script>
-    <script src="js/book-shelf.js?v=6a833645f332"></script>
+    <script src="js/library.js?v=eb7bebcc5c2c"></script>
+    <script src="js/book-shelf.js?v=4806814ec80f"></script>
     <script src="js/saved-links.js?v=d8f6376640fc"></script>
     <script src="js/ocr-client.js?v=b8cdc8d5c22d"></script>
     <script src="js/scanner.js?v=8ea96b1f4189"></script>
@@ -3713,7 +3730,7 @@
     <script src="js/game-verbs.js?v=1e4800c2c85a"></script>
     <script src="js/my-words.js?v=b5885663c8c2"></script>
     <script src="js/storage-usage.js?v=44c3eae230b5"></script>
-    <script src="js/main.js?v=ee7c544d1938"></script>
+    <script src="js/main.js?v=9834e4bb8260"></script>
     <script src="js/demo-textbook.js?v=9f6ca6ddb5ff"></script>
     <script src="js/pwa-lifecycle.js?v=2f889279c91d"></script>
     <script src="js/i18n-fill.js?v=928ac742aa3b"></script>

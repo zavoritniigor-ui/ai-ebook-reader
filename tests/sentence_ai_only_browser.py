@@ -13,8 +13,7 @@ c.call('Page.navigate', url=URL)
 c.wait("document.readyState==='complete' && !document.body.inert && typeof handleWordOrSelection==='function'", timeout=30)
 c.js("localStorage.clear(); 1"); c.call('Page.reload')
 c.wait("document.readyState==='complete' && !document.body.inert && typeof handleWordOrSelection==='function'", timeout=30)
-# the dictionary block translates its own English lines (js/dictionaries.js): not what is counted here
-c.js("dictInReaderLang = async rows => rows; window.__machine = []; aiAvailable = () => false; machineTranslate = async (text) => { __machine.push(text); return {html: 'MACHINE', plain: 'MACHINE', extras: ''}; }; state.targetLang = 'uk'; translateLocally = async () => null; 1")
+c.js("window.__machine = []; aiAvailable = () => false; machineTranslate = async (text) => { __machine.push(text); return {html: 'MACHINE', plain: 'MACHINE', extras: ''}; }; state.targetLang = 'uk'; translateLocally = async () => null; 1")
 
 
 def check(name, expression):

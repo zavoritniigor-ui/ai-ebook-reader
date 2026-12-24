@@ -17,7 +17,7 @@ c.call('Page.enable')
 c.call('Runtime.enable')
 c.call('Page.navigate', url=URL)
 c.wait("document.readyState === 'complete' && !document.body.inert && typeof dictBlock === 'function'")
-c.js("localStorage.clear(); state.uiLang = 'en'; showUpdateBanner = () => {}; document.getElementById('sw-update-banner')?.remove();")
+c.js("localStorage.clear(); showUpdateBanner = () => {}; document.getElementById('sw-update-banner')?.remove();")
 
 c.js(r"""(() => {
   window.__urls = [];

@@ -53,6 +53,7 @@ check('2 a zoom inside the book still works (free)', "state.pdfFit === 'free' &&
 open_pdf()
 check('3 ... and lasts for that book only: the next opening fits the screen again', f"state.pdfFit === 'auto' && {PAGE_WIDTH_FITS} || [state.pdfFit, pdfPageWrappers[1].offsetWidth, pdfContainerAvailWidth()].join()")
 size(1300, 800)
+c.js("pdfOnComputer = () => false; 1")   # a tablet; the computer's own page size: tests/reading_minuses_browser.py
 open_pdf()
 check('4 a wide screen (tablet lying): the whole page is on the screen', PAGE_HEIGHT_FITS)
 c.js("const s = document.getElementById('pdf-fit'); s.value = 'width'; s.dispatchEvent(new Event('change')); 1")

@@ -340,9 +340,28 @@ function setReaderFontSize(size) {
         repaginateBook();
     }
     updateFontSizeControls();
+    syncZoomPill();
 }
-zoomInBtn.onclick = () => { if (state.format === 'pdf') setPdfScale(pdfBaseScale()*state.pdfZoom + 0.25); else setReaderFontSize(state.fontSize + READER_FONT_STEP); };
-zoomOutBtn.onclick = () => { if (state.format === 'pdf') setPdfScale(pdfBaseScale()*state.pdfZoom - 0.25); else setReaderFontSize(state.fontSize - READER_FONT_STEP); };
+zoomInBtn.onclick = () => { if (state.format === 'pdf') setPdfScale(pdfBaseScale()*state.pdfZoom * 1.25); else setReaderFontSize(state.fontSize + READER_FONT_STEP); };
+zoomOutBtn.onclick = () => { if (state.format === 'pdf') setPdfScale(pdfBaseScale()*state.pdfZoom / 1.25); else setReaderFontSize(state.fontSize - READER_FONT_STEP); };
+// «− 70% +» in the corner of a computer's screen (index.html #zoom-pill): the same two buttons as the «Aa» sheet, always at hand.
+function syncZoomPill() {
+    const pill = document.getElementById('zoom-pill'), pdf = state.format === 'pdf';
+    pill.hidden = !state.format || state.format === 'cbz';
+    if (pill.hidden) return;
+    document.getElementById('zp-value').textContent = pdf ? Math.round(pdfBaseScale() * state.pdfZoom * 100) + '%' : 'Aa ' + state.fontSize;
+    document.getElementById('zp-in').disabled = !pdf && zoomInBtn.disabled;
+    document.getElementById('zp-out').disabled = !pdf && zoomOutBtn.disabled;
+}
+document.getElementById('zp-in').addEventListener('click', () => zoomInBtn.click());
+document.getElementById('zp-out').addEventListener('click', () => zoomOutBtn.click());
+document.getElementById('zp-value').addEventListener('click', () => {
+    if (state.format !== 'pdf') { setReaderFontSize(18); return; }
+    const fit = document.getElementById('pdf-fit'); fit.value = 'auto'; fit.dispatchEvent(new Event('change', { bubbles: true }));
+});
+document.addEventListener('reader-zoom', syncZoomPill);
+addEventListener('resize', () => setTimeout(syncZoomPill, 300));
+onBookOpened(syncZoomPill);
 new MutationObserver(updateFontSizeControls).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 updateFontSizeControls();
 // The menu's own «Тема» row (Settings → Застосунок) drives the same #theme-select, so the theme is saved and synced one way;
