@@ -29,7 +29,7 @@ c.js("aiAvailable=()=>false;aiCanAnswer=()=>false;translateLocally=async()=>null
 
 # 1. dark device, light app: the secondary buttons follow the app's theme
 check('a dark device does not blacken buttons in the light theme',
-      "(()=>{document.documentElement.removeAttribute('data-theme');const p=document.createElement('i');p.style.background='var(--surface-2)';document.body.append(p);"
+      "(()=>{applyThemeChoice('light');const p=document.createElement('i');p.style.background='var(--surface-2)';document.body.append(p);"
       "const b=getComputedStyle(document.getElementById('demo-tour-exit')).backgroundColor,w=getComputedStyle(p).backgroundColor;p.remove();return b===w||b+' '+w;})()")
 
 # 2. + 4. an EPUB: the chosen font reaches the paragraphs, a book's own font wins, the title is the book's

@@ -71,6 +71,17 @@ const state = {
     altVoices: readStored('reader_alt_voices') === '1'
 };
 
+// The theme: the reader's choice ('auto' | 'light' | 'sepia' | 'dark', kept in reader_theme) and what the page wears (body data-theme).
+// Nothing chosen yet, or 'auto': the device's own light or dark, also when it changes while the app is open.
+const deviceDark = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+let themeChoice = 'auto';
+function applyThemeChoice(choice) {
+    themeChoice = ['light', 'sepia', 'dark'].includes(choice) ? choice : 'auto';
+    document.body.setAttribute('data-theme', themeChoice === 'auto' ? (deviceDark && deviceDark.matches ? 'dark' : 'light') : themeChoice);
+    for (const id of ['theme-select', 'menu-theme']) { const s = document.getElementById(id); if (s) s.value = themeChoice; }
+    document.dispatchEvent(new Event('reader-theme'));
+}
+if (deviceDark && deviceDark.addEventListener) deviceDark.addEventListener('change', () => { if (themeChoice === 'auto') applyThemeChoice('auto'); });
 const els = {
     upload: document.getElementById('file-upload'), container: document.getElementById('reader-container'), pages: document.getElementById('reader-pages'),
     toc: document.getElementById('toc-list'), progress: document.getElementById('progress-indicator'),

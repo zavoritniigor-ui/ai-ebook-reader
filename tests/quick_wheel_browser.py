@@ -148,7 +148,7 @@ for action in ['file-upload','btn-tts','btn-translate-mode','reading-stats-butto
     c.js("closeFullMenu(); els.sidebar.classList.add('collapsed'); 1"); time.sleep(0.35)
 # «Вигляд» (variant C, 2026-12-03) opens the «Aa» sheet with the theme, text size and full screen.
 open_wheel(); seek('view-sheet'); tap('.qm-item[data-action="view-sheet"]'); closed()
-check('Look opens the «Aa» sheet with the theme cards', "!document.getElementById('view-sheet').hidden && document.querySelectorAll('#view-sheet [data-theme-pick]').length === 3")
+check('Look opens the «Aa» sheet with the theme cards', "!document.getElementById('view-sheet').hidden && document.querySelectorAll('#view-sheet [data-theme-pick]').length === 4")
 c.js("closeViewSheet(); closeFullMenu(); 1"); time.sleep(0.35)
 
 # Print remains a real system-print call (intercept the browser API, not the handler).

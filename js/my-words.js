@@ -105,7 +105,7 @@ function mwBookTitle() {
     return name.replace(/\.(fb2\.zip|epub|pdf|txt|docx|fb2|html?|rtf|md|markdown|cbz)$/i, '').trim().slice(0, 120);
 }
 // The same word again: its newest sentence, book and translation replace the old ones; its review box stays.
-async function myWordsCapture({ word, src, tgt, translation, sentence, bookKey, book } = {}) {
+async function myWordsCapture({ word, src, tgt, translation, sentence, bookKey, book, phrase } = {}) {
     const norm = mwNorm(word), lang = String(src || '').slice(0, 2).toLowerCase();
     if (!mwIsWord(norm) || !/^[a-z]{2}$/.test(lang)) return null;
     const tr = mwShortTranslation(translation);
@@ -120,6 +120,8 @@ async function myWordsCapture({ word, src, tgt, translation, sentence, bookKey, 
     r.tr = tr;
     const sent = String(sentence || '').replace(/\s+/g, ' ').trim().slice(0, 400);
     if (sent) r.sentence = sent;
+    // the set expression around it in this sentence («salle de classe — класна кімната»), js/translation-ai.js wordPhrase
+    r.phrase = phrase && phrase.text && phrase.tr ? { text: String(phrase.text).slice(0, 80), tr: String(phrase.tr).slice(0, 80) } : null;
     const key = bookKey || state.bookKey || '';
     if (key) { r.bookKey = key; r.book = (book || mwBookTitle() || r.book || '').slice(0, 120); }
     r.updatedAt = now;
@@ -391,6 +393,10 @@ function mwRefreshMenu() { if (typeof renderGamesMenu === 'function') { clearTim
         }
         return null;
     }
+    function phraseNode(r) {
+        const p = document.createElement('p'), b = document.createElement('b'); p.className = 'mw-phrase';
+        b.lang = r.lang; b.textContent = r.phrase.text; p.append(b, ' — ' + r.phrase.tr); return p;
+    }
     function sentenceNode(r, cls) {
         const p = el('p', cls);
         const s = String(r.sentence || '');
@@ -592,6 +598,7 @@ const MW_RTL = new Set(['ar', 'he', 'fa', 'ur']);
                     del.addEventListener('click', () => removeWord(r));
                     top.appendChild(del);
                     li.appendChild(top);
+                    if (r.phrase) li.appendChild(phraseNode(r));
                     if (r.sentence) li.appendChild(sentenceNode(r, 'mw-sentence'));
                     const level = r.learned ? t('mwLearned') : r.box ? fill('mwLevel', { n: r.box }) : t('mwNew');
                     const meta = [r.book, fmtDate(r.createdAt), level].filter(Boolean).join(' · ');

@@ -298,13 +298,24 @@ function updateProgressText() {
 // ========== ЗАКЛАДКА (запам'ятовує місце в книзі) ==========
 function bookKeyFor(file) { return 'reader_bookmark_' + file.name + '_' + file.size + '_' + (file.lastModified || 0); }
 function oldBookKeyFor(file) { return 'reader_bookmark_' + file.name + '_' + file.size; }
+// How much of the open book is behind the reader, 0…1. PDF: page N of total. Text: by the book's own page estimate, else the
+// chapter plus the share of it already read.
+function bookReadShare() {
+    const total = Number(state.totalPages) || 0, index = Number(state.currentIndex) || 0;
+    if (!total) return 0;
+    if (state.format === 'pdf') return Math.min(1, index / total);
+    const model = bookPageModel();
+    if (model && model.total) return Math.min(1, (model.page + 1) / model.total);
+    const inChapter = Number(state.totalPagesInChapter) > 0 ? (Number(state.pageInChapter) + 1) / Number(state.totalPagesInChapter) : 1;
+    return Math.min(1, (index + inChapter) / total);
+}
 function saveBookmark() {
     // Поки книга відкривається, її місце ще не відновлено: велика EPUB (25 МБ) розпаковується секунди, а тим часом на планшеті
     // ховається меню → переразбиття → goToPageInChapter(0) затирав справжню закладку «розділ 0, сторінка 0». Тоді книга
     // відкривалась з початку.
     if (!state.bookKey || state.bookOpening) return;
     scheduleReaderOnboarding();
-    try { writeStored(state.bookKey, JSON.stringify({ format: state.format, currentIndex: state.currentIndex, pageInChapter: state.pageInChapter, textOffset: state.format !== 'pdf' ? state.bookTextOffset : undefined, pdfFocus: state.format === 'pdf' ? pdfAnchor() : undefined })); } catch (e) {}
+    try { writeStored(state.bookKey, JSON.stringify({ format: state.format, currentIndex: state.currentIndex, pageInChapter: state.pageInChapter, percent: Math.round(bookReadShare() * 100), textOffset: state.format !== 'pdf' ? state.bookTextOffset : undefined, pdfFocus: state.format === 'pdf' ? pdfAnchor() : undefined })); } catch (e) {}
 }
 function loadBookmark() {
     if (!state.bookKey) return null;

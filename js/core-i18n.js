@@ -17,6 +17,7 @@ const I18N = {
     altVoicesOff:   { uk: '👥 Два голоси: ВИМК', en: '👥 Two voices: OFF', fr: '👥 Deux voix : OFF', ru: '👥 Два голоса: ВЫКЛ' },
     learnOn:        { uk: '🔮 Вивчення слів: УВІМК', en: '🔮 Word study: ON', fr: '🔮 Étude des mots : ON', ru: '🔮 Изучение слов: ВКЛ' },
     learnOff:       { uk: '🔮 Вивчення слів: ВИМК', en: '🔮 Word study: OFF', fr: '🔮 Étude des mots : OFF', ru: '🔮 Изучение слов: ВЫКЛ' },
+    themeAuto:      { uk: 'Як у системі', en: 'Like the device', fr: 'Comme l’appareil', ru: 'Как в системе', zh: '跟随系统', ko: '시스템 설정', hi: 'डिवाइस जैसी', ga: 'Mar an gléas', es: 'Como el sistema', ar: 'مثل الجهاز' },
     themeLight:     { uk: 'Світла',         en: 'Light',          fr: 'Clair',          ru: 'Светлая' },
     themeSepia:     { uk: 'Сепія',          en: 'Sepia',          fr: 'Sépia',          ru: 'Сепия' },
     themeDark:      { uk: 'Темна',          en: 'Dark',           fr: 'Sombre',         ru: 'Тёмная' },

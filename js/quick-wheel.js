@@ -100,11 +100,7 @@ function syncMenuCurrentBook() {
     if (card.hidden) return;
     document.getElementById('menu-current-title').textContent = title;
     document.getElementById('menu-current-progress').textContent = (els.progress.textContent || '').trim();
-    const total = Number(state.totalPages) || 0, index = Number(state.currentIndex) || 0;
-    // PDF: page N of total. Text: the chapter plus the share of it already read (pages inside a chapter).
-    const inChapter = Number(state.totalPagesInChapter) > 0 ? (Number(state.pageInChapter) + 1) / Number(state.totalPagesInChapter) : 1;
-    const done = total ? (state.format === 'pdf' ? index : index + inChapter) / total : 0;
-    document.getElementById('menu-current-bar').style.width = Math.max(0, Math.min(100, Math.round(done * 100))) + '%';
+    document.getElementById('menu-current-bar').style.width = Math.round(bookReadShare() * 100) + '%';
 }
 document.getElementById('menu-current-book').addEventListener('click', closeFullMenu);
 // Opening the menu starts on the main view, unless openMenuAt() asked for the sub-page (the «Aa» sheet's «more» row).
@@ -132,8 +128,7 @@ new MutationObserver(() => { if (isFullMenuOpen()) syncMenuCurrentBook(); })
 // (as in Kindle / Apple Books). Opened from the ✦ wheel («Вигляд»); Готово, Escape or a tap beside it close it.
 const viewSheet = document.getElementById('view-sheet');
 function syncViewSheetThemes() {
-    const theme = document.body.getAttribute('data-theme') || 'light';
-    viewSheet.querySelectorAll('[data-theme-pick]').forEach(b => b.classList.toggle('on', b.dataset.themePick === theme));
+    viewSheet.querySelectorAll('[data-theme-pick]').forEach(b => b.classList.toggle('on', b.dataset.themePick === themeChoice));
 }
 function openViewSheet() {
     closeFullMenu();
@@ -159,7 +154,7 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !viewSheet.hidden) { e.preventDefault(); closeViewSheet(); }
 }, true);
-new MutationObserver(syncViewSheetThemes).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+document.addEventListener('reader-theme', syncViewSheetThemes);
 const MENU_CLOSING_ACTIONS = ['toggle-toc-desktop', 'btn-book-audio', 'btn-rules', 'btn-ink', 'btn-region', 'btn-print-page', 'btn-tts'];
 document.getElementById('header-controls').addEventListener('click', e => {
     const row = e.target.closest('button');

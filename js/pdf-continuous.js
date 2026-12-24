@@ -53,6 +53,10 @@ function pdfContainerAvailWidth() {
 // Scale for one page: same "fit width / fit page / free zoom" semantics as continuous PDF,
 // adapting dynamically to the central workspace width.
 // The fit in force: 'auto' is the page's width on an upright screen and the whole page on a wide one (owner, 2026-12-20).
+// On a computer (a mouse, a wide window) the whole page came out as a miniature: there 'auto' is a page of a comfortable reading width,
+// never smaller than the whole page and never wider than the window (owner, 2026-12-23). A tablet lying keeps the whole page.
+function pdfOnComputer() { return !!window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches && innerWidth >= 1000; }
+const PDF_COMFORT_SHARE = .7, PDF_COMFORT_MAX = 1200;
 function pdfFitNow() {
     if (state.pdfFit !== 'auto') return state.pdfFit;
     return els.container.clientWidth > els.container.clientHeight ? 'page' : 'width';
@@ -63,7 +67,9 @@ function pdfScaleForPage(natural) {
     const fitScale = avail > 0 && natural.width > 0 ? avail / natural.width : 1;
     if (pdfFitNow() === 'page') {
         const pad = parseFloat(getComputedStyle(els.container).paddingTop) || 0;
-        return Math.min(1, (els.container.clientHeight - 2 * pad) / (natural.height * fitScale)) * fitScale;
+        const whole = Math.min(1, (els.container.clientHeight - 2 * pad) / (natural.height * fitScale));
+        const comfort = state.pdfFit === 'auto' && pdfOnComputer() ? Math.min(1, Math.min(avail * PDF_COMFORT_SHARE, PDF_COMFORT_MAX) / avail) : 0;
+        return Math.max(whole, comfort) * fitScale;
     }
     return fitScale * (pdfFitNow() === 'width' ? 1 : state.pdfScale);
 }

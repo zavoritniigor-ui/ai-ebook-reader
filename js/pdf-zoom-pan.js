@@ -94,6 +94,10 @@ els.container.addEventListener('scroll', () => {
 // zoom gesture multiplies from). Falls back to state.pdfScale before any page
 // has rendered yet.
 function pdfBaseScale() {
+    // In a fit (not «free») the wrappers carry the multiplier 1 whatever the page's real size: a zoom from there started at the full
+    // width and the page jumped from a miniature to wider than the window. The share of the width it really takes is the start.
+    const natural = state.pdfFit !== 'free' && state.pdfPageMeta && state.pdfPageMeta[pdfActivePage], avail = natural ? pdfContainerAvailWidth() : 0;
+    if (natural && avail > 0) return pdfScaleForPage(natural) * natural.width / avail;
     return Number(pdfPageWrappers[pdfActivePage]?.dataset.scale) || state.pdfScale;
 }
 
@@ -172,6 +176,7 @@ function layoutPdfZoom(zoom) {
     // visually while state.pdfScale only ever commits a single zoom factor —
     // exactly the mismatch that broke the post-gesture anchor restore.
     els.pages.style.margin = '0 auto';
+    document.dispatchEvent(new Event('reader-zoom'));
 }
 function applyPdfZoom(zoom, x, y) {
     const anchor = pdfZoomAnchor(x, y);

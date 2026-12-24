@@ -98,7 +98,7 @@ load('40')
 open_file(pdf_bytes(), 'font.pdf', 'application/pdf', "state.format === 'pdf' && pdfContinuousReady")
 check('PDF mode: A+ is enabled although the text font is at its maximum', "!document.getElementById('zoom-in').disabled && !document.getElementById('zoom-out').disabled")
 z = c.js('pdfBaseScale() * state.pdfZoom'); click('#zoom-in')
-check('PDF mode: A+ still zooms the PDF and leaves the text font alone', f"pdfBaseScale() * state.pdfZoom > {z} + 0.2 && state.fontSize === 40", timeout=3)
+check('PDF mode: A+ still zooms the PDF and leaves the text font alone', f"pdfBaseScale() * state.pdfZoom > {z} * 1.2 && state.fontSize === 40", timeout=3)
 open_file(TXT.encode(), 'font.txt', 'text/plain', "state.format === 'txt'")
 check('back to a text book: the limit state is restored (A+ disabled at 40)', "document.getElementById('zoom-in').disabled && state.fontSize === 40")
 # CI runs every suite in ONE browser profile, and the page's pagehide handler saves the live size on the way out, so

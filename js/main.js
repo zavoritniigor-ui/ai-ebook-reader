@@ -132,10 +132,7 @@ els.uiLang.onchange = (e) => {
 // Тема оформлення й режим "Вивчення" — теж переживають перезапуск/повернення з
 // фону, а не скидаються щоразу до світлої теми й вимкненого режиму.
 (() => {
-    const savedTheme = readStored('reader_theme');
-    if (savedTheme) document.body.setAttribute('data-theme', savedTheme);
-    const themeSelect = document.getElementById('theme-select');
-    if (themeSelect) themeSelect.value = document.body.getAttribute('data-theme') || 'light';
+    applyThemeChoice(readStored('reader_theme'));
 })();
 if (state.translateMode) {
     setMenuSwitch(els.translateBtn, true);
@@ -343,28 +340,44 @@ function setReaderFontSize(size) {
         repaginateBook();
     }
     updateFontSizeControls();
+    syncZoomPill();
 }
-zoomInBtn.onclick = () => { if (state.format === 'pdf') setPdfScale(pdfBaseScale()*state.pdfZoom + 0.25); else setReaderFontSize(state.fontSize + READER_FONT_STEP); };
-zoomOutBtn.onclick = () => { if (state.format === 'pdf') setPdfScale(pdfBaseScale()*state.pdfZoom - 0.25); else setReaderFontSize(state.fontSize - READER_FONT_STEP); };
+zoomInBtn.onclick = () => { if (state.format === 'pdf') setPdfScale(pdfBaseScale()*state.pdfZoom * 1.25); else setReaderFontSize(state.fontSize + READER_FONT_STEP); };
+zoomOutBtn.onclick = () => { if (state.format === 'pdf') setPdfScale(pdfBaseScale()*state.pdfZoom / 1.25); else setReaderFontSize(state.fontSize - READER_FONT_STEP); };
+// «− 70% +» in the corner of a computer's screen (index.html #zoom-pill): the same two buttons as the «Aa» sheet, always at hand.
+function syncZoomPill() {
+    const pill = document.getElementById('zoom-pill'), pdf = state.format === 'pdf';
+    pill.hidden = !state.format || state.format === 'cbz';
+    if (pill.hidden) return;
+    document.getElementById('zp-value').textContent = pdf ? Math.round(pdfBaseScale() * state.pdfZoom * 100) + '%' : 'Aa ' + state.fontSize;
+    document.getElementById('zp-in').disabled = !pdf && zoomInBtn.disabled;
+    document.getElementById('zp-out').disabled = !pdf && zoomOutBtn.disabled;
+}
+document.getElementById('zp-in').addEventListener('click', () => zoomInBtn.click());
+document.getElementById('zp-out').addEventListener('click', () => zoomOutBtn.click());
+document.getElementById('zp-value').addEventListener('click', () => {
+    if (state.format !== 'pdf') { setReaderFontSize(18); return; }
+    const fit = document.getElementById('pdf-fit'); fit.value = 'auto'; fit.dispatchEvent(new Event('change', { bubbles: true }));
+});
+document.addEventListener('reader-zoom', syncZoomPill);
+addEventListener('resize', () => setTimeout(syncZoomPill, 300));
+onBookOpened(syncZoomPill);
 new MutationObserver(updateFontSizeControls).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 updateFontSizeControls();
 // The menu's own «Тема» row (Settings → Застосунок) drives the same #theme-select, so the theme is saved and synced one way;
-// it follows the body's theme however that changes (the «Aa» sheet, sync from another device).
+// applyThemeChoice (js/core-state.js) keeps both lists on the choice, however it was made (the «Aa» sheet, sync from another device).
 (() => {
     const menuTheme = document.getElementById('menu-theme');
     if (!menuTheme) return;
-    const follow = () => { menuTheme.value = document.body.getAttribute('data-theme') || 'light'; };
     menuTheme.addEventListener('change', () => {
         const select = document.getElementById('theme-select');
         select.value = menuTheme.value;
         select.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    new MutationObserver(follow).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
-    follow();
 })();
 document.getElementById('theme-select').onchange = (e) => {
-    document.body.setAttribute('data-theme', e.target.value);
-    writeStored('reader_theme', e.target.value);
+    applyThemeChoice(e.target.value);
+    writeStored('reader_theme', themeChoice);
 };
 
 // ВИГЛЯД ТЕКСТУ КНИГИ: шрифт, міжрядковий інтервал, поля, вирівнювання (списки) і переноси слів (перемикач). Значення —

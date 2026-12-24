@@ -226,10 +226,7 @@ async function runSync({ joining = false } = {}) {
 function applyStoredSyncSettings() {
     try {
         const theme = readStored('reader_theme');
-        if (theme && theme !== document.body.getAttribute('data-theme')) {
-            document.body.setAttribute('data-theme', theme);
-            const select = document.getElementById('theme-select'); if (select) select.value = theme;
-        }
+        if (theme) applyThemeChoice(theme);
         const contrast = document.getElementById('pdf-contrast');
         if (contrast && typeof pdfContrastChoice === 'function' && contrast.value !== pdfContrastChoice()) {
             contrast.value = pdfContrastChoice();
