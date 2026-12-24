@@ -26,7 +26,7 @@ def check(name, expression, timeout=0):
 def start(ai=True, answer='кіт'):
     """Fresh page with mocked translators; AI answers `answer`, the machine translator 'MT-' + text."""
     c.call('Page.reload'); c.wait(READY, timeout=30); time.sleep(0.3)
-    c.js("""(() => { Object.defineProperty(navigator, 'onLine', {configurable: true, get: () => true}); window.__ai = []; window.__mt = []; aiAvailable = () => %s; translationProviders = () => ['groq']; translateLocally = async () => null;
+    c.js("""(() => { Object.defineProperty(navigator, 'onLine', {configurable: true, get: () => true}); window.__ai = []; window.__mt = []; dictInReaderLang = async rows => rows; aiAvailable = () => %s; translationProviders = () => ['groq']; translateLocally = async () => null;
       aiTranslateText = async (text, src, sig, tl, ctx) => { if (!aiAvailable()) return null; __ai.push(text); return {translation: %r, alignment: []}; };
       machineTranslate = async (text) => { __mt.push(text); return {html: 'MT-' + text, plain: 'MT-' + text, extras: ''}; };
       state.targetLang = 'uk'; return 1; })()""" % ('true' if ai else 'false', answer))
