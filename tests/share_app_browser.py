@@ -26,7 +26,11 @@ def check(name, expression, timeout=10):
 # ---------------------------------------------------------------- Start screen & Share modal
 c.call('Emulation.setDeviceMetricsOverride', width=390, height=844, deviceScaleFactor=1, mobile=True)
 c.call('Page.navigate', url=URL)
-c.wait("document.readyState==='complete' && !document.body.inert && typeof openFullMenu==='function'", timeout=30)
+READY = "document.readyState==='complete' && !document.body.inert && typeof openFullMenu==='function'"
+c.wait(READY, timeout=30)
+# The suite before this one may have left a book to come back to (js/book-shelf.js READING_RETURN_KEY): forget it and start again.
+c.js("sessionStorage.clear(); window.__old=1; location.reload(); 1")
+c.wait("!window.__old && " + READY, timeout=30)
 c.js("localStorage.clear(); state.uiLang='uk'; applyI18n(); 1")
 
 check('1 share button exists in book section with icon and title',
