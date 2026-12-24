@@ -41,9 +41,9 @@ check('the reading-progress indicator is explained (tooltip title; name already 
 check('opening the AI panel still hides its handle and shows the microphone row', "(() => { els.askPanel.classList.add('expanded'); return true; })()")
 c.js("new Promise(r => setTimeout(r, 600))")
 check('... microphone and send are visible inside the panel', "[els.micBtn, els.askSendBtn].every(b => { const r = b.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })")
-check('the main menu stays colourful (variant C, 2026-12-03): four tiles in four light colours, and every row has a colour icon chip',
+check('the main menu stays colourful («Reading room», 2026-12-23): four tiles with icons in four colours, and every row has a colour icon chip',
       """(() => { const tiles = [...document.querySelectorAll('#menu-main .menu-tile')]; if (tiles.length !== 4) return tiles.length;
-        const bg = tiles.map(s => getComputedStyle(s).backgroundColor), icon = tiles.map(s => getComputedStyle(s.querySelector('.mt-icon')).backgroundColor);
+        const icon = tiles.map(s => getComputedStyle(s.querySelector('.mt-icon')).backgroundColor);
         const rows = [...document.querySelectorAll('#menu-main .menu-section .menu-row')].filter(r => r.offsetParent !== null);
-        return new Set(bg).size === 4 && new Set(icon).size === 4 && rows.length >= 4 && rows.every(r => !!r.querySelector('.mi-chip')); })()""")
+        return new Set(icon).size === 4 && rows.length >= 4 && rows.every(r => !!r.querySelector('.mi-chip')); })()""")
 print('ALL MENU DISCOVERABILITY CHECKS PASSED')

@@ -251,7 +251,7 @@ const shelfBackButton = () => {
 };
 function shelfCardMeta(b) {
     const mb = b.size / 1048576;
-    return [b.series, b.volume && 'Vol. ' + b.volume, b.issue && 'No. ' + b.issue, b.name.split('.').pop().toUpperCase(), (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + ' MB', new Date(b.openedAt).toLocaleDateString(state.uiLang)].filter(Boolean).join(' · ');
+    return [b.series, b.volume && 'Vol. ' + b.volume, b.issue && 'No. ' + b.issue, b.name.split('.').pop().toUpperCase(), (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + ' MB', new Date(b.openedAt).toLocaleDateString(state.uiLang), shelfReadPercent(b) !== null && shelfReadPercent(b) + '%'].filter(Boolean).join(' · ');
 }
 // Обкладинка картки: збережене зображення або назва на кольоровому тлі (колір сталий для книги).
 const shelfCoverUrls = new Map();
@@ -306,6 +306,37 @@ function shelfTabs(all) {
     }
     return tabs;
 }
+Object.assign(I18N, {
+    homeLead: { uk: 'Читайте книжки англійською й французькою: торкніться слова — і побачите переклад, вимову та граматику.', en: 'Read books in English and French: tap a word to see its translation, pronunciation and grammar.', fr: 'Lisez des livres en anglais et en français : touchez un mot pour voir sa traduction, sa prononciation et sa grammaire.', ru: 'Читайте книги на английском и французском: коснитесь слова — и увидите перевод, произношение и грамматику.',
+        zh: '阅读英语和法语书籍：点一下单词，即可查看翻译、发音和语法。', ko: '영어와 프랑스어 책을 읽어 보세요. 단어를 누르면 번역, 발음, 문법이 나옵니다.', hi: 'अंग्रेज़ी और फ़्रेंच की किताबें पढ़ें: शब्द पर टैप करें और उसका अनुवाद, उच्चारण और व्याकरण देखें।', ga: 'Léigh leabhair i mBéarla agus i bhFraincis: tapáil focal chun a aistriúchán, a fhuaimniú agus a ghramadach a fheiceáil.', es: 'Lee libros en inglés y francés: toca una palabra para ver su traducción, pronunciación y gramática.', ar: 'اقرأ كتبًا بالإنجليزية والفرنسية: المس كلمة لترى ترجمتها ونطقها وقواعدها.' },
+    homeTry: { uk: 'Спробувати на прикладі', en: 'Try it on an example', fr: 'Essayer avec un exemple', ru: 'Попробовать на примере', zh: '用示例试一试', ko: '예시로 체험하기', hi: 'उदाहरण पर आज़माएँ', ga: 'Bain triail as le sampla', es: 'Probar con un ejemplo', ar: 'جرّب على مثال' },
+    homeContinue: { uk: 'Продовжити читання', en: 'Continue reading', fr: 'Reprendre la lecture', ru: 'Продолжить чтение', zh: '继续阅读', ko: '이어서 읽기', hi: 'पढ़ना जारी रखें', ga: 'Lean den léitheoireacht', es: 'Seguir leyendo', ar: 'متابعة القراءة' }
+});
+// The share of a book already read, from its bookmark (js/navigation.js saveBookmark); null for a book last read before it was kept.
+function shelfReadPercent(b) {
+    try { const p = JSON.parse(readStored(b.key) || 'null')?.percent; return Number.isFinite(p) ? Math.max(1, Math.min(100, p)) : null; } catch (e) { return null; }
+}
+// The top of the start screen: what the app is for and «try it» while the shelf is empty, else the last book to go on with.
+function renderHomeStart(all) {
+    const lead = document.getElementById('home-lead'), tryIt = document.getElementById('home-try'), card = document.getElementById('home-continue');
+    if (!lead || !tryIt || !card) return;
+    const b = all.filter(x => x.kind === 'book').sort((x, y) => y.openedAt - x.openedAt)[0];
+    lead.hidden = tryIt.hidden = all.length > 0;
+    card.hidden = !b;
+    if (!b) { card.replaceChildren(); return; }
+    const span = (cls, text) => { const e = document.createElement('span'); e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+    const text = span('hc-text'), kicker = span('hc-kicker', t('homeContinue')), percent = shelfReadPercent(b);
+    kicker.dataset.i18n = 'homeContinue';
+    text.append(kicker, span('hc-title', b.title || b.name));
+    if (percent !== null) {
+        const row = span('hc-progress'), bar = span('hc-bar'), fill = document.createElement('span');
+        bar.setAttribute('aria-hidden', 'true'); fill.style.width = percent + '%'; bar.append(fill);
+        row.append(bar, span('hc-percent', percent + '%')); text.append(row);
+    }
+    card.replaceChildren(shelfCoverEl(b), text);
+    card.onclick = () => openShelfBook(b.key);
+}
+document.getElementById('home-try')?.addEventListener('click', () => document.getElementById('btn-demo-textbook')?.click());
 // Стартовий екран: книги й скани в окремих списках, з однаковим доступом до читання.
 async function renderRecentBooks() {
     const host = document.getElementById('recent-books');
@@ -315,6 +346,7 @@ async function renderRecentBooks() {
     const books = all.filter(b => b.kind === shelfView);
     host.replaceChildren();
     for (const [key, url] of shelfCoverUrls) if (!all.some(b => b.key === key && b.cover)) { URL.revokeObjectURL(url); shelfCoverUrls.delete(key); }
+    renderHomeStart(all);
     if (!all.length && !SHELF_EXTRA_TABS.some(x => x.count())) return;
     host.append(shelfTabs(all));
     const extra = shelfExtraTab(shelfView);
