@@ -244,6 +244,10 @@
         :root { --room: #fffaf0; } [data-theme="sepia"] { --room: #faf1dd; } [data-theme="dark"] { --room: #1a130d; }
         header#app-header { --room-card: color-mix(in srgb, var(--panel-bg) 88%, transparent); --room-edge: color-mix(in srgb, var(--text-color) 9%, transparent); --room-text: color-mix(in srgb, var(--text-color) 78%, var(--panel-bg));
             background: linear-gradient(color-mix(in srgb, var(--room) 58%, transparent), color-mix(in srgb, var(--room) 78%, transparent)) , var(--room) url("media/home-bg-library.webp") center / cover no-repeat; }
+        /* No scroll bar over the photo (owner, 2026-12-23): on a computer a thick grey one stood the whole height of the menu and of the start
+           screen. Both still scroll by the wheel, the touch and the keys. */
+        header#app-header, main:has(#home-screen) #reader-container { scrollbar-width: none; }
+        header#app-header::-webkit-scrollbar, main:has(#home-screen) #reader-container::-webkit-scrollbar { display: none; }
         #app-header .menu-top { background: color-mix(in srgb, var(--room) 86%, transparent); border-bottom-color: color-mix(in srgb, var(--text-color) 12%, transparent); }
         #app-header :is(#menu-subheading, .mr-desc, .menu-tile .mr-desc.mt-desc, .mc-kicker, .mc-progress, select.mr-select) { color: var(--room-text); }
         #app-header .menu-section { margin: 4px 16px 6px; }
